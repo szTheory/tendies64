@@ -1,0 +1,30 @@
+# Expected "ctest -N -R" counts for every regex a v1.3 verify command uses.
+# Read by scripts/preflight.sh (step ctest-counts), which runs
+#   ctest --test-dir build/gate -N -R "<regex>"
+# and fails when the number of "Test #" lines differs from the count below.
+# Row format: <expected count><TAB><regex>. Lines starting with # are comments.
+# A zero row proves absence until the plan that owns the names adds them; the
+# owning plan then raises the count in the same commit (AUTONOMY Phase 9
+# lesson: plan regexes matched 10 names, not 11, more than once). Each later
+# v1.3 plan raises or appends its rows in its own commit.
+# Counts measured with ctest -N -R at the plan 13-02 head (356 names in the gate preset).
+1	^harness\.rdp-oracle-authority$
+1	^repo\.si-membership-sites$
+1	^harness\.state-field-use-audit$
+1	^repo\.p10-mutant-anchors$
+1	^repo\.rsp-no-hle$
+2	^repo\.ci-yml(-selftest)?$
+# Name families carried from earlier phases. CTest adds the required fixture setup test of every
+# matched test, so the repo.abi names count install.setup and the installed names count
+# install.setup and, for consumer names, installed.consumer.build (fixture closure included).
+8	^repo\.abi
+31	^installed\.consumer\.
+12	^installed\.controls\.
+2	^repo\.stale-freeze-text
+2	^repo\.api-init-guard
+14	^unit\.core\.api\.
+# Phase 13 names: plan 13-01 registers repo.planning-readers, plan 13-02 registers
+# repo.plan-lint-selftest and (Task 4) repo.preflight-selftest.
+1	^repo\.planning-readers$
+1	^repo\.plan-lint-selftest$
+0	^repo\.preflight-selftest$
