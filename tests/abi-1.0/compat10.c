@@ -231,7 +231,8 @@ int main(int argc, char **argv) {
   const t64_host_allocator allocator =
       T64_HOST_ALLOCATOR_INIT(compat_allocate, compat_release, NULL);
   const t64_profile_descriptor *profile = NULL;
-  t64_machine_create_info info;
+  t64_machine_create_info info =
+      T64_MACHINE_CREATE_INFO_INIT(&allocator, NULL);
   t64_machine *machine = NULL;
   t64_status status;
   uint8_t *rom;
