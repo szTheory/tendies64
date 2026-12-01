@@ -74,6 +74,8 @@ TEST_SOURCES = {
     "test_rdp_depth": "core/tests/test_rdp_depth.c",
     "test_k1_refusal": "core/tests/test_k1_refusal.c",
     "test_vg_gaps": "core/tests/test_vg_gaps.c",
+    # plan 13-03 (CARRY-01): specification-derived kills of the perspective copies
+    "test_carry_pins": "core/tests/test_carry_pins.c",
     "test_rdp_depth_composite": "core/tests/test_rdp_depth_composite.c",
     "test_digest_v26": "core/tests/test_digest_v26.c",
     "test_state_export_v26": "core/tests/test_state_export_v26.c",
@@ -140,6 +142,34 @@ TMEM_V4_S_FLOOR = (
 TMEM_V4_T_FLOOR = (
     "    if (t_remainder != 0 && ((t_numerator < 0) != (w_q16 < 0)))\n"
     "      t_quotient--;\n"
+)
+
+# Plan 13-03 (CARRY-01) anchors. The rgba8 copy of the perspective division starts
+# at its own head line (the combiner-profile test, which the v4 copy lacks), then
+# repeats the lines of the v4 head after its first line; the floor lines alone are
+# not unique, so each rgba8 anchor runs from that head line to the correction.
+TMEM_RGBA8_PERSPECTIVE_HEAD = (
+    "      !t64_has_rdp_combiner_profile(machine) ||\n"
+    + TMEM_V4_PERSPECTIVE_HEAD.split("\n", 1)[1]
+)
+RASTER_PROJECT_S_FLOOR = (
+    "    if (s_remainder != 0 && ((s_numerator < 0) != (w < 0))) s_quotient--;\n"
+)
+RASTER_PROJECT_T_FLOOR = (
+    "    if (t_remainder != 0 && ((t_numerator < 0) != (w < 0))) t_quotient--;\n"
+)
+# from_major also occurs in shade_channel; the dy line that precedes it in
+# texture_channel_q16 (words[offset + 5u]) makes the anchor unique.
+RASTER_TEXTURE_FROM_MAJOR = (
+    "  int64_t dy = pair_q16(words[offset + 5u], words[offset + 7u], shift);\n"
+    "  int64_t from_major = floor_div_i64(dx * (x16 - major_x16),\n"
+    "                                     INT64_C(65536));\n"
+)
+DIGEST_VIDEO_PAYLOAD = (
+    "          digest_bytes(sink,\n"
+    "                       machine->video_packets +\n"
+    "                       slot * T64_VIDEO_MAX_PACKET_BYTES,\n"
+    "                       length);\n"
 )
 
 # One table. Anchors are the shortest unique multi-line strings of the committed
@@ -619,6 +649,97 @@ MUTANTS = [
             )
         ],
         "kill": [own_check("test_state_import_v26", ["--case", "z-product-bound"])],
+        "record": [],
+    },
+    {
+        "id": "carry-rgba8-s-floor",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "perspective division: the negative-remainder floor correction of the S lane removed in the combiner rgba8 texel path (CARRY-01)",
+        "edits": [
+            (
+                "core/t64_rdp_tmem.c",
+                TMEM_RGBA8_PERSPECTIVE_HEAD + TMEM_V4_S_FLOOR + TMEM_V4_T_FLOOR,
+                TMEM_RGBA8_PERSPECTIVE_HEAD + "    (void)s_remainder;\n" + TMEM_V4_T_FLOOR,
+            )
+        ],
+        "kill": [own_check("test_carry_pins", ["--case", "perspective-copies"])],
+        "record": [],
+    },
+    {
+        "id": "carry-rgba8-t-floor",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "perspective division: the negative-remainder floor correction of the T lane removed in the combiner rgba8 texel path (CARRY-01)",
+        "edits": [
+            (
+                "core/t64_rdp_tmem.c",
+                TMEM_RGBA8_PERSPECTIVE_HEAD + TMEM_V4_S_FLOOR + TMEM_V4_T_FLOOR,
+                TMEM_RGBA8_PERSPECTIVE_HEAD + TMEM_V4_S_FLOOR + "    (void)t_remainder;\n",
+            )
+        ],
+        "kill": [own_check("test_carry_pins", ["--case", "perspective-copies"])],
+        "record": [],
+    },
+    {
+        "id": "carry-proj-s-floor",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "project_texture_q16: the negative-remainder floor correction of the S lane removed in the LOD projection (CARRY-01)",
+        "edits": [
+            (
+                "core/t64_rdp_raster.c",
+                RASTER_PROJECT_S_FLOOR,
+                "    (void)s_remainder;\n",
+            )
+        ],
+        "kill": [own_check("test_carry_pins", ["--case", "perspective-copies"])],
+        "record": [],
+    },
+    {
+        "id": "carry-proj-t-floor",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "project_texture_q16: the negative-remainder floor correction of the T lane removed in the LOD projection (CARRY-01)",
+        "edits": [
+            (
+                "core/t64_rdp_raster.c",
+                RASTER_PROJECT_T_FLOOR,
+                "    (void)t_remainder;\n",
+            )
+        ],
+        "kill": [own_check("test_carry_pins", ["--case", "perspective-copies"])],
+        "record": [],
+    },
+    {
+        "id": "carry-texture-from-major",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "texture_channel_q16: the major-edge displacement product truncates toward zero instead of flooring (CARRY-01; the shade sibling is covered by vg05-shade-trunc)",
+        "edits": [
+            (
+                "core/t64_rdp_raster.c",
+                RASTER_TEXTURE_FROM_MAJOR,
+                "  int64_t dy = pair_q16(words[offset + 5u], words[offset + 7u], shift);\n"
+                "  int64_t from_major = (dx * (x16 - major_x16)) / INT64_C(65536);\n",
+            )
+        ],
+        "kill": [own_check("test_carry_pins", ["--case", "perspective-copies"])],
+        "record": [],
+    },
+    {
+        "id": "carry-w5-payload-digest",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "state digest: the retained video packet payload bytes are no longer hashed (W-5; the full gate already fails this mutant, this row adds a specification-derived kill)",
+        "edits": [
+            (
+                "core/t64_digest.c",
+                DIGEST_VIDEO_PAYLOAD,
+                "          (void)length;\n",
+            )
+        ],
+        "kill": [own_check("test_carry_pins", ["--case", "video-payload"])],
         "record": [],
     },
     {
