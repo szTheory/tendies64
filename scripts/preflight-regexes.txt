@@ -27,4 +27,4 @@
 # repo.plan-lint-selftest and (Task 4) repo.preflight-selftest.
 1	^repo\.planning-readers$
 1	^repo\.plan-lint-selftest$
-0	^repo\.preflight-selftest$
+1	^repo\.preflight-selftest$

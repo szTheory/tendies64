@@ -205,6 +205,15 @@ add_test(NAME repo.plan-lint-selftest
 set_tests_properties(repo.plan-lint-selftest PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 1)
 
+# Phase 13 GATE-06: the preflight against stub docker and gh engines that never answer, the
+# bound shortened to 1 s for the sub-runs, and one real run of the default 15 s bound. COST is
+# the measured native seconds (18.2) rounded down to 17 plus margin; the literal TIMEOUT is
+# at least 3.5 times it.
+add_test(NAME repo.preflight-selftest
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/preflight.sh --selftest)
+set_tests_properties(repo.preflight-selftest PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 90 COST 18)
+
 # Phase 9 state field-use audit (plan 09-09.1, D-45): every state member used as
 # an index, length, shift or loop bound maps to a closed importer rule and a
 # named reader of core/t64_state.c; the self-test seeds each fail for their own

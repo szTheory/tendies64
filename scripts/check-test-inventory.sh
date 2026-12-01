@@ -386,7 +386,8 @@ harness.phase12-qualification'
 # label phase13. One name per line, closing quote on the last name; each later plan
 # appends the names it registers.
 PHASE13_TESTS='repo.planning-readers
-repo.plan-lint-selftest'
+repo.plan-lint-selftest
+repo.preflight-selftest'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
