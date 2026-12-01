@@ -1186,6 +1186,26 @@ set_tests_properties(unit.core.carry.video-payload PROPERTIES
   LABELS "unit;phase13"
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+# UCODE-03 (plan 13-06): the core probe of every distinct instruction word of the three
+# pinned microcode text segments. The words come from repo.ucode-scan-extract (fixture
+# t64_ucode_extract), the probe output sits under the CMake binary directory, and
+# repo.ucode-refusal-scan compares it with the authored table and the ledger.
+add_executable(test_ucode_scan tests/test_ucode_scan.c)
+target_include_directories(test_ucode_scan PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_ucode_scan PRIVATE t64_core)
+t64_target_warnings(test_ucode_scan)
+add_dependencies(test_ucode_scan t64-ucode)
+add_test(NAME unit.core.ucode.probe COMMAND test_ucode_scan)
+set_tests_properties(unit.core.ucode.probe PROPERTIES
+  TIMEOUT 20
+  COST 0.1
+  LABELS "unit;phase13"
+  FIXTURES_REQUIRED t64_ucode_extract
+  FIXTURES_SETUP t64_ucode_probe
+  ENVIRONMENT "T64_UCODE_WORDS=${CMAKE_SOURCE_DIR}/build/ucode-scan/words.txt;T64_UCODE_PROBE_OUT=${CMAKE_CURRENT_BINARY_DIR}/ucode-probe.tsv")
+
 add_executable(test_sched_ledger tests/test_sched_ledger.c)
 target_include_directories(test_sched_ledger PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

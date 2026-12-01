@@ -239,6 +239,27 @@ add_test(NAME repo.ucode-build-controls
 set_tests_properties(repo.ucode-build-controls PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 1)
 
+# Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
+# the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
+# does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table
+# and the ledger against it. The selftest needs no corpus. All run in well under a second natively
+# (the probe 0.01 s); COST is rounded up and the TIMEOUT literals are far above 3.5 times it.
+add_test(NAME repo.ucode-scan-extract
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/ucode-scan.py --extract)
+set_tests_properties(repo.ucode-scan-extract PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 0.1
+  FIXTURES_SETUP t64_ucode_extract)
+add_test(NAME repo.ucode-refusal-scan
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/ucode-scan.py --agree)
+set_tests_properties(repo.ucode-refusal-scan PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 0.1
+  FIXTURES_REQUIRED t64_ucode_probe
+  ENVIRONMENT "T64_UCODE_PROBE_OUT=${CMAKE_BINARY_DIR}/core/ucode-probe.tsv")
+add_test(NAME repo.ucode-scan-selftest
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/ucode-scan.py --selftest)
+set_tests_properties(repo.ucode-scan-selftest PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 0.1)
+
 # Phase 9 state field-use audit (plan 09-09.1, D-45): every state member used as
 # an index, length, shift or loop bound maps to a closed importer rule and a
 # named reader of core/t64_state.c; the self-test seeds each fail for their own

@@ -36,4 +36,9 @@
 # Plan 13-05 registers the segment qualification and the build controls.
 1	^repo\.ucode-qualify$
 1	^repo\.ucode-build-controls$
-4	^repo\.ucode-
+# Plan 13-06 registers the refusal scan (extract, probe, agreement and ledger, selftest).
+1	^repo\.ucode-scan-extract$
+1	^unit\.core\.ucode\.probe$
+1	^repo\.ucode-refusal-scan$
+1	^repo\.ucode-scan-selftest$
+7	^repo\.ucode-

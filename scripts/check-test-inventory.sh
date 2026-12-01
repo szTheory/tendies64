@@ -393,7 +393,11 @@ unit.core.carry.video-payload
 repo.ucode-fetch-selftest
 repo.ucode-admission
 repo.ucode-qualify
-repo.ucode-build-controls'
+repo.ucode-build-controls
+repo.ucode-scan-extract
+unit.core.ucode.probe
+repo.ucode-refusal-scan
+repo.ucode-scan-selftest'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
