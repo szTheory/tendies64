@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.3
 milestone_name: Real Microcode
 status: planning
-last_updated: "2026-12-01T18:00:33.732Z"
+last_updated: "2026-12-01T18:05:27.000Z"
 last_activity: 2026-12-01
 progress:
-  total_phases: 0
+  total_phases: 3
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-01)
 
 **Core value:** Every Tendies64 support claim is backed by evidence: a named profile, a pinned build and a reproducible, rights-cleared guest result.
-**Current focus:** v1.3 Real Microcode, Phases 13-15 (scope: research/v1.3-fanout/SYNTHESIS.md)
+**Current focus:** v1.3 Real Microcode — Phase 13 Corpus and Queue Transport (next: plan Phase 13); Phases 13-15 (scope: research/v1.3-fanout/SYNTHESIS.md)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-12-01 — Milestone v1.3 started
+Phase: 13 of 15 (Corpus and Queue Transport) — v1.3 spans Phases 13–15
+Plan: — (not planned yet)
+Status: Ready to plan
+Last activity: 2026-12-01 — v1.3 roadmap created (3 phases, 22/22 requirements mapped)
+
+Progress: [░░░░░░░░░░] 0% (0 of 3 v1.3 phases complete)
 
 
 ## Performance Metrics
@@ -61,6 +63,8 @@ Per-plan timings and decisions for Phases 9-12: [state history](milestones/v1.2-
 
 - v1.2 fan-out (2026-11-23, five read-only lenses; reports in research/v1.2-fanout/): Phase 10 carries GATE-02 and GATE-01 first, then VER-06, then VID-07 and CORE-06 as one identity/state bump under new profile ids (shipped ids stay byte-identical), then RUN-07; Phase 11 ends with a bound freeze candidate and the final ABI bind moves to the end of Phase 12; API-06 is the authored route A (libdragon research only); SDL3 is link-only, off by default, non-gating; CORE-06's old premise was stale because plan 09-10 already carries the combiner and coverage members.
 - Owner approval 2026-11-23 (answer "Per-row binding + standing approval"): Phase 10 changes the oracle check to per-row pins (GATE-02); until it lands, identity-only rebinds of the Phase 7 oracle request are approved for all v1.2 manifest rows (reproduce the old pinned hash first, change only manifest identities and the derived request hash and PINNED_REQUEST_SHA256, keep local_decision blocked, orchestrator task only). No oracle, rights or publication authority is granted.
+
+- v1.3 roadmap (2026-12-01): three phases. Phase 13 (corpus and queue transport; 12 requirements) does gate and process tooling and carry-in pins, then the corpus fetch, build and refusal scan, then qualifier decoupling, the ABI 1.1 amendment and one profile family, then RSP behavior with the queue tracer last. Phase 14 takes the mixer to the Audio Interface (AUD-04, AUD-05, VER-07, PERF-01). Phase 15 takes the rdpq command stream and the close (VID-08..10, VER-08, GATE-05, CARRY-02). Plan caps, guardrails G1-G8 and the cut order are in ROADMAP.md.
 
 #### Owner approvals and resolved stops (recorded in earlier milestones; none applies to v1.3)
 
@@ -99,8 +103,8 @@ None. v1.3 carry-ins and their dispositions are in the Deferred Items table.
 
 ## Session Continuity
 
-Last session: 2026-12-01T17:44:21.419Z
-Stopped at: Session resumed, proceeding to /gsd-new-milestone (v1.3)
+Last session: 2026-12-01T18:05:27.000Z
+Stopped at: v1.3 started and roadmap committed (Phases 13-15); next `/gsd-autonomous --from 13`
 Resume file: None
 
 Historical closeout: [v1.0 roadmap](milestones/v1.0-ROADMAP.md), [audit](milestones/v1.0-MILESTONE-AUDIT.md), [lessons](RETROSPECTIVE.md).

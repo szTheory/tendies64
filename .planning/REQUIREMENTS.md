@@ -41,8 +41,8 @@ digests.
   Linux/GCC; each segment fits 4 KiB; both overlays begin with the kernel's text and data; a
   control rejects non-o32 register numbering.
 - [ ] **UCODE-03**: A static scan decodes every instruction word of the three microcodes and lists
-  each encoding or register access the core refuses; each listed item is implemented or cut in
-  writing with its consequence.
+  each encoding or register access the core refuses; each listed item is assigned to the
+  requirement and phase that implements it, or is cut in writing with its consequence.
 
 ### Profiles, ABI and state
 
@@ -96,9 +96,12 @@ digests.
 
 ## Cut order
 
-If the milestone reaches 40 plans or a blocker survives two fix plans, cut in this order and record
-it: VID-10 textured or shaded cases, VID-10 as a whole, mixer resampling variants in AUD-04. RSP-06
-to RSP-08, UCODE-01 to UCODE-03 and API-08 are never cut.
+A blocker that survives two fix plans is cut inside its own phase and recorded: in Phase 14 the
+mixer resampling variants of AUD-04 (plan them as separate trailing plans); in Phase 15 first the
+textured or shaded cases of VID-10, then VID-10 as a whole. At the 40-plan cap, cut the Phase 15
+items first, then the mixer variants. RSP-06 to RSP-08, UCODE-01 to UCODE-03 and API-08 are never
+cut; if one cannot fit the per-phase plan cap, record a G5 exception. It is not deferred and no
+phase is inserted.
 
 ## Future requirements
 
@@ -125,5 +128,27 @@ to RSP-08, UCODE-01 to UCODE-03 and API-08 are never cut.
 
 | Requirement | Phase | Status |
 |---|---|---|
+| GATE-03 | Phase 13 | Pending |
+| GATE-04 | Phase 13 | Pending |
+| GATE-05 | Phase 15 | Pending |
+| GATE-06 | Phase 13 | Pending |
+| CARRY-01 | Phase 13 | Pending |
+| CARRY-02 | Phase 15 | Pending |
+| UCODE-01 | Phase 13 | Pending |
+| UCODE-02 | Phase 13 | Pending |
+| UCODE-03 | Phase 13 | Pending |
+| API-08 | Phase 13 | Pending |
+| CORE-07 | Phase 13 | Pending |
+| RSP-06 | Phase 13 | Pending |
+| RSP-07 | Phase 13 | Pending |
+| RSP-08 | Phase 13 | Pending |
+| AUD-04 | Phase 14 | Pending |
+| AUD-05 | Phase 14 | Pending |
+| VID-08 | Phase 15 | Pending |
+| VID-09 | Phase 15 | Pending |
+| VID-10 | Phase 15 | Pending |
+| VER-07 | Phase 14 | Pending |
+| VER-08 | Phase 15 | Pending |
+| PERF-01 | Phase 14 | Pending |
 
-**Coverage:** 22 v1.3 requirements.
+**Coverage:** 22 v1.3 requirements; 22 mapped (Phase 13: 12, Phase 14: 4, Phase 15: 6); 0 unmapped; 0 mapped twice.
