@@ -14,6 +14,7 @@
 #   --check-tracked   no tracked file may have the sha256 of a corpus file
 #   --build           --fetch, then --verify, compile the three microcodes (recipe below), write the stamp
 #   --qualify         read-only: built segment sizes and digests against the literal table
+#   --selftest-build  size, prefix (and from task 4 register) controls on temporary copies of the built segments
 #   --selftest        controls on a synthetic table with a fake curl first on PATH
 set -eu
 
@@ -354,9 +355,35 @@ EOF
     [ "$qs_bad" -eq 0 ] || die 'segment digest or size mismatch'
 }
 
+# check_structure OUTDIR : every segment fits 4096 bytes; the mixer and rdpq overlays begin with the kernel's
+# whole text and data (the linker's own memory bound for data plus bss stays enforced by the linker script).
+check_structure()
+{
+    cs_out=$1
+    for cs_n in queue mixer rdpq; do
+        for cs_k in text data; do
+            cs_f=$cs_out/rsp_$cs_n.$cs_k.bin
+            [ -f "$cs_f" ] || die "segment missing: $cs_n $cs_k"
+            cs_sz=$(wc -c < "$cs_f" | tr -d ' ')
+            [ "$cs_sz" -le 4096 ] || die "segment exceeds 4096 bytes: $cs_n $cs_k has $cs_sz"
+        done
+    done
+    for cs_k in text data; do
+        cs_ker=$cs_out/rsp_queue.$cs_k.bin
+        cs_kn=$(wc -c < "$cs_ker" | tr -d ' ')
+        for cs_n in mixer rdpq; do
+            cs_f=$cs_out/rsp_$cs_n.$cs_k.bin
+            cs_sz=$(wc -c < "$cs_f" | tr -d ' ')
+            [ "$cs_sz" -ge "$cs_kn" ] || die "short overlay: $cs_n $cs_k has $cs_sz bytes, shorter than the kernel $cs_kn"
+            head -c "$cs_kn" "$cs_f" | cmp -s - "$cs_ker" || die "kernel $cs_k prefix differs: $cs_n does not begin with the kernel $cs_k"
+        done
+    done
+}
+
 qualify()
 {
     qualify_segments "$prod_root/out"
+    check_structure "$prod_root/out"
     printf 'ucode qualify PASS\n'
 }
 
@@ -554,6 +581,58 @@ selftest()
     printf 'ucode selftest PASS (%s controls)\n' "$st_n"
 }
 
+# flip_byte FILE OFFSET : add one to the byte at OFFSET (modulo 256)
+flip_byte()
+{
+    fb_b=$(dd if="$1" bs=1 skip="$2" count=1 2>/dev/null | od -An -tu1 | tr -d ' ')
+    fb_n=$(( (fb_b + 1) % 256 ))
+    printf "\\$(printf '%03o' "$fb_n")" | dd of="$1" bs=1 seek="$2" conv=notrunc 2>/dev/null
+}
+
+# Controls run on temporary copies of the built segments and never touch the verified output directory.
+selftest_build()
+{
+    [ -f "$prod_root/out/rsp_queue.text.bin" ] || die 'built segments are absent: run --build first'
+    mkdir -p "$UCODE_DIR"
+    ST=$ROOT/$(mktemp -d "$UCODE_DIR/build.ctl.XXXXXX")
+    trap 'rm -rf "$ST"' EXIT
+    trap 'rm -rf "$ST"; exit 1' HUP INT TERM
+    cp -R "$prod_root/out" "$ST/ref"
+    rm -rf "$ST/ref/work"
+
+    expect_ok 'clean-copy-passes' check_structure "$ST/ref"
+
+    cp -R "$ST/ref" "$ST/c1"
+    dd if=/dev/zero bs=1 count=737 >> "$ST/c1/rsp_mixer.text.bin" 2>/dev/null
+    expect_fail 'segment-4097-bytes' 'exceeds 4096 bytes' check_structure "$ST/c1"
+
+    cp -R "$ST/ref" "$ST/c2"
+    flip_byte "$ST/c2/rsp_mixer.text.bin" 0
+    expect_fail 'flipped-prefix-byte' 'kernel text prefix differs' check_structure "$ST/c2"
+
+    cp -R "$ST/ref" "$ST/c3"
+    head -c 647 "$ST/ref/rsp_mixer.text.bin" > "$ST/c3/rsp_mixer.text.bin"
+    expect_fail 'short-overlay' 'short overlay' check_structure "$ST/c3"
+
+    cp -R "$ST/ref" "$ST/c4"
+    flip_byte "$ST/c4/rsp_rdpq.data.bin" 511
+    expect_fail 'flipped-last-data-prefix-byte' 'kernel data prefix differs' check_structure "$ST/c4"
+
+    selftest_build_extra
+
+    if [ "$st_fail" -ne 0 ]; then
+        printf 'ucode build controls FAIL (%s of %s controls)\n' "$st_fail" "$st_n" >&2
+        exit 1
+    fi
+    printf 'ucode build controls PASS (%s controls)\n' "$st_n"
+}
+
+# placeholder hook for the register-probe controls (task 4)
+selftest_build_extra()
+{
+    :
+}
+
 # ---------------------------------------------------------------- dispatch
 
 prod_root=$UCODE_DIR/$PIN
@@ -561,7 +640,7 @@ TABLE_FILE=$(mktemp "${TMPDIR:-/tmp}/ucode-table.XXXXXX")
 trap 'rm -f "$TABLE_FILE"' EXIT
 prod_table > "$TABLE_FILE"
 
-[ "$#" -gt 0 ] || die 'usage: build-ucode.sh --fetch|--verify|--check-manifest|--check-tracked|--build|--qualify|--selftest'
+[ "$#" -gt 0 ] || die 'usage: build-ucode.sh --fetch|--verify|--check-manifest|--check-tracked|--build|--qualify|--selftest|--selftest-build'
 while [ "$#" -gt 0 ]; do
     case $1 in
         --fetch)
@@ -585,11 +664,13 @@ while [ "$#" -gt 0 ]; do
             verify_set "$TABLE_FILE" "$prod_root/src"
             check_tools
             compile_all
+            check_structure "$prod_root/out"
             printf 'ucode source set verified at pin %s (14 files, 292090 bytes)\n' "$PIN" > "$prod_root/.verified"
             printf 'ucode: source set verified, stamp written\n'
             ;;
         --qualify) qualify ;;
         --selftest) selftest; exit 0 ;;
+        --selftest-build) selftest_build; exit 0 ;;
         *) die "unknown mode: $1" ;;
     esac
     shift
