@@ -3,11 +3,11 @@ gsd_state_version: "1.0"
 milestone: v1.2
 milestone_name: Embeddable and Playable
 status: Awaiting next milestone
-stopped_at: Phase 12 complete — all phases complete
-last_updated: "2026-11-27T04:42:54.462Z"
+stopped_at: Session resumed, proceeding to /gsd-new-milestone (v1.3)
+last_updated: "2026-12-01T17:44:22.353Z"
 last_activity: 2026-11-27
 last_activity_desc: Milestone v1.2 completed and archived
-state_head: d64c14ce26051780afa9fb18d946e21ea82d8758
+state_head: 21d42e754b1237f591048cb19c823772631a3bca
 progress:
   total_phases: 3
   completed_phases: 3
@@ -334,8 +334,8 @@ None for v1.1. Carry-ins for v1.2 are listed in the Deferred Items table, the v1
 
 ## Session Continuity
 
-Last session: 2026-11-27T04:15:59.333Z
-Stopped at: Phase 12 complete — all phases complete
+Last session: 2026-12-01T17:44:21.419Z
+Stopped at: Session resumed, proceeding to /gsd-new-milestone (v1.3)
 Resume file: None
 
 Historical closeout: [v1.0 roadmap](milestones/v1.0-ROADMAP.md), [audit](milestones/v1.0-MILESTONE-AUDIT.md), [lessons](RETROSPECTIVE.md).
