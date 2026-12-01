@@ -1,0 +1,38 @@
+# Hand-written literal words of the o32 register probe (fixtures/ucode/regcheck.S).
+# "sw NAME,0(zero)" encodes as 0xAC000000 plus the register number shifted left by 16
+# (opcode 43 in bits 31-26, base register 0, rt = the register, offset 0). The register numbers
+# are the o32 map worked out by hand arithmetic, never taken from the assembler.
+# One line per register number; a line may list several names that share the number.
+# Probe order: zero AT v0 v1 a0-a3 t0-t7 s0-s7 t8 t9 k0 k1 gp sp s8 ra fp (33 words).
+0xAC000000 zero
+0xAC010000 AT
+0xAC020000 v0
+0xAC030000 v1
+0xAC040000 a0
+0xAC050000 a1
+0xAC060000 a2
+0xAC070000 a3
+0xAC080000 t0
+0xAC090000 t1
+0xAC0A0000 t2
+0xAC0B0000 t3
+0xAC0C0000 t4
+0xAC0D0000 t5
+0xAC0E0000 t6
+0xAC0F0000 t7
+0xAC100000 s0
+0xAC110000 s1
+0xAC120000 s2
+0xAC130000 s3
+0xAC140000 s4
+0xAC150000 s5
+0xAC160000 s6
+0xAC170000 s7
+0xAC180000 t8
+0xAC190000 t9
+0xAC1A0000 k0
+0xAC1B0000 k1
+0xAC1C0000 gp
+0xAC1D0000 sp
+0xAC1E0000 s8 fp
+0xAC1F0000 ra
