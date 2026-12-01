@@ -402,10 +402,10 @@ static int case_handshake(const t64c_args *args) {
     refused(&tally, t64_machine_create(&info, &machine), T64_STATUS_ABI_MISMATCH,
             "create with the minor version one above the library's", NULL, NULL);
     untouched(&tally, machine == NULL, "ABI_MISMATCH leaves *machine_out NULL");
-    info.abi_version = T64_ABI_VERSION - 1u;
+    info.abi_version = (T64_ABI_VERSION_MAJOR - 1u) << 16;
     machine = sentinel_machine;
     refused(&tally, t64_machine_create(&info, &machine), T64_STATUS_ABI_MISMATCH,
-            "create with major version 0 (T64_ABI_VERSION minus one)", NULL, NULL);
+            "create with major version 0 (the major macro minus one, minor 0)", NULL, NULL);
     info.abi_version = T64_ABI_VERSION + (UINT32_C(1) << 16);
     machine = sentinel_machine;
     refused(&tally, t64_machine_create(&info, &machine), T64_STATUS_ABI_MISMATCH,

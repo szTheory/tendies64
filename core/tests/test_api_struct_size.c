@@ -110,11 +110,13 @@ static void case_handshake(void) {
   info.struct_size = (uint32_t)sizeof(t64_machine_create_info);
 
   /* A skewed ABI version at the bound major 1: a minor above the library's,
-   * major 0 (T64_ABI_VERSION - 1u is 0.65535) and another major are each
-   * ABI_MISMATCH. unit.core.api.abi-major-rule states the rule itself. */
+   * major 0 (an explicit 0.0 built from the major macro, so the request does
+   * not move with the minor: T64_ABI_VERSION - 1u would be an accepted 1.0 once
+   * the minor is 1) and another major are each ABI_MISMATCH.
+   * unit.core.api.abi-major-rule states the rule itself. */
   info.abi_version = T64_ABI_VERSION + 1u;
   check_refused(&info, &counts, T64_STATUS_ABI_MISMATCH);
-  info.abi_version = T64_ABI_VERSION - 1u;
+  info.abi_version = (T64_ABI_VERSION_MAJOR - 1u) << 16;
   check_refused(&info, &counts, T64_STATUS_ABI_MISMATCH);
   info.abi_version = T64_ABI_VERSION + (UINT32_C(1) << 16);
   check_refused(&info, &counts, T64_STATUS_ABI_MISMATCH);
