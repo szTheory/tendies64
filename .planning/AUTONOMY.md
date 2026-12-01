@@ -555,15 +555,20 @@ CI/CD efficiency and cheap-first findings from Phase9 execution; they extend sec
 
 ## New-milestone ritual (owner direction 2026-11-23)
 
-At every `/gsd-new-milestone`, without being asked: (1) clean up first (consume the handoff, commit stray planning or config edits, reconcile STATE.md, PII scan); (2) fan out read-only subagent lenses per phase group plus a rolling-roadmap lens and an adversarial process lens, each with role perspectives, pros/cons, anti-patterns and primary-source prior art, then synthesize one set of recommendations and follow it; (3) refresh the Rolling Roadmap in ROADMAP.md with priority-ordered horizons (next, near, mid, long) and their promotion evidence; (4) record the takeaways in `research/<milestone>-fanout/`, STATE.md and the owner-memory file; (5) give the owner the exact autonomous launch command and the pre-resolved owner decisions. Lens reports for v1.2 are in `research/v1.2-fanout/`.
+At every `/gsd-new-milestone`, without being asked: (1) clean up first (consume the handoff, commit stray planning or config edits, reconcile STATE.md, PII scan); (2) fan out read-only subagent lenses per phase group plus a rolling-roadmap lens and an adversarial process lens, each with role perspectives, pros/cons, anti-patterns and primary-source prior art, then synthesize one set of recommendations and follow it; (3) refresh the Rolling Roadmap in ROADMAP.md with priority-ordered horizons (next, near, mid, long) and their promotion evidence; (4) record the takeaways in `research/<milestone>-fanout/`, STATE.md and the owner-memory file; (5) give the owner the exact autonomous launch command and the pre-resolved owner decisions. Lens reports are in `research/v1.2-fanout/` and `research/v1.3-fanout/`. Do not let `/gsd-new-milestone` move phase directories that live scripts read by path.
 
-## v1.2 execution rules (fan-out 2026-11-23)
+## v1.3 execution rules (fan-out 2026-12-01; carries the v1.2 rules forward)
 
-- Open every phase with a scripted local preflight under about 90 s that replays the Phase 9 lessons (act-image Linux compile, post-Gate CI steps, CTest regex counts and TIMEOUT audit, oracle-authority check, PII scan, head CI status, host load) and cite it from every plan.
-- Review per wave in scratch clones (`git archive`), not once at phase end; Phase 9's blocking defect surfaced only in the late review.
-- Plans are capped at 4 tasks and about 45 minutes; no decimal plans; a defect fix is a new numbered plan.
+- One preflight script and one plan lint serve every phase (GATE-06); no per-phase copies, and at most one new milestone qualifier. The preflight replays the Phase 9 lessons (act-image Linux compile, post-Gate CI steps, CTest regex counts and TIMEOUT audit, oracle-authority check, PII scan, head CI status, host load) and every plan cites it.
+- Review per wave in scratch clones (`git archive`), not once at phase end. `code_review` is false, so each wave plans its own review.
+- Plans are capped at 4 tasks and about 45 minutes; at most 12 initial and 15 total per phase, 40 per milestone; no decimal plans; a defect fix is a new numbered plan.
+- The orchestrator copies each PLAN's `requirements` into its SUMMARY `requirements-completed`.
+- Expected values come from a cited specification or hand arithmetic and are committed before the first emulator run; anything recorded from the emulator is labelled a regression pin. A commit that changes expected values together with `core/*.c` gets review attention.
 - `parallelization` is false because executors share one build tree and git index.
-- Prune closed-phase run directories (about 2,400 under build/gate/08-04-evidence) and check host load before native runs.
+- Check host load before native runs; never widen a limit.
+- Third-party N64 repositories are never cloned. Fetch named text files by raw URL at a pinned commit, hash-checked, into an ignored directory; upstream sources and blobs are never committed. (2026-12-01: a size listing on a partial clone downloaded likely protected bytes.)
+- Do not edit the 39 pinned oracle manifest rows or the 13 pinned files; append manifest rows and put new cases in new files.
+- Edit `core/include` only for the ABI 1.1 minor-version amendment of API-08 (additive, no function or struct change, no tag).
 
 ## Prompt dispositions for unattended `/gsd-autonomous` runs
 
@@ -574,6 +579,16 @@ At every `/gsd-new-milestone`, without being asked: (1) clean up first (consume 
 | `human_needed` (visual or physical check) | Record as a non-blocking owner-attested item; never stop the run; never a must-have |
 | Milestone audit `tech_debt` | Accept, list in the audit and RETROSPECTIVE, continue to complete and cleanup |
 | Git tag creation | Never (`git.create_tag` is false; D6) |
-| Oracle-request identity rebind | Approved for v1.2 manifest rows per STATE.md; orchestrator only |
+| Oracle-request identity rebind | Not approved for v1.3. Avoid the pinned inputs; if one change is unavoidable, defer that item, continue independent work and batch the question |
+| "Research before planning?" or missing CONTEXT.md | Research first; run the fan-out discussion, write CONTEXT.md, take the synthesized recommendation |
+| AI-SPEC, API-coverage or UI prompts | Skip ("AI" here means Audio Interface) |
+| Phase split recommended, or coverage gap | Keep must-haves, defer the rest in writing; never insert a phase; never force past a must requirement. Never-cut work that exceeds the plan cap is a recorded G5 exception |
+| Plan-checker iterations exhausted | Orchestrator adjudicates each blocker once and fixes the real ones; proceed only with zero real blockers, listed |
+| Same refusal or defect survives two fix plans | Apply the ROADMAP cut order; if the item is never-cut, stop |
+| Phase blocker menu | Fix and retry within the workflow ceiling; skip only if no later phase depends on it, else stop |
+| Unconfirmed per-file licence, or a third-party file fails the PII scan | Exclude it and record why; no waiver |
+| Docker absent or silent for 15 s | Record SKIP; hosted gate-linux is the Linux evidence |
+| Host load above 8 before wall-capped runs | Wait up to 30 minutes; at most two qualification attempts, then record and stop qualification only |
+| Red hosted run | Save logs, one rerun of the same commit; a second failure gets a numbered fix plan |
 | Any listed owner stop (rights, PII, hardware, paid, D2/D4/D5/D6/D7/D8) | Stop and batch the question |
 
