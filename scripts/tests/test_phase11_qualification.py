@@ -1028,10 +1028,20 @@ class Phase11Qualification(unittest.TestCase):
                 self.assertEqual(len(lines), 1, label)
             for line in lines:
                 self.assertRegex(line, rf"^- {label}: [0-9a-f]{{40}}$")
-        # The real freeze record's block agrees with the four golden files on disk.
-        binding = qualify.freeze_binding()
-        self.assertEqual(sorted(binding["goldens"]), sorted(GOLDEN_FILES))
-        self.assertEqual(binding["block"]["amendments"], "0")
+        # A scratch record's block agrees with its four golden files. The live record is held by
+        # repo.abi-freeze-record and moves with every ABI amendment, so no gate test pins its
+        # amendment count at 0 (plan 13-07, API-08).
+        with scratch_repo() as scratch:
+            binding = qualify.freeze_binding()
+            self.assertEqual(sorted(binding["goldens"]), sorted(GOLDEN_FILES))
+            self.assertEqual(binding["block"]["amendments"], "0")
+            # Negative control: a doctored scratch golden still fails the binding (T-13-25).
+            golden = scratch["root"] / next(iter(GOLDEN_FILES.values()))
+            data = golden.read_bytes()
+            golden.write_bytes(data + b"edited\n")
+            self.refuses("hashes to", qualify.freeze_binding)
+            golden.write_bytes(data)
+            self.assertEqual(qualify.freeze_binding(), binding)
         # The excluded rule is exactly planning metadata, the CI ledger and the two
         # evidence documents of Phase 11; the closed Phase 10 documents stay bound.
         self.assertTrue(qualify._excluded(".planning/STATE.md"))

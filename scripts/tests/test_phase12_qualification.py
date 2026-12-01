@@ -1083,7 +1083,12 @@ class Phase12Qualification(unittest.TestCase):
                      fresh.replace(build_id.encode(), b"t64-build-v1-short"))
         self.refuses("exactly the smoke and composite cases", qualify._fresh_archive_details,
                      fresh.replace(b"case composite ok", b"case composite bad"))
-        # The freeze summary equals the machine-read block of the real record.
+        # The freeze summary equals the machine-read block of a scratch record: the live record
+        # is held by repo.abi-freeze-record and moves with every ABI amendment (plan 13-07).
+        with scratch_repo():
+            self._freeze_summary_rules()
+
+    def _freeze_summary_rules(self) -> None:
         block = qualify.freeze_binding()["block"]
         line = (f"abi-freeze: headers=1 abi={block['abi_version']} package={block['package_version']} "
                 f"symbols={block['public_function_count']} layout={block['layout_structs']}/"
@@ -1204,13 +1209,27 @@ class Phase12Qualification(unittest.TestCase):
                 self.assertEqual(len(lines), 1, label)
             for line in lines:
                 self.assertRegex(line, rf"^- {label}: [0-9a-f]{{40}}$")
-        # The real freeze record's block agrees with the four golden files on disk.
-        binding = qualify.freeze_binding()
-        self.assertEqual(sorted(binding["goldens"]), sorted(GOLDEN_FILES))
-        self.assertEqual(binding["block"]["amendments"], "0")
-        self.assertEqual((binding["block"]["abi_version"], binding["block"]["package_version"],
-                          binding["block"]["bound_minor"],
-                          binding["block"]["candidate_amendments"]), ("1.0", "1.0.0", "0", "0"))
+        # A scratch bound-at-1.0 record agrees with its four golden files. The live record is
+        # held by repo.abi-freeze-record and moves with every ABI amendment, so no gate test pins
+        # it at 1.0 (plan 13-07, API-08).
+        with scratch_repo() as scratch:
+            binding = qualify.freeze_binding()
+            self.assertEqual(sorted(binding["goldens"]), sorted(GOLDEN_FILES))
+            self.assertEqual(binding["block"]["amendments"], "0")
+            self.assertEqual((binding["block"]["abi_version"], binding["block"]["package_version"],
+                              binding["block"]["bound_minor"],
+                              binding["block"]["candidate_amendments"]), ("1.0", "1.0.0", "0", "0"))
+            # Negative control: a doctored scratch record still fails the binding (T-13-25).
+            record = scratch["root"] / qualify.FREEZE_RECORD_SUBPATH
+            original = record.read_text(encoding="utf-8")
+            record.write_text(original + "| 2026-12-01 | layout | a row after the bind | e | r | 1.1 |\n",
+                              encoding="utf-8")
+            self.refuses("amendment log holds", qualify.freeze_binding)
+            record.write_text(original.replace("bound_minor: 0", "bound_minor: 1"),
+                              encoding="utf-8")
+            self.refuses("bound_minor", qualify.freeze_binding)
+            record.write_text(original, encoding="utf-8")
+            self.assertEqual(qualify.freeze_binding(), binding)
         # The excluded rule is exactly planning metadata, the CI ledger and the three
         # evidence documents of Phase 12; the closed Phase 10 and Phase 11 documents stay bound.
         self.assertTrue(qualify._excluded(".planning/STATE.md"))
