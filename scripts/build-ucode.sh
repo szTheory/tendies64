@@ -12,7 +12,8 @@
 #   --verify          read-only whole-set verification of the destination
 #   --check-manifest  the literal list below must equal the ucode-src-* rows of fixtures/manifest.json
 #   --check-tracked   no tracked file may have the sha256 of a corpus file
-#   --build           --fetch, then --verify, then write the stamp (compile step arrives in plan 13-05)
+#   --build           --fetch, then --verify, compile the three microcodes (recipe below), write the stamp
+#   --qualify         read-only: built segment sizes and digests against the literal table
 #   --selftest        controls on a synthetic table with a fake curl first on PATH
 set -eu
 
@@ -237,6 +238,128 @@ check_tracked()
     printf 'ucode: no tracked file has a corpus digest\n'
 }
 
+# ---------------------------------------------------------------- compile recipe
+
+TOOL_DIR=build/tools/install/bin
+TOOL_STAMP=build/tools/qualified-host-tools.json
+AS=${T64_MIPS_AS:-$TOOL_DIR/mips64-elf-as}
+LD=${T64_MIPS_LD:-$TOOL_DIR/mips64-elf-ld}
+OBJCOPY=${T64_MIPS_OBJCOPY:-$TOOL_DIR/mips64-elf-objcopy}
+BINUTILS_SHA256=c50c0e7f9cb188980e2cc97e4537626b1672441815587f1eab69d2a1bfbef5d2
+AUTHORED_INC=fixtures/ucode/include
+
+# name text-size text-sha256 data-size data-sha256 (pinned by the milestone synthesis, never edited
+# without a new numbered plan; independent of any emulator output)
+segment_table()
+{
+    cat <<'EOF'
+queue 648 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 512 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5
+mixer 3360 4fb6089871c52d4b37d8ff1b354bd6558004bd2e1aebef2925e3dbbc3f08b401 736 f47d70f6e0a23cf3c6cd96718c02f31c5cf1bcacfe2e455c3fb8f8e029be42fd
+rdpq 3768 f0e92f2c072e2eeeb4962984b4086a0c4ddbb40e4f76485ddb69284c18beeb47 1096 1aca00835bad84316c16b552016f9e5a6e8da4ed39ff9c148c9bce79e9876c7e
+EOF
+}
+
+# source path of each microcode under the fetched tree (queue mixer rdpq)
+segment_source()
+{
+    case $1 in
+        queue) printf 'src/rspq/rsp_queue.S\n' ;;
+        mixer) printf 'src/audio/rsp_mixer.S\n' ;;
+        rdpq) printf 'src/rdpq/rsp_rdpq.S\n' ;;
+        *) die "unknown microcode $1" ;;
+    esac
+}
+
+check_tools()
+{
+    [ -f "$TOOL_STAMP" ] || die 'qualified host tool receipt is absent'
+    for ct_t in "$AS" "$LD" "$OBJCOPY"; do
+        [ -x "$ct_t" ] || die "qualified host tool is unavailable: $(basename "$ct_t")"
+    done
+    jq -e --arg as "$(sha256_file "$AS")" --arg ld "$(sha256_file "$LD")" \
+        --arg oc "$(sha256_file "$OBJCOPY")" --arg b "$BINUTILS_SHA256" \
+        '.source.sha256 == $b and .tools.as.sha256 == $as and .tools.ld.sha256 == $ld and
+         .tools.objcopy.sha256 == $oc' "$TOOL_STAMP" >/dev/null || \
+        die 'qualified host tool hashes differ from the saved receipt'
+    [ "$("$AS" --version 2>&1 | sed -n '1p')" = 'GNU assembler (GNU Binutils) 2.45' ] || die 'unexpected MIPS assembler version'
+    [ "$("$LD" --version 2>&1 | sed -n '1p')" = 'GNU ld (GNU Binutils) 2.45' ] || die 'unexpected MIPS linker version'
+}
+
+# BEGIN RECIPE (the sha256 of the lines between the markers is recorded in the six segment rows)
+# compile_one SRCDIR INCDIR OUTDIR NAME : preprocess, assemble, link, extract; asserts stay ON (never NDEBUG)
+compile_one()
+{
+    co_src=$1
+    co_inc=$2
+    co_out=$3
+    co_name=$4
+    co_work=$co_out/work
+    mkdir -p "$co_work"
+    co_log=$co_work/$co_name.log
+    : > "$co_log"
+    co_in=$co_src/$(segment_source "$co_name")
+    (
+        unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
+        cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ \
+            -I "$co_inc" -I "$co_src/include" "$co_in" -o "$co_work/$co_name.s" 2>>"$co_log" &&
+        "$AS" -march=mips1 -mabi=32 -EB --fatal-warnings -o "$co_work/$co_name.o" "$co_work/$co_name.s" 2>>"$co_log" &&
+        "$LD" -m elf32ebmip -EB -T "$co_src/rsp.ld" --gc-sections -o "$co_work/$co_name.elf" "$co_work/$co_name.o" 2>>"$co_log" &&
+        "$OBJCOPY" -O binary -j .text "$co_work/$co_name.elf" "$co_out/rsp_$co_name.text.bin" 2>>"$co_log" &&
+        "$OBJCOPY" -O binary -j .data "$co_work/$co_name.elf" "$co_out/rsp_$co_name.data.bin" 2>>"$co_log"
+    ) || {
+        printf 'error: compile of %s failed; sanitized tool output (first error lines):\n' "$co_name" >&2
+        grep -i -m2 'error' "$co_log" | sed -e "s#[^ ]*/##g" >&2 || true
+        return 1
+    }
+}
+# END RECIPE
+
+compile_all()
+{
+    ca_out=$prod_root/out
+    rm -rf "$ca_out"
+    mkdir -p "$ca_out"
+    for ca_n in queue mixer rdpq; do
+        compile_one "$prod_root/src" "$ROOT/$AUTHORED_INC" "$ca_out" "$ca_n" || die "microcode $ca_n did not build"
+    done
+    printf 'ucode: built three microcodes (six segments)\n'
+}
+
+# qualify_segments OUTDIR : sizes and digests against the literal table
+qualify_segments()
+{
+    qs_out=$1
+    qs_bad=0
+    while read -r qs_n qs_ts qs_th qs_ds qs_dh; do
+        for qs_k in text data; do
+            if [ "$qs_k" = text ]; then qs_s=$qs_ts; qs_h=$qs_th; else qs_s=$qs_ds; qs_h=$qs_dh; fi
+            qs_f=$qs_out/rsp_$qs_n.$qs_k.bin
+            if [ ! -f "$qs_f" ]; then
+                printf 'ucode segment %s %s: MISSING\n' "$qs_n" "$qs_k"
+                qs_bad=1
+                continue
+            fi
+            qs_hs=$(wc -c < "$qs_f" | tr -d ' ')
+            qs_hh=$(sha256_file "$qs_f")
+            if [ "$qs_hs" = "$qs_s" ] && [ "$qs_hh" = "$qs_h" ]; then
+                printf 'ucode segment %s %s: %s bytes ok\n' "$qs_n" "$qs_k" "$qs_hs"
+            else
+                printf 'ucode segment %s %s: MISMATCH (size %s want %s)\n' "$qs_n" "$qs_k" "$qs_hs" "$qs_s"
+                qs_bad=1
+            fi
+        done
+    done <<EOF
+$(segment_table)
+EOF
+    [ "$qs_bad" -eq 0 ] || die 'segment digest or size mismatch'
+}
+
+qualify()
+{
+    qualify_segments "$prod_root/out"
+    printf 'ucode qualify PASS\n'
+}
+
 # ---------------------------------------------------------------- selftest
 
 st_fail=0
@@ -438,7 +561,7 @@ TABLE_FILE=$(mktemp "${TMPDIR:-/tmp}/ucode-table.XXXXXX")
 trap 'rm -f "$TABLE_FILE"' EXIT
 prod_table > "$TABLE_FILE"
 
-[ "$#" -gt 0 ] || die 'usage: build-ucode.sh --fetch|--verify|--check-manifest|--check-tracked|--build|--selftest'
+[ "$#" -gt 0 ] || die 'usage: build-ucode.sh --fetch|--verify|--check-manifest|--check-tracked|--build|--qualify|--selftest'
 while [ "$#" -gt 0 ]; do
     case $1 in
         --fetch)
@@ -460,9 +583,12 @@ while [ "$#" -gt 0 ]; do
             command -v curl >/dev/null 2>&1 || die 'curl is required'
             fetch_set "$TABLE_FILE" "$prod_root" "$PRIMARY_BASE" "$MIRROR_BASE"
             verify_set "$TABLE_FILE" "$prod_root/src"
+            check_tools
+            compile_all
             printf 'ucode source set verified at pin %s (14 files, 292090 bytes)\n' "$PIN" > "$prod_root/.verified"
             printf 'ucode: source set verified, stamp written\n'
             ;;
+        --qualify) qualify ;;
         --selftest) selftest; exit 0 ;;
         *) die "unknown mode: $1" ;;
     esac
