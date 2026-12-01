@@ -214,6 +214,19 @@ add_test(NAME repo.preflight-selftest
 set_tests_properties(repo.preflight-selftest PROPERTIES
   LABELS "runner;phase13" TIMEOUT 90 COST 18)
 
+# Phase 13 UCODE-01: the microcode source fetcher on a synthetic table with a fake curl first on
+# PATH (no network), and the admission checks: the literal list equals the ucode-src manifest
+# rows and no tracked file carries a corpus digest. COST is the measured native seconds
+# rounded up; the literal TIMEOUT is at least 3.5 times it.
+add_test(NAME repo.ucode-fetch-selftest
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/build-ucode.sh --selftest)
+set_tests_properties(repo.ucode-fetch-selftest PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 30 COST 2)
+add_test(NAME repo.ucode-admission
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/build-ucode.sh --check-manifest --check-tracked)
+set_tests_properties(repo.ucode-admission PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 1)
+
 # Phase 9 state field-use audit (plan 09-09.1, D-45): every state member used as
 # an index, length, shift or loop bound maps to a closed importer rule and a
 # named reader of core/t64_state.c; the self-test seeds each fail for their own

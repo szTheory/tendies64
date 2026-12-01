@@ -389,7 +389,9 @@ PHASE13_TESTS='repo.planning-readers
 repo.plan-lint-selftest
 repo.preflight-selftest
 unit.core.carry.perspective-copies
-unit.core.carry.video-payload'
+unit.core.carry.video-payload
+repo.ucode-fetch-selftest
+repo.ucode-admission'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

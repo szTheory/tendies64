@@ -203,6 +203,25 @@ add_custom_command(
   VERBATIM)
 add_custom_target(t64-boot-fixtures DEPENDS ${T64_BOOT_FIXTURE_OUTPUTS})
 
+# Phase 13 UCODE-01: the pinned microcode sources are fetched by raw URL into the ignored
+# build/fixtures/ucode tree, hash-checked as a whole set, and stamped. Custom targets here
+# are not part of ALL by default, so ALL is named; absent files with no network fail the
+# build (never a skip). Nested install-check builds use --target t64_core and never reach it.
+# The stamp is the only output; the fetched files are never tracked, copied or uploaded.
+set(T64_UCODE_PIN "98154dafd5ac50e74ee09a5de1035d24a53f54f0")
+set(T64_UCODE_STAMP "${CMAKE_SOURCE_DIR}/build/fixtures/ucode/${T64_UCODE_PIN}/.verified")
+add_custom_command(
+  OUTPUT "${T64_UCODE_STAMP}"
+  COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/build-ucode.sh" --build
+  DEPENDS
+    "${CMAKE_SOURCE_DIR}/scripts/build-ucode.sh"
+    "${CMAKE_SOURCE_DIR}/fixtures/manifest.json"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  COMMENT "Fetching and verifying the pinned microcode source set"
+  VERBATIM)
+add_custom_target(t64-ucode ALL DEPENDS "${T64_UCODE_STAMP}")
+add_dependencies(t64-ucode t64-boot-fixtures)
+
 # Keep the new RDP fixture recipe independently qualified so extending it does
 # not change the historical boot/hello builder source pin.
 set(T64_RDP_FILL_FIXTURE_OUTPUTS

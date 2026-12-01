@@ -30,3 +30,7 @@
 1	^repo\.preflight-selftest$
 # Plan 13-03 registers the two carry-in pins.
 2	^unit\.core\.carry\.
+# Plan 13-04 registers the microcode fetch selftest and the admission checks.
+1	^repo\.ucode-fetch-selftest$
+1	^repo\.ucode-admission$
+2	^repo\.ucode-
