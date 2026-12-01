@@ -34,6 +34,12 @@
 #   timeout-audit     every registered TIMEOUT against 3.5 times the recorded
 #                     native seconds (F-108); an explicit COST is held to 2 times
 #   pii               scripts/pii-scan.sh --tree, and --range origin/main..HEAD
+#   digest-sweep      scripts/digest-sweep.py over the recorded "Sweep base" of
+#                     docs/evidence/phase13-bases.txt and the working tree, with every id of
+#                     docs/abi/provisional-profiles.txt as a head-only id: 0 differences
+#                     (every earlier id keeps its digests). No recorded base is a skip only
+#                     when no core, runner or fixtures file differs from HEAD, else a failure;
+#                     --no-replay does not skip it
 #   linux-compile     the gate compile units rerun with the Ubuntu cc of the act
 #                     image already on disk (F-102), only when a C change exists;
 #                     docker absent, silent or the image not on disk is a SKIP, never
@@ -418,6 +424,48 @@ check_head_ci() {
     return 1
   fi
   return 0
+}
+
+# digest-sweep: the two-tree digest comparison of scripts/digest-sweep.py (plan 13-08).
+check_digest_sweep() {
+  _pf_bases=docs/evidence/phase13-bases.txt
+  _pf_sbase=
+  if [ -f "$_pf_bases" ]; then
+    _pf_sbase=$(sed -n 's/^- Sweep base: \([0-9a-f]\{40\}\)$/\1/p' "$_pf_bases")
+  fi
+  if [ -z "$_pf_sbase" ] || [ "$(printf '%s\n' "$_pf_sbase" | awk 'END { print NR }')" -ne 1 ]; then
+    if [ -n "$(git status --porcelain -- core runner fixtures 2>/dev/null)" ]; then
+      echo "[preflight] digest-sweep: no sweep base recorded in $_pf_bases but core, runner or fixtures files differ from HEAD" >&2
+      return 1
+    fi
+    echo "digest-sweep skipped: no base recorded"
+    PF_SKIPPED=1
+    return 0
+  fi
+  _pf_extra=
+  if [ -f docs/abi/provisional-profiles.txt ]; then
+    for _pf_id in $(sed -n 's/^\([A-Za-z0-9][A-Za-z0-9._-]*\) :: .*/\1/p' docs/abi/provisional-profiles.txt); do
+      _pf_extra="$_pf_extra --head-extra-id $_pf_id"
+    done
+  fi
+  mkdir -p "$PF_WORK"
+  # shellcheck disable=SC2086
+  if ! python3 -B scripts/digest-sweep.py --base "$_pf_sbase" --head WORKTREE $_pf_extra \
+    >"$PF_WORK/digest-sweep.log" 2>&1; then
+    tail -n 20 "$PF_WORK/digest-sweep.log" >&2
+    echo "[preflight] digest-sweep: the sweep did not report 0 differences against ${_pf_sbase}" >&2
+    return 1
+  fi
+  _pf_line=$(grep '^sweep: ' "$PF_WORK/digest-sweep.log" | tail -n 1)
+  case $_pf_line in
+    "sweep: "*" shared lines, 0 differences, "*) ;;
+    *)
+      echo "[preflight] digest-sweep: no 0-differences line in the sweep output" >&2
+      return 1
+      ;;
+  esac
+  _pf_shared=$(printf '%s\n' "$_pf_line" | awk '{ print $2 }')
+  echo "[preflight] digest-sweep ok ($_pf_shared shared lines)"
 }
 
 # pf_skip REASON [STEP]: report a step this host could not run; never "ok", never a failure.
@@ -897,6 +945,7 @@ step host-load check_host_load
 step head-ci check_head_ci
 step timeout-audit check_timeout_audit
 step pii check_pii
+step digest-sweep check_digest_sweep
 step linux-compile check_linux_compile
 step ucode-linux-preprocess check_ucode_linux_preprocess
 step labels check_labels
