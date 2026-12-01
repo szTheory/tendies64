@@ -46,3 +46,6 @@
 8	^repo\.ucode-
 # Plan 13-08 registers the 1.0-header consumer (with its install.setup fixture).
 2	^install\.abi-1\.0-consumer$
+# Plan 13-08 registers the v27 predicate matrix and the provisional-list check.
+1	^unit\.core\.profile\.v27-predicates$
+1	^repo\.provisional-profiles$

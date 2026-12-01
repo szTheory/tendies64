@@ -1404,9 +1404,41 @@ static inline bool t64_has_si_v26_profile(const t64_machine *machine) {
          machine->profile.state_serialization_version == 26u;
 }
 
-/* SI device family: the exact 12/20/25 tuple or the exact 13/21/26 tuple. */
+/*
+ * Phase 13 composite family (plan 13-08, dormant): one exact tuple, descriptor
+ * 14, machine model 22, state 27. No registered id carries it yet; the
+ * registry, the digest domain and the exporter refuse it until plan 13-09 adds
+ * their rows. Because the SI device family reaches the DP registers through the
+ * three profile predicates, adding the tuple to t64_has_si_profile settles the
+ * DP, VI filter v9 and RDP/VI reach of the new state version.
+ */
+static inline bool t64_has_si_v27_profile(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+/*
+ * RSP resume policy and RSP DMA beat policy capabilities (plan 13-08, dormant):
+ * exact predicates of the 14/22/27 tuple. No call site yet; the behavior that
+ * reads them arrives with the plans that own it.
+ */
+static inline bool t64_has_rsp_resume_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+static inline bool t64_has_rsp_dma_beat_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+/* SI device family: the exact 12/20/25, 13/21/26 or 14/22/27 tuple. */
 static inline bool t64_has_si_profile(const t64_machine *machine) {
-  return t64_has_si_v25_profile(machine) || t64_has_si_v26_profile(machine);
+  return t64_has_si_v25_profile(machine) || t64_has_si_v26_profile(machine) ||
+         t64_has_si_v27_profile(machine);
 }
 
 static inline bool t64_has_vi_filter_v9_profile(

@@ -288,6 +288,16 @@ add_test(NAME repo.si-membership-sites
 set_tests_properties(repo.si-membership-sites PROPERTIES
   LABELS runner TIMEOUT 60 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Provisional profile list (plan 13-08, CORE-07): every row of docs/abi/provisional-profiles.txt is a
+# registered id and every registered descriptor 14 id is listed; zero rows at the Phase 15 close. The
+# synthetic selftest runs with the check. COST is the measured native seconds.
+add_test(NAME repo.provisional-profiles
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/check-provisional-profiles.py
+          --check --selftest
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(repo.provisional-profiles PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 60 COST 0.1 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # The mutant table of the CORE-02 matrix (plan 09-06): every edit anchor must
 # still occur exactly once in its tracked file, so a refactor cannot silently
 # retire a mutant. The mutant procedure itself is run on demand, not by CTest.

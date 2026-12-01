@@ -45,6 +45,11 @@ MEMBERSHIP_TOKENS = (
     # composite-family gates, so every body that names them is a listed site.
     "t64_has_si_v25_profile",
     "t64_has_si_v26_profile",
+    # Phase 13 dormant plumbing (plan 13-08): the state 27 composite gate and the
+    # two RSP capability predicates, so every body that names them is a listed site.
+    "t64_has_si_v27_profile",
+    "t64_has_rsp_resume_policy",
+    "t64_has_rsp_dma_beat_policy",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

@@ -25,10 +25,13 @@ core/t64_internal.h :: t64_has_rdp_texture_profile :: machine_model_version,stat
 core/t64_internal.h :: t64_has_rdp_triangle_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdp_vi_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdram_protocol_policy :: machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_has_rsp_dma_beat_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rsp_functional_profile :: machine_model_version,state_serialization_version
-core/t64_internal.h :: t64_has_si_profile :: t64_has_si_v25_profile,t64_has_si_v26_profile
+core/t64_internal.h :: t64_has_rsp_resume_policy :: descriptor_version,machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_has_si_profile :: t64_has_si_v25_profile,t64_has_si_v26_profile,t64_has_si_v27_profile
 core/t64_internal.h :: t64_has_si_v25_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_si_v26_profile :: descriptor_version,machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_has_si_v27_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_sram_save :: t64_has_si_profile
 core/t64_internal.h :: t64_has_t1_policy :: machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_vi_filter_v9_profile :: descriptor_version,machine_model_version,state_serialization_version,t64_has_ai_profile,t64_has_si_profile

@@ -1,0 +1,16 @@
+# Provisional profile list of milestone v1.3 (Phase 13 plan 13-08, CORE-07).
+#
+# The descriptor 14 ids (machine model 22, state serialization 27) are provisional
+# until the milestone closes: their digests are regression pins that are re-recorded
+# as behavior commits land, never cross-phase evidence; the written exception in
+# docs/spec/api.md section 13 arrives with the registration. Row format:
+#   ID :: reason
+# Rules read by scripts/check-provisional-profiles.py (CTest repo.provisional-profiles):
+#   - each row must be a registered profile id (a row for an id that is not in the
+#     registry of core/t64_machine.c fails);
+#   - every registered descriptor 14 id must be listed (a registered id missing here
+#     fails);
+#   - the file must have zero rows at the Phase 15 close;
+#   - delisting an id moves no digest: this file is documentation read by the check
+#     and by the digest sweep step of scripts/preflight.sh, never by the core.
+# The four rows arrive with the registration in plan 13-09.

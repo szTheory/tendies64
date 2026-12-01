@@ -71,12 +71,18 @@ static void case_v27_predicates(void) {
             (unsigned)row->state);
     T64_CHECK_INT(t64_has_si_v25_profile(machine), row->si_v25);
     T64_CHECK_INT(t64_has_si_v26_profile(machine), row->si_v26);
+    T64_CHECK_INT(t64_has_si_v27_profile(machine), row->si_v27);
     T64_CHECK_INT(t64_has_si_profile(machine), row->si_profile);
+    T64_CHECK_INT(t64_has_rsp_resume_policy(machine), row->resume_policy);
+    T64_CHECK_INT(t64_has_rsp_dma_beat_policy(machine), row->dma_beat_policy);
   }
   /* NULL machine: every predicate is false. */
   T64_CHECK_INT(t64_has_si_v25_profile(NULL), 0);
   T64_CHECK_INT(t64_has_si_v26_profile(NULL), 0);
+  T64_CHECK_INT(t64_has_si_v27_profile(NULL), 0);
   T64_CHECK_INT(t64_has_si_profile(NULL), 0);
+  T64_CHECK_INT(t64_has_rsp_resume_policy(NULL), 0);
+  T64_CHECK_INT(t64_has_rsp_dma_beat_policy(NULL), 0);
   free(machine);
 }
 
