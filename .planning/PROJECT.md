@@ -175,7 +175,8 @@ promotes it.
   assets.
 - `PeterLemon/N64` is Unlicense. It has broad CPU, RSP, RDP, RDRAM, VI,
   input, interrupt and sound tests, and its author reports testing on a
-  64drive. Verify cases individually.
+  64drive. Verify cases individually. Its directories also ship binaries that
+  the root licence likely cannot clear (2026-12-01 fan-out): never clone it.
 - `parallel-rdp-standalone` provides RDP/VI conformance suites compared
   against Angrylion-Plus. They are differential evidence, not physical truth.
 
