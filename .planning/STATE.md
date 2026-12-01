@@ -66,6 +66,8 @@ Per-plan timings and decisions for Phases 9-12: [state history](milestones/v1.2-
 
 - v1.3 roadmap (2026-12-01): three phases. Phase 13 (corpus and queue transport; 12 requirements) does gate and process tooling and carry-in pins, then the corpus fetch, build and refusal scan, then qualifier decoupling, the ABI 1.1 amendment and one profile family, then RSP behavior with the queue tracer last. Phase 14 takes the mixer to the Audio Interface (AUD-04, AUD-05, VER-07, PERF-01). Phase 15 takes the rdpq command stream and the close (VID-08..10, VER-08, GATE-05, CARRY-02). Plan caps, guardrails G1-G8 and the cut order are in ROADMAP.md.
 
+- Owner answer 2026-12-01 (answer "follow ur recs" to the v1.3 start report): run gsd-plan-checker and gsd-integration-checker on Sonnet under the Claude runtime (config `model_overrides`, Codex unchanged). No oracle-request rebind approval was recommended or given, so the default stands: none for v1.3.
+
 #### Owner approvals and resolved stops (recorded in earlier milestones; none applies to v1.3)
 
 - Superseded 2026-11-23 by the v1.2 oracle-pin approval below. Phase 9 oracle-request rebinds: owner approved in conversation on 2026-11-19 (answer "Yes, rebind per milestone") identity-only rebinds of the Phase 7 oracle request whenever Phase 9 manifest rows move the fixture manifest hash (same scope as 15fd8d1). Each rebind reproduces the old pinned hash first, changes only manifest identities, the derived request hash and PINNED_REQUEST_SHA256, and keeps local_decision blocked. This grants no oracle, rights or publication authority. First Phase 9 rebind: manifest sha256 23b34424...4972, request 4200bb02...5500.

@@ -29,6 +29,14 @@
     "allow_default_branch_commits": true,
     "create_tag": false
   },
+  "model_overrides": {
+    "gsd-plan-checker": {
+      "claude": "sonnet"
+    },
+    "gsd-integration-checker": {
+      "claude": "sonnet"
+    }
+  },
   "model_profile_overrides": {
     "claude": {
       "opus": "claude-sonnet-5-5",
