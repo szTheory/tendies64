@@ -385,7 +385,8 @@ harness.phase12-qualification'
 # Phase 13 names (corpus and queue transport): every name also carries the extra CTest
 # label phase13. One name per line, closing quote on the last name; each later plan
 # appends the names it registers.
-PHASE13_TESTS='repo.planning-readers'
+PHASE13_TESTS='repo.planning-readers
+repo.plan-lint-selftest'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

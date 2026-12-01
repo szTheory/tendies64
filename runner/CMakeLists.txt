@@ -197,6 +197,14 @@ add_test(NAME repo.planning-readers
 set_tests_properties(repo.planning-readers PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 3.66)
 
+# Phase 13 GATE-06: the plan lint on generated temporary trees only (five seeded
+# violations, three controls, five exception cases, thirteen case lines). COST is the
+# measured native seconds (0.3) rounded up; the literal TIMEOUT is far above 3.5 times it.
+add_test(NAME repo.plan-lint-selftest
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/lint-plans.py --selftest)
+set_tests_properties(repo.plan-lint-selftest PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 1)
+
 # Phase 9 state field-use audit (plan 09-09.1, D-45): every state member used as
 # an index, length, shift or loop bound maps to a closed importer rule and a
 # named reader of core/t64_state.c; the self-test seeds each fail for their own
