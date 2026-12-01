@@ -123,7 +123,7 @@ scan() {
   fi
 
   # The record of plan 12-01: the "Pinned commit" row of the section "API-07 pin".
-  _pi=$(find "$_dir/.planning" -path "*/$PIN_SUFFIX" -type f 2>/dev/null | head -n 1)
+  _pi=$(find "$_dir/.planning/milestones/v1.2-phases" -path "*/$PIN_SUFFIX" -type f 2>/dev/null | head -n 1)
   _recsha=""
   if [ -z "$_pi" ]; then
     echo "API07 PIN-RECORD .planning: PIN-IMPACT.md of Phase 12 was not found" >> "$_rep"
@@ -183,7 +183,7 @@ GOOD_EXTRA="A plain note."
 # mk_tree NAME PIN_LINE PIN_ROW CONCLUSION EXTRA: a clean tree with the given variations.
 mk_tree() {
   _t="$SELF_TMP/$1"
-  _pd="$_t/.planning/phases/${PIN_SUFFIX%/*}"
+  _pd="$_t/.planning/milestones/v1.2-phases/${PIN_SUFFIX%/*}"
   mkdir -p "$_t/docs/evidence" "$_pd"
   printf '# Evaluation\n\n%s\n\n## Notes\n\n%s\n\n## Conclusion\n\n%s\n' "$2" "$5" "$4" > "$_t/$DOC"
   printf '## API-07 pin: LibFuturo\n\n| Item | Value |\n|------|-------|\n%s\n| Other | none |\n\n## Decision record\n\n| Pinned commit | %s |\n' "$3" "$OTHER_SHA" > "$_pd/PIN-IMPACT.md"

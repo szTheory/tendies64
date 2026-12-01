@@ -69,7 +69,7 @@ EXPECTED_REL = "fixtures/composite/composite.expected.json"
 INPUT_REL = "fixtures/composite/composite.input.json"
 PINS_REL = "fixtures/composite/composite.runner-pins.json"
 HEADER_REL = "tests/installed-consumer/t64c_composite.h"
-RECORD_REL = ".planning/phases/10-carry-in-closure-before-the-freeze/PIN-IMPACT.md"
+RECORD_REL = ".planning/milestones/v1.2-phases/10-carry-in-closure-before-the-freeze/PIN-IMPACT.md"
 GENERATED_BY = "scripts/check-consumer-literals.py --write"
 
 # The title fixture (Phase 12, plan 12-05).
@@ -84,7 +84,7 @@ TITLE_INPUT_RELS = (
 )
 TITLE_PINS_REL = "fixtures/title/title.runner-pins.json"
 TITLE_HEADER_REL = "tests/installed-consumer/t64c_title.h"
-TITLE_RECORD_REL = ".planning/phases/12-minimal-host-playable-homebrew-and-final-bind/PIN-IMPACT.md"
+TITLE_RECORD_REL = ".planning/milestones/v1.2-phases/12-minimal-host-playable-homebrew-and-final-bind/PIN-IMPACT.md"
 TITLE_SCENARIOS = ("short", "long", "shifted", "persist")
 TITLE_FILES = (TITLE_EXPECTED_REL, TITLE_PINS_REL, TITLE_HEADER_REL, TITLE_RECORD_REL) + tuple(
     rel for _, rel in TITLE_INPUT_RELS)

@@ -61,7 +61,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE_SUBPATH = "build/gate/10-qualification-private"
-PIN_IMPACT_SUBPATH = ".planning/phases/10-carry-in-closure-before-the-freeze/PIN-IMPACT.md"
+PIN_IMPACT_SUBPATH = ".planning/milestones/v1.2-phases/10-carry-in-closure-before-the-freeze/PIN-IMPACT.md"
 INVENTORY_SUBPATH = "scripts/check-test-inventory.sh"
 SCHEMA = "t64.phase10-qualification"
 SCHEMA_VERSION = 1

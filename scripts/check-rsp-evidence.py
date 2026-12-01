@@ -497,7 +497,6 @@ def phase05_metadata_directory(root: pathlib.Path) -> pathlib.Path:
     root = root.resolve(strict=True)
     matches = []
     for relative in (
-        ".planning/phases/05-rsp-low-level-emulation",
         ".planning/milestones/v1.0-phases/05-rsp-low-level-emulation",
     ):
         path = root

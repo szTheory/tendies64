@@ -88,7 +88,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE_SUBPATH = "build/gate/12-qualification-private"
-PIN_IMPACT_SUBPATH = (".planning/phases/12-minimal-host-playable-homebrew-and-final-bind/"
+PIN_IMPACT_SUBPATH = (".planning/milestones/v1.2-phases/12-minimal-host-playable-homebrew-and-final-bind/"
                       "PIN-IMPACT.md")
 INVENTORY_SUBPATH = "scripts/check-test-inventory.sh"
 CASES_SUBPATH = "tests/installed-consumer/cases.txt"
