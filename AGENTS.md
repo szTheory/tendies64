@@ -44,12 +44,15 @@ reopen the choice without materially new evidence.
 ## Autonomous GSD development
 
 Use Claude for OpenGSD work until the owner switches runtimes again (owner
-direction, 2026-11-18; Codex was the active runtime from 2026-11-10).
+direction, 2026-12-01; the owner switches between Codex and Claude).
 `.planning/config.json` owns the active runtime, adaptive model profile,
 per-runtime model mappings and tier effort levels. Preserve the separate Codex
 mapping when switching so either runtime can be selected again. Resolve each
-agent's model and effort through OpenGSD and pass both to Claude dispatch when
-supported.
+agent's model and effort with OpenGSD `resolve-execution` and pass both on every
+Claude dispatch (`model` as its family alias). The effort stored in installed
+agent files is shared across projects and can differ from this project's, so do
+not rely on it. `.claude/settings.json` owns the default model and effort for
+ordinary Claude chat in this project.
 
 Follow `.planning/AUTONOMY.md` for every phase and milestone. Discuss phases
 must use decision-focused research fan-out and one synthesized, adversarially
