@@ -19,13 +19,21 @@ build and a reproducible, rights-cleared guest result. When tradeoffs arise,
 correct and deterministic behavior that can be verified comes before speed,
 breadth or polish.
 
-## Next Milestone Goals
+## Current Milestone: v1.3 Real Microcode
 
-v1.2 "Embeddable and Playable" closed 2026-11-26 (see Current state). The next milestone is
-planned from the rolling roadmap in `.planning/ROADMAP.md`: v1.3 "Real Microcode" (RSP-to-RDP and
-RSP-to-AI paths from a rights-cleared microcode corpus, Expansion Pak, performance measurement
-only, plus the v1.2 carry-ins listed there). VID-04 stays deferred until owner decision D5 and the
-parallel-rdp rights audit. Run `/gsd-new-milestone` to scope it.
+**Goal:** Pinned, unmodified libdragon `rspq`, mixer and `rdpq` RSP microcode, built from source
+at fetch time and driven by an authored guest, runs through the SP DMA, DPC and AI paths on new
+additive profiles, with independently derived pixel and sample expectations and a first measured
+speed baseline.
+
+**Target features:**
+- A rights-cleared microcode corpus fetched by hash and built with the pinned Binutils; upstream
+  sources are never committed
+- RSP and SP DMA behaviour the queue kernel needs, under named policies on new profile ids
+- Mixer output to AI raw capture, and `rdpq` command streams through DPC to checked pixels
+- A speed baseline (measurement only), the v1.2 carry-ins and cheaper gate and process tooling
+
+Scope and rationale: `.planning/research/v1.3-fanout/SYNTHESIS.md`.
 
 ## Requirements
 
@@ -83,22 +91,22 @@ parallel-rdp rights audit. Run `/gsd-new-milestone` to scope it.
 These are hypotheses until shipped and verified. They are scoped further in
 `REQUIREMENTS.md`.
 
-- [ ] RDP differential conformance evidence (VID-04) with labeled out-of-tree oracles, only after the owner's D5 authority decision and the parallel-rdp per-file rights audit; descoped from v1.1 on 2026-11-20
+- [ ] v1.3: named, rights-cleared libdragon RSP microcode running through SP DMA, DPC and AI on new profiles with independent expectations
+- [ ] v1.3: named performance workloads measured with output held constant (throughput and latency separate from CI time)
 - [ ] Accessories (Controller Pak, Rumble Pak, Transfer Pak) as separate, explicitly named profiles
-- [ ] Broader RSP microcode compatibility and later audio/video task evidence,
-      beyond the qualified functional profile's ROM-level tests
 - [ ] Public external diagnostic CI only after D2 rights permission; keep
       qualified external diagnostics local and preserve the cleared authored
       hello as the permanent public smoke lane
-- [ ] Named performance benchmarks, run only after a repeatable correctness
-      baseline exists, with throughput and latency reported separately from CI
-      time
 
 ### Out of Scope
 
 Current boundaries. A boundary moves only when a named piece of evidence
 promotes it.
 
+- **RDP differential oracle evidence (VID-04).** Moved out of scope at v1.3
+  scoping (descoped from v1.1 on 2026-11-20; carry-in age rule G3). It returns
+  only after the owner's D5 authority decision and the parallel-rdp per-file
+  rights audit.
 - **Bundling or redistributing Nintendo PIF/IPL/CIC data, commercial ROMs,
   saves or 64DD media.** This is an owner rights stop. A hash proves identity,
   not rights.
@@ -253,6 +261,8 @@ Milestone v1.2 "Embeddable and Playable" (closed 2026-11-26) added the C API and
 | ABI 1.0 / package 1.0.0 as an ABI identity, not a release version (owner, 2026-11-26) | Lets `find_package(tendies64 1.0)` and the create-time major rule work without choosing a release channel (D6 stays open). | ✓ Good |
 | One shipped profile id and ROM for the title through runner, consumer and pump (v1.2 Phase 12) | Three independent comparators against one oracle-derived expectation, runner-recorded and consumer-recorded pins labelled not independent. | ✓ Keep |
 | Accept `tech_debt` milestone audits under AUTONOMY (v1.2) | The debt is owner-review bookkeeping, not delivery gaps; it is listed in the audit. | ✓ Keep, review the nine exceptions |
+| v1.3 is machine semantics with a corpus attached; Expansion Pak and the conformance phase cut (v1.3 fan-out, 2026-12-01) | Reading showed no profile can run libdragon `rspq`; the microcode itself assembles with the pinned Binutils. | — Pending |
+| Upstream microcode is fetched by hash into `build/`, never committed; third-party N64 repositories are never cloned | Sources carry author addresses; a partial clone pulled likely protected bytes during the fan-out. | — Pending |
 | Release channel and versioning | Still an open owner decision. Releases wait on it. | — Pending (owner) |
 
 ## Evolution
@@ -273,4 +283,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-27 after v1.2 milestone*
+*Last updated: 2026-12-01 at the start of milestone v1.3*
