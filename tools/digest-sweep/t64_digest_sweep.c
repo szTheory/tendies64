@@ -65,6 +65,7 @@ static const char *const candidates[] = {
     "rdp-fill.z64",              "audio-pcm.z64",
     "phase09-admit-si-v1.z64",   "phase09-admit-e4k.z64",
     "phase09-admit-e16k.z64",    "phase09-admit-s32k.z64",
+    "phase10-composite-s32k.z64", "phase12-title-s32k.z64",
     "authored-4k"};
 #define CANDIDATE_COUNT (sizeof candidates / sizeof candidates[0])
 

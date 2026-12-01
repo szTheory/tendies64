@@ -28,7 +28,7 @@ wave base can never silently move. --head accepts any ref, or WORKTREE for the
 current working tree including uncommitted edits (tracked files and untracked
 files that are not ignored). --head-extra-id adds ids to the HEAD list only
 (the four ids registered by later Phase 10 plans); the BASE list is always the
-21 shipped ids.
+25 shipped ids (17 earlier, four si-v1, four si-v2).
 
 Output: "sweep: N shared lines, D differences, H head-only lines". N counts
 lines identical in both trees, D counts keys whose line differs plus keys
@@ -62,8 +62,8 @@ BUILD_ID_FORCED_LINE = 'set(T64_BUILD_ID "%s")' % FORCED_BUILD_ID
 CORE_CMAKE = "core/CMakeLists.txt"
 BASE_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 
-# The 21 ids registered at the Wave 0 base: 17 pre-Phase-9 ids and the four
-# si-v1 ids (the ai-v1 id is the 17th pre-Phase-9 id).
+# The 25 ids registered at the plan 13-08 base: 17 pre-Phase-9 ids (the ai-v1
+# id is the 17th), the four si-v1 ids and the four si-v2 ids.
 SHIPPED_IDS = [
     "ntsc-cart-4m-skeleton",
     "ntsc-cart-4m-openipl3-warm-v1",
@@ -86,8 +86,25 @@ SHIPPED_IDS = [
     "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e4k",
     "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e16k",
     "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-s32k",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-e4k",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-e16k",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k",
 ]
-SI_IDS = SHIPPED_IDS[-4:]
+# The two export-line families, each named by its ids (never by a slice of the
+# list: the list grows at the end).
+SI_IDS = [i for i in SHIPPED_IDS if "-si-v1" in i]
+SI_V2_IDS = [i for i in SHIPPED_IDS if "-si-v2" in i]
+
+# The names the two export-line families must have (plan 13-08). The assertion
+# compares the slice constants to these literals so a list that grows at the
+# end can never silently move a slice onto the wrong family.
+EXPECTED_SI_V1_IDS = [
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e4k",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e16k",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-s32k",
+]
 
 # Candidate ROM files of the fixtures directory (the sweep program also tries
 # one generated authored image); recorded with their SHA-256 in the report.
@@ -100,6 +117,8 @@ FIXTURE_FILES = [
     "phase09-admit-e4k.z64",
     "phase09-admit-e16k.z64",
     "phase09-admit-s32k.z64",
+    "phase10-composite-s32k.z64",
+    "phase12-title-s32k.z64",
 ]
 
 # The gate warning flags of core/CMakeLists.txt t64_target_warnings, used to
@@ -113,6 +132,23 @@ SWEEP_FLAGS = (
 
 class SweepError(Exception):
     """A usage, base, build or coverage problem (exit 2)."""
+
+
+EXPECTED_SI_V2_IDS = [i.replace("-si-v1", "-si-v2") for i in EXPECTED_SI_V1_IDS]
+
+
+def constant_problems():
+    """The slice constants must name their ids; return the problems found."""
+    problems = []
+    if SI_IDS != EXPECTED_SI_V1_IDS:
+        problems.append("SI_IDS is not the four si-v1 ids by name")
+    if len(set(SHIPPED_IDS)) != len(SHIPPED_IDS):
+        problems.append("SHIPPED_IDS holds a duplicate")
+    if SI_V2_IDS != EXPECTED_SI_V2_IDS:
+        problems.append("SI_V2_IDS is not the four si-v2 ids by name")
+    if len(SHIPPED_IDS) != 25:
+        problems.append("SHIPPED_IDS has %d ids, expected 25" % len(SHIPPED_IDS))
+    return problems
 
 
 def log(message):
@@ -382,7 +418,7 @@ def coverage_problems(lines, ids):
         elif len(tokens) == 4 and tokens[2].isdigit():
             admitted.add(tokens[0])
     problems = ["id %s has no admitted ROM" % i for i in ids if i not in admitted]
-    problems += ["id %s has no export line" % i for i in SI_IDS
+    problems += ["id %s has no export line" % i for i in SI_IDS + SI_V2_IDS
                  if i in ids and i not in exports]
     return problems
 
@@ -497,6 +533,9 @@ def main(argv):
     except SystemExit as error:
         return 2 if error.code not in (0, None) else 0
     try:
+        problems = constant_problems()
+        if problems:
+            raise SweepError("constants: " + "; ".join(problems))
         if args.selftest:
             if args.base or args.head or args.head_extra_id:
                 raise SweepError("--selftest takes no other option")
