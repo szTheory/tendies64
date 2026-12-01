@@ -21,7 +21,7 @@ static void case_abi_version(void) {
   T64_CHECK_INT(version >> 16, T64_ABI_VERSION_MAJOR);
   T64_CHECK_INT(version & UINT32_C(0xffff), T64_ABI_VERSION_MINOR);
   T64_CHECK_INT(T64_ABI_VERSION_MAJOR, 1);
-  T64_CHECK_INT(T64_ABI_VERSION_MINOR, 0);
+  T64_CHECK_INT(T64_ABI_VERSION_MINOR, 1);
   T64_CHECK(identity != NULL);
   T64_CHECK(identity != NULL && strncmp(identity, "t64-build-v1-", 13u) == 0);
 }
@@ -41,10 +41,10 @@ static uint32_t version_of(uint32_t major, uint32_t minor) {
  * on T64_ABI_VERSION; this case states the rule itself, from the documented
  * (major << 16) | minor form, at the bound major 1.
  *
- * NOT EXERCISED at library minor 0: "a caller minor below the library minor
- * is accepted" (the branch caller_minor <= T64_ABI_VERSION_MINOR with a strict
- * inequality) because no minor below 0 exists. The block below runs it at the
- * first 1.x minor; until then the case says so on stdout. */
+ * The rule "a caller minor below the library minor is accepted" (the branch
+ * caller_minor <= T64_ABI_VERSION_MINOR with a strict inequality) runs at
+ * library minor 1 or higher, where a lower minor exists; at minor 0 the case
+ * says on stdout that it is not exercised. */
 static void case_abi_major_rule(void) {
   static const struct {
     uint32_t major;
@@ -69,7 +69,8 @@ static void case_abi_major_rule(void) {
   t64_machine *machine = NULL;
   size_t index;
 
-  T64_CHECK_INT(T64_ABI_VERSION, version_of(1u, 0u));
+  T64_CHECK_INT(T64_ABI_VERSION,
+                version_of(T64_ABI_VERSION_MAJOR, T64_ABI_VERSION_MINOR));
   T64_CHECK_INT(t64_profile_lookup("ntsc-cart-4m-skeleton", &registered),
                 T64_STATUS_OK);
   if (registered == NULL) return;

@@ -644,7 +644,7 @@ static void check_unregistered_ids(void) {
       V1_STEM,
       V2_STEM "-e8k",
       V2_STEM "-",
-      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3x",
   };
   size_t i;
 

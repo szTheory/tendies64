@@ -243,8 +243,8 @@ T64_LAYOUT_PIN(offsetof(t64_save_info, write_generation) == 16u);
 
 /* constants: values of the integer T64_* defines, size of the string ones */
 T64_LAYOUT_PIN((long long)(T64_ABI_VERSION_MAJOR) == 1ll);
-T64_LAYOUT_PIN((long long)(T64_ABI_VERSION_MINOR) == 0ll);
-T64_LAYOUT_PIN((long long)(T64_ABI_VERSION) == 65536ll);
+T64_LAYOUT_PIN((long long)(T64_ABI_VERSION_MINOR) == 1ll);
+T64_LAYOUT_PIN((long long)(T64_ABI_VERSION) == 65537ll);
 T64_LAYOUT_PIN((long long)(T64_DIGEST_SIZE) == 32ll);
 T64_LAYOUT_PIN((long long)(T64_ROM_HEADER_SIZE) == 64ll);
 T64_LAYOUT_PIN((long long)(T64_PROFILE_TEXT_CAPACITY) == 64ll);
@@ -373,6 +373,7 @@ T64_LAYOUT_PIN((long long)(T64_OUTPUT_STATUS_V1_SIZE) == 48ll);
 T64_LAYOUT_PIN((long long)(T64_AUDIO_ENCODING_S16BE) == 1ll);
 T64_LAYOUT_PIN(sizeof(T64_STATE_CONTAINER_FORMAT) == 23u);
 T64_LAYOUT_PIN(sizeof(T64_STATE_CONTAINER_FORMAT_V2) == 23u);
+T64_LAYOUT_PIN(sizeof(T64_STATE_CONTAINER_FORMAT_V3) == 23u);
 T64_LAYOUT_PIN((long long)(T64_STATE_IMPORT_DROP_OBSERVERS) == 1ll);
 T64_LAYOUT_PIN((long long)(T64_STATE_REASON_NONE) == 0ll);
 T64_LAYOUT_PIN((long long)(T64_STATE_REASON_ARG_NULL) == 1ll);

@@ -277,6 +277,7 @@ t64_status t64_digest_stream(const t64_machine *machine,
   static const uint8_t domain_v24[] = "t64.state.audio.ai.24";
   static const uint8_t domain_v25[] = "t64.state.si.25";
   static const uint8_t domain_v26[] = "t64.state.si.26";
+  static const uint8_t domain_v27[] = "t64.state.si.27";
   const bool has_v6_state =
       machine != NULL && machine->profile.state_serialization_version == 6u;
   const bool has_v7_state =
@@ -313,7 +314,10 @@ t64_status t64_digest_stream(const t64_machine *machine,
    * section id before each section, no packet identity strings, the new-span
    * tail) is shared by both. */
   const bool has_v25_state = t64_has_si_v25_profile(machine);
-  const bool has_v26_state = t64_has_si_v26_profile(machine);
+  /* State 27 (plan 13-09) hashes the v26 content under its own domain: the
+   * depth-state gate covers both tuples, the exact tuples pick the domain. */
+  const bool has_v27_domain = t64_has_si_v27_profile(machine);
+  const bool has_v26_state = t64_has_si_depth_state_profile(machine);
   const bool has_v25_framing = has_v25_state || has_v26_state;
   /* The depth block of the v21 body (descriptor 10 profiles). The v26 family
    * has depth active but keeps the v25 body: its depth scalars are new-span
@@ -350,7 +354,10 @@ t64_status t64_digest_stream(const t64_machine *machine,
     return t64_internal_defect(machine);
   }
 
-  if (has_v26_state) {
+  if (has_v27_domain) {
+    digest_bytes_class(sink, domain_v27, sizeof domain_v27 - 1u,
+                       T64_DIGEST_CLASS_IDENTITY);
+  } else if (has_v26_state) {
     digest_bytes_class(sink, domain_v26, sizeof domain_v26 - 1u,
                        T64_DIGEST_CLASS_IDENTITY);
   } else if (has_v25_state) {

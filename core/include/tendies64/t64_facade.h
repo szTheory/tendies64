@@ -4,8 +4,9 @@
  * This header was one of the two placeholder paths allowed under core/ before
  * ADR-0002 was accepted (CONTEXT A-1). It declares the facade the synthetic
  * runner guest implements. It is not installed, is not part of the ABI and is
- * not in the freeze record: the public C API is tendies64/t64_machine.h, a 0.x
- * freeze candidate bound by Phase 11 (final ABI bind at the end of Phase 12).
+ * not in the freeze record: the public C API is tendies64/t64_machine.h, ABI
+ * major 1, bound at 1.0 (docs/abi/FREEZE-CANDIDATE.md) and amended additively
+ * to 1.1.
  *
  * Semantics:
  *  - advance() runs guest time up to and including bound_tick. It returns

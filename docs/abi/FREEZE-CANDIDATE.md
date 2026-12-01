@@ -1,14 +1,16 @@
 # ABI freeze record
 
-Status: bound: ABI 1.0 (package 1.0.0), final bind by plan 12-14 of Phase 12
-(Minimal Host, Playable Homebrew and Final Bind). Plan 11-23 of Phase 11
+Status: bound: ABI 1.1 (package 1.1.0). The final bind by plan 12-14 of Phase 12
+(Minimal Host, Playable Homebrew and Final Bind) set ABI 1.0 (package 1.0.0); the
+one additive amendment of plan 13-09 of Phase 13 (section "Amendment log" below)
+raised it to 1.1. Plan 11-23 of Phase 11
 (Installed Consumer and Freeze Candidate) bound this record as the freeze
 candidate ABI 0.1 (package 0.1.0); the final bind confirmed that candidate with
 no amendment and keeps the record at its candidate path.
 
 Evidence tier: unit-tested, authored scope; a software-interface claim only. This
 record announces nothing and makes no distribution, compatibility or accuracy
-statement about any profile. `1.0.0` is the package's ABI number, not a release
+statement about any profile. `1.1.0` is the package's ABI number, not a release
 version (section "Owner-review item (D6)" below). A later change to anything
 bound here follows the rule after the final bind: a recorded amendment with its
 cost, never a silent edit.
@@ -27,11 +29,11 @@ difference.
 |---------|--------|------------------------------------|-------------------------------|
 | the installed headers | `docs/abi/header.sha256` | SHA-256 of every file below `include/` after its line endings are normalised to LF, one line per file, sorted by path | `repo.abi-header`, `install.abi-header` |
 | the public symbols (35 functions) | `docs/abi/public-symbols.txt` | the defined global names of the installed archive that do not start with `t64i_` | `install.abi-symbols`, `repo.abi-prefix` |
-| the struct layouts (14 structs, 165 members, 190 constants) | `docs/abi/layout.c` | the pins regenerated from the installed header by a probe program | `repo.abi-layout`, `install.abi-layout` |
+| the struct layouts (14 structs, 165 members, 191 constants) | `docs/abi/layout.c` | the pins regenerated from the installed header by a probe program | `repo.abi-layout`, `install.abi-layout` |
 | the status classes (39 statuses, 8 stop reasons) | `docs/abi/status-classes.txt` | every `T64_STATUS_*` and `T64_STOP_REASON_*` of the installed header, value and class | `repo.abi-status-classes` |
 
-The block also binds the ABI version (1.0, from `T64_ABI_VERSION_MAJOR` and
-`T64_ABI_VERSION_MINOR` of the installed header), the package version (1.0.0, from
+The block also binds the ABI version (1.1, from `T64_ABI_VERSION_MAJOR` and
+`T64_ABI_VERSION_MINOR` of the installed header), the package version (1.1.0, from
 the installed package version file), the number of amendment rows below, the
 minor at the bind (`bound_minor`) and the number of rows made before the bind
 (`candidate_amendments`), the counts of public functions, statuses, stop reasons,
@@ -102,8 +104,8 @@ freeze check holds the counts of the candidate (35 functions, 39 statuses, 8 sto
 reasons, 14 structs, 165 members, 190 constants, 8 padding holes). Text-only commits
 after the bind (the relabeled production comments and specification lines of plan
 12-15) change the build identity string, because the production sources are build
-inputs, and move no bound golden. The hosted pair for the bound head comes with
-the next push. The evidence stays a software-interface claim; it says nothing about
+inputs, and move no bound golden. The hosted pair for the bound head was read at
+the Phase 12 closeout. The evidence stays a software-interface claim; it says nothing about
 a console or another emulator.
 
 ## Layout targets and padding holes (review item S-05)
@@ -150,7 +152,8 @@ recomputed. A pre-bind amendment, which only the conditional amendment plan 12-1
 of Phase 12 could have made, folds into ABI 1.0: it is counted by
 `candidate_amendments` together with its amendment-log rows and raises no minor.
 Plan 12-11 did not trigger (the host work found no defect of a bound
-postcondition), so `candidate_amendments` is 0 and the log is empty.
+postcondition), so `candidate_amendments` is 0 and the log holds the amendments made
+after the bind.
 
 Change procedure, in order: (1) record the evidence; (2) regenerate the changed
 golden with its generator (`layout --write`, `symbols --write`) or edit the class
@@ -193,34 +196,34 @@ open amendment.
 
 ## Owner-review item (D6)
 
-ABI 1.0 is an ABI identity constant: `T64_ABI_VERSION_MAJOR` 1 and
-`T64_ABI_VERSION_MINOR` 0 name the binary interface a host compiles against, and
-the CMake package version in the installed configuration (1.0.0) is that ABI
+ABI 1.1 is an ABI identity constant: `T64_ABI_VERSION_MAJOR` 1 and
+`T64_ABI_VERSION_MINOR` 1 name the binary interface a host compiles against, and
+the CMake package version in the installed configuration (1.1.0) is that ABI
 number, not a release version. `project(VERSION)` stays 0.0.0, and tags, the
 release channel and release naming remain unselected (D6). No tag or release was
-made with the bind. The owner confirmed the 1.0 numbers on 2026-11-26 as an ABI
-identity. This is an owner-review item: the owner may later choose release
+made with the bind or with the 1.1 amendment. The owner confirmed the 1.0 numbers
+on 2026-11-26 as an ABI identity; the 1.1 numbers follow the same decision. This is an owner-review item: the owner may later choose release
 versioning independently, and that choice is separate from the ABI number bound
 here.
 
 ## Machine-read block
 
 ```freeze-record
-abi_version: 1.0
-package_version: 1.0.0
-amendments: 0
+abi_version: 1.1
+package_version: 1.1.0
+amendments: 1
 bound_minor: 0
 candidate_amendments: 0
-header_sha256: b4f5705c87e25f94ac56091f305cd2364acd432210914fc1093cb8e94f992dac
+header_sha256: 2b1f7a0fa6e79b96097e4e46740fa15669537c610220b151144769021a39bbf5
 public_symbols_sha256: c45ff33c495f8c0935dd2b0362b528c631037483fb6affb42b7d2d908a252d39
-layout_sha256: 7897b5f8b19b74cf1f141ce2cfebbb75abd0c9bb058d3c5be38b78c17dbd7520
+layout_sha256: f5077ac4c7c101a262ebeb72eb9cff0384dbec4454d0672ed8c1398952022b4b
 status_classes_sha256: 570548fc95fb3997a0f750bbe8cfdf443d6eadf4c0e5a38e5fe5d12ee50e6e5e
 public_function_count: 35
 status_count: 39
 stop_reason_count: 8
 layout_structs: 14
 layout_members: 165
-layout_constants: 190
+layout_constants: 191
 padding_holes: 8
 padding_hole: t64_audio_packet_info encoding 76 4
 padding_hole: t64_audio_packet_info frame_count 44 4
@@ -235,7 +238,11 @@ padding_hole: t64_state_import_report rule 20 4
 ## Amendment log
 
 Empty at the candidate bind and at the final bind. A row is added by an
-amendment, never by hand without the steps above.
+amendment, never by hand without the steps above. The first amendment (1.1) adds
+one new object-like constant, a state container format string, which section 13 of
+`docs/spec/api.md` does not list as a class: it is additive in the sense of that
+section (an old consumer neither reads nor depends on it) and the row names it.
 
 | date | golden | change | defect evidence | consumer suite run | new minor |
 |------|--------|--------|-----------------|--------------------|-----------|
+| 2026-12-01 | header.sha256, layout.c | `T64_ABI_VERSION_MINOR` 0 to 1 and package 1.1.0; one new constant `T64_STATE_CONTAINER_FORMAT_V3` ("t64.state-container.v3") beside V1 and V2; header comments extended to state 27 (no function, struct, status, kind or id macro); four additive profile ids registered with the amendment (si-v3, descriptor 14, state 27) | none: additive | `install.abi-1.0-consumer` (a frozen 1.0 header against the 1.1 library) and the installed suite (`install.*`, `installed.*`, `api04.*`) | 1.1 |

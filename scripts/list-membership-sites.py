@@ -50,6 +50,9 @@ MEMBERSHIP_TOKENS = (
     "t64_has_si_v27_profile",
     "t64_has_rsp_resume_policy",
     "t64_has_rsp_dma_beat_policy",
+    # Phase 13 registration (plan 13-09): the depth-state gate shared by the
+    # 13/21/26 and 14/22/27 tuples.
+    "t64_has_si_depth_state_profile",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

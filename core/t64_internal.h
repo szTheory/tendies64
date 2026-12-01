@@ -1419,6 +1419,18 @@ static inline bool t64_has_si_v27_profile(const t64_machine *machine) {
 }
 
 /*
+ * Depth-state gate (plan 13-09): the tuples whose machine has RDP depth active
+ * and carries the state 26 layout, the 13/21/26 family and the 14/22/27 family
+ * (a behavior-identical copy of it until later plans add members). Every site
+ * that parses or hashes the depth scalars and the hidden depth table follows
+ * this predicate; the exact tuples still select the digest domain, the container
+ * version word and the registry row.
+ */
+static inline bool t64_has_si_depth_state_profile(const t64_machine *machine) {
+  return t64_has_si_v26_profile(machine) || t64_has_si_v27_profile(machine);
+}
+
+/*
  * RSP resume policy and RSP DMA beat policy capabilities (plan 13-08, dormant):
  * exact predicates of the 14/22/27 tuple. No call site yet; the behavior that
  * reads them arrives with the plans that own it.
@@ -1568,7 +1580,7 @@ static inline bool t64_has_rdp_depth_profile(const t64_machine *machine) {
            (machine->profile.machine_model_version == 17u &&
             machine->profile.state_serialization_version == 22u) ||
            t64_has_vi_filter_v9_profile(machine))) ||
-         t64_has_si_v26_profile(machine);
+         t64_has_si_depth_state_profile(machine);
 }
 
 static inline bool t64_has_vr4300_cpu_state(const t64_machine *machine) {
@@ -2155,6 +2167,9 @@ typedef struct {
  * with state 26, never another pairing. Both are state-format constants of a
  * build-identity-bound artifact and sit outside the ABI promise. */
 #define T64_STATE_CONTAINER_VERSION_V2 UINT32_C(2)
+/* Container version word of a state 27 blob (plan 13-09): 3 with state 27,
+ * the third pairing of the family (1 with 25, 2 with 26). */
+#define T64_STATE_CONTAINER_VERSION_V3 UINT32_C(3)
 #define T64_STATE_HEADER_BYTES 0x120u
 #define T64_STATE_ENTRY_BYTES 56u
 #define T64_STATE_TRAILER_BYTES 32u

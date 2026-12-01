@@ -1,9 +1,10 @@
 /*
- * Public C API of the deterministic machine: the ABI bound at 1.0 by
- * docs/abi/FREEZE-CANDIDATE.md, under the ABI rules of docs/spec/api.md (an
- * additive change raises the minor of the version constants below). Host
- * callbacks own allocation and release; core execution never calls back into
- * the host.
+ * Public C API of the deterministic machine: ABI major 1, bound at 1.0 by
+ * docs/abi/FREEZE-CANDIDATE.md and amended once, additively, to 1.1 (the
+ * minor adds the state container format string for state 27 and nothing else),
+ * under the ABI rules of docs/spec/api.md (an additive change raises the minor
+ * of the version constants below). Host callbacks own allocation and release;
+ * core execution never calls back into the host.
  */
 #ifndef TENDIES64_T64_MACHINE_H
 #define TENDIES64_T64_MACHINE_H
@@ -40,7 +41,7 @@
  * it compiled against and the library it linked agree.
  */
 #define T64_ABI_VERSION_MAJOR UINT32_C(1)
-#define T64_ABI_VERSION_MINOR UINT32_C(0)
+#define T64_ABI_VERSION_MINOR UINT32_C(1)
 #define T64_ABI_VERSION                                                        \
   ((T64_ABI_VERSION_MAJOR << 16) | T64_ABI_VERSION_MINOR)
 
@@ -674,8 +675,9 @@ T64_API t64_status t64_machine_digest(const t64_machine *machine,
  * docs/spec/state-container.md; it is an integrity-checked copy of the
  * canonical machine state plus the host observer cursors, not an
  * authenticated or portable artifact. Export is defined for the composite
- * family: state serialization version 25 (container version 1) and, since plan
- * 10-11, version 26 (container version 2, the si-v2 profiles).
+ * family: state serialization version 25 (container version 1), version 26
+ * (container version 2, the si-v2 profiles) and version 27 (container version
+ * 3, the si-v3 profiles).
  *
  * Size-then-copy-out: a NULL buffer or a capacity below the required length
  * returns BUFFER_TOO_SMALL, sets *length_out to the required length and
@@ -698,16 +700,19 @@ T64_API t64_status t64_machine_state_export(const t64_machine *machine,
                                             uint8_t *bytes_out, size_t capacity,
                                             size_t *length_out);
 /*
- * The public name of container version 2 (plan 10-15, CORE-06), beside
+ * The public names of container versions 2 and 3, beside
  * T64_STATE_CONTAINER_FORMAT above: a state serialization version 26 machine
- * (the si-v2 profiles) writes container version word 2. This is a state-format
- * constant, outside the ABI promise: a state blob is accepted only by the build
- * identity and profile that wrote it (docs/spec/state-container.md, "Stability"),
- * and the string names a state format, not an ABI element. The runner pairs
- * the string with the profile at prelaunch: the v1 string with state 25 and the
- * v2 string with state 26; every other pair is refused at guest tick 0.
+ * (the si-v2 profiles) writes container version word 2 and a state
+ * serialization version 27 machine (the si-v3 profiles) writes container
+ * version word 3. These are state-format constants, outside the ABI promise: a
+ * state blob is accepted only by the build identity and profile that wrote it
+ * (docs/spec/state-container.md, "Stability"), and each string names a state
+ * format, not an ABI element. The runner pairs the string with the profile at
+ * prelaunch: the v1 string with state 25, the v2 string with state 26 and the
+ * v3 string with state 27; every other pair is refused at guest tick 0.
  */
 #define T64_STATE_CONTAINER_FORMAT_V2 "t64.state-container.v2"
+#define T64_STATE_CONTAINER_FORMAT_V3 "t64.state-container.v3"
 
 /*
  * State import (plan 09-09).

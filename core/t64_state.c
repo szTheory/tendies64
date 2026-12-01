@@ -114,13 +114,17 @@ static bool put_u64(uint8_t *base, uint64_t total, uint64_t offset,
 
 /*
  * The container version word that belongs to a state serialization version:
- * 2 for state 26 and 1 for every other state word. The exporter writes it
- * and the importer's header check compares the blob's word with it, so only
- * the pairs (1, 25) and (2, 26) can pass the header and the registry
- * (plan 10-11): version 1 with state 26 and version 2 with state 25 both
- * refuse with the container version reason before any apply.
+ * 3 for state 27, 2 for state 26 and 1 for every other state word. The
+ * exporter writes it and the importer's header check compares the blob's word
+ * with it, so only the pairs (1, 25), (2, 26) and (3, 27) can pass the header
+ * and the registry (plans 10-11 and 13-09): version 1 with state 26 and
+ * version 2 with state 25 both refuse with the container version reason before
+ * any apply.
  */
 static uint32_t state_container_version_for(uint32_t state_version) {
+  if (state_version == 27u) {
+    return T64_STATE_CONTAINER_VERSION_V3;
+  }
   return state_version == 26u ? T64_STATE_CONTAINER_VERSION_V2
                               : T64_STATE_CONTAINER_VERSION;
 }
@@ -477,9 +481,11 @@ t64_status t64_machine_state_export(const t64_machine *machine,
 
 #define STATE_DOMAIN "t64.state.si.25"
 #define STATE_DOMAIN_V26 "t64.state.si.26"
+#define STATE_DOMAIN_V27 "t64.state.si.27"
 #define STATE_DOMAIN_BYTES 15u
 #define STATE_VERSION_REGISTERED 25u
 #define STATE_VERSION_REGISTERED_V26 26u
+#define STATE_VERSION_REGISTERED_V27 27u
 #define STATE_TABLE_ID_MAX 32u
 
 typedef enum { STATE_MODE_VALIDATE = 0, STATE_MODE_APPLY = 1 } state_mode;
@@ -1802,7 +1808,7 @@ static void state_read_rdp(state_reader *r) {
   (void)state_rd_bytes(r, m->rdp_triangle_coverage,
                        T64_RDP_TRIANGLE_COVERAGE_BYTES);
 
-  if (t64_has_si_v26_profile(m)) {
+  if (t64_has_si_depth_state_profile(m)) {
     /* State 26 (plan 10-12): the five depth scalars sit here, inside the RDP
      * block and so before the triangle-render proof below, which needs them
      * to prove a Z triangle in flight (a reader that took them after the
@@ -2110,7 +2116,7 @@ static void state_read_rdp_carried(state_reader *r) {
     STATE_CHECK(r, closed, T64_STATE_REASON_FIELD_RANGE,
                 T64_STATE_RULE_ENUM_CLOSED);
   }
-  if (t64_has_si_v26_profile(m)) {
+  if (t64_has_si_depth_state_profile(m)) {
     /* State 26 (plan 10-12): the hidden depth table ends section 8, one byte
      * per RDRAM halfword. The depth writer stores 0x80 | (code & 3) and every
      * accepted backing write clears the entry (core/t64_rdp_depth.c,
@@ -2960,12 +2966,17 @@ static bool state_version_registered(const t64_machine *machine,
          ((version == STATE_VERSION_REGISTERED &&
            t64_has_si_v25_profile(machine)) ||
           (version == STATE_VERSION_REGISTERED_V26 &&
-           t64_has_si_v26_profile(machine)));
+           t64_has_si_v26_profile(machine)) ||
+          (version == STATE_VERSION_REGISTERED_V27 &&
+           t64_has_si_v27_profile(machine)));
 }
 
 /* The canonical domain text of the machine's state version (both texts are
  * STATE_DOMAIN_BYTES long). Only a registered family machine reaches it. */
 static const char *state_domain_for(const t64_machine *machine) {
+  if (t64_has_si_v27_profile(machine)) {
+    return STATE_DOMAIN_V27;
+  }
   return t64_has_si_v26_profile(machine) ? STATE_DOMAIN_V26 : STATE_DOMAIN;
 }
 
@@ -3080,7 +3091,8 @@ static bool state_parse_table(const t64_machine *machine,
    * digest recomputation follow the same version, so a blob whose domain was
    * forged to the other text, even fully re-signed, is refused here and never
    * reaches a reader of the other layout. */
-  if ((!t64_has_si_v25_profile(machine) && !t64_has_si_v26_profile(machine)) ||
+  if ((!t64_has_si_v25_profile(machine) && !t64_has_si_v26_profile(machine) &&
+       !t64_has_si_v27_profile(machine)) ||
       memcmp(bytes + (size_t)table->canonical_offset,
              state_domain_for(machine), STATE_DOMAIN_BYTES) != 0) {
     state_report_failure(report, T64_STATE_REASON_SECTION_BOUNDS, 0u, 0u,
@@ -3274,7 +3286,7 @@ static void state_commit(t64_machine *machine, const uint8_t *bytes,
   machine->trace_head = 0u;
   machine->trace_count = 0u;
   (void)memset(machine->trace_records, 0, sizeof machine->trace_records);
-  if (!t64_has_si_v26_profile(machine)) {
+  if (!t64_has_si_depth_state_profile(machine)) {
     machine->rdp.depth_image_address = 0u;
   }
   machine->rsp_observed_pc = 0u;

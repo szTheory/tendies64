@@ -400,6 +400,8 @@ repo.ucode-refusal-scan
 repo.ucode-scan-selftest
 install.abi-1.0-consumer
 unit.core.profile.v27-predicates
+unit.core.profile.v27-registry
+unit.core.profile.v27-differential
 repo.provisional-profiles'
 
 CPU_COVERAGE_OPCODES='ADD

@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROBE_PROFILE "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k"
+#define PROBE_PROFILE "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k"
 
 typedef struct {
   t64_host_allocator allocator;

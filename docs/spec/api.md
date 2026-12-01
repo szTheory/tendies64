@@ -42,8 +42,8 @@ the disagreement is a defect to repair by a numbered plan.
 
 ### 2.1 Version constants
 
-`T64_ABI_VERSION_MAJOR` is 1 and `T64_ABI_VERSION_MINOR` is 0. `T64_ABI_VERSION`
-is `(major << 16) | minor` (0x00010000), and `t64_abi_version()` returns that
+`T64_ABI_VERSION_MAJOR` is 1 and `T64_ABI_VERSION_MINOR` is 1. `T64_ABI_VERSION`
+is `(major << 16) | minor` (0x00010001), and `t64_abi_version()` returns that
 value for the library built from the same sources, so a host can assert that
 the header it compiled against and the library it linked agree. The number is
 an ABI identity: it names the binary interface a host compiles against and is
@@ -66,12 +66,13 @@ whose minor is at most the library minor (the coded rule of
 `T64_STATUS_ABI_MISMATCH`, `*machine_out` is NULL and nothing was allocated: a
 caller minor above `T64_ABI_VERSION_MINOR` (a header newer than the library it
 links) and any other major are refused, and major 0 is refused too. The exact
-minor match that applied at major 0, before the bind, is history. At the bind
-the library minor is 0, so the exercised cases are the accepted equality and the
-refusals of a caller minor one above and of another major
-(`unit.core.api.struct-size`; `unit.core.api.abi-version` checks the
-constants); accepting a caller minor below the library minor cannot be
-exercised until a first additive minor exists.
+minor match that applied at major 0, before the bind, is history. Since the
+first additive minor (1.1) the library minor is 1, so the exercised cases are
+the accepted equality, the accepted older minor (a caller compiled against 1.0:
+`unit.core.api.abi-major-rule` and `install.abi-1.0-consumer`, which links the
+frozen 1.0 header to the installed 1.1 library) and the refusals of a caller
+minor one above (1.2) and of another major (`unit.core.api.struct-size`;
+`unit.core.api.abi-version` checks the constants).
 
 After the bind the minor increments on every additive change of a bound golden
 (section 14). A host compiled against an older minor of major 1 therefore keeps
@@ -85,12 +86,16 @@ The package is named `tendies64` and is installed in the install component
 `include/tendies64/t64_machine.h` and
 `lib/cmake/tendies64/tendies64{Config,ConfigVersion,Targets,Targets-<config>}.cmake`
 (the library directory follows `GNUInstallDirs`). The package version is the ABI
-number 1.0.0 with `COMPATIBILITY SameMajorVersion`:
-`find_package(tendies64 1.0 CONFIG REQUIRED)` accepts it, and so does a request
-of major 1 that is not above the package version, while a request for 1.1 (a
-minor above the package's) or for 1.0.5 (a patch above) is refused, as is a
-request of another major (`installed.controls.version-mismatch-minor` and
-`installed.controls.version-mismatch-patch` run the first two).
+number 1.1.0 with `COMPATIBILITY SameMajorVersion`:
+`find_package(tendies64 1.0 CONFIG REQUIRED)` and `find_package(tendies64 1.1
+CONFIG REQUIRED)` accept it, and so does a request of major 1 that is not above
+the package version, while a request for 1.2 (a minor above the package's) or
+for 1.1.5 (a patch above) is refused, as is a request of another major
+(`installed.controls.version-mismatch-minor`,
+`installed.controls.version-mismatch-patch` and
+`installed.controls.version-mismatch-major` run the three, the last requesting
+major 2; `SameMajorVersion` refuses every request of another major, an older
+major included).
 `project(VERSION)` stays 0.0.0 and is not a release version; "version mismatch"
 in this document always means an ABI constant. The imported target is
 `tendies64::core`. The configuration records `tendies64_BUILD_ID` and
@@ -592,7 +597,8 @@ rules.
 State blobs are build-identity-bound and outside the ABI promise. A blob is
 accepted only by the build identity and profile that wrote it, and no
 cross-build, cross-version or cross-implementation portability is promised. The
-container version word, the format strings (`t64.state-container.v1` and `.v2`)
+container version word, the format strings (`t64.state-container.v1`, `.v2`
+and `.v3`, the last added by the 1.1 amendment)
 and the section layout are state-format constants of one build family, not
 public API (`docs/spec/state-container.md` "Scope and evidence"). The header
 constants `T64_STATE_*` are the closed vocabulary of the import report.
@@ -741,13 +747,38 @@ State blobs are outside the promise (section 10.4): a state serialization
 version may change with a build without any compatibility path. The profile
 registry and the state formats grow only through the additive profiles above.
 
+One constant class is not listed above: a new object-like constant (a name and
+a value, no function, no struct member, no status). The 1.1 amendment adds one,
+`T64_STATE_CONTAINER_FORMAT_V3`, the public name of container version 3 beside
+the V1 and V2 names. It is additive on the same ground as the listed classes
+(no existing host reads it and no existing value moves), it adds one pin to
+`docs/abi/layout.c`, and the amendment row of the record names it so that the
+class is on the record.
+
+Written exception for provisional ids. The four descriptor 14 ids
+(`ntsc-cart-4m-openipl3-rdram-b-t1-si-v3` and its `-e4k`, `-e16k` and `-s32k`
+variants) are registered with the 1.1 amendment as behavior-identical copies of
+the si-v2 ids and are listed in `docs/abi/provisional-profiles.txt`. The rule
+above (an existing id keeps its descriptor, its descriptor hash and its digests)
+applies to an id only once it is delisted: until then a listed id's descriptor,
+profile hash and digests may change as the behavior commits of the milestone land
+(`repo.provisional-profiles` requires each registered descriptor 14 id to be
+listed and each row to name a registered id). Delisting fixes them: the list has
+zero rows at the Phase 15 close, delisting moves no digest, and an id is never
+re-added. The exception covers those four ids only; every earlier id keeps its
+digests (the digest sweep with the four ids as extra head ids shows no
+difference on any earlier id). A digest or a pin recorded on a listed id is a
+regression pin and is never cross-phase evidence.
+
 ## 14. The bound record, the rule after the bind and amendments
 
 ABI 1.0 is bound by four generated or checked goldens and one record that
 recomputes them. Phase 11 bound the 0.x freeze candidate (ABI 0.1); the final
 bind of Phase 12 confirmed it with no amendment and set the version to 1.0
 (package 1.0.0) in one commit that settled the header text and rewrote the
-goldens.
+goldens. The first amendment, made in Phase 13, raised the version to 1.1
+(package 1.1.0): one new constant, the minor and header comments, with the four
+descriptor 14 ids registered in the same commit (section 13).
 
 | Golden | Path |
 | --- | --- |
@@ -776,9 +807,11 @@ increment of the ABI minor and of the package version's minor (1.1 and 1.1.0
 follow 1.0 and 1.0.0) and a dated row in the record's amendment log; the check
 requires the ABI minor to equal the minor at the bind plus the amendment rows
 made after it, so a commit that skips a step fails `repo.abi-freeze-record`. An
-incompatible change is a new major with its own record. The number 1.0 is an ABI
-identity: this document promises no release version, tag or package channel,
-and the record carries that as an owner-review item.
+incompatible change is a new major with its own record. The numbers 1.0 and 1.1
+are ABI identities: ABI 1.1 and package 1.1.0 follow the owner decision of
+2026-11-26 (identity constants only), `project(VERSION)` stays 0.0.0 and this
+document promises no release version, tag or package channel; the record carries
+that as an owner-review item.
 
 The evidence for the bind is the installed-consumer suite of section 16, which
 the record's "Evidence for the bind" cites by run. It is a software-interface
@@ -805,7 +838,10 @@ behavior.
   member inserts a member, which is not an additive change (section 13), so the
   eight holes of the record stay as bound (review item S-05).
 - A caller minor below the library minor is accepted by the coded create rule
-  (section 2.2) but cannot be exercised while the library minor is 0.
+  (section 2.2) and is exercised since 1.1 by the frozen 1.0-header consumer
+  (`install.abi-1.0-consumer`).
+- The four descriptor 14 ids are provisional (section 13): their descriptor,
+  profile hash and digests may change until the milestone closes.
 - The frame-event counter and `T64_STOP_FRAME_EVENT_COUNT` are defined with no
   public way to advance the counter (section 8.2).
 - `T64_STATUS_UNSUPPORTED_ROM_ORDER` and `T64_STOP_REASON_HALT` are reserved
@@ -825,7 +861,9 @@ behavior.
 | layout and constants | `repo.abi-layout`, `install.abi-layout` |
 | the bound freeze record and its seeded incompatible changes | `repo.abi-freeze-record`, `repo.abi-freeze-selftest` |
 | public symbols, the `t64i_` prefix, API-04 | `install.abi-symbols`, `repo.abi-prefix`, `api04.members`, `api04.disasm`, `api04.headers`, `api04.seeded`, `installed.controls.symbol-collision` |
-| ABI version, handshake, `struct_size` | `unit.core.api.abi-version`, `unit.core.api.handshake`, `unit.core.api.struct-size`, `installed.consumer.ops-handshake`, `installed.consumer.ops-struct-size` |
+| ABI version, handshake, `struct_size` | `unit.core.api.abi-version`, `unit.core.api.abi-major-rule`, `unit.core.api.handshake`, `unit.core.api.struct-size`, `installed.consumer.ops-handshake`, `installed.consumer.ops-struct-size` |
+| a 1.0-header consumer against the 1.1 library | `install.abi-1.0-consumer` |
+| the descriptor 14 family and its provisional list | `unit.core.profile.v27-registry`, `unit.core.profile.v27-differential`, `repo.provisional-profiles` |
 | poison, reentrancy, NULL machine, refusals never poison, defect sites | `unit.core.api.poison`, `unit.core.api.reentrant`, `unit.core.api.null-machine`, `unit.core.api.refusals-never-poison`, `unit.core.api.defect-sites`, `installed.consumer.ops-poison-query` |
 | reset, unload, the answer of every entry without an image | `unit.core.api.reset`, `unit.core.api.unload`, `unit.core.api.not-ready-table`, `installed.consumer.ops-reset`, `installed.consumer.ops-unload` |
 | `t64_machine_bus_write` carve-out | `unit.core.api.bus-carve-out`, `installed.consumer.ops-bus` |

@@ -6,7 +6,11 @@ document specifies the export half (plan 09-08) and the import half (plan
 09-09, sections "Import" onward); the boundary matrix, the mutants and the field
 audit follow in plan 09-09.1. Container version 1 carries state 25 (the four
 si-v1 ids); container version 2 carries state 26 (the four si-v2 ids, plan
-10-11) and is specified in the section "Container v2 (state 26)".
+10-11) and is specified in the section "Container v2 (state 26)". Container
+version 3 carries state 27 (the four provisional si-v3 ids, plan 13-09): its
+format string is `t64.state-container.v3` and, at the registration, its section
+layout is the version 2 layout under the domain text `t64.state.si.27`; the
+members that state 27 adds arrive with plan 13-10 and are specified there.
 
 ## Scope and evidence
 

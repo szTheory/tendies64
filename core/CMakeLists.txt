@@ -157,7 +157,7 @@ install(EXPORT tendies64Targets NAMESPACE tendies64:: FILE tendies64Targets.cmak
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/tendies64" COMPONENT Development)
 write_basic_package_version_file(
   "${CMAKE_CURRENT_BINARY_DIR}/tendies64ConfigVersion.cmake"
-  VERSION 1.0.0 COMPATIBILITY SameMajorVersion)
+  VERSION 1.1.0 COMPATIBILITY SameMajorVersion)
 configure_package_config_file(tendies64Config.cmake.in
   "${CMAKE_CURRENT_BINARY_DIR}/tendies64Config.cmake"
   INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/tendies64")
@@ -1083,12 +1083,27 @@ target_include_directories(test_profile_v27 PRIVATE
   "${CMAKE_SOURCE_DIR}/tools/common")
 target_link_libraries(test_profile_v27 PRIVATE t64_core t64_sha256)
 t64_target_warnings(test_profile_v27)
+add_dependencies(test_profile_v27 t64-boot-fixtures t64-phase10-composite-fixture
+  t64-phase12-title-fixture)
 add_test(NAME unit.core.profile.v27-predicates
   COMMAND test_profile_v27 --case v27-predicates)
 set_tests_properties(unit.core.profile.v27-predicates PROPERTIES
   TIMEOUT 20
   COST 0.05
   LABELS "unit;phase13")
+# Registry and si-v2 versus si-v3 differential (plan 13-09, CORE-07): the four ids resolve with
+# the 14/22/27 tuple, and the authored composite and title ROMs give equal video, audio and save
+# bytes on si-v2-s32k and si-v3-s32k. COST is the measured native seconds of the differential (about 1.5 s); TIMEOUT is a literal of at least 3.5 times that and twice the COST (F-108).
+add_test(NAME unit.core.profile.v27-registry
+  COMMAND test_profile_v27 --case v27-registry)
+add_test(NAME unit.core.profile.v27-differential
+  COMMAND test_profile_v27 --case v27-differential)
+set_tests_properties(unit.core.profile.v27-registry
+  unit.core.profile.v27-differential PROPERTIES
+  LABELS "unit;phase13"
+  TIMEOUT 60
+  COST 2
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_BOOT_FIXTURES_DIR=${T64_BOOT_FIXTURE_DIR}")
 
 # Digest v26 (plan 10-09): the completeness flip over every member of the RDP
 # block and the tables, and the strip differential against the v25 stream.

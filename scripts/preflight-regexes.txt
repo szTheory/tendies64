@@ -49,3 +49,10 @@
 # Plan 13-08 registers the v27 predicate matrix and the provisional-list check.
 1	^unit\.core\.profile\.v27-predicates$
 1	^repo\.provisional-profiles$
+# Plan 13-09 registers the registry and differential cases of the descriptor 14 family and
+# uses these verify regexes (counts measured with ctest -N -R at the plan 13-09 head).
+1	^unit\.core\.profile\.v27-registry$
+1	^unit\.core\.profile\.v27-differential$
+10	^(unit\.core\.profile\.v2[67]|unit\.core\.profile\.v27-(registry|differential|predicates)|unit\.core\.ucode\.probe|repo\.ucode-refusal-scan|repo\.si-membership-sites)
+25	^(repo\.abi|repo\.stale|unit\.core\.api\.|install\.abi-1\.0-consumer)
+3	^(repo\.provisional-profiles|repo\.docs|repo\.docs-selftest)$
