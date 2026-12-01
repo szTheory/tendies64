@@ -1257,6 +1257,440 @@
         "source": "refused-packet control; blank frames, never a pass (fixtures/title/title-spec.md TS-13; blank digest in fixtures/title/title.expected.json from fixtures/title/title_oracle.py).",
         "revision": "sha256:26ec0fb8702b2fa9cad0b3671361274e52a18beb7ef43a671d4f8b76ab347de8"
       }
+    },
+    {
+      "id": "ucode-src-rsp-inc",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rsp.inc"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "486640e47580369f8db4175fa6bcc04baef0ff23387bfa1fb6c2c5dd8c77f5ff",
+      "size": 49202,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:486640e47580369f8db4175fa6bcc04baef0ff23387bfa1fb6c2c5dd8c77f5ff"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-queue-inc",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rsp_queue.inc"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "68be661007f579f104b39d20e72af7d03f0ca39f9f57646e15ff48048fa815fd",
+      "size": 31978,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:68be661007f579f104b39d20e72af7d03f0ca39f9f57646e15ff48048fa815fd"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-dma-inc",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rsp_dma.inc"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "846ffc931a5e6573d57d7e38598d9319e7902096a467c19d17243bad0f229a47",
+      "size": 6208,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:846ffc931a5e6573d57d7e38598d9319e7902096a467c19d17243bad0f229a47"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-assert-inc",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rsp_assert.inc"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "ff315b8dbcb5690a79cc538824f21005fac7434ddc857563b89fdf69bd507070",
+      "size": 525,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:ff315b8dbcb5690a79cc538824f21005fac7434ddc857563b89fdf69bd507070"
+      }
+    },
+    {
+      "id": "ucode-src-rspq-constants-h",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rspq_constants.h"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "8230892aa2a64c53e965d154d0f0b4a7ab4a213ac6e9ab3baf1e098ecc92de20",
+      "size": 5142,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:8230892aa2a64c53e965d154d0f0b4a7ab4a213ac6e9ab3baf1e098ecc92de20"
+      }
+    },
+    {
+      "id": "ucode-src-rdpq-constants-h",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rdpq_constants.h"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "0ce89e235a5ed8c92999e68ef041fa10e7c4ea095dd31885224dd3b45b3a3e8e",
+      "size": 1500,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:0ce89e235a5ed8c92999e68ef041fa10e7c4ea095dd31885224dd3b45b3a3e8e"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-ld",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "rsp.ld"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "fb330e6819dd6cfd67f5272b0715bc8be317f44a88c55c583bbf9c3a4805f411",
+      "size": 1749,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:fb330e6819dd6cfd67f5272b0715bc8be317f44a88c55c583bbf9c3a4805f411"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-queue-s",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/rspq/rsp_queue.S"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "f0c12632a295e66d9d5670c7ba50f30525abb2bb016a00deaaf285b11c4354b7",
+      "size": 519,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:f0c12632a295e66d9d5670c7ba50f30525abb2bb016a00deaaf285b11c4354b7"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-mixer-s",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/audio/rsp_mixer.S"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "4d9cd2e324a3d0ed461ee3d2880071a125058d2e24841af9ec9220b060ca9cd6",
+      "size": 42484,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:4d9cd2e324a3d0ed461ee3d2880071a125058d2e24841af9ec9220b060ca9cd6"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-rdpq-s",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/rdpq/rsp_rdpq.S"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "cd9fd0f52d76f2c8c752d7ace56f6153ec887e992138fcf03b0e8e36affc7693",
+      "size": 29925,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:cd9fd0f52d76f2c8c752d7ace56f6153ec887e992138fcf03b0e8e36affc7693"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-rdpq-inc",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rsp_rdpq.inc"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "5e1d6bd1e57701b5bb89c8923c8146c5ca20eaabbd3764feabd02f5993b5ef19",
+      "size": 45060,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:5e1d6bd1e57701b5bb89c8923c8146c5ca20eaabbd3764feabd02f5993b5ef19"
+      }
+    },
+    {
+      "id": "ucode-src-rsp-rdpq-tri-inc",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rsp_rdpq_tri.inc"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "e1e17fd686a1e2800b0a7eaafe1c43a309a86705e54afa869de86a257b351716",
+      "size": 32807,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:e1e17fd686a1e2800b0a7eaafe1c43a309a86705e54afa869de86a257b351716"
+      }
+    },
+    {
+      "id": "ucode-src-rdpq-macros-h",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "include/rdpq_macros.h"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "6c1ee24daa618cdca631dbc57bcb32f982a6c2c30bfa42f5d03ba81355c57cc5",
+      "size": 43781,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:6c1ee24daa618cdca631dbc57bcb32f982a6c2c30bfa42f5d03ba81355c57cc5"
+      }
+    },
+    {
+      "id": "ucode-src-license-md",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "LICENSE.md"
+      },
+      "build": {
+        "recipe": "Fetched by raw URL at the pinned commit into the ignored directory build/fixtures/ucode by scripts/build-ucode.sh, verified by size and SHA-256 as part of the whole set of 14 files, never committed or uploaded.",
+        "toolchain": [
+          "libdragon@98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd",
+      "size": 1210,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The file is fetched at build time and never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this file is fetched at build time into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
+        "revision": "sha256:88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd"
+      }
     }
   ]
 }
