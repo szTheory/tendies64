@@ -504,6 +504,21 @@ set_tests_properties(installed.consumer.three-way PROPERTIES
   COST 0.6
   FIXTURES_REQUIRED t64_consumer)
 
+# install.abi-1.0-consumer (plan 13-08, API-08): tests/abi-1.0/compat10.c, which includes only the
+# frozen copy of the 1.0 public header, is compiled with plain cc against the installed archive
+# and run on the composite ROM; the action also runs its two negative controls (a header of
+# minor 1 fails the compile-time assertion, a changed byte fails the frozen-header hash check).
+# It reads the moved prefix of install.setup. COST is the measured native seconds.
+add_test(NAME install.abi-1.0-consumer
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/check-install.sh
+          --build ${CMAKE_BINARY_DIR} abi10 --rom "${T64_CONSUMER_ROM}"
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(install.abi-1.0-consumer PROPERTIES
+  LABELS "install;phase13"
+  TIMEOUT 120
+  COST 0.6
+  FIXTURES_REQUIRED t64_install)
+
 # repo.installed-case-map (plan 11-22, carry-in T8, W-5): the cases the built consumer
 # lists (`t64c --list-cases`), the closed list tests/installed-consumer/cases.txt and the
 # registered installed.consumer.* CTest names agree: every case has exactly one name

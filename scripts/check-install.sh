@@ -67,6 +67,18 @@
 #               build/gate); nothing is rebuilt
 # --work DIR    scratch directory (default BUILD/install-check)
 #
+#   abi10 [--rom PATH]
+#                  plan 13-08 (API-08): compile tests/abi-1.0/compat10.c, which includes ONLY the
+#                  frozen copy of the 1.0 public header under tests/abi-1.0/include, with plain
+#                  cc against the installed archive of the moved prefix and run it on the
+#                  composite ROM. Checks the frozen header against its own hash line
+#                  (tests/abi-1.0/header.sha256, never docs/abi/header.sha256), passes the
+#                  installed header's version and minor and the composite final-digest pin of
+#                  tests/installed-consumer/t64c_composite.h as macros, and runs two negative
+#                  controls: a copy of the frozen header with minor 1 must fail to compile on
+#                  the compile-time assertion, and a copy with one changed byte must fail the
+#                  hash check
+#
 # The consumer is a separate top-level CMake project: this script never adds it
 # to the main build and passes it nothing but the prefix, the generator, the
 # build type, the compiler and the compile-commands switch.
@@ -80,7 +92,7 @@ BUILD=$ROOT/build/gate
 WORK=
 
 usage() {
-  echo "usage: sh scripts/check-install.sh [--build DIR] [--work DIR] setup|build|run CASE [ARGS]|control ID [--rom PATH]|sanitize shipped|instrumented [--steps N] [--digest-stride N] [--rom PATH]|tsan [--seed-race] [--rom PATH]|fresh-archive [--rom PATH]|three-way [--rom PATH] [--supervisor PATH]" >&2
+  echo "usage: sh scripts/check-install.sh [--build DIR] [--work DIR] setup|build|run CASE [ARGS]|control ID [--rom PATH]|sanitize shipped|instrumented [--steps N] [--digest-stride N] [--rom PATH]|tsan [--seed-race] [--rom PATH]|fresh-archive [--rom PATH]|three-way [--rom PATH] [--supervisor PATH]|abi10 [--rom PATH]" >&2
   exit 2
 }
 
@@ -1009,6 +1021,82 @@ cmd_fresh_archive() {
   echo "check-install: fresh-archive ok: exported tree built outside the repository, six files installed into a prefix with a space, consumer smoke and composite agree, no source or build path in the prefix, $((_t_end - _t_start)) s in all"
 }
 
+# abi10_hash_ok HEADER: the file's SHA-256 equals the line of tests/abi-1.0/header.sha256.
+abi10_hash_ok() {
+  _want=$(cut -d ' ' -f 1 "$ROOT/tests/abi-1.0/header.sha256")
+  [ -n "$_want" ] || die "tests/abi-1.0/header.sha256 holds no hash"
+  [ "$(sha256_of "$1")" = "$_want" ]
+}
+
+cmd_abi10() {
+  _rom="$ROOT/build/fixtures/phase10-composite-s32k.z64"
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+      --rom)
+        [ "$#" -ge 2 ] || usage
+        _rom=$2
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  [ -f "$_rom" ] || die "no composite ROM: $_rom"
+  [ -d "$MOVED" ] || die "no moved prefix: run setup first"
+  _frozen="$ROOT/tests/abi-1.0/include"
+  _src="$ROOT/tests/abi-1.0/compat10.c"
+  _dir="$WORK/abi10"
+  _cc=$(cache_value CMAKE_C_COMPILER)
+  [ -n "$_cc" ] || die "the build tree records no C compiler"
+  rm -rf "$_dir"
+  mkdir -p "$_dir"
+  abi10_hash_ok "$_frozen/tendies64/t64_machine.h" \
+    || fail "abi10: the frozen 1.0 header does not match tests/abi-1.0/header.sha256"
+  echo "abi10: the frozen header matches its own hash line"
+  _major=$(sed -n 's/^#define T64_ABI_VERSION_MAJOR UINT32_C(\([0-9][0-9]*\))$/\1/p' "$MOVED/include/tendies64/t64_machine.h")
+  _minor=$(sed -n 's/^#define T64_ABI_VERSION_MINOR UINT32_C(\([0-9][0-9]*\))$/\1/p' "$MOVED/include/tendies64/t64_machine.h")
+  [ -n "$_major" ] && [ -n "$_minor" ] || die "the installed header states no ABI version"
+  _version=$(printf '0x%08xu' $((_major * 65536 + _minor)))
+  _digest=$(sed -n 's/^#define T64C_PIN_FINAL_DIGEST_HEX "\(.*\)"$/\1/p' "$ROOT/tests/installed-consumer/t64c_composite.h")
+  [ -n "$_digest" ] || die "no final digest pin in t64c_composite.h"
+  echo "abi10: the installed header states ABI ${_major}.${_minor}"
+  set -- -std=c99 -Wall -Wextra -Wpedantic -Werror \
+    "-DT64_COMPAT_LIBRARY_VERSION=$_version" "-DT64_COMPAT_LIBRARY_MINOR=$_minor" \
+    "-DT64_COMPAT_FINAL_DIGEST_HEX=\"$_digest\""
+  if ! "$_cc" "$@" -I "$_frozen" -o "$_dir/compat10" "$_src" "$MOVED/lib/libt64_core.a" \
+    >"$_dir/cc.log" 2>&1; then
+    cat "$_dir/cc.log" >&2
+    fail "abi10: compat10.c does not compile and link against the installed archive"
+  fi
+  if ! "$_dir/compat10" "$_rom" >"$_dir/run.txt" 2>&1; then
+    cat "$_dir/run.txt" >&2
+    fail "abi10: the 1.0 consumer failed against the installed archive"
+  fi
+  cat "$_dir/run.txt"
+  grep -qx 'compat10 PASS' "$_dir/run.txt" || fail "abi10: no PASS line"
+  # Negative control 1: the same file against a header whose minor is 1 must fail to
+  # compile on the compile-time assertion (and on nothing else).
+  mkdir -p "$_dir/minor1/tendies64"
+  sed 's/^#define T64_ABI_VERSION_MINOR UINT32_C(0)$/#define T64_ABI_VERSION_MINOR UINT32_C(1)/' \
+    "$_frozen/tendies64/t64_machine.h" >"$_dir/minor1/tendies64/t64_machine.h"
+  grep -qx '#define T64_ABI_VERSION_MINOR UINT32_C(1)' "$_dir/minor1/tendies64/t64_machine.h" \
+    || die "abi10: the control header was not doctored (the frozen header no longer states minor 0)"
+  if "$_cc" "$@" -fsyntax-only -I "$_dir/minor1" "$_src" >"$_dir/minor1.log" 2>&1; then
+    fail "abi10: control: compat10.c compiled against a header of minor 1"
+  fi
+  grep -q 't64_compat10_header_is_abi_1_0' "$_dir/minor1.log" \
+    || { cat "$_dir/minor1.log" >&2; fail "abi10: control: the compile failed, but not on the compile-time assertion"; }
+  echo "abi10: control: a header of minor 1 fails the compile-time assertion"
+  # Negative control 2: one changed byte of the frozen header fails the hash check.
+  cp "$_frozen/tendies64/t64_machine.h" "$_dir/flipped.h"
+  printf ' ' >>"$_dir/flipped.h"
+  if abi10_hash_ok "$_dir/flipped.h"; then
+    fail "abi10: control: a changed header passed the hash check"
+  fi
+  echo "abi10: control: a changed byte fails the hash check"
+  rm -rf "$_dir"
+  echo "check-install: abi10 ok: the 1.0 header consumer ran against the installed ABI ${_major}.${_minor} archive"
+}
+
 case $SUB in
   setup) [ "$#" -eq 0 ] || usage; cmd_setup ;;
   build) [ "$#" -eq 0 ] || usage; cmd_build ;;
@@ -1018,5 +1106,6 @@ case $SUB in
   tsan) cmd_tsan "$@" ;;
   fresh-archive) cmd_fresh_archive "$@" ;;
   three-way) cmd_three_way "$@" ;;
+  abi10) cmd_abi10 "$@" ;;
   *) echo "check-install: unknown subcommand: $SUB" >&2; usage ;;
 esac

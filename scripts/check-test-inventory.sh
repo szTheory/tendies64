@@ -397,7 +397,8 @@ repo.ucode-build-controls
 repo.ucode-scan-extract
 unit.core.ucode.probe
 repo.ucode-refusal-scan
-repo.ucode-scan-selftest'
+repo.ucode-scan-selftest
+install.abi-1.0-consumer'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
