@@ -636,6 +636,7 @@ compare_inventory() {
       return 1
     fi
   fi
+  _CTEST_PROCESSES=$((_CTEST_PROCESSES + 1))
   if [ "$_test_dir" ]; then
     if ! ctest --test-dir "$_test_dir" -N >"$TMP_ROOT/ctest.out" 2>&1; then
       echo "inventory enumeration error: ctest failed for $_test_dir"
@@ -719,7 +720,7 @@ write_ctest_tree() {
   mkdir -p "$_tree"
   printf '%s\n' "$_names" | while IFS= read -r _name; do
     [ "$_name" ] || continue
-    [ "$_name" = "$_skip" ] && continue
+    case " $_skip " in *" $_name "*) continue ;; esac
     printf 'add_test(%s "/bin/sh" "-c" "exit 0")\n' "$_name"
   done >"$_tree/CTestTestfile.cmake"
 }
@@ -740,6 +741,11 @@ selftest_rejection() {
   fi
 }
 
+# Every removal goes through the one comm path of compare_inventory, so a bounded
+# set of removals keeps every failure class: the first, a middle and the last name,
+# both members of the first adjacent prefix pair (one name a prefix of the next,
+# each removed on its own),
+# and for the asan preset one name that only that preset requires.
 run_mode_selftest() {
   _preset=$1
   _expected=$(expected_names "$_preset")
@@ -748,19 +754,40 @@ run_mode_selftest() {
   write_ctest_tree "$_full" "$_expected"
   compare_inventory "$_preset" "$_full" >/dev/null
 
+  _first=$(printf '%s\n' "$_expected" | sed -n '1p')
+  _middle=$(printf '%s\n' "$_expected" | sed -n "$(( (_count + 1) / 2 ))p")
+  _last=$(printf '%s\n' "$_expected" | sed -n "${_count}p")
+  _pair=$(printf '%s\n' "$_expected" | awk 'NR > 1 && index($0, prev) == 1 { print prev; print $0; exit } { prev=$0 }')
+  if [ -z "$_pair" ]; then
+    echo "selftest failed: no adjacent prefix pair in the expected names of preset $_preset" >&2
+    return 1
+  fi
+  _removals="$_first
+$_middle
+$_last
+$_pair"
+  if [ "$_preset" = asan ]; then
+    _removals="$_removals
+$(printf '%s\n' "$ASAN_ONLY" | sed -n '1p')"
+  fi
+
   _removed=0
-  for _name in $_expected; do
-    _tree="$TMP_ROOT/$_preset/remove-$_name"
-    write_ctest_tree "$_tree" "$_expected" "$_name"
-    selftest_rejection "$_preset" "$_tree" "missing required test: $_name"
+  _n=0
+  printf '%s\n' "$_removals" >"$TMP_ROOT/$_preset.removals"
+  while IFS= read -r _set; do
+    _n=$((_n + 1))
+    _tree="$TMP_ROOT/$_preset/remove-$_n"
+    write_ctest_tree "$_tree" "$_expected" "$_set"
+    selftest_rejection "$_preset" "$_tree" "missing required test: $_set"
     _removed=$((_removed + 1))
-  done
-  echo "inventory selftest removals preset=$_preset count=$_removed expected=$_count"
+  done <"$TMP_ROOT/$_preset.removals"
+  echo "inventory selftest removals preset=$_preset controls=$_removed names=$_count"
   _TOTAL_REMOVED=$((_TOTAL_REMOVED + _removed))
 }
 
 selftest() {
   _TOTAL_REMOVED=0
+  _CTEST_PROCESSES=0
   check_cpu_coverage docs/spec/cpu-instruction-coverage.md
   CPU_COVERAGE_CHECKED=1
   cpu_coverage_selftest
@@ -793,8 +820,17 @@ selftest() {
   printf 'include("missing-inventory-testfile.cmake")\n' >"$_error/CTestTestfile.cmake"
   selftest_rejection gate "$_error" "inventory enumeration error:"
 
-  echo "test inventory selftest PASS removal_controls=$_TOTAL_REMOVED malformed_controls=5"
+  if [ "$_CTEST_PROCESSES" -ne "$SELFTEST_CTEST_PROCESSES" ]; then
+    echo "selftest failed: ctest processes $_CTEST_PROCESSES, the bound is $SELFTEST_CTEST_PROCESSES" >&2
+    return 1
+  fi
+  echo "selftest removal_controls=$_TOTAL_REMOVED malformed_controls=5 ctest_processes=$_CTEST_PROCESSES"
 }
+
+# The selftest runs a constant number of ctest processes per run: per preset one
+# accept control plus the removal controls, then the five malformed controls once.
+SELFTEST_CTEST_PROCESSES=18
+_CTEST_PROCESSES=0
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 cd "$ROOT"
