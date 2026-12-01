@@ -227,6 +227,18 @@ add_test(NAME repo.ucode-admission
 set_tests_properties(repo.ucode-admission PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 1)
 
+# Phase 13 UCODE-02: the six built microcode segments against the literal digest table and the six
+# manifest rows (read-only), and the size, kernel-prefix and o32 controls on temporary copies.
+# Measured about 0.4 s each natively; COST rounded up, the literal TIMEOUT well above 3.5 times it.
+add_test(NAME repo.ucode-qualify
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/build-ucode.sh --qualify)
+set_tests_properties(repo.ucode-qualify PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 1)
+add_test(NAME repo.ucode-build-controls
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/build-ucode.sh --selftest-build)
+set_tests_properties(repo.ucode-build-controls PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 1)
+
 # Phase 9 state field-use audit (plan 09-09.1, D-45): every state member used as
 # an index, length, shift or loop bound maps to a closed importer rule and a
 # named reader of core/t64_state.c; the self-test seeds each fail for their own

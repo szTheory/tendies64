@@ -33,4 +33,7 @@
 # Plan 13-04 registers the microcode fetch selftest and the admission checks.
 1	^repo\.ucode-fetch-selftest$
 1	^repo\.ucode-admission$
-2	^repo\.ucode-
+# Plan 13-05 registers the segment qualification and the build controls.
+1	^repo\.ucode-qualify$
+1	^repo\.ucode-build-controls$
+4	^repo\.ucode-

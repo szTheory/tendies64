@@ -1691,6 +1691,192 @@
         "source": "identity pin of the fetched source bytes (size and SHA-256); not a behavior expectation",
         "revision": "sha256:88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd"
       }
+    },
+    {
+      "id": "ucode-queue-text",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/rspq/rsp_queue.S"
+      },
+      "build": {
+        "recipe": "Built by scripts/build-ucode.sh from the three fetched libdragon sources: host cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ (CPATH and C_INCLUDE_PATH unset), mips64-elf-as -march=mips1 -mabi=32 -EB --fatal-warnings, mips64-elf-ld -m elf32ebmip -EB -T rsp.ld --gc-sections, mips64-elf-objcopy -O binary -j .text; asserts on (no NDEBUG). Authored o32 header regdef.h sha256 f4705b14196e99f87eb556c417a2fe6c49274b2b3b8e8ca01665a877f35969c0; recipe-section sha256 5bffc6b843234508b00e9e4b6603657ebacc95def2f59c3e527af792fa8a89a1. Only this segment is pinned, never the .s, .o or .elf.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6",
+      "size": 648,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The segment is built from fetched source into an ignored directory and is never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this text segment of the queue microcode is built into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built segment (size and SHA-256) from the fan-out falsifier run; not a behavior expectation",
+        "revision": "sha256:71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6"
+      }
+    },
+    {
+      "id": "ucode-queue-data",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/rspq/rsp_queue.S"
+      },
+      "build": {
+        "recipe": "Built by scripts/build-ucode.sh from the three fetched libdragon sources: host cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ (CPATH and C_INCLUDE_PATH unset), mips64-elf-as -march=mips1 -mabi=32 -EB --fatal-warnings, mips64-elf-ld -m elf32ebmip -EB -T rsp.ld --gc-sections, mips64-elf-objcopy -O binary -j .data; asserts on (no NDEBUG). Authored o32 header regdef.h sha256 f4705b14196e99f87eb556c417a2fe6c49274b2b3b8e8ca01665a877f35969c0; recipe-section sha256 5bffc6b843234508b00e9e4b6603657ebacc95def2f59c3e527af792fa8a89a1. Only this segment is pinned, never the .s, .o or .elf.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5",
+      "size": 512,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The segment is built from fetched source into an ignored directory and is never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this data segment of the queue microcode is built into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built segment (size and SHA-256) from the fan-out falsifier run; not a behavior expectation",
+        "revision": "sha256:12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5"
+      }
+    },
+    {
+      "id": "ucode-mixer-text",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/audio/rsp_mixer.S"
+      },
+      "build": {
+        "recipe": "Built by scripts/build-ucode.sh from the three fetched libdragon sources: host cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ (CPATH and C_INCLUDE_PATH unset), mips64-elf-as -march=mips1 -mabi=32 -EB --fatal-warnings, mips64-elf-ld -m elf32ebmip -EB -T rsp.ld --gc-sections, mips64-elf-objcopy -O binary -j .text; asserts on (no NDEBUG). Authored o32 header regdef.h sha256 f4705b14196e99f87eb556c417a2fe6c49274b2b3b8e8ca01665a877f35969c0; recipe-section sha256 5bffc6b843234508b00e9e4b6603657ebacc95def2f59c3e527af792fa8a89a1. Only this segment is pinned, never the .s, .o or .elf.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "4fb6089871c52d4b37d8ff1b354bd6558004bd2e1aebef2925e3dbbc3f08b401",
+      "size": 3360,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The segment is built from fetched source into an ignored directory and is never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this text segment of the mixer microcode is built into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built segment (size and SHA-256) from the fan-out falsifier run; not a behavior expectation",
+        "revision": "sha256:4fb6089871c52d4b37d8ff1b354bd6558004bd2e1aebef2925e3dbbc3f08b401"
+      }
+    },
+    {
+      "id": "ucode-mixer-data",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/audio/rsp_mixer.S"
+      },
+      "build": {
+        "recipe": "Built by scripts/build-ucode.sh from the three fetched libdragon sources: host cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ (CPATH and C_INCLUDE_PATH unset), mips64-elf-as -march=mips1 -mabi=32 -EB --fatal-warnings, mips64-elf-ld -m elf32ebmip -EB -T rsp.ld --gc-sections, mips64-elf-objcopy -O binary -j .data; asserts on (no NDEBUG). Authored o32 header regdef.h sha256 f4705b14196e99f87eb556c417a2fe6c49274b2b3b8e8ca01665a877f35969c0; recipe-section sha256 5bffc6b843234508b00e9e4b6603657ebacc95def2f59c3e527af792fa8a89a1. Only this segment is pinned, never the .s, .o or .elf.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "f47d70f6e0a23cf3c6cd96718c02f31c5cf1bcacfe2e455c3fb8f8e029be42fd",
+      "size": 736,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The segment is built from fetched source into an ignored directory and is never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this data segment of the mixer microcode is built into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built segment (size and SHA-256) from the fan-out falsifier run; not a behavior expectation",
+        "revision": "sha256:f47d70f6e0a23cf3c6cd96718c02f31c5cf1bcacfe2e455c3fb8f8e029be42fd"
+      }
+    },
+    {
+      "id": "ucode-rdpq-text",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/rdpq/rsp_rdpq.S"
+      },
+      "build": {
+        "recipe": "Built by scripts/build-ucode.sh from the three fetched libdragon sources: host cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ (CPATH and C_INCLUDE_PATH unset), mips64-elf-as -march=mips1 -mabi=32 -EB --fatal-warnings, mips64-elf-ld -m elf32ebmip -EB -T rsp.ld --gc-sections, mips64-elf-objcopy -O binary -j .text; asserts on (no NDEBUG). Authored o32 header regdef.h sha256 f4705b14196e99f87eb556c417a2fe6c49274b2b3b8e8ca01665a877f35969c0; recipe-section sha256 5bffc6b843234508b00e9e4b6603657ebacc95def2f59c3e527af792fa8a89a1. Only this segment is pinned, never the .s, .o or .elf.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "f0e92f2c072e2eeeb4962984b4086a0c4ddbb40e4f76485ddb69284c18beeb47",
+      "size": 3768,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The segment is built from fetched source into an ignored directory and is never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this text segment of the rdpq microcode is built into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built segment (size and SHA-256) from the fan-out falsifier run; not a behavior expectation",
+        "revision": "sha256:f0e92f2c072e2eeeb4962984b4086a0c4ddbb40e4f76485ddb69284c18beeb47"
+      }
+    },
+    {
+      "id": "ucode-rdpq-data",
+      "source": {
+        "repo": "https://github.com/n64brew/libdragon",
+        "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+        "path": "src/rdpq/rsp_rdpq.S"
+      },
+      "build": {
+        "recipe": "Built by scripts/build-ucode.sh from the three fetched libdragon sources: host cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ (CPATH and C_INCLUDE_PATH unset), mips64-elf-as -march=mips1 -mabi=32 -EB --fatal-warnings, mips64-elf-ld -m elf32ebmip -EB -T rsp.ld --gc-sections, mips64-elf-objcopy -O binary -j .data; asserts on (no NDEBUG). Authored o32 header regdef.h sha256 f4705b14196e99f87eb556c417a2fe6c49274b2b3b8e8ca01665a877f35969c0; recipe-section sha256 5bffc6b843234508b00e9e4b6603657ebacc95def2f59c3e527af792fa8a89a1. Only this segment is pinned, never the .s, .o or .elf.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "1aca00835bad84316c16b552016f9e5a6e8da4ed39ff9c148c9bce79e9876c7e",
+      "size": 1096,
+      "profile": "build-input",
+      "source_rights": "cleared",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "Root licence file of the project at the pin (Unlicense, https://github.com/n64brew/libdragon/blob/98154dafd5ac50e74ee09a5de1035d24a53f54f0/LICENSE.md); no contrary per-file notice seen; contributor-level licensing not audited. The segment is built from fetched source into an ignored directory and is never committed or uploaded.",
+      "notices": [
+        "n64brew/libdragon revision 98154dafd5ac50e74ee09a5de1035d24a53f54f0 is Unlicense; this data segment of the rdpq microcode is built into an ignored directory and is never committed, copied into evidence or uploaded."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built segment (size and SHA-256) from the fan-out falsifier run; not a behavior expectation",
+        "revision": "sha256:1aca00835bad84316c16b552016f9e5a6e8da4ed39ff9c148c9bce79e9876c7e"
+      }
     }
   ]
 }

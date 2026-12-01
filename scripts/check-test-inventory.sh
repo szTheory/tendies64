@@ -391,7 +391,9 @@ repo.preflight-selftest
 unit.core.carry.perspective-copies
 unit.core.carry.video-payload
 repo.ucode-fetch-selftest
-repo.ucode-admission'
+repo.ucode-admission
+repo.ucode-qualify
+repo.ucode-build-controls'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
