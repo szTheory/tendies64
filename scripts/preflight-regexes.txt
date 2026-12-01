@@ -36,9 +36,11 @@
 # Plan 13-05 registers the segment qualification and the build controls.
 1	^repo\.ucode-qualify$
 1	^repo\.ucode-build-controls$
-# Plan 13-06 registers the refusal scan (extract, probe, agreement and ledger, selftest).
+# Plan 13-06 registers the refusal scan (extract, probe, agreement and ledger, selftest). CTest adds the
+# fixture setup tests a name requires, so the probe counts 2 (with extract), the scan 3 (with probe and extract),
+# and the prefix row 8 (seven names plus the probe).
 1	^repo\.ucode-scan-extract$
-1	^unit\.core\.ucode\.probe$
-1	^repo\.ucode-refusal-scan$
+2	^unit\.core\.ucode\.probe$
+3	^repo\.ucode-refusal-scan$
 1	^repo\.ucode-scan-selftest$
-7	^repo\.ucode-
+8	^repo\.ucode-
