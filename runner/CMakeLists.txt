@@ -250,7 +250,7 @@ set_tests_properties(repo.ucode-scan-extract PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 0.1
   FIXTURES_SETUP t64_ucode_extract)
 add_test(NAME repo.ucode-refusal-scan
-  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/ucode-scan.py --agree)
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/ucode-scan.py --agree --ledger)
 set_tests_properties(repo.ucode-refusal-scan PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 0.1
   FIXTURES_REQUIRED t64_ucode_probe
