@@ -189,6 +189,14 @@ set_tests_properties(repo.rsp-no-hle PROPERTIES
 # starts the longest tests first; COST orders only (see core/CMakeLists.txt).
 set_tests_properties(repo.rsp-no-hle PROPERTIES COST 48)
 
+# Phase 13 GATE-03: no gate script, tool or test reads the planning phase records; five
+# seeded reader styles and a clean control. COST is the measured native seconds (3.66,
+# read under a host load above 8) rounded up; the literal TIMEOUT is at least 3.5 times it.
+add_test(NAME repo.planning-readers
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/check-planning-readers.sh --with-selftest)
+set_tests_properties(repo.planning-readers PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 3.66)
+
 # Phase 9 state field-use audit (plan 09-09.1, D-45): every state member used as
 # an index, length, shift or loop bound maps to a closed importer rule and a
 # named reader of core/t64_state.c; the self-test seeds each fail for their own
