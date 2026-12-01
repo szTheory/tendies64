@@ -235,8 +235,11 @@ check_tracked_files()
 
 check_tracked()
 {
-    git ls-files -z | check_tracked_files "$1"
-    printf 'ucode: no tracked file has a corpus digest\n'
+    ctk_t=$(mktemp "${TMPDIR:-/tmp}/ucode-trk.XXXXXX")
+    { cat "$1"; segment_digest_lines; } > "$ctk_t"
+    git ls-files -z | check_tracked_files "$ctk_t" || { rm -f "$ctk_t"; exit 1; }
+    rm -f "$ctk_t"
+    printf 'ucode: no tracked file has a corpus or segment digest\n'
 }
 
 # ---------------------------------------------------------------- compile recipe
@@ -380,10 +383,51 @@ check_structure()
     done
 }
 
+# Lines "name size sha256" of the six pinned segments (same column order as the source table).
+segment_digest_lines()
+{
+    segment_table | awk '{ printf "rsp_%s.text %s %s\nrsp_%s.data %s %s\n", $1, $2, $3, $1, $4, $5 }'
+}
+
+# sha256 of the lines strictly between the two recipe marker comments of this script.
+recipe_section_hash()
+{
+    awk '/^# BEGIN RECIPE/ { f = 1; next } /^# END RECIPE/ { f = 0 } f' "$ROOT/scripts/build-ucode.sh" | sha256_stream
+}
+
+# qualify_rows OUTDIR MANIFEST : the six built segments against the six ucode-<name>-<kind> rows, and the
+# header and recipe hashes recorded in the row recipe against the files (gov.manifest.repo cannot check
+# these rows: they carry no path).
+qualify_rows()
+{
+    qr_out=$1
+    qr_man=$2
+    command -v jq >/dev/null 2>&1 || die 'jq is required'
+    qr_hdr=$(sha256_file "$ROOT/$AUTHORED_INC/regdef.h")
+    qr_rec=$(recipe_section_hash)
+    for qr_n in queue mixer rdpq; do
+        for qr_k in text data; do
+            qr_f=$qr_out/rsp_$qr_n.$qr_k.bin
+            [ -f "$qr_f" ] || die "segment missing: $qr_n $qr_k"
+            qr_want=$(jq -r --arg id "ucode-$qr_n-$qr_k" \
+                '.entries[] | select(.id == $id) | "\(.sha256) \(.size)"' "$qr_man")
+            [ -n "$qr_want" ] || die "manifest row is absent: ucode-$qr_n-$qr_k"
+            [ "$(sha256_file "$qr_f") $(wc -c < "$qr_f" | tr -d ' ')" = "$qr_want" ] || \
+                die "segment $qr_n $qr_k differs from its manifest row"
+            jq -e --arg id "ucode-$qr_n-$qr_k" --arg h "regdef.h sha256 $qr_hdr" --arg r "recipe-section sha256 $qr_rec" \
+                '.entries[] | select(.id == $id) | (.build.recipe | contains($h) and contains($r)) and
+                 (.build.toolchain == ["GNU Binutils 2.45"]) and (has("path") | not)' "$qr_man" >/dev/null || \
+                die "row ucode-$qr_n-$qr_k records a different header hash, recipe hash, toolchain or has a path"
+        done
+    done
+    printf 'ucode: six segment rows equal the built segments (header and recipe hashes match)\n'
+}
+
 qualify()
 {
     qualify_segments "$prod_root/out"
     check_structure "$prod_root/out"
+    qualify_rows "$prod_root/out" "$MANIFEST"
     printf 'ucode qualify PASS\n'
 }
 
