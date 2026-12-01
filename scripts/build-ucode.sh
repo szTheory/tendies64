@@ -625,6 +625,38 @@ selftest()
     printf 'ucode selftest PASS (%s controls)\n' "$st_n"
 }
 
+# probe_check HEADERDIR WORKDIR : assemble the o32 register probe with the given header directory and the
+# microcode's own flags, then compare each stored word with the hand-written literal words by name.
+PROBE_NAMES='zero AT v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 s0 s1 s2 s3 s4 s5 s6 s7 t8 t9 k0 k1 gp sp s8 ra fp'
+probe_check()
+{
+    pk_hdr=$1
+    pk_w=$2
+    mkdir -p "$pk_w"
+    check_tools
+    (
+        unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
+        cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ -I "$pk_hdr" \
+            "$ROOT/fixtures/ucode/regcheck.S" -o "$pk_w/regcheck.s" 2>"$pk_w/regcheck.log" &&
+        "$AS" -march=mips1 -mabi=32 -EB --fatal-warnings -o "$pk_w/regcheck.o" "$pk_w/regcheck.s" 2>>"$pk_w/regcheck.log" &&
+        "$OBJCOPY" -O binary -j .text "$pk_w/regcheck.o" "$pk_w/regcheck.bin" 2>>"$pk_w/regcheck.log"
+    ) || {
+        grep -i -m2 'error' "$pk_w/regcheck.log" | sed -e "s#[^ ]*/##g" >&2 || true
+        die 'probe did not assemble'
+    }
+    pk_hex=$(od -An -v -tx1 "$pk_w/regcheck.bin" | tr -d ' \n' | tr 'a-f' 'A-F')
+    pk_i=0
+    for pk_n in $PROBE_NAMES; do
+        pk_want=$(awk -v n="$pk_n" '/^#/ { next } { for (i = 2; i <= NF; i++) if ($i == n) { print substr($1, 3); exit } }' \
+            "$ROOT/fixtures/ucode/regcheck.expected")
+        [ -n "$pk_want" ] || die "probe expectation is absent for $pk_n"
+        pk_have=$(printf '%s' "$pk_hex" | cut -c "$((pk_i * 8 + 1))-$((pk_i * 8 + 8))")
+        [ "$pk_have" = "$pk_want" ] || die "probe word $pk_i ($pk_n) is 0x$pk_have, expected 0x$pk_want: the header is not o32"
+        pk_i=$((pk_i + 1))
+    done
+    [ "${#pk_hex}" -eq $((pk_i * 8)) ] || die "probe has $((${#pk_hex} / 8)) words, expected $pk_i"
+}
+
 # flip_byte FILE OFFSET : add one to the byte at OFFSET (modulo 256)
 flip_byte()
 {
@@ -671,10 +703,31 @@ selftest_build()
     printf 'ucode build controls PASS (%s controls)\n' "$st_n"
 }
 
-# placeholder hook for the register-probe controls (task 4)
+# Register-probe controls: the authored o32 header is accepted; a wrong header and a seeded n32 header are
+# refused by the probe; the n32 header still builds the queue kernel silently with the same data digest,
+# which is why both the probe and the pinned text digests exist.
 selftest_build_extra()
 {
-    :
+    expect_ok 'probe-authored-o32-header-accepted' probe_check "$AUTHORED_INC" "$ST/p0"
+
+    mkdir -p "$ST/hw"
+    sed 's/^#define ra \$31/#define ra $30/' "$AUTHORED_INC/regdef.h" > "$ST/hw/regdef.h"
+    expect_fail 'probe-wrong-header-refused' 'probe word 31 (ra)' probe_check "$ST/hw" "$ST/p1"
+
+    mkdir -p "$ST/n32"
+    sed -e 's/^#define t0 \$8$/#define t0 $12/' -e 's/^#define t1 \$9$/#define t1 $13/' \
+        -e 's/^#define t2 \$10$/#define t2 $14/' -e 's/^#define t3 \$11$/#define t3 $15/' \
+        "$AUTHORED_INC/regdef.h" > "$ST/n32/regdef.h"
+    printf '#define a4 $8\n#define a5 $9\n#define a6 $10\n#define a7 $11\n' >> "$ST/n32/regdef.h"
+    expect_fail 'probe-n32-header-refused' 'probe word 8 (t0)' probe_check "$ST/n32" "$ST/p2"
+
+    if compile_one "$prod_root/src" "$ST/n32" "$ST/q32" queue > "$ST/out" 2> "$ST/err" &&
+        [ "$(sha256_file "$ST/q32/rsp_queue.data.bin")" = "$(sha256_file "$prod_root/out/rsp_queue.data.bin")" ] &&
+        [ "$(sha256_file "$ST/q32/rsp_queue.text.bin")" != "$(sha256_file "$prod_root/out/rsp_queue.text.bin")" ]; then
+        st_ok 'n32-header-builds-queue-silently-data-equal-text-differs'
+    else
+        st_bad 'n32-header-builds-queue-silently-data-equal-text-differs' 'n32 kernel build failed or the digests do not show the expected split'
+    fi
 }
 
 # ---------------------------------------------------------------- dispatch
@@ -715,6 +768,12 @@ while [ "$#" -gt 0 ]; do
         --qualify) qualify ;;
         --selftest) selftest; exit 0 ;;
         --selftest-build) selftest_build; exit 0 ;;
+        --probe-check)
+            # test hook: probe against an explicit header directory
+            probe_check "$2" "$3"
+            printf 'ucode: register probe words equal the expected words\n'
+            exit 0
+            ;;
         *) die "unknown mode: $1" ;;
     esac
     shift

@@ -38,6 +38,9 @@
 #                     image already on disk (F-102), only when a C change exists;
 #                     docker absent, silent or the image not on disk is a SKIP, never
 #                     a pull; a compile error still fails
+#   ucode-linux-preprocess  when fixtures/ucode or scripts/build-ucode.sh changed since BASE, the three
+#                     microcode sources preprocessed in the act image (no network) and on the host,
+#                     whitespace-normalised and compared; prints ok, mismatch or SKIP, never the text
 #   labels            for every PHASEnn_TESTS block of scripts/check-test-inventory.sh
 #                     with nn at least 13, the tests of ctest -N -L phasenn against the
 #                     block names
@@ -417,9 +420,9 @@ check_head_ci() {
   return 0
 }
 
-# pf_skip REASON: report a step this host could not run; never "ok", never a failure.
+# pf_skip REASON [STEP]: report a step this host could not run; never "ok", never a failure.
 pf_skip() {
-  echo "[preflight] linux-compile SKIP ($1)"
+  echo "[preflight] ${2:-linux-compile} SKIP ($1)"
   PF_SKIPPED=1
 }
 
@@ -549,6 +552,72 @@ check_linux_compile() {
       return 0
       ;;
   esac
+  return 1
+}
+
+# ucode-linux-preprocess (plan 13-05): when anything under fixtures/ucode or scripts/build-ucode.sh differs
+# from BASE, preprocess the three microcode sources in the act image already on disk (no pull, no network,
+# source mounted read-only), collapse whitespace runs and blank lines, and compare the sha256 with the host
+# preprocessing of the same files. Only ok, mismatch or SKIP lines are printed, never the text.
+pf_uc_norm() {
+  sed -e 's/[[:space:]][[:space:]]*/ /g' -e 's/^ //' -e 's/ $//' | grep -v '^$' | { shasum -a 256 2>/dev/null || sha256sum; } | awk '{print $1}'
+}
+
+check_ucode_linux_preprocess() {
+  _pf_base=$PF_BASE
+  if [ -z "$_pf_base" ] && git rev-parse --verify -q origin/main >/dev/null 2>&1; then
+    _pf_base=$(git merge-base HEAD origin/main 2>/dev/null) || _pf_base=
+  fi
+  if [ -n "$_pf_base" ]; then
+    _pf_uchange=$({ git diff --name-only "$_pf_base" -- ; git ls-files --others --exclude-standard; } |
+      awk '/^fixtures\/ucode\// || /^scripts\/build-ucode\.sh$/ { print; exit }')
+    if [ -z "$_pf_uchange" ]; then
+      echo "[preflight] ucode-linux-preprocess skipped: no change under fixtures/ucode or scripts/build-ucode.sh since BASE ($(git rev-parse --short "$_pf_base"))"
+      return 0
+    fi
+  fi
+  _pf_pin=98154dafd5ac50e74ee09a5de1035d24a53f54f0
+  _pf_ucsrc=build/fixtures/ucode/$_pf_pin/src
+  if [ ! -d "$_pf_ucsrc/include" ]; then
+    pf_skip "the fetched microcode source set is absent; run cmake --build --preset gate" ucode-linux-preprocess
+    return 0
+  fi
+  if ! pf_docker_ready; then
+    pf_skip "$PF_SKIP_REASON" ucode-linux-preprocess
+    return 0
+  fi
+  _pf_ucdir=$PF_WORK/ucode-preprocess
+  rm -rf "$_pf_ucdir"
+  mkdir -p "$_pf_ucdir"
+  _pf_ucscript="unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH; for f in src/rspq/rsp_queue.S src/audio/rsp_mixer.S src/rdpq/rsp_rdpq.S; do echo \"## \$f\"; cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ -I fixtures/ucode/include -I $_pf_ucsrc/include $_pf_ucsrc/\$f || exit 1; done"
+  _pf_rc=0
+  python3 -B scripts/bounded-run.py --silence "$PF_BOUND" --deadline "$PF_COMPILE_DEADLINE" -- \
+    docker run --rm --pull never --network none -v "$ROOT:/src:ro" -w /src "$PF_ACT_IMAGE" \
+    sh -c "$_pf_ucscript" > "$_pf_ucdir/linux.txt" 2> "$_pf_ucdir/linux.err" || _pf_rc=$?
+  if grep -q '^bounded-run: killed' "$_pf_ucdir/linux.err" "$_pf_ucdir/linux.txt" 2>/dev/null; then
+    pf_skip "docker engine silent for ${PF_BOUND} s during the preprocessing" ucode-linux-preprocess
+    return 0
+  fi
+  if [ "$_pf_rc" -ne 0 ]; then
+    echo "[preflight] ucode-linux-preprocess: the Linux preprocessing failed (tool messages without paths follow)" >&2
+    grep -i -m3 'error' "$_pf_ucdir/linux.err" | sed -e 's#[^ ]*/##g' >&2 || true
+    return 1
+  fi
+  (
+    unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
+    for f in src/rspq/rsp_queue.S src/audio/rsp_mixer.S src/rdpq/rsp_rdpq.S; do
+      echo "## $f"
+      cc -E -P -x assembler-with-cpp -nostdinc -undef -D__ASSEMBLER__ -I fixtures/ucode/include -I "$_pf_ucsrc/include" "$_pf_ucsrc/$f" || exit 1
+    done
+  ) > "$_pf_ucdir/host.txt" 2>/dev/null || { echo "[preflight] ucode-linux-preprocess: the host preprocessing failed" >&2; return 1; }
+  _pf_lh=$(pf_uc_norm < "$_pf_ucdir/linux.txt")
+  _pf_hh=$(pf_uc_norm < "$_pf_ucdir/host.txt")
+  rm -f "$_pf_ucdir/linux.txt" "$_pf_ucdir/host.txt"
+  if [ "$_pf_lh" = "$_pf_hh" ] && [ -n "$_pf_lh" ]; then
+    echo "[preflight] ucode-linux-preprocess: ok (normalised Linux and host preprocessing of the three sources agree)"
+    return 0
+  fi
+  echo "[preflight] ucode-linux-preprocess: mismatch (normalised Linux and host preprocessing differ)" >&2
   return 1
 }
 
@@ -829,6 +898,7 @@ step head-ci check_head_ci
 step timeout-audit check_timeout_audit
 step pii check_pii
 step linux-compile check_linux_compile
+step ucode-linux-preprocess check_ucode_linux_preprocess
 step labels check_labels
 step cheap check_cheap
 step post-gate-replay check_post_gate_replay
