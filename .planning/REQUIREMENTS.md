@@ -110,6 +110,7 @@ phase is inserted.
 - **EXP-01**: Expansion Pak 8 MiB profile (trigger: a guest that needs it).
 - **ACC-02**: Published hardware-attested RSP vector checks, only through a per-file route that
   fetches no binary.
+- **AUD-06**: Compressed-audio (VADPCM) mixing on a new profile: needs LQV elements 2-14 and VSAR raw elements 8 and 9 (11 refused words, all in the VADPCM decompress routine of the mixer); cut from v1.3 in writing (plan 13-06): compressed waveforms refuse, AUD-04's named channel set uses raw 8-bit or 16-bit PCM; VSAR support arriving with VID-10 does not by itself restore VADPCM (trigger: a guest that needs compressed waveforms).
 - A headless runner for unmodified libdragon-built ROMs (v1.4).
 
 ## Out of scope
