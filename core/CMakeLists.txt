@@ -1073,6 +1073,23 @@ set_tests_properties(unit.core.profile.v26-identity
   LABELS "unit;phase10"
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 
+# Descriptor 14 predicate matrix (plan 13-08, CORE-07): synthetic tuples against the dormant
+# v27 and capability predicates; no registered id and no fixture is needed. COST is the
+# measured native seconds; TIMEOUT is a literal of at least 3.5 times that and twice the COST (F-108).
+add_executable(test_profile_v27 tests/test_profile_v27.c)
+target_include_directories(test_profile_v27 PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_profile_v27 PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_profile_v27)
+add_test(NAME unit.core.profile.v27-predicates
+  COMMAND test_profile_v27 --case v27-predicates)
+set_tests_properties(unit.core.profile.v27-predicates PROPERTIES
+  TIMEOUT 20
+  COST 0.05
+  LABELS "unit;phase13")
+
 # Digest v26 (plan 10-09): the completeness flip over every member of the RDP
 # block and the tables, and the strip differential against the v25 stream.
 add_executable(test_digest_v26 tests/test_digest_v26.c)
