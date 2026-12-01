@@ -7,3 +7,13 @@
   `tracer_run`). The file is untouched by plan 13-01; the stage ran because `runner/CMakeLists.txt` changed since the
   base. Pre-existing and outside plan 13-01 scope; every other preflight stage passed. Owner: the plan that next
   edits `runner/tests/test_state_runner.c`, or the orchestrator when the hosted Linux job is next read.
+
+## From plan 13-02
+
+- The `linux-compile` finding above also fails with the new `scripts/preflight.sh` whenever a C or CMake change exists since
+  the base. Checked: it fails identically on a scratch copy of the head before Phase 13 (the file is byte-identical there and
+  unchanged since Phase 11), and the last hosted gate-linux run on this source (run 45937541960, x86_64 gcc 13.3) compiled it
+  green. The container is aarch64 and the hosted runner x86_64 with the same compiler version. Recorded as CI-review finding
+  F-143 (declined, no source edit). The preflight keeps a compile error a hard FAIL by design; the owner or orchestrator
+  decides between a portable fix of the format buffer, a per-unit allowance in the preflight, or an x86_64 container. Local
+  verification of plan 13-02 used `--base HEAD` (no C change since the base, so the stage is not run).
