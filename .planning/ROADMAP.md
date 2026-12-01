@@ -91,7 +91,7 @@ boot (v1.4), and the Expansion Pak (EXP-01).
   3. Specification-derived behavior tests kill each perspective-floor copy mutant (DEF-W1-01) and the video packet payload digest mutant (W-5) before any sealed RDP body or digest walker is edited (CARRY-01); the new profiles arrive through one additive ABI 1.1 amendment with no `core/include` function or struct change, a consumer built against the committed 1.0 header runs against the 1.1 library, and no gate test pins the live record at ABI 1.0 (API-08); one profile family and one state and container version cover every state-moving field planned for the milestone, the ids are marked provisional until the milestone closes, and a digest sweep shows earlier ids unchanged (CORE-07)
   4. On the new profiles, BREAK followed by clear-halt resumes at the next instruction, including delay-slot cases, and RSP status writes ignore unused bits, each from a cited source or a recorded software policy (RSP-06); SP DMA to IMEM and DMEM completes while the RSP executes under a named, versioned arbitration policy labelled unqualified against hardware, with a progress test and exact final bytes (RSP-07)
   5. The pinned queue kernel, driven by an authored guest, executes internal commands through two flush and idle cycles with the expected signals over a sweep of CPU/RSP phase offsets, and a wrong-overlay-id control fails (RSP-08)
-**Plans**: 1/16 plans executed (linear chain executed one at a time; gate and process 13-01 to 13-03, corpus 13-04 to 13-06, ABI and state 13-07 to 13-10, RSP behavior 13-11 and 13-12, review 13-13, tracer 13-14 and 13-15, review 13-16; a defect fix is a new numbered plan 13-17 and is not written in advance)
+**Plans**: 2/16 plans executed (linear chain executed one at a time; gate and process 13-01 to 13-03, corpus 13-04 to 13-06, ABI and state 13-07 to 13-10, RSP behavior 13-11 and 13-12, review 13-13, tracer 13-14 and 13-15, review 13-16; a defect fix is a new numbered plan 13-17 and is not written in advance)
 **G5 exception (recorded 2026-12-01, planning pass; record: `13-G5-EXCEPTION.md` in the phase directory):** all 16 plans were planned in one pass because the split into a later planning pass is not open to this unattended run. Plans 13-13 to 13-16 are above the 12-plan initial cap and 13-16 is above the 15-plan total cap; each cites a never-cut requirement id (UCODE-01, RSP-08, RSP-08, API-08). The 4-task cap, the no-decimal rule and the 40-plan milestone cap are not excused; Phase 15 pays every overrun (VID-10 is the first cut). Gate and process work (13-01 to 13-03) and the review of it (13-13) fit inside the first 15.
 
 Plans:
@@ -99,7 +99,7 @@ Plans:
 - [x] 13-01-PLAN.md — GATE-03: archive the Phase 10-12 records, re-point every reader in one commit, reader lint
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 13-02-PLAN.md — GATE-06: one plan lint with the G5 parser, one preflight with bounded Docker calls
+- [x] 13-02-PLAN.md — GATE-06: one plan lint with the G5 parser, one preflight with bounded Docker calls
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 13-03-PLAN.md — GATE-04 and CARRY-01: bounded inventory selftest, specification-derived carry-in pins and mutants
