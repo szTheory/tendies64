@@ -1136,6 +1136,35 @@ set_tests_properties(unit.core.vg.decal-equality
   LABELS "unit;phase10"
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+# CARRY-01 (plan 13-03): the perspective-floor copies of the two textured
+# triangle paths, the texture lane's major-edge floor, the LOD projection and the
+# retained video payload digest, with expectations derived from the specifications
+# in a new binary so every pinned oracle test stays unchanged.
+add_executable(test_carry_pins tests/test_carry_pins.c)
+target_include_directories(test_carry_pins PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_carry_pins PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_carry_pins)
+add_dependencies(test_carry_pins t64-rdp-fill-fixture)
+add_test(NAME unit.core.carry.perspective-copies
+  COMMAND test_carry_pins --case perspective-copies)
+add_test(NAME unit.core.carry.video-payload
+  COMMAND test_carry_pins --case video-payload)
+# COST is the measured native seconds (0.01 and 0.50); TIMEOUT is a literal of
+# at least 3.5 times those seconds and at least twice the COST (F-108).
+set_tests_properties(unit.core.carry.perspective-copies PROPERTIES
+  TIMEOUT 20
+  COST 0.10
+  LABELS "unit;phase13"
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+set_tests_properties(unit.core.carry.video-payload PROPERTIES
+  TIMEOUT 20
+  COST 0.60
+  LABELS "unit;phase13"
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
 add_executable(test_sched_ledger tests/test_sched_ledger.c)
 target_include_directories(test_sched_ledger PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

@@ -387,7 +387,9 @@ harness.phase12-qualification'
 # appends the names it registers.
 PHASE13_TESTS='repo.planning-readers
 repo.plan-lint-selftest
-repo.preflight-selftest'
+repo.preflight-selftest
+unit.core.carry.perspective-copies
+unit.core.carry.video-payload'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
@@ -757,7 +759,7 @@ run_mode_selftest() {
   _first=$(printf '%s\n' "$_expected" | sed -n '1p')
   _middle=$(printf '%s\n' "$_expected" | sed -n "$(( (_count + 1) / 2 ))p")
   _last=$(printf '%s\n' "$_expected" | sed -n "${_count}p")
-  _pair=$(printf '%s\n' "$_expected" | awk 'NR > 1 && index($0, prev) == 1 { print prev; print $0; exit } { prev=$0 }')
+  _pair=$(printf '%s\n' "$_expected" | awk 'NR > 1 && !found && index($0, prev) == 1 { print prev; print $0; found=1 } { prev=$0 }')
   if [ -z "$_pair" ]; then
     echo "selftest failed: no adjacent prefix pair in the expected names of preset $_preset" >&2
     return 1
