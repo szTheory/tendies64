@@ -18,3 +18,4 @@
   decides between a portable fix of the format buffer, a per-unit allowance in the preflight, or an x86_64 container. Local
   verification of plan 13-02 used `--base HEAD` (no C change since the base, so the stage is not run).
 - Orchestrator decision 2026-12-01: preflight linux-compile (F-143) stays strict; the aarch64 container differs from hosted x86_64 gcc 13.3; later plans verify with --base HEAD; hosted gate-linux is the authority.
+- Phase 15 planner note (plan 08): docs/evidence/phase13-bases.txt must join the milestone qualifier's EXCLUDED_FILES.
