@@ -2,13 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v1.3
 milestone_name: Real Microcode
-status: planning
-last_updated: "2026-12-01T18:05:27.000Z"
+current_phase: 13
+current_phase_name: Corpus and Queue Transport
+status: executing
+stopped_at: v1.3 started and roadmap committed (Phases 13-15); next `/gsd-autonomous --from 13`
+last_updated: "2026-12-01T20:59:03.102Z"
 last_activity: 2026-12-01
+last_activity_desc: v1.3 roadmap created (3 phases, 22/22 requirements mapped)
+state_head: a6219363bfee5b7f53e18f7a8c340dba9319676f
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
+  total_plans: 16
   completed_plans: 0
   percent: 0
 ---
@@ -24,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 
 ## Current Position
 
-Phase: 13 of 15 (Corpus and Queue Transport) — v1.3 spans Phases 13–15
+Phase: 13 (Corpus and Queue Transport) — READY TO EXECUTE
 Plan: — (not planned yet)
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-12-01 — v1.3 roadmap created (3 phases, 22/22 requirements mapped)
 
 Progress: [░░░░░░░░░░] 0% (0 of 3 v1.3 phases complete)
@@ -67,6 +72,8 @@ Per-plan timings and decisions for Phases 9-12: [state history](milestones/v1.2-
 - v1.3 roadmap (2026-12-01): three phases. Phase 13 (corpus and queue transport; 12 requirements) does gate and process tooling and carry-in pins, then the corpus fetch, build and refusal scan, then qualifier decoupling, the ABI 1.1 amendment and one profile family, then RSP behavior with the queue tracer last. Phase 14 takes the mixer to the Audio Interface (AUD-04, AUD-05, VER-07, PERF-01). Phase 15 takes the rdpq command stream and the close (VID-08..10, VER-08, GATE-05, CARRY-02). Plan caps, guardrails G1-G8 and the cut order are in ROADMAP.md.
 
 - Owner answer 2026-12-01 (answer "follow ur recs" to the v1.3 start report): run gsd-plan-checker and gsd-integration-checker on Sonnet under the Claude runtime (config `model_overrides`, Codex unchanged). No oracle-request rebind approval was recommended or given, so the default stands: none for v1.3.
+
+- Phase 13 planned 2026-12-01 (16 plans, single pass under the recorded G5 exception in the phase directory; plan checker passed on the third round). Orchestrator rule: GATE-04 and UCODE-02 are copied to `requirements-partial`, and their REQUIREMENTS.md checkbox and traceability row stay Pending, until plan 16's close record marks them CLOSED with hosted evidence. VADPCM is cut in writing (ledger, plan 06); n64-systemtest is never fetched (classifier denied one read; BREAK delay-slot cases other than the cited ones are software policy).
 
 #### Owner approvals and resolved stops (recorded in earlier milestones; none applies to v1.3)
 

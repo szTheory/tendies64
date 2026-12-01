@@ -91,7 +91,57 @@ boot (v1.4), and the Expansion Pak (EXP-01).
   3. Specification-derived behavior tests kill each perspective-floor copy mutant (DEF-W1-01) and the video packet payload digest mutant (W-5) before any sealed RDP body or digest walker is edited (CARRY-01); the new profiles arrive through one additive ABI 1.1 amendment with no `core/include` function or struct change, a consumer built against the committed 1.0 header runs against the 1.1 library, and no gate test pins the live record at ABI 1.0 (API-08); one profile family and one state and container version cover every state-moving field planned for the milestone, the ids are marked provisional until the milestone closes, and a digest sweep shows earlier ids unchanged (CORE-07)
   4. On the new profiles, BREAK followed by clear-halt resumes at the next instruction, including delay-slot cases, and RSP status writes ignore unused bits, each from a cited source or a recorded software policy (RSP-06); SP DMA to IMEM and DMEM completes while the RSP executes under a named, versioned arbitration policy labelled unqualified against hardware, with a progress test and exact final bytes (RSP-07)
   5. The pinned queue kernel, driven by an authored guest, executes internal commands through two flush and idle cycles with the expected signals over a sweep of CPU/RSP phase offsets, and a wrong-overlay-id control fails (RSP-08)
-**Plans**: TBD
+**Plans**: 16 plans (linear chain executed one at a time; gate and process 13-01 to 13-03, corpus 13-04 to 13-06, ABI and state 13-07 to 13-10, RSP behavior 13-11 and 13-12, review 13-13, tracer 13-14 and 13-15, review 13-16; a defect fix is a new numbered plan 13-17 and is not written in advance)
+**G5 exception (recorded 2026-12-01, planning pass; record: `13-G5-EXCEPTION.md` in the phase directory):** all 16 plans were planned in one pass because the split into a later planning pass is not open to this unattended run. Plans 13-13 to 13-16 are above the 12-plan initial cap and 13-16 is above the 15-plan total cap; each cites a never-cut requirement id (UCODE-01, RSP-08, RSP-08, API-08). The 4-task cap, the no-decimal rule and the 40-plan milestone cap are not excused; Phase 15 pays every overrun (VID-10 is the first cut). Gate and process work (13-01 to 13-03) and the review of it (13-13) fit inside the first 15.
+
+Plans:
+**Wave 1**
+- [ ] 13-01-PLAN.md — GATE-03: archive the Phase 10-12 records, re-point every reader in one commit, reader lint
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 13-02-PLAN.md — GATE-06: one plan lint with the G5 parser, one preflight with bounded Docker calls
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 13-03-PLAN.md — GATE-04 and CARRY-01: bounded inventory selftest, specification-derived carry-in pins and mutants
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 13-04-PLAN.md — UCODE-01: fetch and admit the 14 libdragon files, 14 manifest rows, target t64-ucode
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 13-05-PLAN.md — UCODE-02: authored o32 header, fixed recipe, six segment digests, o32 probe
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 13-06-PLAN.md — UCODE-03: authored decode table, core probe, refusal ledger, VADPCM cut in writing
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 13-07-PLAN.md — API-08: decouple the Phase 11 and 12 qualifier tests and two version sites, green at ABI 1.0
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 13-08-PLAN.md — API-08 and CORE-07: digest sweep over si-v2, frozen 1.0 consumer, dormant v27 predicates
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 13-09-PLAN.md — API-08 and CORE-07: the one coupled ABI 1.1 commit and the four provisional ids
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 13-10-PLAN.md — CORE-07: state 27 members, widened rules, container V3, completeness and mutants
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 13-11-PLAN.md — RSP-06: BREAK resume, SP_PC discard, status mask behind one predicate
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 13-12-PLAN.md — RSP-07: sp-dma-beat-priority-v1 with the active-PC exclusion written down
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 13-13-PLAN.md — Review of the gate and corpus cluster in scratch clones
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 13-14-PLAN.md — RSP-08: authored tracer guest, oracle and expectations committed before any run
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 13-15-PLAN.md — RSP-08: queue tracer run on the new family with coverage, controls and pins
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 13-16-PLAN.md — Review of the ABI, state, RSP and tracer work with the full gate in a scratch clone
 
 ### Phase 14: Mixer to the Audio Interface
 **Goal**: The unmodified libdragon mixer, loaded by the queue kernel, produces expected samples that reach AI raw capture deterministically, and a first speed baseline exists. The route is microcode, RDRAM, CPU-programmed AI DMA and capture; there is no direct RSP-to-AI path

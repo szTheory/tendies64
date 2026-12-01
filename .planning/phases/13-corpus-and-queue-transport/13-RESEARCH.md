@@ -425,17 +425,23 @@ Notes: initial set = 01-12 (12 plans, never-cut count 8: 04, 05, 06, 07, 08, 09,
 | A8 | The report's `sp_model_version` example string fits 64 bytes and the old probe words stay accepted after the family change | R-RSP07 | Shorten the name |
 | A9 | The six segment digests build identically with the Linux-built Binutils | R-UCODE02 | Only hosted `gate-linux` can falsify; record as pending until run |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Initial-set arithmetic (see Contradiction 1).** Content is 14 plans, initial limit 12.
+1. **(RESOLVED) Initial-set arithmetic (see Contradiction 1).** Content is 14 plans, initial limit 12.
    - Known: gate and ABI merges follow CONTEXT; tracer authoring and run are the last content plans.
    - Unclear: whether the plan-checker and the lint accept plans 13-15 as a second pass with `gap_closure: true`.
    - Recommendation: take the second pass; if refused, merge plan 07 into plan 03's wave and fold tracer authoring into plan 06 only as a last resort, and record the choice in the G5 exception.
-2. **BREAK in a non-self delay slot on hardware.** Software policy only; an owner-allowed read of one MIT-licensed test source at a pinned commit would cite it; not needed for the phase.
-3. **VSAR raw element mapping and VMOV accumulator behavior.** Phase 15 research from the vendor guide; recorded in the ledger as unresolved defects.
-4. **Whether any other closed-phase harness pins a live fact a new id moves.** Eight known names; the plan 09 scratch clone full gate is the check.
-5. **Hosted spread.** macOS selftest and gate times vary (up to about 125 s on similar code); judge with step timings and one rerun.
-6. **Does a Phase 13 hosted `gate-linux` pass the new test binaries under GCC?** Cheapest check: preflight linux-compile (SKIP if Docker silent) then hosted run.
+   - Resolution: one 16-plan pass under the recorded G5 exception; the initial-set overrun for plans 13-13 to 13-16 is covered by 13-G5-EXCEPTION.md and no gap_closure pass is used (gap_closure is for verification gaps, not for planning arithmetic).
+2. **(RESOLVED) BREAK in a non-self delay slot on hardware.** Software policy only; an owner-allowed read of one MIT-licensed test source at a pinned commit would cite it; not needed for the phase.
+   - Resolution: plan 13-11 labels every non-straight-line BREAK row 'software policy, informed by but not independently cited from upstream'; the owner may allow one read later (optional, not required by Phase 13).
+3. **(RESOLVED) VSAR raw element mapping and VMOV accumulator behavior.** Phase 15 research from the vendor guide; recorded in the ledger as unresolved defects.
+   - Resolution: ledger rows (status open) in docs/spec/rsp-corpus-refusals.tsv; a Phase 15 research item, nothing is built for it in Phase 13.
+4. **(RESOLVED) Whether any other closed-phase harness pins a live fact a new id moves.** Eight known names; the plan 09 scratch clone full gate is the check.
+   - Resolution: plan 13-09 Task 4 runs the full gate in a scratch clone with history before the one coupled commit; a further pinned name found there is fixed in that commit or returned as a numbered fix plan.
+5. **(RESOLVED) Hosted spread.** macOS selftest and gate times vary (up to about 125 s on similar code); judge with step timings and one rerun.
+   - Resolution: hosted after-timings (GATE-04) stay PENDING and close in plan 13-16's post-push record, judged with step timings and one rerun.
+6. **(RESOLVED) Does a Phase 13 hosted `gate-linux` pass the new test binaries under GCC?** Cheapest check: preflight linux-compile (SKIP if Docker silent) then hosted run.
+   - Resolution: hosted evidence (gate-linux and the Linux digest equality of UCODE-02) stays PENDING and closes in plan 13-16's post-push record; the preflight linux-compile step is the local pre-check.
 
 ## Environment Availability
 
