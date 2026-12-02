@@ -309,3 +309,32 @@ ledger rows of slots P15-B and P15-C in `docs/spec/rsp-corpus-refusals.tsv`; the
 block, and a cut of that block reverts them together with the other eight triangle rows.
 
 The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plan 15-09); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.
+
+## v1.3 family VSAR raw slices and accumulator rule (VID-10 slot P15-A)
+
+These rows apply only to the four provisional ids `ntsc-cart-4m-openipl3-rdram-b-t1-si-v3` and its `-e4k`, `-e16k`
+and `-s32k` variants (descriptor 14, machine model 22, state 27), behind two exact-tuple predicates in
+`core/t64_internal.h`: `t64_has_rsp_vsar_raw_policy` and `t64_has_rsp_acc48_policy`. The guide-transcribed rows
+above (the VMUDL to VMADH rows and the VSAR row of the multiply ledger) stay in force for every earlier id. The
+expectations, the pinned routine's consumption pattern by offsets, the hand check of the triangle normal's sign and
+the authored words are in `docs/spec/rsp-family-accumulator-cases.md`; `unit.core.rsp-family.vsar-raw-slices`,
+`unit.core.rsp-family.acc48-multiply` and `unit.core.rsp-family.acc-legacy` check them.
+
+| Row | Rule on the family | Label |
+| --- | --- | --- |
+| V1 | VSAR raw element 8, 9 or 10 writes the high (ACC47..32), middle (ACC31..16) or low (ACC15..0) slice of every lane into VD and writes no accumulator slice; VS and VT are not read. Raw 3 to 7 and 11 to 15 keep the refusal; raw 0 to 2 keep the row above. | cited (secondary): n64brew Reality Signal Processor/CPU Core oldid 5539, section "Accumulator", plus the pinned include's slice constants 8, 9 and 10; the refusals and the unread VS are software policy |
+| A1 | VMUDL: ACC = `(u(VS) * u(VT)) >> 16`; VMUDM: ACC = `s(VS) * u(VT)`; VMUDN: ACC = `u(VS) * s(VT)`; VMUDH: ACC = `(s(VS) * s(VT)) << 16`; each replaces the whole signed 48-bit lane, and VMADL, VMADM, VMADN and VMADH add the same term to it modulo 2^48. | operand formats and the whole-lane replace and add cited (secondary), oldid 5539; the per-variant shifts derived from the pinned routine's consumption pattern; the 2^48 wrap software policy |
+| A1 extraction | VMUDM, VMUDH, VMADM, VMADH: signed clamp of ACC47..16. VMUDL, VMUDN, VMADL, VMADN: ACC15..0 while ACC47..16 fits 16 signed bits, else 0x0000 (negative) or 0xFFFF (positive). | the signed clamp cited (secondary) and derived; the in-range low slice derived; the out-of-range low values software policy, unqualified against hardware |
+| V3 | VMOV keeps the core's accumulator rule (one lane of the low slice). | software policy, unqualified against hardware: no consumer on the pinned path |
+
+VMULF, VMULU, VMACF, VMACU, VMULQ, VMACQ, VRNDP and VRNDN are unchanged on the family. The authored decode table of
+the corpus scan (`scripts/ucode_decode_table.py`) accepts VSAR raw 8, 9 and 10 for the probe target. The rows retire
+the eight `rdpq` ledger rows of slot P15-A and the two RESEARCH rows in `docs/spec/rsp-corpus-refusals.tsv`, so all
+28 triangle rows are closed; the four mixer VSAR words of the cut compressed-audio routine are incidentally accepted
+and never executed, and VSAR support does not restore VADPCM. The mixer, tracer and rdpq run pins and expectations
+did not move. These rows belong to the cuttable VID-10 block, and a cut of that block reverts them together with
+the other twenty triangle rows.
+
+Limits: nothing here is a hardware measurement; the core's VRCP formula and the accumulator rule are not qualified against hardware.
+
+The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plan 15-09); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.

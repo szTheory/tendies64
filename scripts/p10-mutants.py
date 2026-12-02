@@ -99,6 +99,8 @@ TEST_SOURCES = {
     "test_rdp_family_images": "core/tests/test_rdp_family_images.c",
     # plan 15-06 (VID-10): the destination element bits and LDV element 4 cases
     "test_rsp_family_decode": "core/tests/test_rsp_family_decode.c",
+    # plan 15-07 (VID-10): the VSAR raw slice and 48-bit accumulator rule cases
+    "test_rsp_family_acc": "core/tests/test_rsp_family_acc.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -1061,6 +1063,37 @@ MUTANTS = [
             )
         ],
         "kill": [own_check("test_rsp_family_decode", ["--case", "decode-legacy"])],
+        "record": [],
+    },
+    {
+        "id": "vid10-vsar-raw-writes-acc",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "a family VSAR raw read also writes VS into the slice it reads, as raw 0 to 2 do (plan 15-07, VID-10; the vsar-raw-slices case reads a changed accumulator after row V1)",
+        "edits": [
+            (
+                "core/t64_rsp.c",
+                "      slice_read_only = true;\n",
+                "      slice_read_only = false;\n",
+            )
+        ],
+        "kill": [own_check("test_rsp_family_acc", ["--case", "vsar-raw-slices"])],
+        "record": [],
+    },
+    {
+        "id": "vid10-acc48-high-preserved",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the family multiply rule keeps ACC47..32 and wraps in 32 bits as the earlier ids do (plan 15-07, VID-10; the acc48-multiply case reads the stale high slice at row M1)",
+        "edits": [
+            (
+                "core/t64_rsp.c",
+                "      next_accumulator = (uint64_t)term & RSP_ACCUMULATOR_MASK;\n",
+                "      next_accumulator = (accumulator & UINT64_C(0xffff00000000)) |\n"
+                "                         ((uint64_t)term & UINT64_C(0xffffffff));\n",
+            )
+        ],
+        "kill": [own_check("test_rsp_family_acc", ["--case", "acc48-multiply"])],
         "record": [],
     },
 ]
