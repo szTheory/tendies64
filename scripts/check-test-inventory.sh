@@ -483,7 +483,10 @@ unit.core.rsp-family.vsar-raw-slices
 unit.core.rsp-family.acc48-multiply
 unit.core.rsp-family.acc-legacy
 repo.qtri-model-selftest
-repo.qtri-qualify'
+repo.qtri-qualify
+unit.core.rdp-family.triangle-edges
+unit.core.rdp-family.triangle-lft-left
+unit.core.rdp-family.triangle-legacy'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

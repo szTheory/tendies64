@@ -2084,6 +2084,29 @@ set_tests_properties(unit.core.state.v27-detached-colour PROPERTIES
   COST 0.48
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 
+# VID-10 fix (plan 15-13): the edge-only triangle span rule of the v1.3 family (lft meaning and edge
+# pairing) and the earlier-id guard, the cases of docs/spec/rdp-family-triangle-cases.md. COST is the
+# measured native seconds rounded up to two decimals (0.01 s each for triangle-edges, triangle-lft-left
+# and triangle-legacy); TIMEOUT is a literal of at least 3.5 times those seconds and at least twice the
+# COST (F-108).
+add_executable(test_rdp_family_triangle tests/test_rdp_family_triangle.c)
+target_include_directories(test_rdp_family_triangle PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_rdp_family_triangle PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_rdp_family_triangle)
+add_dependencies(test_rdp_family_triangle t64-boot-fixtures)
+foreach(triangle_case triangle-edges triangle-lft-left triangle-legacy)
+  add_test(NAME unit.core.rdp-family.${triangle_case}
+    COMMAND test_rdp_family_triangle --case ${triangle_case})
+  set_tests_properties(unit.core.rdp-family.${triangle_case} PROPERTIES
+    LABELS "unit;phase15"
+    TIMEOUT 30
+    COST 0.01
+    ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+endforeach()
+
 # VID-10 slots P15-B and P15-C (plan 15-06): destination element fields 8 to 15 for VMOV and the VRCP
 # family and LDV element 4 on the v1.3 family, rows B1 to B3, C1, C2 and L1 of
 # docs/spec/rsp-family-decode-cases.md. COST is the measured native seconds rounded up to two

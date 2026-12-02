@@ -122,7 +122,7 @@
 1	^unit\.core\.dpc\.legacy-unchanged$
 2	^unit\.core\.state\.v27-dpc\.
 # Plan 15-02 registers the VID-09 detached colour image, NoOp and SyncFull interrupt cases (counts measured with ctest -N -R).
-4	^unit\.core\.rdp-family\.
+7	^unit\.core\.rdp-family\.
 1	^unit\.core\.state\.v27-detached-colour$
 # Plan 15-03 registers the rdpq checker selftest before the guest exists (count measured with ctest -N -R).
 1	^repo\.qrdpq-checker-selftest$
@@ -149,3 +149,6 @@
 # counts the model selftest and the qualify check).
 1	^repo\.qtri-qualify$
 2	^repo\.qtri-
+# Plan 15-13 registers the VID-10 family triangle edge cases (counts measured with ctest -N -R; the
+# rdp-family row above was raised from 4 to 7).
+1	^unit\.core\.rdp-family\.triangle-legacy$
