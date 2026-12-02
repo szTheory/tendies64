@@ -5,3 +5,5 @@ Recorded before the first core edit of plan 13-08 (the digest sweep compares eve
 - Sweep base: 30bbc90359e7bcc764856058f8ea67581243d888
 - Tracer expectations commit: 3a46b6acc5c01647a4a457880fb55ab047d3cb57
 - AUD-05 expectations commit: 07a9daac04c79c371eb1212cd41f6e75b1f96f5b
+- Mixer model commit: 3034725b8c5992d340587f3077e2ff48ea707789
+- Mixer expectations commit: 88904a597b5ec0bb33f1ac4a47ff242a36b984e8
