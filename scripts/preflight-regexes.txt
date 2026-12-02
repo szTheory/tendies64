@@ -124,3 +124,5 @@
 # Plan 15-02 registers the VID-09 detached colour image, NoOp and SyncFull interrupt cases (counts measured with ctest -N -R).
 4	^unit\.core\.rdp-family\.
 1	^unit\.core\.state\.v27-detached-colour$
+# Plan 15-03 registers the rdpq checker selftest before the guest exists (count measured with ctest -N -R).
+1	^repo\.qrdpq-checker-selftest$

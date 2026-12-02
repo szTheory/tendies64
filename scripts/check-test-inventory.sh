@@ -470,7 +470,8 @@ unit.core.rdp-family.detached-colour-image
 unit.core.rdp-family.noop
 unit.core.rdp-family.syncfull-interrupt-once
 unit.core.rdp-family.legacy-refusals
-unit.core.state.v27-detached-colour'
+unit.core.state.v27-detached-colour
+repo.qrdpq-checker-selftest'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

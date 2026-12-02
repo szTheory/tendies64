@@ -331,6 +331,16 @@ set_tests_properties(repo.qmix-variants-check PROPERTIES
   LABELS "runner;phase14" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qmix_variants_results
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 15 VID-09 (plan 15-03): the independent rdpq stream checker selftest (standard library only,
+# no build, no ROM): the hand-derived anchor rows of docs/spec/rdpq-stream-cases.md, the label and
+# run-set rules and byte equality with fixtures/qrdpq/qrdpq.stream.json and qrdpq.expected.json.
+# Registered before the guest exists. Measured 0.02 s natively (load below 8); COST is that rounded
+# up to two decimals, and the literal TIMEOUT is far above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.qrdpq-checker-selftest
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq_checker.py --selftest)
+set_tests_properties(repo.qrdpq-checker-selftest PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 20 COST 0.02 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table
