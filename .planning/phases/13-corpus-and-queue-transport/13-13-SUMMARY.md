@@ -16,8 +16,8 @@ actuals:
   commits: 1
 plan_head_before: 566e9abb0a502a90a24a9913070c84bf5cf5a0c9
 plan_head_after: b7fecf7
-requirements-completed: [UCODE-01, UCODE-03]
-requirements-partial: [GATE-04, UCODE-02]
+requirements-completed: [UCODE-01, UCODE-03, GATE-04, UCODE-02]
+requirements-partial: []
 key-files:
   created: [.planning/phases/13-corpus-and-queue-transport/13-REVIEW-gate-corpus.md]
   modified: []

@@ -21,8 +21,8 @@ actuals:
   commits: 6
 plan_head_before: 8ba29bb8e047d4350325ae77d3727c4c3fe7e8ad
 plan_head_after: 72bc5843131edfc778a1e9da568203ea377f0fac
-requirements-completed: []
-requirements-partial: [UCODE-02]
+requirements-completed: [UCODE-02]
+requirements-partial: []
 tech-stack:
   added: []
   patterns: ["marked recipe section whose sha256 is recorded in the rows", "controls on temporary copies, never the verified output", "hand-written expected words committed before the first assembly"]

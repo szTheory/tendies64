@@ -14,7 +14,7 @@ digests.
 
 - [ ] **GATE-03**: No gate test or script reads under `.planning/phases`, a lint rejects new
   readers, and the full gate passes after the Phase 10-12 directories are archived.
-- [ ] **GATE-04**: The test-inventory selftest runs a bounded number of `ctest` processes and
+- [x] **GATE-04**: The test-inventory selftest runs a bounded number of `ctest` processes and
   still fails its removal, duplicate, unexpected, disabled, empty and enumeration controls, with
   hosted step timings recorded before and after.
 - [ ] **GATE-05**: A measured cold `gate-macos` run at the final head takes at most 750 s.
@@ -36,7 +36,7 @@ digests.
 - [x] **UCODE-01**: The fixture build fetches exactly the manifest-listed libdragon files at the
   pinned commit into an ignored directory and refuses a wrong hash, wrong size, missing or extra
   file; git tracks no upstream bytes.
-- [ ] **UCODE-02**: The queue kernel, mixer and `rdpq` microcode build with the pinned Binutils, a
+- [x] **UCODE-02**: The queue kernel, mixer and `rdpq` microcode build with the pinned Binutils, a
   host preprocessor and authored headers to identical text and data digests on macOS/Clang and
   Linux/GCC; each segment fits 4 KiB; both overlays begin with the kernel's text and data; a
   control rejects non-o32 register numbering.
@@ -134,13 +134,13 @@ phase is inserted.
 | Requirement | Phase | Status |
 |---|---|---|
 | GATE-03 | Phase 13 | Pending |
-| GATE-04 | Phase 13 | Pending |
+| GATE-04 | Phase 13 | Complete |
 | GATE-05 | Phase 15 | Pending |
 | GATE-06 | Phase 13 | Pending |
 | CARRY-01 | Phase 13 | Complete |
 | CARRY-02 | Phase 15 | Pending |
 | UCODE-01 | Phase 13 | Complete |
-| UCODE-02 | Phase 13 | Pending |
+| UCODE-02 | Phase 13 | Complete |
 | UCODE-03 | Phase 13 | Complete |
 | API-08 | Phase 13 | Pending |
 | CORE-07 | Phase 13 | Pending |

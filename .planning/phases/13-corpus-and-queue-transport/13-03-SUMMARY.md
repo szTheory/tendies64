@@ -17,8 +17,8 @@ actuals:
   commits: 4
 plan_head_before: 61d1f5caba7e4b55ba1d4652442f776afe714c65
 plan_head_after: 432f0988416a2ef541cbf631129c62b6b4754bfe
-requirements-completed: [CARRY-01]
-requirements-partial: [GATE-04]
+requirements-completed: [CARRY-01, GATE-04]
+requirements-partial: []
 key-files:
   created: [core/tests/test_carry_pins.c]
   modified: [scripts/check-test-inventory.sh, docs/ci-reviews/LOG.md, core/CMakeLists.txt, scripts/p10-mutants.py, scripts/preflight-regexes.txt]
