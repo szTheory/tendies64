@@ -90,3 +90,5 @@
 # Plan 14-01 registers the AUD-05 start-interrupt cases (counts measured with ctest -N -R).
 8	^unit\.core\.ai\.start-interrupt\.
 1	^unit\.core\.ai\.start-interrupt\.legacy-unchanged$
+# Plan 14-02 registers the mixer model selftest before the guest exists (count measured with ctest -N -R).
+1	^repo\.qmix-model-selftest$

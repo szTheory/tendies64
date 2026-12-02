@@ -271,6 +271,15 @@ set_tests_properties(repo.qtrace-controls PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qtrace_results
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 14 AUD-04 (plan 14-02): the independent mixer model selftest (standard library only, no
+# build, no ROM): hand anchors, safe-input rules, both accumulator policies, both VMACF alignments
+# and byte equality with fixtures/qmix/qmix.expected.json. Registered before the guest exists.
+# Measured 0.06 s natively; COST rounded up, literal TIMEOUT far above 3.5 times it.
+add_test(NAME repo.qmix-model-selftest
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_model.py --selftest)
+set_tests_properties(repo.qmix-model-selftest PROPERTIES
+  LABELS "runner;phase14" TIMEOUT 20 COST 0.1 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table
