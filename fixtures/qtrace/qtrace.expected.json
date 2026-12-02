@@ -1,0 +1,93 @@
+{
+  "boot_idle": {
+    "dma_busy": 0,
+    "label": "protocol contract",
+    "pc": "0x0018",
+    "status": "0x3003"
+  },
+  "claim": "unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest",
+  "coverage": {
+    "bank_conflict_stalls": {
+      "dmem": ">=1",
+      "imem": ">=1"
+    },
+    "classes": [
+      "before",
+      "inside",
+      "after"
+    ],
+    "flush_spacing_ticks": 11,
+    "idle_race_window_ticks": 6,
+    "label": "software policy",
+    "single_flush_control": "at least one offset loses its second write (edges == 1)"
+  },
+  "cycle1": {
+    "derivation": "0x3003 + SIG0 0x80 + SIG2 0x200 = 0x3283; CPU write 0x2008 clears SIG2: 0x3083",
+    "label": "protocol contract",
+    "mi_sp_after_clear": 0,
+    "mi_sp_pending": 1,
+    "pc": "0x0018",
+    "pc_after_clear": "0x0018",
+    "status": "0x3283",
+    "status_after_clear": "0x3083",
+    "write_word": "0x06000400"
+  },
+  "cycle2": {
+    "derivation": "0x3003 + SIG1 0x100 + SIG2 0x200 = 0x3303 (SIG0 cleared); after 0x2008: 0x3103",
+    "label": "protocol contract",
+    "mi_sp_after_clear": 0,
+    "mi_sp_pending": 1,
+    "pc": "0x0018",
+    "pc_after_clear": "0x0018",
+    "status": "0x3303",
+    "status_after_clear": "0x3103",
+    "write_word": "0x06001200"
+  },
+  "memory": {
+    "dmem_0x0E4_u16": 0,
+    "imem_0x800_0x83F": "a5a2abb0b9868f949d9ae3e8f1fec7ccd5d2db2029363f040d0a1318616e777c45424b5059a6afb4bdba8388919ee7ecf5f2fbc0c9d6df242d2a3338010e171c",
+    "label": "protocol contract (the zero half is an expectation about unused state fields and is a finding if a run disagrees)",
+    "overlay_table_dmem_0x008_0x047": "00100910000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "rdram_out_64": "5a5d606366696c6f7275787b7e8184878a8d909396999c9fa2a5a8abaeb1b4b70000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "omitted": [
+    "RDP commands 0x09-0x0B",
+    "highpri SwapBuffers",
+    "overlay loading (first in Phase 14)"
+  ],
+  "regression_pins": {
+    "label": "regression pin",
+    "names": [
+      "tick counts",
+      "digests",
+      "stall counts",
+      "refetch count",
+      "DMEM 0x0E0 and 0x058 exact values",
+      "final SIG_MORE"
+    ],
+    "never_expectations": true
+  },
+  "schema": "t64.qtrace-expected.v1",
+  "status_mask": "SIG_MORE (0x4000) is masked from every status comparison",
+  "sweep": {
+    "edges_per_offset": 2,
+    "final_broke": 1,
+    "final_halt": 1,
+    "final_pc": "0x0018",
+    "final_sig2": 0,
+    "label": "protocol contract",
+    "offsets": 256
+  },
+  "wrong_overlay": {
+    "break_at_imem_0x280": "checked by fields (opcode SPECIAL, function 0x0D)",
+    "command": "0x10000000",
+    "label": "protocol contract",
+    "pc": "0x027C",
+    "pc_precondition": "valid only after the RSP-06 self-branch row (sp-break-resume-v1)",
+    "second_flush_pc": "0x027C",
+    "sig0": 0,
+    "status": "0x3003",
+    "success_checker": "FAIL",
+    "syncpoint_edges": 0
+  }
+}
