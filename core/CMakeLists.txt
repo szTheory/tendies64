@@ -1321,6 +1321,19 @@ target_include_directories(test_qmix_observer PRIVATE
 target_link_libraries(test_qmix_observer PRIVATE t64_core)
 t64_target_warnings(test_qmix_observer)
 add_dependencies(test_qmix_observer t64-boot-fixtures t64-ucode t64-phase14-qmix-fixture)
+# rdpq observer (plan 15-04, VID-09): runs an rdpq ROM on a named profile one guest tick at a time,
+# samples SP DMA, JR targets, RSP and RDP refusals, MI DP pending edges and the DPC registers
+# independently of the guest, reads the RDP buffer, the target pixels and the SyncFull state from
+# RDRAM after the completion break, and writes one results record (a JSON file under the build tree)
+# that fixtures/qrdpq/qrdpq_judge.py judges. It holds no expectation.
+add_executable(test_qrdpq_observer tests/test_qrdpq_observer.c)
+target_include_directories(test_qrdpq_observer PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_qrdpq_observer PRIVATE t64_core)
+t64_target_warnings(test_qrdpq_observer)
+add_dependencies(test_qrdpq_observer t64-boot-fixtures t64-ucode t64-phase15-qrdpq-fixture)
 
 # Plan 14-03: the observer runs the accepted and the wrong-sample mixer ROMs on the si-v3-s32k id and
 # the accepted ROM on the earlier si-v2-s32k id, writing three records under the CMake binary directory
@@ -1348,6 +1361,21 @@ set_tests_properties(unit.core.qmix.variants-observe PROPERTIES
   COST 1
   FIXTURES_SETUP t64_qmix_variants_results
   ENVIRONMENT "T64_QMIX_OBSERVER=$<TARGET_FILE:test_qmix_observer>;T64_QMIX_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QMIX_RECORDS=${T64_QMIX_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+# Plan 15-04 (VID-09): the rdpq observer runs the accepted and the wrong-literal rdpq ROMs on the
+# si-v3-s32k id and the accepted ROM on the earlier si-v2-s32k id, once each, writing three records
+# under the CMake binary directory (fixture t64_qrdpq_results); the runner names repo.qrdpq-check and
+# repo.qrdpq-controls judge them with fixtures/qrdpq/qrdpq_judge.py. Measured 0.76 to 0.92 s natively
+# (load below 5); COST is that rounded up to two decimals, and the literal TIMEOUT is far above 3.5
+# times it and twice the COST (S8).
+set(T64_QRDPQ_RECORDS "${CMAKE_BINARY_DIR}/qrdpq-records")
+add_test(NAME unit.core.qrdpq.observe
+  COMMAND sh -c "set -e; mkdir -p \"$T64_QRDPQ_RECORDS\"; for run in s32k:si-v3-s32k:main wrong-literal-s32k:si-v3-s32k:wrong-literal s32k:si-v2-s32k:legacy; do rom=\${run%%:*}; rest=\${run#*:}; \"$T64_QRDPQ_OBSERVER\" --rom \"$T64_QRDPQ_ROM_DIR/phase15-qrdpq-$rom.z64\" --profile ntsc-cart-4m-openipl3-rdram-b-t1-\${rest%%:*} --out \"$T64_QRDPQ_RECORDS/\${rest##*:}.json\" --budget 100000000; done")
+set_tests_properties(unit.core.qrdpq.observe PROPERTIES
+  LABELS "unit;phase15"
+  TIMEOUT 20
+  COST 0.95
+  FIXTURES_SETUP t64_qrdpq_results
+  ENVIRONMENT "T64_QRDPQ_OBSERVER=$<TARGET_FILE:test_qrdpq_observer>;T64_QRDPQ_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QRDPQ_RECORDS=${T64_QRDPQ_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 add_executable(test_rsp_dma_beat tests/test_rsp_dma_beat.c)
 target_include_directories(test_rsp_dma_beat PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

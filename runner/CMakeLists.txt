@@ -351,6 +351,31 @@ add_test(NAME repo.qrdpq-qualify
 set_tests_properties(repo.qrdpq-qualify PROPERTIES
   LABELS "runner;phase15" TIMEOUT 30 COST 0.75)
 
+# Phase 15 VID-09 (plan 15-04): the judge reads the records written by unit.core.qrdpq.observe
+# (fixture t64_qrdpq_results). repo.qrdpq-check judges the accepted ROM on the v1.3 family against
+# fixtures/qrdpq/qrdpq.stream.json and qrdpq.expected.json (read unchanged) and asserts the separately
+# labelled regression pins. Measured 0.02 to 0.03 s natively (load below 5); COST is that rounded up
+# to two decimals, and the literal TIMEOUT is far above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.qrdpq-check
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq_judge.py
+    --check ${CMAKE_BINARY_DIR}/qrdpq-records/main.json)
+set_tests_properties(repo.qrdpq-check PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 20 COST 0.03 FIXTURES_REQUIRED t64_qrdpq_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+# repo.qrdpq-controls proves that doctored copies of the main record (one RDP buffer word, one pixel,
+# the DP interrupt count) are flagged by their own rows, that the wrong-literal ROM fails the
+# accepted-ROM checker and that the earlier id is RED in the way named in advance in
+# docs/spec/rdpq-stream-cases.md. Measured 0.03 s natively (load below 5); COST rounded up to two
+# decimals, literal TIMEOUT far above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.qrdpq-controls
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq_judge.py
+    --check-controls ${CMAKE_BINARY_DIR}/qrdpq-records/main.json
+    ${CMAKE_BINARY_DIR}/qrdpq-records/wrong-literal.json
+    ${CMAKE_BINARY_DIR}/qrdpq-records/legacy.json)
+set_tests_properties(repo.qrdpq-controls PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 20 COST 0.03 FIXTURES_REQUIRED t64_qrdpq_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table

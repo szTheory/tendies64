@@ -129,4 +129,11 @@
 # Plan 15-03 registers the rdpq ROM identity check (counts measured with ctest -N -R; the family row
 # counts the checker selftest and the qualify check).
 1	^repo\.qrdpq-qualify$
-2	^repo\.qrdpq-
+# Plan 15-04 registers the rdpq observer and the judge check (counts measured with ctest -N -R; the
+# family row counts the checker selftest, the qualify check and the judge check).
+1	^unit\.core\.qrdpq\.observe$
+2	^repo\.qrdpq-check$
+# Plan 15-04 registers the controls (counts measured with ctest -N -R; the fixture setup counts once).
+2	^repo\.qrdpq-controls$
+3	^(unit\.core\.qrdpq\.observe|repo\.qrdpq-(check|controls))$
+5	^repo\.qrdpq-
