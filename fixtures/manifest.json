@@ -1882,17 +1882,17 @@
       "id": "qtrace-rom",
       "source": {
         "repo": "https://github.com/szTheory/tendies64",
-        "revision": "3039f3201bac581562e51c2940f44e4ccb2975a2",
+        "revision": "3c008c200b4d96eed6077a8ed7bc5d8d663e6a32",
         "path": "fixtures/qtrace/qtrace.S"
       },
       "build": {
-        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (no defsym) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 23403f4323cd0d9a53a4f926d7c9572948f1d1987725620dfaa21fb67a4aa998 (includes the kernel segment bytes). Exact generated ROM SHA-256 d27f0608ac05fe259327ceb2c2ff2d617087b1c7e9c464a5ec2fd4082089e7b2 (8400 bytes), stem phase13-qtrace-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
+        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (no defsym) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 977e476a010f808fb1ac13ee63314db59fe10a56a5ad1ae63c96ca7f55395f98 (includes the kernel segment bytes). Exact generated ROM SHA-256 3229f297643294f482e169e1f61f5bb6a5b243e4d17fd2bb73de1383dee8f38a (8912 bytes), stem phase13-qtrace-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
         "toolchain": [
           "GNU Binutils 2.45"
         ]
       },
-      "sha256": "d27f0608ac05fe259327ceb2c2ff2d617087b1c7e9c464a5ec2fd4082089e7b2",
-      "size": 8400,
+      "sha256": "3229f297643294f482e169e1f61f5bb6a5b243e4d17fd2bb73de1383dee8f38a",
+      "size": 8912,
       "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
       "source_rights": "authored-here",
       "binary_rights": "cleared",
@@ -1908,18 +1908,18 @@
       "expected": {
         "kind": "regression-pin",
         "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qtrace/qtrace_oracle.py (committed before any run), never from this digest",
-        "revision": "sha256:d27f0608ac05fe259327ceb2c2ff2d617087b1c7e9c464a5ec2fd4082089e7b2"
+        "revision": "sha256:3229f297643294f482e169e1f61f5bb6a5b243e4d17fd2bb73de1383dee8f38a"
       }
     },
     {
       "id": "qtrace-wrong-overlay-rom",
       "source": {
         "repo": "https://github.com/szTheory/tendies64",
-        "revision": "3039f3201bac581562e51c2940f44e4ccb2975a2",
+        "revision": "3c008c200b4d96eed6077a8ed7bc5d8d663e6a32",
         "path": "fixtures/qtrace/qtrace.S"
       },
       "build": {
-        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (--defsym QTRACE_WRONG_OVERLAY=1) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 23403f4323cd0d9a53a4f926d7c9572948f1d1987725620dfaa21fb67a4aa998 (includes the kernel segment bytes). Exact generated ROM SHA-256 9bd76e9f9da7b880d34ea230446171c30690adb9d3cf49f14b23e131dd629ba6 (6656 bytes), stem phase13-qtrace-wrong-overlay-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
+        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (--defsym QTRACE_WRONG_OVERLAY=1) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 977e476a010f808fb1ac13ee63314db59fe10a56a5ad1ae63c96ca7f55395f98 (includes the kernel segment bytes). Exact generated ROM SHA-256 9bd76e9f9da7b880d34ea230446171c30690adb9d3cf49f14b23e131dd629ba6 (6656 bytes), stem phase13-qtrace-wrong-overlay-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
         "toolchain": [
           "GNU Binutils 2.45"
         ]
@@ -1948,17 +1948,17 @@
       "id": "qtrace-single-flush-rom",
       "source": {
         "repo": "https://github.com/szTheory/tendies64",
-        "revision": "3039f3201bac581562e51c2940f44e4ccb2975a2",
+        "revision": "3c008c200b4d96eed6077a8ed7bc5d8d663e6a32",
         "path": "fixtures/qtrace/qtrace.S"
       },
       "build": {
-        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (--defsym QTRACE_SINGLE_FLUSH=1) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 23403f4323cd0d9a53a4f926d7c9572948f1d1987725620dfaa21fb67a4aa998 (includes the kernel segment bytes). Exact generated ROM SHA-256 7cee323268cc21695a5f9dde341989509096333ac6d1926b5e71e81fa98d8315 (8344 bytes), stem phase13-qtrace-single-flush-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
+        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (--defsym QTRACE_SINGLE_FLUSH=1) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 977e476a010f808fb1ac13ee63314db59fe10a56a5ad1ae63c96ca7f55395f98 (includes the kernel segment bytes). Exact generated ROM SHA-256 7438164fb9ba6e39436859792a087f900c84b85b8235ea6842389676cdc5ad8d (8968 bytes), stem phase13-qtrace-single-flush-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
         "toolchain": [
           "GNU Binutils 2.45"
         ]
       },
-      "sha256": "7cee323268cc21695a5f9dde341989509096333ac6d1926b5e71e81fa98d8315",
-      "size": 8344,
+      "sha256": "7438164fb9ba6e39436859792a087f900c84b85b8235ea6842389676cdc5ad8d",
+      "size": 8968,
       "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
       "source_rights": "authored-here",
       "binary_rights": "cleared",
@@ -1974,7 +1974,7 @@
       "expected": {
         "kind": "regression-pin",
         "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qtrace/qtrace_oracle.py (committed before any run), never from this digest",
-        "revision": "sha256:7cee323268cc21695a5f9dde341989509096333ac6d1926b5e71e81fa98d8315"
+        "revision": "sha256:7438164fb9ba6e39436859792a087f900c84b85b8235ea6842389676cdc5ad8d"
       }
     }
   ]
