@@ -1,20 +1,15 @@
-# Provisional profile list of milestone v1.3 (Phase 13 plan 13-08, CORE-07).
+# Provisional profile list of milestone v1.3 (Phase 13 plan 13-08, CORE-07; closed by plan 15-11).
 #
-# The descriptor 14 ids (machine model 22, state serialization 27) are provisional
-# until the milestone closes: their digests are regression pins that are re-recorded
-# as behavior commits land, never cross-phase evidence; the written exception in
-# docs/spec/api.md section 13 (the written exception) arrived with the registration. Row format:
+# The descriptor 14 ids (machine model 22, state serialization 27) were provisional
+# during milestone v1.3: their digests were regression pins re-recorded as behavior
+# commits landed, never cross-phase evidence (docs/spec/api.md section 13 keeps the
+# history of the written exception). The list closed at the Phase 15 close with zero
+# rows: ntsc-cart-4m-openipl3-rdram-b-t1-si-v3 and its -e4k, -e16k and -s32k variants
+# are registered ids and keep their descriptor, profile hash and digests; a later
+# behavior change needs new ids. Row format (no row remains):
 #   ID :: reason
 # Rules read by scripts/check-provisional-profiles.py (CTest repo.provisional-profiles):
-#   - each row must be a registered profile id (a row for an id that is not in the
-#     registry of core/t64_machine.c fails);
-#   - every registered descriptor 14 id must be listed (a registered id missing here
-#     fails);
-#   - the file must have zero rows at the Phase 15 close;
-#   - delisting an id moves no digest: this file is documentation read by the check
-#     and by the digest sweep step of scripts/preflight.sh, never by the core.
-# The four rows arrived with the registration in plan 13-09.
-ntsc-cart-4m-openipl3-rdram-b-t1-si-v3 :: v1.3 family, provisional until the Phase 15 close
-ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e4k :: v1.3 family, provisional until the Phase 15 close
-ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e16k :: v1.3 family, provisional until the Phase 15 close
-ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k :: v1.3 family, provisional until the Phase 15 close
+#   - the file has zero rows (a row of any id fails);
+#   - a row would also have to name a registered profile id and appear once;
+#   - delisting moved no digest: this file is documentation read by the check and by
+#     the digest sweep step of scripts/preflight.sh, never by the core.

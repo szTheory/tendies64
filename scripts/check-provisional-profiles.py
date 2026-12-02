@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Provisional profile list check (plan 13-08, CORE-07).
+"""Provisional profile list check (plan 13-08, CORE-07; closed by plan 15-11).
 
-The descriptor 14 ids of milestone v1.3 are provisional until the milestone
-closes. docs/abi/provisional-profiles.txt lists them, one row per id:
+The descriptor 14 ids of milestone v1.3 were provisional until the Phase 15
+close, when they were registered. docs/abi/provisional-profiles.txt keeps its
+header; a row would read:
 
     ID :: reason
 
@@ -12,20 +13,21 @@ descriptor version, which is either an explicit `.descriptor_version = N` or
 the one of the `#define` macro the block expands) and enforces:
 
   1. every row names a registered id, and no id is listed twice;
-  2. every registered id whose descriptor version is 14 is listed;
+  2. the list has zero rows: the v1.3 ids (descriptor version 14) were
+     registered at the Phase 15 close, so no id is provisional (before the
+     close this rule read 'every registered descriptor 14 id is listed');
   3. a row that does not parse, or a descriptor block whose id or descriptor
      version cannot be read, is an error (the check fails closed);
   4. at least one descriptor block is read (an empty parse is an error).
 
-The Phase 15 close requires the list to have zero rows; delisting moves no
-digest, because the list is documentation read only by this check and by the
-digest sweep wrapper of scripts/preflight.sh.
+Delisting moved no digest, because the list is documentation read only by
+this check and by the digest sweep wrapper of scripts/preflight.sh.
 
 Modes:
   --check      check the repository files (default when no mode is given)
-  --selftest   run the synthetic cases (an unregistered row fails, an unlisted
-               descriptor 14 id fails, an empty list with no descriptor 14 id
-               passes, parse errors fail)
+  --selftest   run the synthetic cases (an empty list passes with or without
+               descriptor 14 ids, one row in a closed list fails, an
+               unregistered row fails, parse errors fail)
 
 Exit codes: 0 pass, 1 a finding, 2 usage. Standard library only; run with
 python3 -B.
@@ -117,12 +119,12 @@ def judge(registry_text: str, list_text: str) -> list[str]:
         seen.add(row)
         if row not in ids:
             problems.append("row is not a registered id: %s" % row)
-    for profile_id, version in sorted(ids.items()):
-        if version == PROVISIONAL_DESCRIPTOR and profile_id not in seen:
-            problems.append(
-                "registered descriptor %d id is not listed: %s"
-                % (PROVISIONAL_DESCRIPTOR, profile_id)
-            )
+    if rows:
+        problems.append(
+            "the list has %d rows; it closed with zero rows at the Phase 15 close "
+            "(the descriptor %d ids are registered, not provisional)"
+            % (len(rows), PROVISIONAL_DESCRIPTOR)
+        )
     return problems
 
 
@@ -136,9 +138,10 @@ def check() -> int:
         return 1
     ids, _ = registry_ids(registry)
     rows, _ = list_rows(listing)
+    closed = sum(1 for version in ids.values() if version == PROVISIONAL_DESCRIPTOR)
     print(
-        "provisional-profiles: PASS (%d registered ids, %d provisional rows)"
-        % (len(ids), len(rows))
+        "provisional-profiles: PASS (%d registered ids, %d descriptor %d ids registered, "
+        "zero rows)" % (len(ids), closed, PROVISIONAL_DESCRIPTOR)
     )
     return 0
 
@@ -159,13 +162,24 @@ static const t64_profile_descriptor c_profile = {
     .machine_model_version = 22u};
 """
 _SYNTH_NO_14 = _SYNTH_REGISTRY.replace("14u", "13u")
+# One descriptor 14 id (synthetic-b): a list naming it satisfies the pre-close
+# rule, so the closed-list control below is decided by the zero-row rule alone.
+_SYNTH_ONE_14 = _SYNTH_REGISTRY.replace(
+    '"synthetic-c", .descriptor_version = 14u', '"synthetic-c", .descriptor_version = 13u'
+)
 
 
 def selftest() -> int:
     header = "# header\n\n"
     cases = [
         ("empty list, no descriptor 14 id", _SYNTH_NO_14, header, True),
-        ("empty list, descriptor 14 ids registered", _SYNTH_REGISTRY, header, False),
+        ("empty list, descriptor 14 ids registered", _SYNTH_REGISTRY, header, True),
+        (
+            "one row in a closed list",
+            _SYNTH_ONE_14,
+            header + "synthetic-b :: reason\n",
+            False,
+        ),
         (
             "unregistered row",
             _SYNTH_NO_14,
@@ -179,16 +193,16 @@ def selftest() -> int:
             False,
         ),
         (
-            "all descriptor 14 ids listed",
+            "all descriptor 14 ids listed (a closed list has no rows)",
             _SYNTH_REGISTRY,
             header + "synthetic-b :: reason\nsynthetic-c :: reason\n",
-            True,
+            False,
         ),
         (
-            "row of a descriptor 13 id is allowed (registered)",
+            "row of a registered descriptor 13 id (a closed list has no rows)",
             _SYNTH_NO_14,
             header + "synthetic-a :: reason\n",
-            True,
+            False,
         ),
         (
             "duplicate row",

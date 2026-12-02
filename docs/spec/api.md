@@ -755,19 +755,19 @@ the V1 and V2 names. It is additive on the same ground as the listed classes
 `docs/abi/layout.c`, and the amendment row of the record names it so that the
 class is on the record.
 
-Written exception for provisional ids. The four descriptor 14 ids
+Written exception for provisional ids (history). The four descriptor 14 ids
 (`ntsc-cart-4m-openipl3-rdram-b-t1-si-v3` and its `-e4k`, `-e16k` and `-s32k`
-variants) are registered with the 1.1 amendment as behavior-identical copies of
-the si-v2 ids and are listed in `docs/abi/provisional-profiles.txt`. The rule
-above (an existing id keeps its descriptor, its descriptor hash and its digests)
-applies to an id only once it is delisted: until then a listed id's descriptor,
-profile hash and digests may change as the behavior commits of the milestone land
-(`repo.provisional-profiles` requires each registered descriptor 14 id to be
-listed and each row to name a registered id). Delisting fixes them: the list has
-zero rows at the Phase 15 close, delisting moves no digest, and an id is never
-re-added. The exception covers those four ids only; every earlier id keeps its
-digests (the digest sweep with the four ids as extra head ids shows no
-difference on any earlier id). A digest or a pin recorded on a listed id is a
+variants) were registered with the 1.1 amendment as behavior-identical copies of
+the si-v2 ids and were listed in `docs/abi/provisional-profiles.txt` while
+milestone v1.3 ran. During that time the rule above (an existing id keeps its
+descriptor, its descriptor hash and its digests) did not yet bind them: their
+descriptor, profile hash and digests could change as the behavior commits landed.
+At the Phase 15 close they were delisted and registered: the list has zero rows,
+`repo.provisional-profiles` now requires zero rows, delisting moved no digest, and
+an id is never re-added. From then on the rule binds them like every earlier id,
+so a later behavior change needs new ids. Every earlier id kept its digests (the
+digest sweep with the four ids as extra head ids showed no difference on any
+earlier id). A digest or a pin recorded on a listed id during the milestone was a
 regression pin and is never cross-phase evidence.
 
 ## 14. The bound record, the rule after the bind and amendments
@@ -840,8 +840,8 @@ behavior.
 - A caller minor below the library minor is accepted by the coded create rule
   (section 2.2) and is exercised since 1.1 by the frozen 1.0-header consumer
   (`install.abi-1.0-consumer`).
-- The four descriptor 14 ids are provisional (section 13): their descriptor,
-  profile hash and digests may change until the milestone closes.
+- The four descriptor 14 ids were provisional during milestone v1.3 and were
+  registered at the Phase 15 close (section 13, history): they keep their digests.
 - The frame-event counter and `T64_STOP_FRAME_EVENT_COUNT` are defined with no
   public way to advance the counter (section 8.2).
 - `T64_STATUS_UNSUPPORTED_ROM_ORDER` and `T64_STOP_REASON_HALT` are reserved
