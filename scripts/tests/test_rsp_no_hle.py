@@ -106,6 +106,7 @@ MUTATION_SEEDS = (
     "RSP rsp_plan_vector_memory LDV element body mutation",
     "RSP t64_rsp_issue_event VMOV destination element body mutation",
     "RSP rsp_decode_vector_multiply VSAR raw slice and accumulator rule body mutation",
+    "RDP t64_rdp_triangle_render_row family edge rule body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -1151,6 +1152,27 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
         "fetched-path review is required",
     )
     decode_path.write_text(original_decode, encoding="utf-8")
+    seeds_run += 1
+
+    # Plan 15-13: the refreshed digest of t64_rdp_triangle_render_row (the
+    # family edge rule for edge-only triangles, VID-10) is live; one statement
+    # added before the edited flag line must fail the checker naming that body.
+    raster_path = source_root / "core" / "t64_rdp_raster.c"
+    original_raster = raster_path.read_text(encoding="utf-8")
+    raster_anchor = '  major_left_flag = family_edges ? UINT64_C(1) : UINT64_C(0);\n'
+    if original_raster.count(raster_anchor) != 1:
+        raise AssertionError("t64_rdp_triangle_render_row mutation anchor is not unique")
+    raster_path.write_text(
+        original_raster.replace(raster_anchor, '  major_left_flag ^= 0u;\n' + raster_anchor, 1),
+        encoding="utf-8",
+    )
+    _must_reject_naming(
+        "RDP t64_rdp_triangle_render_row family edge rule body mutation",
+        source_root,
+        "core/t64_rdp_raster.c :: t64_rdp_triangle_render_row: executable body changed; "
+        "fetched-path review is required",
+    )
+    raster_path.write_text(original_raster, encoding="utf-8")
     seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(
