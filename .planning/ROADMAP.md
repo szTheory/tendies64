@@ -180,7 +180,19 @@ Plans:
   3. One RSP-assembled triangle renders and is compared with an independent reference within a stated tolerance; if no independent reference is obtained, it is recorded as a regression pin and claimed as nothing more (VID-10)
   4. Claims and evidence say "unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest", label regression pins and software policies, and claim no libdragon software, game, accuracy or hardware compatibility (VER-08)
   5. The stale audit text, the three missing test `COST` values, HR-01, HR-02 and the missing Phase 11 and 12 security records are closed (CARRY-02), and a measured cold `gate-macos` run at the final head takes at most 750 s (GATE-05)
-**Plans**: TBD
+**Plans**: 1/12 plans executed
+- [x] 15-01-PLAN.md
+- [ ] 15-02-PLAN.md
+- [ ] 15-03-PLAN.md
+- [ ] 15-04-PLAN.md
+- [ ] 15-05-PLAN.md
+- [ ] 15-06-PLAN.md
+- [ ] 15-07-PLAN.md
+- [ ] 15-08-PLAN.md
+- [ ] 15-09-PLAN.md
+- [ ] 15-10-PLAN.md
+- [ ] 15-11-PLAN.md
+- [ ] 15-12-PLAN.md
 
 ## Rolling Roadmap (refreshed 2026-12-01)
 
