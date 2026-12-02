@@ -49,6 +49,14 @@ for them. The console target stays **unqualified**. State 27 holds the two membe
 image address rule by the detached address `0x00800000` (software policy); SP DMA register
 read-back is not modelled (`docs/spec/state-container.md`, "Container v3 (state 27)").
 
+SP DMA on the si-v3 family runs under the policy `sp-dma-beat-priority-v1`
+(`docs/spec/rsp-dma-beat-cases.md`): a due conflicting beat commits and the
+instruction stalls and is fetched again. Limits: the policy is software policy,
+policy-derived and unqualified against hardware; a beat that would overwrite the
+instruction at the current PC is excluded and keeps the `ACTIVE_IMEM_WRITE`
+refusal (a permanent wedge by design; none of the three pinned microcodes needs
+it); SP DMA address and length register read-back values are not modelled.
+
 ## Measured native component evidence
 
 `unit.core.determinism` exercises the public ROM admission, MMIO, PI/SP DMA,

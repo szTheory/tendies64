@@ -60,7 +60,9 @@ digests.
   a recorded software policy.
 - [ ] **RSP-07**: On new profiles, SP DMA to IMEM and DMEM completes while the RSP executes under a
   named, versioned arbitration policy, with a progress test and exact final bytes; the policy is
-  labelled unqualified against hardware.
+  labelled unqualified against hardware. Excluded and recorded: a DMA beat that would overwrite the
+  instruction at the current PC keeps the `ACTIVE_IMEM_WRITE` refusal (none of the three pinned
+  microcodes needs it).
 - [ ] **RSP-08**: The pinned queue kernel, driven by an authored guest, executes internal commands
   through two flush and idle cycles with expected signals, over a sweep of CPU/RSP phase offsets,
   and a wrong-overlay-id control fails.
@@ -89,7 +91,9 @@ digests.
   in-flight DMA, give equal digests.
 - [ ] **VER-08**: Claims and evidence say "unmodified libdragon RSP microcode at a pinned commit,
   driven by an authored guest", label regression pins and software policies, and claim no libdragon
-  software, game, accuracy or hardware compatibility.
+  software, game, accuracy or hardware compatibility. Limits stated with it: the active-PC IMEM
+  overwrite is excluded (`ACTIVE_IMEM_WRITE`), DMA arbitration is software policy unqualified against
+  hardware, and SP DMA register read-back values are not modelled.
 - [ ] **PERF-01**: A script reports end-to-end latency, guest ticks per host second and the ratio
   to model time for named workloads only when final digest and completion tick equal their pins; it
   adds no gate test and saves one sampling profile.
