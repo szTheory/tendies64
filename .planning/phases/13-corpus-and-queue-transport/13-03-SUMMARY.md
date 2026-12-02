@@ -10,15 +10,15 @@ requires:
 provides:
   - bounded inventory selftest (18 ctest processes, asserted)
   - test_carry_pins.c with unit.core.carry.perspective-copies and unit.core.carry.video-payload
-  - six carry-* mutant rows in scripts/p10-mutants.py (anchors unique; kill run NOT yet done)
+  - six carry-* mutant rows in scripts/p10-mutants.py (anchors unique; all six killed by the orchestrator run, see Task 4)
 actuals:
   tokens: 30000
   tasks: 3
   commits: 4
 plan_head_before: 61d1f5caba7e4b55ba1d4652442f776afe714c65
 plan_head_after: 432f0988416a2ef541cbf631129c62b6b4754bfe
-requirements-completed: []
-requirements-partial: [GATE-04, CARRY-01]
+requirements-completed: [CARRY-01]
+requirements-partial: [GATE-04]
 key-files:
   created: [core/tests/test_carry_pins.c]
   modified: [scripts/check-test-inventory.sh, docs/ci-reviews/LOG.md, core/CMakeLists.txt, scripts/p10-mutants.py, scripts/preflight-regexes.txt]
@@ -28,7 +28,7 @@ metrics:
 
 # Phase 13 Plan 03: Bounded inventory selftest and carry-in pins
 
-Tasks 1-3 are done and committed. Task 4 (the six-mutant `--run`) did NOT run: host load stayed 15-43 for the full 30 minute wait, so by the host-load rule the run was not started and no limit was widened. CARRY-01 is therefore partial until the run gives six KILLED lines.
+Tasks 1-3 are done and committed. Task 4 (the six-mutant `--run`) was deferred by the executor (host load 15-43 for the full 30 minute wait) and run by the orchestrator afterwards from the clean tree at commit 3047db0: six KILLED lines, 70 s. CARRY-01 is complete; GATE-04 stays partial.
 
 ## Commits
 
@@ -53,7 +53,7 @@ Hand-derived before the first run (derivations in the source comments): all six 
 
 Six rows added (rgba8 S/T, projection S/T, from_major, W-5). `--check-anchors` exit 0, six `carry-` rows listed, `repo.p10-mutant-anchors` passed. No production source edited.
 
-## Task 4: NOT RUN
+## Task 4: run by the orchestrator (after the executor deferred it)
 
 `scripts/p10-mutants.py --run carry-rgba8-s-floor carry-rgba8-t-floor carry-proj-s-floor carry-proj-t-floor carry-texture-from-major carry-w5-payload-digest` still to run (long, native). W-5 already fails the full gate (15 of 354 names, partly recorded pins), so its kill adds specification-derived coverage and closes no unprotected hole.
 
@@ -67,3 +67,7 @@ Six rows added (rgba8 S/T, projection S/T, from_major, W-5). `--check-anchors` e
 Push, then record hosted selftest step "after" timings (F-144 follows up). Hosted selftest change: the step no longer runs ~720 ctest processes per preset; it runs 18, expected to fall from 61/73 s macOS and 24/14 s Linux to a few seconds.
 
 ## Self-Check: PASSED (commits 20fb4d0, 13e64d2, 3da8d3a, 432f098 exist; files present)
+
+## Orchestrator addendum (2026-12-02): carry mutant kill run
+
+Command: `python3 -B scripts/p10-mutants.py --run carry-rgba8-s-floor carry-rgba8-t-floor carry-proj-s-floor carry-proj-t-floor carry-texture-from-major carry-w5-payload-digest` in the real tree at a clean head (3047db0), host load was 40-50 from unrelated processes; the baseline passed in the same worktree before each mutant. Results: carry-rgba8-s-floor, carry-rgba8-t-floor, carry-proj-s-floor, carry-proj-t-floor and carry-texture-from-major KILLED by `test_carry_pins:perspective-copies`; carry-w5-payload-digest KILLED by `test_carry_pins:video-payload`. Exit 0, 70 s. An earlier attempt failed because the tracked tree was dirty (executor edits), and a clone attempt failed because cleared assets are absent in a clone; neither counts as a result.
