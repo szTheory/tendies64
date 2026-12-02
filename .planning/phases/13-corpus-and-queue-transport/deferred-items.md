@@ -7,6 +7,7 @@
   `tracer_run`). The file is untouched by plan 13-01; the stage ran because `runner/CMakeLists.txt` changed since the
   base. Pre-existing and outside plan 13-01 scope; every other preflight stage passed. Owner: the plan that next
   edits `runner/tests/test_state_runner.c`, or the orchestrator when the hosted Linux job is next read.
+  status: acknowledged
 
 ## From plan 13-02
 
@@ -19,6 +20,7 @@
   verification of plan 13-02 used `--base HEAD` (no C change since the base, so the stage is not run).
 - Orchestrator decision 2026-12-01: preflight linux-compile (F-143) stays strict; the aarch64 container differs from hosted x86_64 gcc 13.3; later plans verify with --base HEAD; hosted gate-linux is the authority.
 - Phase 15 planner note (plan 08): docs/evidence/phase13-bases.txt must join the milestone qualifier's EXCLUDED_FILES.
+  status: acknowledged
 
 ## F-1 (plan 13-13 review): preflight pii step on an empty range
 
