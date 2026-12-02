@@ -119,7 +119,7 @@ at the branch target). That row is a precondition of this expectation.
 
 ## Sweep construction and coverage assertions (software policy)
 
-Offsets 0 to 255. Per offset: write batch A (one syncpoint), flush A, a delay of N nops (a computed
+Offset indices 0 to 255, with delay N = 128 + index nops (recorded correction below; the first version used N = index). Per offset: write batch A (one syncpoint), flush A, a delay of N nops (a computed
 jump into a nop sled; one instruction is one tick), write batch B (one syncpoint), flush B. The CPU
 polls SP_STATUS for SIG2, counts one edge per observation and clears it with 0x2008. The RSP idle
 race window is 6 ticks, from the MFC0 at 0x004 to the BREAK at 0x014; the flush spacing is 11 ticks.
@@ -149,3 +149,23 @@ The three ROMs are build-only manifest rows: each embeds the Unlicense microcode
 Tick counts, digests, stall counts, the refetch count, the exact DMEM 0x0E0 and 0x058 values and the
 final SIG_MORE are recorded by plan 13-15 as regression pins, labelled so, and kept out of every pass
 criterion.
+
+## Recorded correction of the sweep range and the single-flush control (plan 13-17)
+
+Reason: the first run (plan 13-15, observed data only) put every first B write before the idle race window
+(classes before 256, inside 0, after 0). Observed positions, in guest ticks after the A write: the first B write
+lands 25 + N ticks after it (checked at N = 0 and N = 190 to 200); the window of the idle episode that follows batch
+A alone opens 295 ticks after the A write (observed at the one offset where B was lost) and is 6 ticks wide, so it
+closes at 301. Derived classes by arithmetic: before for 25 + N < 295 (N below 270), inside for 25 + N from 295 to
+301 (N from 270 to 276), after for N above 276.
+
+New range (committed before the guest change, before any run): delay N = 128 + index for index 0 to 255, so N runs
+from 128 to 383: before 128 to 269, inside 270 to 276, after 277 to 383. The layout include gains the constants
+`QT_SWEEP_DELAY_BASE` (128) and `QT_SLED_NOPS` (384). The contract criteria, the oracle and the committed expected
+file are unchanged: the sweep is still 256 records with exactly two syncpoint edges each in the accepted ROM.
+
+Single-flush control decision: the guest resynchronises after a lost write. In the single-flush ROM only, when the edge
+poll ends with one edge, the guest records one edge, issues one recovery flush, consumes the second syncpoint (SIG2 clear
+with 0x2008) and waits for the idle state, so the unread batch B word is not consumed by the next offset's flush and no
+later offset ends with SIG2 set. The oracle's `check_single_flush` already accepts a row with one edge and requires a
+clean ending for every other row, so no expectation edit is needed. The accepted ROM contains no recovery code.

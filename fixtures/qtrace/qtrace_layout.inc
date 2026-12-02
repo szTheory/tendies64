@@ -65,6 +65,8 @@
 .set QT_SWEEP_QUEUE_START,  0x50
 .set QT_SWEEP_COUNT,        256
 .set QT_SWEEP_STRIDE,       16
+.set QT_SWEEP_DELAY_BASE,   128
+.set QT_SLED_NOPS,          384
 
 # ---- results block (byte offsets from QT_PHYS_RESULTS, big-endian words) ----
 .set R_VARIANT,             0x000
