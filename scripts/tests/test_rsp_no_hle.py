@@ -105,6 +105,7 @@ MUTATION_SEEDS = (
     "RSP rsp_decode_divider destination element body mutation",
     "RSP rsp_plan_vector_memory LDV element body mutation",
     "RSP t64_rsp_issue_event VMOV destination element body mutation",
+    "RSP rsp_decode_vector_multiply VSAR raw slice and accumulator rule body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -1131,6 +1132,26 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
         )
         decode_path.write_text(original_decode, encoding="utf-8")
         seeds_run += 1
+
+    # Plan 15-07: the refreshed digest of rsp_decode_vector_multiply (VSAR raw
+    # slices and the 48-bit accumulator rule, VID-10) is live; one statement
+    # added before the edited family branch line must fail the checker naming
+    # that body.
+    multiply_anchor = '      next_accumulator = (uint64_t)term & RSP_ACCUMULATOR_MASK;\n'
+    if original_decode.count(multiply_anchor) != 1:
+        raise AssertionError("rsp_decode_vector_multiply mutation anchor is not unique")
+    decode_path.write_text(
+        original_decode.replace(multiply_anchor, '      term ^= 0;\n' + multiply_anchor, 1),
+        encoding="utf-8",
+    )
+    _must_reject_naming(
+        "RSP rsp_decode_vector_multiply VSAR raw slice and accumulator rule body mutation",
+        source_root,
+        "core/t64_rsp.c :: rsp_decode_vector_multiply: executable body changed; "
+        "fetched-path review is required",
+    )
+    decode_path.write_text(original_decode, encoding="utf-8")
+    seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(
         temp_root / "missing-rdp-combiner-object"
