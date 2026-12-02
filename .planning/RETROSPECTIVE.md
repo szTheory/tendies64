@@ -157,6 +157,44 @@ from current support evidence. No tag or software release is implied by v1.0.
 
 ---
 
+## Milestone: v1.3 — Real Microcode
+
+**Shipped:** 2026-12-02 (planning milestone, not a software release; no tag)
+**Phases:** 3 | **Plans:** 38 (17 + 8 + 13) | **Tasks:** 55
+
+### What Was Built
+- Phase 13: the pinned microcode corpus, ABI 1.1 with four additive si-v3 ids, and the queue kernel under an authored guest judged over 256 phase offsets
+- Phase 14: the unmodified mixer through AI raw capture, the AI start interrupt policy, state 27 microcode round trip and a first speed baseline
+- Phase 15: rdpq through DPC to checked pixels, an RSP-assembled triangle against an independent model, bounded claims, the cold gate (689 s of 750 s) and the closed carry-ins
+
+### What Worked
+- Expectations committed before the guest and before the run, with ancestry recorded in one evidence file, made every defect an observed-against-expected report instead of a tuning argument.
+- Numbered fix plans (13-17, 15-13) with a stop at the first run that disagreed with the model kept the reference untouched; the triangle edge rule was fixed in the core, not the model.
+- One fresh executor per plan with a shared brief and running trap notes; orchestrator-only steps (push, cache delete, cold dispatch) kept out of executor plans.
+- A final-head record with a proof command (only planning files after it) made the cold run count for the final code.
+
+### What Was Inefficient
+- Plan 15-13 broke a Phase 10 composite guest that had been written under the older edge reading; the test correction (22f0471) was not in the fix plan's listing and weakened a differential on the family id.
+- The GATE-05 margin stayed thin (warm gate-macos 442 to 591 s); host load from other projects cost retries and a computer crash cost scratchpad state.
+- Phase 13 needed 17 plans under a G5 exception; Phase 14 and 15 verifiers could not see judgment-tier prohibitions without a human, so each phase closed human_needed (non-blocking).
+
+### Patterns Established
+- Provisional ids carry labelled regression pins until a close step re-records every pin and delists the ids in one commit.
+- Sealed-body refresh as an isolated commit followed by mutation controls; mutant anchors must stay unique.
+- Claim wording checked on one line by a script that joins wrapped sentences.
+
+### Key Lessons
+1. A core behaviour change under a tuple predicate still moves guests written under the old reading: list every committed guest that draws on the family id before the code commit.
+2. Re-base the digest sweep on every registered id once ids stop being provisional, and add a sanitizer run for new core code (both left as tech debt).
+3. State limits in the claims document, not only in planning records that are archived at the milestone close.
+4. Phase verification digests go stale when later phases edit covered files; the milestone audit rerun at HEAD is the real check.
+
+### Cost Observations
+- Model mix: opus executors for every plan, sonnet for plan-checker and integration-checker.
+- Notable: a 17-plan phase and two fix plans were absorbed inside the 40-plan cap (38 used).
+
+---
+
 ## v1.1 planning discovery lesson
 
 The plan initializer treated advisory `*-RESEARCH.md` notes as complete phase

@@ -91,8 +91,8 @@ Scope and rationale: `.planning/research/v1.3-fanout/SYNTHESIS.md`.
 These are hypotheses until shipped and verified. They are scoped further in
 `REQUIREMENTS.md`.
 
-- [ ] v1.3: named, rights-cleared libdragon RSP microcode running through SP DMA, DPC and AI on new profiles with independent expectations
-- [ ] v1.3: named performance workloads measured with output held constant (throughput and latency separate from CI time)
+- [x] v1.3: named, rights-cleared libdragon RSP microcode running through SP DMA, DPC and AI on new profiles with independent expectations (shipped 2026-12-02; audit tech_debt, accepted)
+- [x] v1.3: named performance workloads measured with output held constant (qtrace and qmix only; throughput and latency separate from CI time)
 - [ ] Accessories (Controller Pak, Rumble Pak, Transfer Pak) as separate, explicitly named profiles
 - [ ] Public external diagnostic CI only after D2 rights permission; keep
       qualified external diagnostics local and preserve the cleared authored

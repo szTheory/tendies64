@@ -1,5 +1,20 @@
 # Milestones
 
+## v1.3 Real Microcode (Shipped: 2026-12-02)
+
+**Phases completed:** 3 phases, 38 plans, 55 tasks
+
+22 requirements satisfied. Audit status tech_debt (accepted). Planning completion, not a software release: no tag, no release channel (D6).
+
+**Key accomplishments:**
+- Pinned, unmodified libdragon RSP microcode (queue kernel, mixer, rdpq) built from named files at a fixed commit and driven by authored guests, on four additive si-v3 profile ids (descriptor 14, model 22, state 27), with ABI 1.1.
+- Queue transport and tracer: 256 phase offsets judged against expectations committed before the guest; plan 13-17 fixed a guest coverage defect.
+- Mixer to the audio interface: expected samples through AI raw capture, AI start interrupt policy, state 27 microcode round trip, and a first speed baseline (PERF-01).
+- rdpq command stream through DPC to checked pixels (VID-08/09), and an RSP-assembled triangle compared with an independent model within a written tolerance (VID-10); plan 15-13 fixed the family triangle edge rule.
+- Bounded claims and limits (VER-08), the cold macOS gate at 689 s of 750 s (GATE-05), carry-ins closed (CARRY-02), and the new ids no longer provisional.
+
+---
+
 ## v1.2 Embeddable and Playable (Shipped: 2026-11-26)
 
 **Phases completed:** 3 phases (10-12), 68 plans, 219 tasks. 14 requirements satisfied (GATE-01/02, VID-07, CORE-06, VER-06, RUN-07, VER-05, API-01..07); VID-04 stays deferred. Planning completion, not a software release: no tag, no release channel (D6).
