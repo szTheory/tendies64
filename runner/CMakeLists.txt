@@ -1380,3 +1380,15 @@ add_test(NAME unit.suite-seeds
     --dir ${CMAKE_SOURCE_DIR}/tests/seeded/suites
     --ext .jsonl)
 set_tests_properties(unit.suite-seeds PROPERTIES LABELS unit)
+
+# Phase 15 VER-08 (plan 15-10): the claim-wording check. Every Phase 13 to 15 run record and
+# docs/claims/v13.md carries the exact claim wording on one line, none says "libdragon runs" and
+# none carries an affirmative "libdragon software" sentence; the second invocation is the seeded
+# selftest. Registered at the end of this file so that no earlier registration line moves.
+# Measured 0.04 s natively through CTest, three runs at load 7.1; COST is that rounded up to two
+# decimals, and the literal TIMEOUT is far above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.claim-wording
+  COMMAND sh -c "python3 -B \"$1\" && python3 -B \"$1\" --selftest" sh
+    ${CMAKE_SOURCE_DIR}/scripts/check-claim-wording.py)
+set_tests_properties(repo.claim-wording PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 20 COST 0.04 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")

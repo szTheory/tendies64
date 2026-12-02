@@ -159,3 +159,6 @@
 2	^repo\.qtri-check$
 2	^repo\.qtri-controls$
 3	^(unit\.core\.qtri\.observe|repo\.qtri-(check|controls))$
+# Plan 15-10 registers the VER-08 claim-wording check (count measured with ctest -N -R; no earlier row
+# matches the name).
+1	^repo\.claim-wording$

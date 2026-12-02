@@ -489,7 +489,8 @@ unit.core.rdp-family.triangle-lft-left
 unit.core.rdp-family.triangle-legacy
 unit.core.qtri.observe
 repo.qtri-check
-repo.qtri-controls'
+repo.qtri-controls
+repo.claim-wording'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
