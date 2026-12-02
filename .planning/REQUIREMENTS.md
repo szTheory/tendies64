@@ -12,13 +12,13 @@ digests.
 
 ### Gate and process
 
-- [ ] **GATE-03**: No gate test or script reads under `.planning/phases`, a lint rejects new
+- [x] **GATE-03**: No gate test or script reads under `.planning/phases`, a lint rejects new
   readers, and the full gate passes after the Phase 10-12 directories are archived.
 - [x] **GATE-04**: The test-inventory selftest runs a bounded number of `ctest` processes and
   still fails its removal, duplicate, unexpected, disabled, empty and enumeration controls, with
   hosted step timings recorded before and after.
 - [ ] **GATE-05**: A measured cold `gate-macos` run at the final head takes at most 750 s.
-- [ ] **GATE-06**: One preflight and one plan lint serve every v1.3 phase; Docker checks give up
+- [x] **GATE-06**: One preflight and one plan lint serve every v1.3 phase; Docker checks give up
   within 15 s and record SKIP; the lint reports each seeded violation (more than 4 tasks in a plan,
   more than 15 plans in a phase, a SUMMARY missing its requirement ids, an edit to a pinned oracle
   input, a private absolute path).
@@ -133,10 +133,10 @@ phase is inserted.
 
 | Requirement | Phase | Status |
 |---|---|---|
-| GATE-03 | Phase 13 | Pending |
+| GATE-03 | Phase 13 | Complete |
 | GATE-04 | Phase 13 | Complete |
 | GATE-05 | Phase 15 | Pending |
-| GATE-06 | Phase 13 | Pending |
+| GATE-06 | Phase 13 | Complete |
 | CARRY-01 | Phase 13 | Complete |
 | CARRY-02 | Phase 15 | Pending |
 | UCODE-01 | Phase 13 | Complete |
