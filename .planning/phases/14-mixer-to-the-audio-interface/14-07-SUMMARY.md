@@ -20,8 +20,8 @@ actuals:
   commits: 6
 plan_head_before: 04bdce18b0463c99b13fc706c59a5387317d2c29
 plan_head_after: 5dcd59a580cf11d2d28634a7c575653c753cb04c
-requirements-completed: []
-requirements-partial: [AUD-04]
+requirements-completed: [AUD-04]
+requirements-partial: []
 key-files:
   created: [fixtures/qmix/qmix_variants.inc, fixtures/qmix/qmix_variants.py, fixtures/qmix/qmix_variants.expected.json, docs/spec/audio-mixer-variants.md]
   modified: [fixtures/qmix/qmix.S, scripts/build-qmix-fixture.sh, fixtures/manifest.json, core/CMakeLists.txt, runner/CMakeLists.txt, fixtures/qmix/qmix_judge.py, docs/spec/audio-mixer-run.md, docs/spec/rsp-corpus-refusals.tsv, docs/evidence/phase13-bases.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt]

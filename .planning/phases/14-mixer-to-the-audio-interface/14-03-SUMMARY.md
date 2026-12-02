@@ -22,8 +22,8 @@ actuals:
   commits: 1
 plan_head_before: 3d99af949c47f949577b5db951e2d147243078d6
 plan_head_after: 660360df49008df92a602a4cf55d1befec0c2d08
-requirements-completed: []
-requirements-partial: [AUD-04, AUD-05]
+requirements-completed: [AUD-04, AUD-05]
+requirements-partial: []
 key-files:
   created: [core/tests/test_qmix_observer.c, fixtures/qmix/qmix_judge.py, docs/spec/audio-mixer-run.md]
   modified: [core/CMakeLists.txt, runner/CMakeLists.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, docs/spec/rsp-corpus-refusals.tsv]

@@ -22,8 +22,8 @@ actuals:
   commits: 7
 plan_head_before: e13bfbac7d0beeca26dae1d6b10a4dbf55102745
 plan_head_after: 65395d8273f052132f8148001a67bbe78e36becb
-requirements-completed: []
-requirements-partial: [AUD-05]
+requirements-completed: [AUD-05]
+requirements-partial: []
 key-files:
   created: [docs/spec/audio-start-interrupt-cases.md, core/tests/test_ai_start_interrupt.c]
   modified: [core/t64_ai.c, core/t64_internal.h, core/CMakeLists.txt, docs/evidence/phase13-bases.txt, scripts/list-membership-sites.py, docs/spec/profile-membership-sites.txt, scripts/check-rsp-no-hle.py, scripts/tests/test_rsp_no_hle.py, scripts/p10-mutants.py, docs/spec/audio-interface.md, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt]

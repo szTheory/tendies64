@@ -16,8 +16,8 @@ actuals:
   commits: 1
 plan_head_before: 0ff27c0881d051fb5912cc7add4dffc294642621
 plan_head_after: ca83f2a61962068fe890a9ec70869c143dca4fd1
-requirements-completed: []
-requirements-partial: [AUD-04, AUD-05]
+requirements-completed: [AUD-04, AUD-05]
+requirements-partial: []
 key-files:
   created: [.planning/phases/14-mixer-to-the-audio-interface/14-REVIEW-audio.md]
   modified: []

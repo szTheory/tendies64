@@ -69,9 +69,9 @@ digests.
 
 ### Audio
 
-- [ ] **AUD-04**: The unmodified mixer produces PCM equal to an expectation committed before the
+- [x] **AUD-04**: The unmodified mixer produces PCM equal to an expectation committed before the
   first emulator run, for a named channel set, and the AI raw capture matches it.
-- [ ] **AUD-05**: On new profiles, AI raises its interrupt at each DMA start, including from idle,
+- [x] **AUD-05**: On new profiles, AI raises its interrupt at each DMA start, including from idle,
   as the cited source describes.
 
 ### Video
@@ -87,14 +87,14 @@ digests.
 
 ### Evidence and measurement
 
-- [ ] **VER-07**: With microcode running, split and whole advance, and export and import during an
+- [x] **VER-07**: With microcode running, split and whole advance, and export and import during an
   in-flight DMA, give equal digests.
 - [ ] **VER-08**: Claims and evidence say "unmodified libdragon RSP microcode at a pinned commit,
   driven by an authored guest", label regression pins and software policies, and claim no libdragon
   software, game, accuracy or hardware compatibility. Limits stated with it: the active-PC IMEM
   overwrite is excluded (`ACTIVE_IMEM_WRITE`), DMA arbitration is software policy unqualified against
   hardware, and SP DMA register read-back values are not modelled.
-- [ ] **PERF-01**: A script reports end-to-end latency, guest ticks per host second and the ratio
+- [x] **PERF-01**: A script reports end-to-end latency, guest ticks per host second and the ratio
   to model time for named workloads only when final digest and completion tick equal their pins; it
   adds no gate test and saves one sampling profile.
 
@@ -147,13 +147,13 @@ phase is inserted.
 | RSP-06 | Phase 13 | Complete |
 | RSP-07 | Phase 13 | Complete |
 | RSP-08 | Phase 13 | Complete |
-| AUD-04 | Phase 14 | Pending |
-| AUD-05 | Phase 14 | Pending |
+| AUD-04 | Phase 14 | Complete |
+| AUD-05 | Phase 14 | Complete |
 | VID-08 | Phase 15 | Pending |
 | VID-09 | Phase 15 | Pending |
 | VID-10 | Phase 15 | Pending |
-| VER-07 | Phase 14 | Pending |
+| VER-07 | Phase 14 | Complete |
 | VER-08 | Phase 15 | Pending |
-| PERF-01 | Phase 14 | Pending |
+| PERF-01 | Phase 14 | Complete |
 
 **Coverage:** 22 v1.3 requirements; 22 mapped (Phase 13: 12, Phase 14: 4, Phase 15: 6); 0 unmapped; 0 mapped twice.

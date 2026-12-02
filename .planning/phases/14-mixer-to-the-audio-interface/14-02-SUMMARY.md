@@ -24,8 +24,8 @@ actuals:
   commits: 6
 plan_head_before: 0d4c1f2a99294b87c1fb3bae44bab90c66dccfd3
 plan_head_after: cde130e526258c81c517f31b4878b170b8ae41ae
-requirements-completed: []
-requirements-partial: [AUD-04]
+requirements-completed: [AUD-04]
+requirements-partial: []
 key-files:
   created: [fixtures/qmix/qmix_layout.inc, fixtures/qmix/qmix_waves.inc, fixtures/qmix/qmix_model.py, fixtures/qmix/qmix.expected.json, docs/spec/audio-mixer-cases.md, fixtures/qmix/qmix.S, fixtures/qmix/qmix.ld, scripts/build-qmix-fixture.sh]
   modified: [fixtures/manifest.json, core/CMakeLists.txt, runner/CMakeLists.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, docs/evidence/phase13-bases.txt]

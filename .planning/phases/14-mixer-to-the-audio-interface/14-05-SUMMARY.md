@@ -22,8 +22,8 @@ actuals:
   commits: 3
 plan_head_before: 31b00a8cd677229c403bd78d39668ed1b9054bdc
 plan_head_after: 852b10afe1911fc198fa6005d9f62d596da20156
-requirements-completed: []
-requirements-partial: [VER-07]
+requirements-completed: [VER-07]
+requirements-partial: []
 key-files:
   created: [docs/spec/state-microcode-cases.md, core/tests/test_state_v27_microcode.c]
   modified: [docs/evidence/phase13-bases.txt, core/CMakeLists.txt, scripts/p10-mutants.py, docs/spec/state-container.md, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt]
