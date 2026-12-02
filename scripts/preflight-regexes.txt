@@ -84,6 +84,6 @@
 1	^repo\.qtrace-oracle-selftest$
 1	^repo\.qtrace-qualify$
 1	^unit\.core\.qtrace\.observe$
-1	^repo\.qtrace-check$
-1	^repo\.qtrace-controls$
-4	^repo\.qtrace-
+2	^repo\.qtrace-check$
+2	^repo\.qtrace-controls$
+5	^repo\.qtrace-
