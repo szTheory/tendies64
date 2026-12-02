@@ -1223,10 +1223,10 @@ static int case_export_refusals(void) {
   {
     /* A string outside the closed set. Since plan 10-15 the v2 string is a
      * member of the set (paired with state 26 at the runner prelaunch), so the
-     * wrong string of this control is the v3 one; the control and its case are
-     * unchanged. */
+     * wrong string of this control was the v3 one; plan 13-10 added v3 to the set
+     * (paired with state 27), so it is the v4 one now. */
     const char *wrong[] = {"--state-export", STATE_LEAF,
-                           "--state-export-format", "t64.state-container.v3"};
+                           "--state-export-format", "t64.state-container.v4"};
     spec.extra = wrong;
     spec.extra_count = 4u;
     CHECK(run_supervised(&spec, &run));

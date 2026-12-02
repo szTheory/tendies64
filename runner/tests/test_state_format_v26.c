@@ -59,7 +59,9 @@ static void check_impl(bool ok, const char *expr, int line) {
 
 #define FORMAT_V1 "t64.state-container.v1"
 #define FORMAT_V2 "t64.state-container.v2"
-#define FORMAT_V3 "t64.state-container.v3"
+/* the first string outside the closed set {v1, v2, v3} (plan 13-10 moved the
+ * wrong string of the unknown-string control from v3, now a member, to v4) */
+#define FORMAT_V4 "t64.state-container.v4"
 #define STATE_LEAF "state.sta"
 #define ARTIFACT_MAX "16777216"
 #define GUEST_BOUND "600000"
@@ -600,7 +602,7 @@ static int case_unknown_string_refused(void) {
   CHECK(export_v1_on_25(&base, &size));
   drop_run(&base);
   spec.stem = ROM_25;
-  spec.export_format = FORMAT_V3;
+  spec.export_format = FORMAT_V4;
   CHECK(run_supervised(&spec, &run));
   expect_usage_refusal(&run);
   report_pair("unknown-string-refused", "usage refusal", &run);
