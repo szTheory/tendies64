@@ -19,7 +19,12 @@ Every encoding below is a field tuple (opcode, sub-opcode, element or
 destination number). No whole instruction word and no word mask is written in
 this file, so no corpus word can appear in it.
 
-classify(word, rdp_profile=True) returns a Verdict. The statuses are:
+classify(word, rdp_profile=True, family=True) returns a Verdict. family=True is
+the probe target, the v1.3 family (descriptor 14, model 22, state 27), which adds
+the rows of docs/spec/rsp-family-decode-cases.md (plan 15-06): VMOV, VRCP, VRCPL
+and VRCPH accept a destination element field of 8 to 15, and LDV accepts element
+4. family=False is the guide-transcribed table of every earlier id. The statuses
+are:
   ACCEPTED     the specification lists the form as implemented
   REFUSED      the specification lists the form as refused or reserved
   UNSPECIFIED  the specification is silent about the field combination
@@ -91,6 +96,9 @@ _VFUNC = {
     0x34: "VRSQ", 0x35: "VRSQL", 0x36: "VRSQH", 0x37: "VNOP",
 }
 _DIVIDE_FAMILY = (0x30, 0x31, 0x32, 0x34, 0x35, 0x36)
+# plan 15-06: the functions that accept a destination element field of 8 to 15 on
+# the v1.3 family (VRCP, VRCPL, VRCPH, VMOV); the VRSQ forms keep the refusal
+_FAMILY_DESTINATION_FUNCTIONS = (0x30, 0x31, 0x32, 0x33)
 _VMOV = 0x33
 _VSAR = 0x1D
 _VNOP = 0x37
@@ -146,10 +154,10 @@ def _classify_cop0(w, rdp_profile):
     return _ok(mn)
 
 
-def _classify_cop2(w):
+def _classify_cop2(w, family):
     rs, rd = (w >> 21) & 31, (w >> 11) & 31
     if (w >> 25) & 1:
-        return _classify_vector_function(w)
+        return _classify_vector_function(w, family)
     e = (w >> 7) & 15
     low = w & 0x7F
     if rs in (0, 4):
@@ -169,7 +177,7 @@ def _classify_cop2(w):
     return _no("COP2", "rs=%d" % rs, "reserved-cop2-rs")
 
 
-def _classify_vector_function(w):
+def _classify_vector_function(w, family):
     funct = w & 63
     e = (w >> 21) & 15
     de = (w >> 11) & 31
@@ -184,7 +192,7 @@ def _classify_vector_function(w):
     if funct == _VNOP:
         return _ok(mn)
     if funct == _VMOV or funct in _DIVIDE_FAMILY:
-        if de > 7:
+        if de > 7 and not (family and de <= 15 and funct in _FAMILY_DESTINATION_FUNCTIONS):
             return _no(mn, "destination=%d" % de, "destination-lane")
     if e == 1:
         return _no(mn, "element=1", "reserved-selector")
@@ -205,9 +213,11 @@ def _element_rule_ok(rule, e):
     return None  # free: unspecified
 
 
-def _classify_vmem(w, store):
+def _classify_vmem(w, store, family):
     sub = (w >> 11) & 31
     e = (w >> 7) & 15
+    if family and not store and sub == 3 and e == 4:
+        return _ok("LDV")  # plan 15-06: LDV element 4 on the v1.3 family
     if sub >= 12 or sub not in _VMEM:
         return _no("SWC2" if store else "LWC2", "subopcode=%d" % sub, "reserved-subopcode")
     ld, st, rule = _VMEM[sub]
@@ -224,7 +234,7 @@ def _classify_vmem(w, store):
     return _ok(mn)
 
 
-def classify(word, rdp_profile=True):
+def classify(word, rdp_profile=True, family=True):
     """Classify one 32-bit instruction word (an int) against the authored table."""
     w = word & 0xFFFFFFFF
     op = w >> 26
@@ -240,14 +250,14 @@ def classify(word, rdp_profile=True):
     if op == 16:
         return _classify_cop0(w, rdp_profile)
     if op == 18:
-        return _classify_cop2(w)
+        return _classify_cop2(w, family)
     if op == 50:
-        return _classify_vmem(w, False)
+        return _classify_vmem(w, False, family)
     if op == 58:
-        return _classify_vmem(w, True)
+        return _classify_vmem(w, True, family)
     return _no("PRIMARY", "opcode=%d" % op, "unsupported-primary-opcode")
 
 
-def classify_empty(word, rdp_profile=True):
+def classify_empty(word, rdp_profile=True, family=True):
     """The empty table of the RED run: nothing is classified."""
     return Verdict(UNCLASSIFIED, "", "", "empty-table")

@@ -63,6 +63,10 @@ MEMBERSHIP_TOKENS = (
     # NoOp capability predicates of the 14/22/27 tuple.
     "t64_has_rdp_detached_image_policy",
     "t64_has_rdp_noop_policy",
+    # Phase 15 behavior (plan 15-06, VID-10): the RSP destination element and LDV
+    # element capability predicates of the 14/22/27 tuple.
+    "t64_has_rsp_dest_element_policy",
+    "t64_has_rsp_ldv_element_policy",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

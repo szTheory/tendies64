@@ -137,3 +137,6 @@
 2	^repo\.qrdpq-controls$
 3	^(unit\.core\.qrdpq\.observe|repo\.qrdpq-(check|controls))$
 5	^repo\.qrdpq-
+# Plan 15-06 registers the VID-10 destination-bit and LDV element 4 cases (counts measured with ctest -N -R).
+3	^unit\.core\.rsp-family\.
+1	^unit\.core\.rsp-family\.decode-legacy$

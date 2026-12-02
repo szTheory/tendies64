@@ -46,8 +46,10 @@ MICROCODES = (
 EXPECT_TOTAL_WORDS = 1944
 # Regression pins of the pinned bytes (observed from the build, never an independent fact).
 PIN_DISTINCT_WORDS = 1195
-PIN_REFUSED = {"kernel": 0, "mixer": 11, "rdpq": 28}
-PIN_REFUSED_TOTAL = 39
+# regression pins; rdpq moved from 28 to 8 and the total from 39 to 19 with plan 15-06 (the table
+# follows the family rows of docs/spec/rsp-family-decode-cases.md: 20 P15-B and P15-C words accepted)
+PIN_REFUSED = {"kernel": 0, "mixer": 11, "rdpq": 8}
+PIN_REFUSED_TOTAL = 19
 
 SCAN_DIR = os.path.join(ROOT, "build", "ucode-scan")
 WORDS_FILE = os.path.join(SCAN_DIR, "words.txt")
@@ -351,7 +353,14 @@ def selftest():
     expect(table.classify(_enc_cop2_vector(0x1D, e=2)).status == table.ACCEPTED, "VSAR element 2 not accepted")
     expect(table.classify(_enc_vmem(50, 4, e=2)).status == table.REFUSED, "LQV element 2 not refused")
     expect(table.classify(_enc_vmem(50, 3, e=8)).status == table.ACCEPTED, "LDV element 8 not accepted")
-    expect(table.classify(_enc_vmem(50, 3, e=4)).status == table.REFUSED, "LDV element 4 not refused")
+    expect(table.classify(_enc_vmem(50, 3, e=4), family=False).status == table.REFUSED,
+           "LDV element 4 not refused on an earlier id")
+    expect(table.classify(_enc_vmem(50, 3, e=4)).status == table.ACCEPTED,
+           "LDV element 4 not accepted on the family")
+    expect(table.classify(_enc_cop2_vector(0x33, de=9), family=False).status == table.REFUSED,
+           "VMOV destination 9 not refused on an earlier id")
+    expect(table.classify(_enc_cop2_vector(0x33, de=9)).status == table.ACCEPTED,
+           "VMOV destination 9 not accepted on the family")
     expect(table.classify_empty(0).status == table.UNCLASSIFIED, "the empty table classifies a word")
 
     # synthetic segments (words built from fields, never copied from the corpus)
@@ -361,7 +370,7 @@ def selftest():
     segs = {
         "kernel": [filler] * 6,
         "mixer": [filler, _enc_vmem(50, 4, e=2), filler, filler, _enc_cop2_vector(0x1D, e=9), filler],
-        "rdpq": [filler, filler, _enc_cop2_vector(0x33, de=9), filler, reserved, filler],
+        "rdpq": [filler, filler, _enc_cop2_vector(0x33, de=17), filler, reserved, filler],
     }
     del sizes
 
@@ -389,7 +398,7 @@ def selftest():
     base_rows = [
         "mixer\t0x4\tLabelA\tLQV\telement=2\tnone\tnone\tcut\tcut with the routine",
         "mixer\t0x10\tLabelA\tVSAR\traw-element=9\tnone\tnone\tcut\tcut with the routine",
-        "rdpq\t0x8\tLabelB\tVMOV\tdestination=9\tVID-10\t15\topen\tslot",
+        "rdpq\t0x8\tLabelB\tVMOV\tdestination=17\tVID-10\t15\topen\tslot",
         "rdpq\t0x10\tLabelB\tCOP2-VECTOR\tfunction=18\tVID-10\t15\topen\tslot",
         "kernel\t0x0\tLabelC\tREGISTER\tbreak resume\tRSP-06\t13\topen\tregister row",
     ]

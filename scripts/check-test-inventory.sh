@@ -475,7 +475,10 @@ repo.qrdpq-checker-selftest
 repo.qrdpq-qualify
 unit.core.qrdpq.observe
 repo.qrdpq-check
-repo.qrdpq-controls'
+repo.qrdpq-controls
+unit.core.rsp-family.dest-bits
+unit.core.rsp-family.ldv-element4
+unit.core.rsp-family.decode-legacy'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

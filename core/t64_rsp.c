@@ -275,7 +275,8 @@ static bool rsp_plan_vector_memory(const t64_machine *machine,
   case 3u:
     offset_scale = 3u;
     size = 8u;
-    if (element != 0u && element != 8u) {
+    if (element != 0u && element != 8u &&
+        !(load && element == 4u && t64_has_rsp_ldv_element_policy(machine))) {
       return false;
     }
     break;
@@ -775,7 +776,10 @@ static bool rsp_decode_divider(const t64_machine *machine,
   t64_rsp_divider_state next;
 
   if (machine == NULL || effect == NULL || operation != UINT32_C(0x12) ||
-      (selector & UINT32_C(0x10)) == 0u || destination_element > 7u) {
+      (selector & UINT32_C(0x10)) == 0u ||
+      (destination_element > 7u &&
+       !(t64_has_rsp_dest_element_policy(machine) &&
+         destination_element <= 15u && function <= UINT32_C(0x32)))) {
     return false;
   }
   switch (function) {
@@ -792,7 +796,7 @@ static bool rsp_decode_divider(const t64_machine *machine,
 
   (void)memset(effect, 0, sizeof *effect);
   effect->destination_vector = destination;
-  effect->destination_lane = destination_element;
+  effect->destination_lane = destination_element & UINT32_C(7);
   previous.input = machine->rsp.divider_input;
   previous.result = machine->rsp.divider_result;
   previous.high_valid = machine->rsp.divider_high_valid;
@@ -1730,11 +1734,13 @@ static t64_status t64_rsp_issue_event(t64_machine *machine,
     uint32_t selected_source_lane;
     uint32_t destination_vector = (instruction >> 6) & UINT32_C(0x1f);
 
-    if (rd <= 7u && rsp_select_vector_lane(element_code, rd,
-                                           &selected_source_lane)) {
+    if ((rd <= 7u ||
+         (t64_has_rsp_dest_element_policy(machine) && rd <= 15u)) &&
+        rsp_select_vector_lane(element_code, rd & UINT32_C(7),
+                               &selected_source_lane)) {
       write_vmov = true;
       vmov_destination = destination_vector;
-      vmov_destination_lane = rd;
+      vmov_destination_lane = rd & UINT32_C(7);
       vmov_value = rsp_read_vector_element(machine, rt, selected_source_lane);
       vector_read_mask |= (UINT32_C(1) << rt) |
                           (UINT32_C(1) << destination_vector);

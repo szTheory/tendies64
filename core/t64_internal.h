@@ -1553,6 +1553,34 @@ static inline bool t64_rdp_detached_color_image(const t64_machine *machine,
          size == 1u && address == T64_RDP_DETACHED_Z_IMAGE_ADDRESS;
 }
 
+/*
+ * RSP destination element capability (plan 15-06, VID-10 slot P15-B): exact
+ * predicate of the 14/22/27 tuple. VMOV, VRCP, VRCPL and VRCPH accept a
+ * destination element field of 8 to 15 and write lane field & 7 (n64brew
+ * Reality Signal Processor/CPU Core oldid 5539, cited (secondary));
+ * docs/spec/rsp-family-decode-cases.md. Fields 16 to 31 and the VRSQ forms
+ * keep the refusal (software policy); every earlier id keeps the
+ * guide-transcribed refusal of every field above 7.
+ */
+static inline bool t64_has_rsp_dest_element_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+/*
+ * RSP LDV element capability (plan 15-06, VID-10 slot P15-C): exact predicate
+ * of the 14/22/27 tuple. LDV accepts element 4 (8 bytes into bytes 4 to 11 of
+ * the register, no wrap; oldid 5539, cited (secondary));
+ * docs/spec/rsp-family-decode-cases.md. Other elements beyond 0 and 8 and SDV
+ * keep the refusal (software policy); every earlier id keeps elements 0 and 8.
+ */
+static inline bool t64_has_rsp_ldv_element_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
 /* SI device family: the exact 12/20/25, 13/21/26 or 14/22/27 tuple. */
 static inline bool t64_has_si_profile(const t64_machine *machine) {
   return t64_has_si_v25_profile(machine) || t64_has_si_v26_profile(machine) ||
