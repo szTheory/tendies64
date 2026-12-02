@@ -471,9 +471,274 @@ static void case_v27_differential(void) {
                    sizeof title_events / sizeof title_events[0], false);
 }
 
+/* ---- identity (plan 13-10) ---------------------------------------------- */
+
+typedef struct {
+  const char *name;
+  size_t offset;
+} text_field;
+
+#define TEXT_FIELD(field) {#field, offsetof(t64_profile_descriptor, field)}
+
+/* Every text and boot field a descriptor 14 profile serializes (the 37 text
+ * members of t64_profile_descriptor). */
+static const text_field text_fields[] = {
+    TEXT_FIELD(profile_id), TEXT_FIELD(console_target),
+    TEXT_FIELD(console_qualification), TEXT_FIELD(boot_route),
+    TEXT_FIELD(boot_status), TEXT_FIELD(guest_tick_unit),
+    TEXT_FIELD(timing_tier), TEXT_FIELD(scheduler_version),
+    TEXT_FIELD(pi_model_version), TEXT_FIELD(sp_model_version),
+    TEXT_FIELD(rom_order_policy), TEXT_FIELD(event_order_policy),
+    TEXT_FIELD(queue_exhaustion_policy), TEXT_FIELD(sequence_exhaustion_policy),
+    TEXT_FIELD(advance_budget_policy), TEXT_FIELD(guest_time_bound_policy),
+    TEXT_FIELD(halt_precedence_policy), TEXT_FIELD(pi_register_policy),
+    TEXT_FIELD(sp_register_policy), TEXT_FIELD(device_error_policy),
+    TEXT_FIELD(dma_cancel_policy), TEXT_FIELD(dma_visibility_policy),
+    TEXT_FIELD(rdp_work_policy), TEXT_FIELD(vi_clock_policy),
+    TEXT_FIELD(rdp_noise_policy), TEXT_FIELD(rdp_undefined_color_policy),
+    TEXT_FIELD(vi_output_policy), TEXT_FIELD(rdp_triangle_policy),
+    TEXT_FIELD(rdp_combiner_policy), TEXT_FIELD(rdp_depth_policy),
+    TEXT_FIELD(ai_policy), TEXT_FIELD(si_policy), TEXT_FIELD(save_policy),
+    TEXT_FIELD(asset_sha256), TEXT_FIELD(payload_sha256),
+    TEXT_FIELD(boot_policy_sha256), TEXT_FIELD(hle_seed_reset_version),
+};
+
+/* A changed descriptor must hash and serialize differently from the original,
+ * and creating a machine with the registered id and other bytes is refused. */
+static void expect_changed(const char *label,
+                           const t64_profile_descriptor *changed,
+                           const uint8_t original_hash[T64_DIGEST_SIZE],
+                           const t64_host_allocator *host) {
+  uint8_t digest[T64_DIGEST_SIZE];
+  t64_machine *machine = NULL;
+  t64_status status;
+
+  T64_CHECK_INT(t64_profile_hash(changed, digest), T64_STATUS_OK);
+  if (memcmp(digest, original_hash, T64_DIGEST_SIZE) == 0) {
+    fprintf(stderr, "v27-identity: %s did not change the profile hash\n", label);
+  }
+  T64_CHECK(memcmp(digest, original_hash, T64_DIGEST_SIZE) != 0);
+  status = t64_machine_create(
+      &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(host, changed),
+      &machine);
+  if (status != T64_STATUS_INVALID_ARGUMENT) {
+    fprintf(stderr, "v27-identity: %s created with status %u\n", label,
+            (unsigned)status);
+  }
+  T64_CHECK_INT(status, T64_STATUS_INVALID_ARGUMENT);
+  T64_CHECK(machine == NULL);
+  if (machine != NULL) t64_machine_destroy(machine);
+}
+
+static void case_v27_identity(void) {
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, NULL);
+  size_t index;
+  uint8_t hashes[4][T64_DIGEST_SIZE];
+
+  for (index = 0u; index < sizeof family_rows / sizeof family_rows[0]; index++) {
+    char id[96];
+    const t64_profile_descriptor *profile = NULL;
+    uint8_t serialized[T64_PROFILE_SERIALIZED_MAX_BYTES];
+    uint8_t reference[T64_DIGEST_SIZE];
+    t64_sha256_ctx context;
+    size_t length = 0u;
+    size_t field;
+    size_t j;
+    static const uint32_t other_versions[] = {12u, 13u, 15u, 21u, 26u, 28u};
+    static const char *const word_names[3] = {
+        "descriptor_version", "machine_model_version",
+        "state_serialization_version"};
+    static const uint32_t own[3] = {14u, 22u, 27u};
+
+    (void)snprintf(id, sizeof id, "%s%s", V3_STEM, family_rows[index].suffix);
+    T64_CHECK_INT(t64_profile_lookup(id, &profile), T64_STATUS_OK);
+    if (profile == NULL) continue;
+    T64_CHECK_INT(t64_profile_hash(profile, hashes[index]), T64_STATUS_OK);
+    /* the hash is the SHA-256 of the serialization, computed outside the core */
+    T64_CHECK_INT(t64_profile_serialize(profile, serialized, sizeof serialized,
+                                        &length),
+                  T64_STATUS_OK);
+    t64_sha256_init(&context);
+    t64_sha256_update(&context, serialized, length);
+    t64_sha256_final(&context, reference);
+    T64_CHECK(memcmp(reference, hashes[index], T64_DIGEST_SIZE) == 0);
+    /* every text and boot field: one bit flip changes the hash, and the
+     * registered id refuses the other bytes at create */
+    for (field = 0u; field < sizeof text_fields / sizeof text_fields[0];
+         field++) {
+      t64_profile_descriptor changed = *profile;
+      char label[160];
+
+      ((uint8_t *)&changed)[text_fields[field].offset] ^= UINT8_C(1);
+      (void)snprintf(label, sizeof label, "%s bit flip of %s", id,
+                     text_fields[field].name);
+      expect_changed(label, &changed, hashes[index], &host);
+    }
+    /* every version word, one at a time */
+    for (j = 0u; j < sizeof other_versions / sizeof other_versions[0]; j++) {
+      unsigned word;
+
+      for (word = 0u; word < 3u; word++) {
+        t64_profile_descriptor changed = *profile;
+        char label[160];
+
+        if (other_versions[j] == own[word]) continue;
+        if (word == 0u) changed.descriptor_version = other_versions[j];
+        if (word == 1u) changed.machine_model_version = other_versions[j];
+        if (word == 2u) changed.state_serialization_version = other_versions[j];
+        (void)snprintf(label, sizeof label, "%s %s %u", id, word_names[word],
+                       (unsigned)other_versions[j]);
+        expect_changed(label, &changed, hashes[index], &host);
+      }
+    }
+    {
+      t64_profile_descriptor changed = *profile;
+
+      changed.save_kind = (profile->save_kind + 1u) % 4u;
+      expect_changed("in-range save_kind", &changed, hashes[index], &host);
+      changed = *profile;
+      changed.peripheral_flags = 0u;
+      expect_changed("peripheral_flags 0", &changed, hashes[index], &host);
+    }
+    /* the si-v2 sibling of the same save selection hashes differently */
+    {
+      char sibling[96];
+      const t64_profile_descriptor *other = NULL;
+      uint8_t other_hash[T64_DIGEST_SIZE];
+
+      (void)snprintf(sibling, sizeof sibling, "%s%s", V2_STEM,
+                     family_rows[index].suffix);
+      T64_CHECK_INT(t64_profile_lookup(sibling, &other), T64_STATUS_OK);
+      if (other != NULL) {
+        T64_CHECK_INT(t64_profile_hash(other, other_hash), T64_STATUS_OK);
+        T64_CHECK(memcmp(other_hash, hashes[index], T64_DIGEST_SIZE) != 0);
+      }
+    }
+  }
+  for (index = 0u; index < 4u; index++) {
+    size_t j;
+
+    for (j = index + 1u; j < 4u; j++) {
+      T64_CHECK(memcmp(hashes[index], hashes[j], T64_DIGEST_SIZE) != 0);
+    }
+  }
+}
+
+/* ---- predicate matrix over the 29 registered ids (plan 13-10) ------------ */
+
+typedef struct {
+  const char *id;
+  bool depth;
+  bool si;
+  bool v25;
+  bool v26;
+  bool v27;
+  bool ai_device;
+  bool resume;
+  bool dma_beat;
+} matrix_row;
+
+/* Written by hand from the descriptor and tuple of each id: the 17 earlier ids
+ * run from (1,1,5) to (11,19,24); depth needs descriptor 10 with model 16, 17
+ * or 18; the AI row (11,19,24) has the AI device but no depth; the si-v1 family
+ * is (12,20,25); the si-v2 family is (13,21,26) with depth; the si-v3 family is
+ * (14,22,27), a copy of the si-v2 behavior (depth active) that alone carries
+ * the two capability predicates. */
+#define PRE_V9 "ntsc-cart-4m-openipl3-rdram-b-t1-"
+#define V1_STEM "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1"
+static const matrix_row matrix_rows[] = {
+    /* id, depth, si, v25, v26, v27, ai device, resume, dma beat */
+    {"ntsc-cart-4m-skeleton", false, false, false, false, false, false, false, false},
+    {"ntsc-cart-4m-openipl3-warm-v1", false, false, false, false, false, false, false, false},
+    {"ntsc-cart-4m-openipl3-vr4300-v1", false, false, false, false, false, false, false, false},
+    {"ntsc-cart-4m-openipl3-vr4300-compat-v1", false, false, false, false, false, false, false, false},
+    {"ntsc-cart-4m-openipl3-vr4300-compat-v2", false, false, false, false, false, false, false, false},
+    {"ntsc-cart-4m-openipl3-rsp-functional-v1", false, false, false, false, false, false, false, false},
+    {"ntsc-cart-4m-openipl3-rdram-a-t1-v1", false, false, false, false, false, false, false, false},
+    {PRE_V9 "v1", false, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-vi-v2", false, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-triangle-v3", false, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-texture-v4", false, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-combiner-v5", false, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-blender-v6", false, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-depth-v7", true, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-vi-v8", true, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-vi-filter-v9", true, false, false, false, false, false, false, false},
+    {PRE_V9 "rdp-vi-filter-v9-ai-v1", false, false, false, false, false, true, false, false},
+    {V1_STEM, false, true, true, false, false, true, false, false},
+    {V1_STEM "-e4k", false, true, true, false, false, true, false, false},
+    {V1_STEM "-e16k", false, true, true, false, false, true, false, false},
+    {V1_STEM "-s32k", false, true, true, false, false, true, false, false},
+    {V2_STEM, true, true, false, true, false, true, false, false},
+    {V2_STEM "-e4k", true, true, false, true, false, true, false, false},
+    {V2_STEM "-e16k", true, true, false, true, false, true, false, false},
+    {V2_STEM "-s32k", true, true, false, true, false, true, false, false},
+    {V3_STEM, true, true, false, false, true, true, true, true},
+    {V3_STEM "-e4k", true, true, false, false, true, true, true, true},
+    {V3_STEM "-e16k", true, true, false, false, true, true, true, true},
+    {V3_STEM "-s32k", true, true, false, false, true, true, true, true},
+};
+
+static void expect_flag(const char *id, const char *name, bool got,
+                        bool want) {
+  if (got != want) {
+    fprintf(stderr, "v27-predicate-matrix: %s: %s is %s, expected %s\n", id,
+            name, got ? "true" : "false", want ? "true" : "false");
+  }
+  T64_CHECK(got == want);
+}
+
+static void case_v27_predicate_matrix(void) {
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, NULL);
+  size_t i;
+  size_t checked = 0u;
+
+  T64_CHECK_INT(sizeof matrix_rows / sizeof matrix_rows[0], 29u);
+  for (i = 0u; i < sizeof matrix_rows / sizeof matrix_rows[0]; i++) {
+    const matrix_row *row = &matrix_rows[i];
+    const t64_profile_descriptor *profile = NULL;
+    t64_machine *machine = NULL;
+
+    T64_CHECK_INT(t64_profile_lookup(row->id, &profile), T64_STATUS_OK);
+    if (profile == NULL) continue;
+    T64_CHECK_INT(t64_machine_create(
+                      &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
+                          &host, profile),
+                      &machine),
+                  T64_STATUS_OK);
+    if (machine == NULL) continue;
+    expect_flag(row->id, "t64_has_rdp_depth_profile",
+                t64_has_rdp_depth_profile(machine), row->depth);
+    expect_flag(row->id, "t64_has_si_profile", t64_has_si_profile(machine),
+                row->si);
+    expect_flag(row->id, "t64_has_si_v25_profile",
+                t64_has_si_v25_profile(machine), row->v25);
+    expect_flag(row->id, "t64_has_si_v26_profile",
+                t64_has_si_v26_profile(machine), row->v26);
+    expect_flag(row->id, "t64_has_si_v27_profile",
+                t64_has_si_v27_profile(machine), row->v27);
+    expect_flag(row->id, "t64_has_ai_device", t64_has_ai_device(machine),
+                row->ai_device);
+    expect_flag(row->id, "t64_has_rsp_resume_policy",
+                t64_has_rsp_resume_policy(machine), row->resume);
+    expect_flag(row->id, "t64_has_rsp_dma_beat_policy",
+                t64_has_rsp_dma_beat_policy(machine), row->dma_beat);
+    /* the exact predicates are disjoint and the family is their union */
+    T64_CHECK(t64_has_si_profile(machine) ==
+              (t64_has_si_v25_profile(machine) ||
+               t64_has_si_v26_profile(machine) ||
+               t64_has_si_v27_profile(machine)));
+    checked++;
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(checked, 29u);
+}
+
 int main(int argc, char **argv) {
   if (argc == 2 && strcmp(argv[1], "--list-cases") == 0) {
-    printf("v27-predicates\nv27-registry\nv27-differential\n");
+    printf("v27-predicates\nv27-registry\nv27-differential\nv27-identity\nv27-predicate-matrix\n");
     return 0;
   }
   if (argc == 3 && strcmp(argv[1], "--case") == 0) {
@@ -489,6 +754,14 @@ int main(int argc, char **argv) {
       case_v27_differential();
       return T64_TEST_FINISH("unit.core.profile.v27-differential");
     }
+    if (strcmp(argv[2], "v27-identity") == 0) {
+      case_v27_identity();
+      return T64_TEST_FINISH("unit.core.profile.v27-identity");
+    }
+    if (strcmp(argv[2], "v27-predicate-matrix") == 0) {
+      case_v27_predicate_matrix();
+      return T64_TEST_FINISH("unit.core.profile.v27-predicate-matrix");
+    }
     fprintf(stderr, "unknown case: %s\n", argv[2]);
     return 2;
   }
@@ -499,5 +772,7 @@ int main(int argc, char **argv) {
   case_v27_predicates();
   case_v27_registry();
   case_v27_differential();
+  case_v27_identity();
+  case_v27_predicate_matrix();
   return T64_TEST_FINISH("unit.core.profile.v27");
 }

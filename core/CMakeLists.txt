@@ -1098,6 +1098,15 @@ add_test(NAME unit.core.profile.v27-registry
   COMMAND test_profile_v27 --case v27-registry)
 add_test(NAME unit.core.profile.v27-differential
   COMMAND test_profile_v27 --case v27-differential)
+add_test(NAME unit.core.profile.v27-identity
+  COMMAND test_profile_v27 --case v27-identity)
+add_test(NAME unit.core.profile.v27-predicate-matrix
+  COMMAND test_profile_v27 --case v27-predicate-matrix)
+set_tests_properties(unit.core.profile.v27-identity
+  unit.core.profile.v27-predicate-matrix PROPERTIES
+  LABELS "unit;phase13"
+  TIMEOUT 30
+  COST 1)
 set_tests_properties(unit.core.profile.v27-registry
   unit.core.profile.v27-differential PROPERTIES
   LABELS "unit;phase13"
@@ -1164,8 +1173,10 @@ add_test(NAME unit.core.state.v27-hostile-import
   COMMAND test_state_v27 --case v27-hostile-import)
 add_test(NAME unit.core.state.v27-zimage
   COMMAND test_state_v27 --case v27-zimage)
+add_test(NAME unit.core.state.v27-roundtrip
+  COMMAND test_state_v27 --case v27-roundtrip)
 set_tests_properties(unit.core.state.v27-hostile-import
-  unit.core.state.v27-zimage PROPERTIES
+  unit.core.state.v27-zimage unit.core.state.v27-roundtrip PROPERTIES
   LABELS "unit;phase13"
   TIMEOUT 30
   COST 2

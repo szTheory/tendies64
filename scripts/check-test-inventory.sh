@@ -406,6 +406,9 @@ unit.core.digest.v27-completeness
 unit.core.digest.v27-strip-differential
 unit.core.state.v27-hostile-import
 unit.core.state.v27-zimage
+unit.core.profile.v27-identity
+unit.core.profile.v27-predicate-matrix
+unit.core.state.v27-roundtrip
 repo.provisional-profiles'
 
 CPU_COVERAGE_OPCODES='ADD

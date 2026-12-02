@@ -62,3 +62,7 @@
 1	^unit\.core\.state\.v27-hostile-import$
 1	^unit\.core\.state\.v27-zimage$
 5	^(unit\.core\.(digest\.v27-completeness|state\.v27-(hostile-import|zimage))|repo\.rsp-no-hle|repo\.si-membership-sites)$
+1	^unit\.core\.profile\.v27-identity$
+1	^unit\.core\.profile\.v27-predicate-matrix$
+1	^unit\.core\.state\.v27-roundtrip$
+29	^unit\.core\.(digest|profile|state)\.
