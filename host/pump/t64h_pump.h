@@ -26,7 +26,7 @@
  * has taken nothing), so a sink that refuses everything also ends in the stall,
  * after one retry, and loses nothing: the held packet is offered first again.
  *
- * After a terminal stop of the guest (GUEST_COMPLETION or CPU_UNSUPPORTED) the step
+ * After a terminal stop of the guest (GUEST_COMPLETION, CPU_UNSUPPORTED or HALT) the step
  * that saw it drains once more and every later step answers T64H_TERMINAL without
  * reading the clock, calling the input hook, advancing or delivering; a pump is
  * not reusable after a reset or a replaced image of its machine (init a new one).

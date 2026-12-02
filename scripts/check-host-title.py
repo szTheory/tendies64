@@ -194,6 +194,10 @@ def judge(runs, expected, pins):
                     info,
                 )
             )
+    # HR-02: every known script must be present; a run set that lost one is not a pass.
+    for script in sorted(SCRIPTS):
+        if script not in by_script:
+            problems.append("script %s: missing from the run set (every known script must run)" % script)
     return lines, problems
 
 
@@ -245,6 +249,7 @@ def selftest():
     seeded("packet count", lambda r: r[1].__setitem__("video_packets", 4), "key video_packets")
     seeded("one speed only", lambda r: r.pop(1), "at least two distinct speeds")
     seeded("unknown script", lambda r: r[0].__setitem__("script", "other.json"), "unknown")
+    seeded("long script lost", lambda r: [r.pop(i) for i in (3, 2)], "title.long.input.json: missing")
     seeded("speed differs from the other speed", lambda r: r[1]["audio"].__setitem__(0, flip(r[1]["audio"][0])), "differs between")
 
     # A pin that differs from the run is reported by the pin's own name.

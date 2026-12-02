@@ -41,3 +41,23 @@ names before and after.
 `unit.core.state.import-v26-hostile`: hosted to native ratio 4.20, above the 2.5 to 3.5 rule; recorded; no
 timeout changed. The research's figure of about 15 times came from a local `CTestCostData` value of 1.96 s,
 which is a weighted average and not a native measurement; the idle native measurement gives 4.20.
+
+## HR-01 and HR-02 (closed-qualifier pre-check first, then the edit)
+
+Pre-check: a scratch clone of 7ab5d55 under the ignored build directory (`git clone --no-hardlinks`; the
+Binutils install and the built fixtures copied, never linked) received both edits in one scratch commit.
+There `cmake --preset gate` and the gate build passed, and `ctest -R
+'^(harness\.phase12-qualification|repo\.host-policy(-selftest)?|host\.pump\.|repo\.host-|repo\.p12-mutant-anchors)'`
+passed 16 of 16 (`harness.phase12-qualification` 12.22 s). `sh scripts/check-host.sh build` and `sh
+scripts/check-host.sh run title-two-speeds` exited 0 and printed the comparator selftest line and both script
+report lines (short at 3693938, long at 13078313). The closed Phase 12 qualifier stays green and no gate test
+compares a bound hash with the edited files. `scripts/check-host-title.py` is in `TOOL_PATHS` of
+`scripts/qualify-phase12.py`, so a new Phase 12 qualification run would bind the new content. The record
+`docs/evidence/phase12-qualification.md` stays the record of its own qualified head and is not re-run: that
+tree's bound `CMakeLists.txt` files already differ at this head after Phases 13 to 15. No disposition is
+needed, and the shared tree got the same edits, byte-identical to the scratch commit.
+
+| Item | Result | Change | Checks |
+|------|--------|--------|--------|
+| HR-01 | edited | `host/pump/t64h_pump.h:29` now names GUEST_COMPLETION, CPU_UNSUPPORTED and HALT as the terminal stops, matching the latch at `host/pump/t64h_pump.c:335-338`; comment only, no code change | pre-check 16 of 16 in the clone; shared tree: `harness.phase12-qualification`, `repo.host-policy`, `repo.host-policy-selftest` and the eight `host.pump.*` names 12 of 12 (with `install.setup`), the host guards and `repo.p12-mutant-anchors` 6 of 6 |
+| HR-02 | edited | `scripts/check-host-title.py` `judge`: after the per-script loop every script of `SCRIPTS` must be present, else the problem line "script <name>: missing from the run set (every known script must run)"; seeded control "long script lost" in `--selftest` (a run set holding only the short script's runs) | RED on the unchanged comparator: "selftest: seed long script lost not reported by title.long.input.json: missing: []" (exit 2); GREEN after the set check: "selftest ok (seeded failures reported by key)"; same names as HR-01 green |
