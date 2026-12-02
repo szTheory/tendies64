@@ -282,12 +282,13 @@ sweep_loop:
         qput    0x00, QT_CMD_TWS_SYNC
         flush
         la      $t0, sled_end                    /* delay of N nops: jump N slots before the end */
-        sll     $t1, $s3, 2
+        addiu   $t1, $s3, QT_SWEEP_DELAY_BASE    /* N = QT_SWEEP_DELAY_BASE + index (plan 13-17) */
+        sll     $t1, $t1, 2
         subu    $t0, $t0, $t1
         jr      $t0
         nop
 sled:
-        .rept 256
+        .rept QT_SLED_NOPS
         nop
         .endr
 sled_end:
@@ -314,6 +315,27 @@ edge_next:
         bnez    $t2, edge_poll
         nop
 edge_done:
+.ifdef QTRACE_SINGLE_FLUSH
+        /* resynchronise after a lost second write: the edge count stays recorded as one, a recovery
+           flush makes the kernel consume the unread batch B word, its syncpoint is cleared here */
+        li      $t1, 2
+        beq     $s5, $t1, resync_done
+        nop
+        flush
+        li      $t2, 3000
+resync_poll:
+        lw      $t0, 0x10($s0)
+        andi    $t0, $t0, 0x200
+        bnez    $t0, resync_clear
+        nop
+        addiu   $t2, $t2, -1
+        bnez    $t2, resync_poll
+        nop
+resync_clear:
+        li      $t0, QT_ST_CLEAR_SYNC
+        sw      $t0, 0x10($s0)
+resync_done:
+.endif
         wait_halt_pc QT_SYM_WAKEUP, 4000
         sw      $s5, 0($s4)
         lw      $t0, 0x10($s0)
