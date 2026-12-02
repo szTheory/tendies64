@@ -49,7 +49,7 @@ PINS = {
         "observer": "build/gate/core/test_queue_tracer",
         "rom": "build/fixtures/phase13-qtrace-s32k.z64",
         "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
-        "budget": 100000000,  # core/CMakeLists.txt:1262 (unit.core.qtrace.observe --budget)
+        "budget": 100000000,  # core/CMakeLists.txt:1343 (unit.core.qtrace.observe --budget)
         "completion_tick": 710481,  # docs/spec/rsp-queue-tracer.md:190
         "digest": "403e23686c42ef15de40a5c6e167ab3ef0472494e931096f97d8e800201b77b5",  # docs/spec/rsp-queue-tracer.md:195
     },
@@ -57,7 +57,7 @@ PINS = {
         "observer": "build/gate/core/test_qmix_observer",
         "rom": "build/fixtures/phase14-qmix-s32k.z64",
         "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
-        "budget": 100000000,  # core/CMakeLists.txt:1290 (unit.core.qmix.observe --budget)
+        "budget": 100000000,  # core/CMakeLists.txt:1396 (unit.core.qmix.observe --budget)
         "completion_tick": 1436658,  # docs/spec/audio-mixer-run.md:102
         "digest": "d97138e09ddf26138644b134ce8278c5d76f0fb612dfc1c3272281bde932fd60",  # docs/spec/audio-mixer-run.md:108
     },
