@@ -257,6 +257,7 @@ static uint8_t *read_fixture(const char *name, size_t *length_out) {
 typedef struct {
   t64_machine *machine;
   t64_sha256_ctx output;
+  t64_sha256_ctx streams; /* audio and save bytes only (plan 15-13) */
   unsigned video_packets;
   unsigned audio_packets;
   size_t save_bytes;
@@ -291,6 +292,9 @@ static void drain_lane(lane *l, uint8_t *buffer, size_t capacity) {
     hash_u32(&l->output, UINT32_C(0x41554431));
     hash_u32(&l->output, (uint32_t)length);
     t64_sha256_update(&l->output, buffer, length);
+    hash_u32(&l->streams, UINT32_C(0x41554431));
+    hash_u32(&l->streams, (uint32_t)length);
+    t64_sha256_update(&l->streams, buffer, length);
     l->audio_packets++;
   }
   if (t64_machine_save_export(l->machine, T64_SAVE_SRAM_32K,
@@ -298,6 +302,8 @@ static void drain_lane(lane *l, uint8_t *buffer, size_t capacity) {
                               &save_length) == T64_STATUS_OK) {
     hash_u32(&l->output, UINT32_C(0x53415631));
     t64_sha256_update(&l->output, save, save_length);
+    hash_u32(&l->streams, UINT32_C(0x53415631));
+    t64_sha256_update(&l->streams, save, save_length);
     l->save_bytes = save_length;
   }
 }
@@ -346,6 +352,7 @@ static bool open_lane(lane *l, const t64_host_allocator *host,
 
   (void)memset(l, 0, sizeof *l);
   t64_sha256_init(&l->output);
+  t64_sha256_init(&l->streams);
   return t64_profile_lookup(profile_id, &profile) == T64_STATUS_OK &&
          t64_machine_create(
              &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(host,
@@ -376,7 +383,8 @@ static const input_event title_events[] = {
 };
 
 static void run_differential(const char *rom, const input_event *events,
-                             size_t event_count, bool expect_outputs) {
+                             size_t event_count, bool expect_outputs,
+                             bool family_triangles) {
   static const uint64_t bounds[] = {UINT64_C(4096), UINT64_C(262144),
                                     UINT64_C(1048576), UINT64_C(4194304)};
   const t64_host_allocator host =
@@ -427,9 +435,25 @@ static void run_differential(const char *rom, const input_event *events,
       T64_CHECK_INT(o2.tick, o3.tick);
       drain_lane(&v2, buffer, T64_VIDEO_MAX_PACKET_BYTES * 2u);
       drain_lane(&v3, buffer, T64_VIDEO_MAX_PACKET_BYTES * 2u);
-      /* Finalize copies so the running hash keeps folding later bounds. */
+      /* Finalize copies so the running hash keeps folding later bounds.
+       * Correction (plan 15-13, family triangle edge rule): the composite
+       * guest scans out its 4x3 window only after the FullSync of its two Z
+       * triangles, and each triangle packet (lft 0, YH 0, YM = YL = 3.0, XH 0
+       * and DxHDy 0, XM 0 and DxMDy +40, XL 120) covers all twelve pixels
+       * under the earlier-id reading (left = major = 0, right = 40y >= 5 at
+       * the first sample height) and no pixel under the family edge rule
+       * (left = XM + 40y >= 5, right = major = 0), as derived in
+       * docs/spec/rdp-family-triangle-cases.md. So once a video packet is
+       * drained the window bytes are no longer a family-identical quantity:
+       * for that guest the audio and save bytes are compared from then on,
+       * and every other relation below is unchanged. The title guest sends
+       * no triangle and keeps the full comparison. */
       c2 = v2.output;
       c3 = v3.output;
+      if (family_triangles && v2.video_packets > 0u) {
+        c2 = v2.streams;
+        c3 = v3.streams;
+      }
       t64_sha256_final(&c2, h2);
       t64_sha256_final(&c3, h3);
       T64_CHECK(memcmp(h2, h3, sizeof h2) == 0);
@@ -466,9 +490,10 @@ static void run_differential(const char *rom, const input_event *events,
 
 static void case_v27_differential(void) {
   run_differential("phase10-composite-s32k.z64", composite_events,
-                   sizeof composite_events / sizeof composite_events[0], true);
+                   sizeof composite_events / sizeof composite_events[0], true,
+                   true);
   run_differential("phase12-title-s32k.z64", title_events,
-                   sizeof title_events / sizeof title_events[0], false);
+                   sizeof title_events / sizeof title_events[0], false, false);
 }
 
 /* ---- identity (plan 13-10) ---------------------------------------------- */
