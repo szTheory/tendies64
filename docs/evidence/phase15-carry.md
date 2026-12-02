@@ -61,3 +61,40 @@ needed, and the shared tree got the same edits, byte-identical to the scratch co
 |------|--------|--------|--------|
 | HR-01 | edited | `host/pump/t64h_pump.h:29` now names GUEST_COMPLETION, CPU_UNSUPPORTED and HALT as the terminal stops, matching the latch at `host/pump/t64h_pump.c:335-338`; comment only, no code change | pre-check 16 of 16 in the clone; shared tree: `harness.phase12-qualification`, `repo.host-policy`, `repo.host-policy-selftest` and the eight `host.pump.*` names 12 of 12 (with `install.setup`), the host guards and `repo.p12-mutant-anchors` 6 of 6 |
 | HR-02 | edited | `scripts/check-host-title.py` `judge`: after the per-script loop every script of `SCRIPTS` must be present, else the problem line "script <name>: missing from the run set (every known script must run)"; seeded control "long script lost" in `--selftest` (a run set holding only the short script's runs) | RED on the unchanged comparator: "selftest: seed long script lost not reported by title.long.input.json: missing: []" (exit 2); GREEN after the set check: "selftest ok (seeded failures reported by key)"; same names as HR-01 green |
+
+## The Phase 11 and Phase 12 security records
+
+The carry item is the filing of both records with a verdict. They are filed with the archived phase
+records: `.planning/milestones/v1.2-phases/11-installed-consumer-and-freeze-candidate/11-SECURITY.md` and
+`.planning/milestones/v1.2-phases/12-minimal-host-playable-homebrew-and-final-bind/12-SECURITY.md`. Both use
+a bounded, table-driven closure by threat class with the stated sampling rule. Every high-severity id is
+individually verified (no id is rated critical), at audited source 84bebfc.
+
+| Record | Threat ids | Classes | Spot-verified | High (all verified) | DEFERRED | Open | Verdict |
+|--------|------------|---------|---------------|---------------------|----------|------|---------|
+| 11-SECURITY.md | 70 | 9 | 42 | 30 | 28 | 0 | secured |
+| 12-SECURITY.md | 59 | 8 | 24 | 18 | 35 | 0 | secured |
+
+DEFERRED verification, carried as deferred and never as verified: 63 ids (28 of Phase 11, 35 of Phase 12).
+Each is medium or low severity, is not needed by the sampling rule, and is covered by its class row only.
+Reason: the bounded closure of plan 15-10.
+
+| Record | Class | Deferred ids |
+|--------|-------|--------------|
+| 11 | A Information disclosure / published records, pushed commits and protected content | 3 |
+| 11 | B Tampering / oracle-bound files, bound tests and sealed pins during the SHAPE codemod | 5 |
+| 11 | D Tampering, spoofing and disclosure / installed package and consumer independence | 5 |
+| 11 | E Tampering / ABI identity, header and library skew, and the freeze record | 5 |
+| 11 | F Tampering, denial of service and elevation / public API entry points under a hostile caller | 5 |
+| 11 | G Repudiation / evidence, controls, claims and provenance records | 5 |
+| 12 | A Information disclosure / published records, pushed commits, logs and protected content | 1 |
+| 12 | B Tampering / oracle and pin independence (G6) | 4 |
+| 12 | C Repudiation / controls, claims and evidence records | 14 |
+| 12 | D Tampering / the bound ABI, the freeze record and the amendment path | 5 |
+| 12 | E Tampering, denial of service and elevation / the host pump and host isolation | 7 |
+| 12 | F Tampering / authored title guest, consumer fixtures and runner caps | 3 |
+| 12 | G Denial of service / hosted gate time | 1 |
+
+Open threats: none in either record. Batched for the owner: none. Line for the CARRY-02 row of 15-CLOSE.md:
+"11-SECURITY.md and 12-SECURITY.md filed, verdict secured for both; 63 ids DEFERRED verification
+(28 and 35, bounded closure of plan 15-10), never counted as verified."
