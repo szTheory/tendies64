@@ -89,6 +89,8 @@ MUTATION_SEEDS = (
     "SP t64_sp_write_register resume policy body mutation",
     "RSP t64_rsp_issue_event beat policy body mutation",
     "SP t64_sp_rsp_dma_preflight beat policy body mutation",
+    "AI submit_dma start interrupt body mutation",
+    "AI activate_queued_descriptor start interrupt body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -978,6 +980,31 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
         )
         _must_reject(mutation_label, source_root, build_root)
         beat_path.write_text(original_beat, encoding="utf-8")
+        seeds_run += 1
+
+    # Plan 14-01: the refreshed digests of the two AI bodies edited for the
+    # AUD-05 start interrupt are live; one added statement inside each body
+    # must fail. The anchors include the predicate guard so each is unique.
+    for body_label, body_anchor, mutation_label in (
+        ("submit_dma",
+         "\n    if (t64_has_ai_start_interrupt_policy(machine)) {\n",
+         "AI submit_dma start interrupt body mutation"),
+        ("activate_queued_descriptor",
+         "  ai->phase_remainder = remainder;\n"
+         "  if (t64_has_ai_start_interrupt_policy(machine)) {\n",
+         "AI activate_queued_descriptor start interrupt body mutation"),
+    ):
+        start_path = source_root / "core" / "t64_ai.c"
+        original_start = start_path.read_text(encoding="utf-8")
+        if original_start.count(body_anchor) != 1:
+            raise AssertionError(f"{body_label} mutation anchor is not unique")
+        start_path.write_text(
+            original_start.replace(
+                body_anchor, body_anchor + "  machine->tick++;\n", 1),
+            encoding="utf-8",
+        )
+        _must_reject(mutation_label, source_root, build_root)
+        start_path.write_text(original_start, encoding="utf-8")
         seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(
