@@ -396,6 +396,32 @@ add_test(NAME repo.qtri-qualify
 set_tests_properties(repo.qtri-qualify PROPERTIES
   LABELS "runner;phase15" TIMEOUT 30 COST 1.12)
 
+# Phase 15 VID-10 (plan 15-09): the judge reads the records written by unit.core.qtri.observe (fixture
+# t64_qtri_results). repo.qtri-check judges the accepted ROM on the v1.3 family against
+# fixtures/qtri/qtri_model.py and qtri.expected.json (both read unchanged): the packet fields within the
+# written tolerance, the 16 by 16 target exactly, and the separately labelled regression pins. Measured
+# 0.03 s natively (load below 6); COST is that rounded up to two decimals, and the literal TIMEOUT is far
+# above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.qtri-check
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri_judge.py
+    --check ${CMAKE_BINARY_DIR}/qtri-records/main.json)
+set_tests_properties(repo.qtri-check PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 20 COST 0.03 FIXTURES_REQUIRED t64_qtri_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+# repo.qtri-controls proves that doctored copies of the main record (one slope one LSB beyond its written
+# tolerance, one pixel, the DP interrupt count) are flagged by their own rows, that the wrong-vertex ROM
+# fails the accepted-ROM judge and that the earlier id is RED in the way named in advance in
+# docs/spec/triangle-reference.md. Measured 0.03 s natively (load below 6); COST rounded up to two
+# decimals, literal TIMEOUT far above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.qtri-controls
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri_judge.py
+    --check-controls ${CMAKE_BINARY_DIR}/qtri-records/main.json
+    ${CMAKE_BINARY_DIR}/qtri-records/wrong-vertex.json
+    ${CMAKE_BINARY_DIR}/qtri-records/legacy.json)
+set_tests_properties(repo.qtri-controls PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 20 COST 0.03 FIXTURES_REQUIRED t64_qtri_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table

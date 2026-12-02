@@ -1373,6 +1373,18 @@ target_include_directories(test_qrdpq_observer PRIVATE
 target_link_libraries(test_qrdpq_observer PRIVATE t64_core)
 t64_target_warnings(test_qrdpq_observer)
 add_dependencies(test_qrdpq_observer t64-boot-fixtures t64-ucode t64-phase15-qrdpq-fixture)
+# Triangle observer (plan 15-09, VID-10): the rdpq observer pattern for the triangle ROMs; it also
+# locates the triangle packet in the RDP buffer by its opcode byte and reads the 16 by 16 target and
+# its guard words, and writes one results record that fixtures/qtri/qtri_judge.py judges. It holds no
+# expectation.
+add_executable(test_qtri_observer tests/test_qtri_observer.c)
+target_include_directories(test_qtri_observer PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_qtri_observer PRIVATE t64_core)
+t64_target_warnings(test_qtri_observer)
+add_dependencies(test_qtri_observer t64-boot-fixtures t64-ucode t64-phase15-qtri-fixture)
 
 # Plan 14-03: the observer runs the accepted and the wrong-sample mixer ROMs on the si-v3-s32k id and
 # the accepted ROM on the earlier si-v2-s32k id, writing three records under the CMake binary directory
@@ -1415,6 +1427,21 @@ set_tests_properties(unit.core.qrdpq.observe PROPERTIES
   COST 0.95
   FIXTURES_SETUP t64_qrdpq_results
   ENVIRONMENT "T64_QRDPQ_OBSERVER=$<TARGET_FILE:test_qrdpq_observer>;T64_QRDPQ_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QRDPQ_RECORDS=${T64_QRDPQ_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+# Plan 15-09 (VID-10): the triangle observer runs the accepted and the wrong-vertex triangle ROMs on the
+# si-v3-s32k id and the accepted ROM on the earlier si-v2-s32k id, once each, writing three records
+# under the CMake binary directory (fixture t64_qtri_results); the runner names repo.qtri-check and
+# repo.qtri-controls judge them with fixtures/qtri/qtri_judge.py. Measured 1.12 s natively for the three
+# runs (load below 6); COST is that rounded up, and the literal TIMEOUT is far above 3.5 times it and
+# twice the COST (S8).
+set(T64_QTRI_RECORDS "${CMAKE_BINARY_DIR}/qtri-records")
+add_test(NAME unit.core.qtri.observe
+  COMMAND sh -c "set -e; mkdir -p \"$T64_QTRI_RECORDS\"; for run in s32k:si-v3-s32k:main wrong-vertex-s32k:si-v3-s32k:wrong-vertex s32k:si-v2-s32k:legacy; do rom=\${run%%:*}; rest=\${run#*:}; \"$T64_QTRI_OBSERVER\" --rom \"$T64_QTRI_ROM_DIR/phase15-qtri-$rom.z64\" --profile ntsc-cart-4m-openipl3-rdram-b-t1-\${rest%%:*} --out \"$T64_QTRI_RECORDS/\${rest##*:}.json\" --budget 100000000; done")
+set_tests_properties(unit.core.qtri.observe PROPERTIES
+  LABELS "unit;phase15"
+  TIMEOUT 20
+  COST 1.2
+  FIXTURES_SETUP t64_qtri_results
+  ENVIRONMENT "T64_QTRI_OBSERVER=$<TARGET_FILE:test_qtri_observer>;T64_QTRI_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QTRI_RECORDS=${T64_QTRI_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 add_executable(test_rsp_dma_beat tests/test_rsp_dma_beat.c)
 target_include_directories(test_rsp_dma_beat PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

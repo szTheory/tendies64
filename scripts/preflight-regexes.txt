@@ -148,7 +148,14 @@
 # Plan 15-08 registers the triangle ROM identity check (counts measured with ctest -N -R; the family row
 # counts the model selftest and the qualify check).
 1	^repo\.qtri-qualify$
-2	^repo\.qtri-
+5	^repo\.qtri-
 # Plan 15-13 registers the VID-10 family triangle edge cases (counts measured with ctest -N -R; the
 # rdp-family row above was raised from 4 to 7).
 1	^unit\.core\.rdp-family\.triangle-legacy$
+# Plan 15-09 registers the triangle observer, the judge check and the controls (counts measured with
+# ctest -N -R; the fixture setup counts once; the qtri family row above was raised from 2 to 5: the model
+# selftest, the qualify check, the judge check, the controls and the fixture setup).
+1	^unit\.core\.qtri\.observe$
+2	^repo\.qtri-check$
+2	^repo\.qtri-controls$
+3	^(unit\.core\.qtri\.observe|repo\.qtri-(check|controls))$
