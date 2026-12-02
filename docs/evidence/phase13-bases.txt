@@ -18,3 +18,4 @@ Recorded before the first core edit of plan 13-08 (the digest sweep compares eve
 - qtri model commit: 02476cc062cdc0c1f7e6826f61e3a2335c5b1680
 - qtri expectations commit: 8af10629c469b7728e2489484f0e2691213d012e
 - VID-10 raster expectations commit: 09132d66ab0ef9f463b223157aa1aac9ee9786b3
+- VID-10 raster correction commit: 22f0471e6812d6a57f02857cbcad8724be7f1a4f
