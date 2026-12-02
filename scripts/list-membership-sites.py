@@ -71,6 +71,9 @@ MEMBERSHIP_TOKENS = (
     # accumulator capability predicates of the 14/22/27 tuple.
     "t64_has_rsp_vsar_raw_policy",
     "t64_has_rsp_acc48_policy",
+    # Phase 15 fix (plan 15-13, VID-10): the triangle edge rule capability
+    # predicate of the 14/22/27 tuple.
+    "t64_has_rdp_triangle_edge_policy",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

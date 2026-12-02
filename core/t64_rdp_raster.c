@@ -676,6 +676,9 @@ void t64_rdp_triangle_render_row(t64_machine *machine) {
   t64_rdp_state *rdp = &machine->rdp;
   const uint64_t *words = rdp->pending_triangle_words;
   int64_t yh16, ym16, yl16, xh16, xm16, xl16, dxh, dxm, dxl;
+  int64_t upper_minor_origin, lower_minor_origin;
+  uint64_t major_left_flag;
+  const bool family_edges = t64_has_rdp_triangle_edge_policy(machine);
   uint32_t x, x0 = rdp->scissor_xh >> 2, x1 = rdp->scissor_xl >> 2;
   uint32_t max_x = rdp->color_image_width;
   uint32_t opcode = (uint32_t)((words[0] >> 56) & UINT64_C(0x3f));
@@ -690,6 +693,9 @@ void t64_rdp_triangle_render_row(t64_machine *machine) {
 
   decode_edges(words, &yh16, &ym16, &yl16, &xh16, &xm16, &xl16,
                &dxh, &dxm, &dxl);
+  upper_minor_origin = family_edges ? xm16 : xh16;
+  lower_minor_origin = family_edges ? xl16 : xm16;
+  major_left_flag = family_edges ? UINT64_C(1) : UINT64_C(0);
   if (x1 > max_x) x1 = max_x;
   for (x = x0; x < x1; x++) {
     unsigned covered = 0u;
@@ -709,13 +715,13 @@ void t64_rdp_triangle_render_row(t64_machine *machine) {
       int64_t left;
       int64_t right;
       if (ysample < ym16) {
-        minor = xh16 + floor_div_i64(dxm * (ysample - yh16),
-                                     INT64_C(65536));
+        minor = upper_minor_origin +
+                floor_div_i64(dxm * (ysample - yh16), INT64_C(65536));
       } else {
-        minor = xm16 + floor_div_i64(dxl * (ysample - ym16),
-                                     INT64_C(65536));
+        minor = lower_minor_origin +
+                floor_div_i64(dxl * (ysample - ym16), INT64_C(65536));
       }
-      if (((words[0] >> 55) & UINT64_C(1)) == 0u) {
+      if (((words[0] >> 55) & UINT64_C(1)) == major_left_flag) {
         left = major;
         right = minor;
       } else {

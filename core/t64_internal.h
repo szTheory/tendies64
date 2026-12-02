@@ -1610,6 +1610,23 @@ static inline bool t64_has_rsp_acc48_policy(const t64_machine *machine) {
          machine->profile.state_serialization_version == 27u;
 }
 
+/*
+ * RDP triangle edge capability (fix plan 15-13, VID-10): exact predicate of
+ * the 14/22/27 tuple. The span loop of an edge triangle starts the minor edge
+ * at XM with DxMDy above YM and at XL with DxLDy from YM, and lft = 1 makes
+ * the major edge the left end of the span (lft = 0 the right end); derived
+ * from the cited layout and the pinned routine's emission rule,
+ * docs/spec/rdp-family-triangle-cases.md (not qualified against hardware).
+ * Every earlier id keeps the Phase 7 reading (lft = 0 left-major, minor edge
+ * from XH and XM).
+ */
+static inline bool t64_has_rdp_triangle_edge_policy(
+    const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
 /* SI device family: the exact 12/20/25, 13/21/26 or 14/22/27 tuple. */
 static inline bool t64_has_si_profile(const t64_machine *machine) {
   return t64_has_si_v25_profile(machine) || t64_has_si_v26_profile(machine) ||

@@ -28,6 +28,7 @@ core/t64_internal.h :: t64_has_rdp_depth_profile :: descriptor_version,machine_m
 core/t64_internal.h :: t64_has_rdp_detached_image_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rdp_noop_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rdp_texture_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
+core/t64_internal.h :: t64_has_rdp_triangle_edge_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rdp_triangle_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdp_vi_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdram_protocol_policy :: machine_model_version,state_serialization_version
@@ -75,6 +76,7 @@ core/t64_rdp.c :: finish_if_idle :: t64_has_dpc_latch_policy
 core/t64_rdp.c :: supported_opcode :: t64_has_rdp_noop_policy
 core/t64_rdp.c :: t64_rdp_event :: t64_has_dpc_latch_policy
 core/t64_rdp.c :: t64_rdp_write_register :: t64_has_dpc_latch_policy
+core/t64_rdp_raster.c :: t64_rdp_triangle_render_row :: t64_has_rdp_triangle_edge_policy
 core/t64_rsp.c :: rsp_decode_divider :: t64_has_rsp_dest_element_policy
 core/t64_rsp.c :: rsp_decode_vector_multiply :: t64_has_rsp_acc48_policy,t64_has_rsp_vsar_raw_policy
 core/t64_rsp.c :: rsp_plan_vector_memory :: t64_has_rsp_ldv_element_policy
