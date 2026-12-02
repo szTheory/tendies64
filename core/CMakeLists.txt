@@ -261,6 +261,44 @@ add_custom_target(t64-phase13-qtrace-fixture ALL
   DEPENDS ${T64_PHASE13_QTRACE_OUTPUTS})
 add_dependencies(t64-phase13-qtrace-fixture t64-ucode t64-boot-fixtures)
 
+# Phase 14 mixer fixtures (plan 14-02, AUD-04): one authored guest builds the accepted ROM and its
+# one-defsym wrong-sample control. Each ROM embeds the pinned queue kernel and mixer segments (built
+# by t64-ucode into the ignored build tree) and the IPL3 asset, so the rows are build-only. In ALL
+# for the same once-per-job reason as the Phase 13 target; repo.qmix-qualify reads its outputs. The
+# model and the expected file are listed so an expectation change rebuilds (they are not ROM inputs).
+set(T64_PHASE14_QMIX_STEMS phase14-qmix-s32k phase14-qmix-wrong-sample-s32k)
+set(T64_PHASE14_QMIX_OUTPUTS)
+foreach(T64_QMIX_STEM IN LISTS T64_PHASE14_QMIX_STEMS)
+  list(APPEND T64_PHASE14_QMIX_OUTPUTS
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QMIX_STEM}.z64"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QMIX_STEM}.elf"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QMIX_STEM}.payload.bin"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QMIX_STEM}.json")
+endforeach()
+add_custom_command(
+  OUTPUT ${T64_PHASE14_QMIX_OUTPUTS}
+  COMMAND "${CMAKE_COMMAND}" -E env "CC=${CMAKE_C_COMPILER}"
+    sh "${CMAKE_SOURCE_DIR}/scripts/build-qmix-fixture.sh" --build
+  DEPENDS
+    "${T64_UCODE_STAMP}"
+    "${CMAKE_SOURCE_DIR}/fixtures/manifest.json"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix.S"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix.ld"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_layout.inc"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_waves.inc"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_model.py"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix.expected.json"
+    "${CMAKE_SOURCE_DIR}/scripts/build-qmix-fixture.sh"
+    "${CMAKE_SOURCE_DIR}/tools/fixture/t64_rom_pack.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.h"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  COMMENT "Building authored Phase 14 mixer fixtures"
+  VERBATIM)
+add_custom_target(t64-phase14-qmix-fixture ALL
+  DEPENDS ${T64_PHASE14_QMIX_OUTPUTS})
+add_dependencies(t64-phase14-qmix-fixture t64-ucode t64-boot-fixtures)
+
 # Keep the new RDP fixture recipe independently qualified so extending it does
 # not change the historical boot/hello builder source pin.
 set(T64_RDP_FILL_FIXTURE_OUTPUTS

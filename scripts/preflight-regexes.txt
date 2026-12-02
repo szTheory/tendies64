@@ -92,3 +92,6 @@
 1	^unit\.core\.ai\.start-interrupt\.legacy-unchanged$
 # Plan 14-02 registers the mixer model selftest before the guest exists (count measured with ctest -N -R).
 1	^repo\.qmix-model-selftest$
+# Plan 14-02 registers the mixer ROM identity check (counts measured with ctest -N -R).
+1	^repo\.qmix-qualify$
+2	^repo\.qmix-

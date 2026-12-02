@@ -280,6 +280,15 @@ add_test(NAME repo.qmix-model-selftest
 set_tests_properties(repo.qmix-model-selftest PROPERTIES
   LABELS "runner;phase14" TIMEOUT 20 COST 0.1 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 14 AUD-04 (plan 14-02): identity of the two built mixer ROMs (t64-phase14-qmix-fixture)
+# against their build-only manifest rows, plus the literal-offset cross-check against nm of the
+# pinned kernel and mixer ELFs. No ROM runs here. Measured 0.8 s natively; COST rounded up,
+# literal TIMEOUT far above 3.5 times it.
+add_test(NAME repo.qmix-qualify
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/build-qmix-fixture.sh --qualify)
+set_tests_properties(repo.qmix-qualify PROPERTIES
+  LABELS "runner;phase14" TIMEOUT 30 COST 1)
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table

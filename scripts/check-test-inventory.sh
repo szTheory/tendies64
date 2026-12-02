@@ -440,7 +440,8 @@ unit.core.ai.start-interrupt.completion-to-idle
 unit.core.ai.start-interrupt.pause-resume
 unit.core.ai.start-interrupt.ack-keeps-others
 unit.core.ai.start-interrupt.legacy-unchanged
-repo.qmix-model-selftest'
+repo.qmix-model-selftest
+repo.qmix-qualify'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
