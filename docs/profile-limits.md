@@ -35,14 +35,14 @@ evidence. Neither build identity nor source revision enters machine state
 digest. A native result label such as “unit-tested synthetic counters” reports
 only what the test exercised; it is not guest execution or hardware evidence.
 
-## The si-v3 family (provisional, unqualified)
+## The si-v3 family (registered at the Phase 15 close, unqualified)
 
 `ntsc-cart-4m-openipl3-rdram-b-t1-si-v3` and its `-e4k`, `-e16k` and `-s32k` save
-variants (descriptor 14, machine model 22, state serialization 27) are registered
-by the ABI 1.1 amendment as behavior-identical copies of the si-v2 ids. They are
-provisional until the milestone closes: the descriptor, profile hash and digests
-of these four ids may change as behavior commits land (`docs/abi/provisional-profiles.txt`
-and `docs/spec/api.md` section 13), no digest recorded on them is cross-phase
+variants (descriptor 14, machine model 22, state serialization 27) were registered
+by the ABI 1.1 amendment as behavior-identical copies of the si-v2 ids. They were
+provisional during milestone v1.3 and were delisted at the Phase 15 close: the descriptor,
+profile hash and digests of these four ids no longer change (`docs/abi/provisional-profiles.txt`
+and `docs/spec/api.md` section 13), no digest recorded on them before the close is cross-phase
 evidence, and no unmodified-software, game, accuracy or hardware claim is made
 for them. The console target stays **unqualified**. State 27 holds the two members
 `rdp.dpc_active_end` and `rdp.dpc_pipe_open` (behavior arrives in Phase 15) and widens the Z

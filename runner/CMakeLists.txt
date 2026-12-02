@@ -471,9 +471,9 @@ add_test(NAME repo.si-membership-sites
 set_tests_properties(repo.si-membership-sites PROPERTIES
   LABELS runner TIMEOUT 60 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
-# Provisional profile list (plan 13-08, CORE-07): every row of docs/abi/provisional-profiles.txt is a
-# registered id and every registered descriptor 14 id is listed; zero rows at the Phase 15 close. The
-# synthetic selftest runs with the check. COST is the measured native seconds.
+# Provisional profile list (plan 13-08, CORE-07; closed by plan 15-11): docs/abi/provisional-profiles.txt
+# has zero rows since the Phase 15 close (the descriptor 14 ids are registered) and a row of any id fails.
+# The synthetic selftest runs with the check. COST is the measured native seconds.
 add_test(NAME repo.provisional-profiles
   COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/check-provisional-profiles.py
           --check --selftest
