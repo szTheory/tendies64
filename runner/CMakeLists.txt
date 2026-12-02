@@ -289,6 +289,27 @@ add_test(NAME repo.qmix-qualify
 set_tests_properties(repo.qmix-qualify PROPERTIES
   LABELS "runner;phase14" TIMEOUT 30 COST 1)
 
+# Phase 14 AUD-04 and AUD-05 (plan 14-03): the judge reads the records written by
+# unit.core.qmix.observe (fixture t64_qmix_results). repo.qmix-check judges the accepted ROM on the
+# v1.3 family against fixtures/qmix/qmix.expected.json (read unchanged) and asserts the separately
+# labelled regression pins. repo.qmix-controls proves doctored copies are flagged, the wrong-sample
+# ROM fails the accepted-ROM checker and the earlier id is RED in the way named in advance.
+# Each measured below 0.2 s natively; COST rounded up, literal TIMEOUT far above 3.5 times it.
+add_test(NAME repo.qmix-check
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_judge.py
+    --check ${CMAKE_BINARY_DIR}/qmix-records/main.json)
+set_tests_properties(repo.qmix-check PROPERTIES
+  LABELS "runner;phase14" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qmix_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+add_test(NAME repo.qmix-controls
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_judge.py
+    --check-controls ${CMAKE_BINARY_DIR}/qmix-records/main.json
+    ${CMAKE_BINARY_DIR}/qmix-records/wrong-sample.json
+    ${CMAKE_BINARY_DIR}/qmix-records/legacy.json)
+set_tests_properties(repo.qmix-controls PROPERTIES
+  LABELS "runner;phase14" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qmix_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table

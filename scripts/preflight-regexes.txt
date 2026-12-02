@@ -94,4 +94,12 @@
 1	^repo\.qmix-model-selftest$
 # Plan 14-02 registers the mixer ROM identity check (counts measured with ctest -N -R).
 1	^repo\.qmix-qualify$
-2	^repo\.qmix-
+# Raised from 2 to 5 by plan 14-03: model-selftest, qualify, check, controls and the fixture setup of the
+# latter two counted once.
+5	^repo\.qmix-
+# Plan 14-03 registers the mixer observer, the check and the controls (counts measured with ctest -N -R;
+# the fixture closure of the check and the controls counts the observer setup).
+1	^unit\.core\.qmix\.observe$
+2	^repo\.qmix-check$
+2	^repo\.qmix-controls$
+3	^(unit\.core\.qmix\.observe|repo\.qmix-(check|controls))$

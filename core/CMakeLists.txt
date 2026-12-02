@@ -1266,6 +1266,34 @@ set_tests_properties(unit.core.qtrace.observe PROPERTIES
   COST 3
   FIXTURES_SETUP t64_qtrace_results
   ENVIRONMENT "T64_QTRACE_OBSERVER=$<TARGET_FILE:test_queue_tracer>;T64_QTRACE_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QTRACE_RECORDS=${T64_QTRACE_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+# Mixer observer (plan 14-03, AUD-04 and AUD-05): runs a mixer ROM on a named profile one guest tick
+# at a time, drains the AI packets through the public observer API every tick, samples SP DMA, JR
+# targets, refusals, AI activations and the VER-07 in-flight classes independently of the guest and
+# writes one results record (a JSON file under the build tree) that fixtures/qmix/qmix_judge.py
+# judges. It holds no expectation.
+add_executable(test_qmix_observer tests/test_qmix_observer.c)
+target_include_directories(test_qmix_observer PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_qmix_observer PRIVATE t64_core)
+t64_target_warnings(test_qmix_observer)
+add_dependencies(test_qmix_observer t64-boot-fixtures t64-ucode t64-phase14-qmix-fixture)
+
+# Plan 14-03: the observer runs the accepted and the wrong-sample mixer ROMs on the si-v3-s32k id and
+# the accepted ROM on the earlier si-v2-s32k id, writing three records under the CMake binary directory
+# (fixture t64_qmix_results); the runner names repo.qmix-check and repo.qmix-controls judge them with
+# fixtures/qmix/qmix_judge.py. COST is the measured native seconds rounded up; TIMEOUT is a literal of
+# at least 3.5 times that and twice the COST (F-108).
+set(T64_QMIX_RECORDS "${CMAKE_BINARY_DIR}/qmix-records")
+add_test(NAME unit.core.qmix.observe
+  COMMAND sh -c "set -e; mkdir -p \"$T64_QMIX_RECORDS\"; for run in s32k:si-v3-s32k:main wrong-sample-s32k:si-v3-s32k:wrong-sample s32k:si-v2-s32k:legacy; do rom=\${run%%:*}; rest=\${run#*:}; \"$T64_QMIX_OBSERVER\" --rom \"$T64_QMIX_ROM_DIR/phase14-qmix-$rom.z64\" --profile ntsc-cart-4m-openipl3-rdram-b-t1-\${rest%%:*} --out \"$T64_QMIX_RECORDS/\${rest##*:}.json\" --budget 100000000; done")
+set_tests_properties(unit.core.qmix.observe PROPERTIES
+  LABELS "unit;phase14"
+  TIMEOUT 20
+  COST 2
+  FIXTURES_SETUP t64_qmix_results
+  ENVIRONMENT "T64_QMIX_OBSERVER=$<TARGET_FILE:test_qmix_observer>;T64_QMIX_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QMIX_RECORDS=${T64_QMIX_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 add_executable(test_rsp_dma_beat tests/test_rsp_dma_beat.c)
 target_include_directories(test_rsp_dma_beat PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

@@ -441,7 +441,10 @@ unit.core.ai.start-interrupt.pause-resume
 unit.core.ai.start-interrupt.ack-keeps-others
 unit.core.ai.start-interrupt.legacy-unchanged
 repo.qmix-model-selftest
-repo.qmix-qualify'
+repo.qmix-qualify
+unit.core.qmix.observe
+repo.qmix-check
+repo.qmix-controls'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
