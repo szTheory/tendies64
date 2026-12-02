@@ -266,7 +266,9 @@ add_dependencies(t64-phase13-qtrace-fixture t64-ucode t64-boot-fixtures)
 # by t64-ucode into the ignored build tree) and the IPL3 asset, so the rows are build-only. In ALL
 # for the same once-per-job reason as the Phase 13 target; repo.qmix-qualify reads its outputs. The
 # model and the expected file are listed so an expectation change rebuilds (they are not ROM inputs).
-set(T64_PHASE14_QMIX_STEMS phase14-qmix-s32k phase14-qmix-wrong-sample-s32k)
+# Plan 14-07 adds the QMIX_VARIANTS stem (the resampling variants ROM), its include (a ROM input) and
+# its expected file (listed for the same rebuild reason).
+set(T64_PHASE14_QMIX_STEMS phase14-qmix-s32k phase14-qmix-wrong-sample-s32k phase14-qmix-variants-s32k)
 set(T64_PHASE14_QMIX_OUTPUTS)
 foreach(T64_QMIX_STEM IN LISTS T64_PHASE14_QMIX_STEMS)
   list(APPEND T64_PHASE14_QMIX_OUTPUTS
@@ -288,6 +290,8 @@ add_custom_command(
     "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_waves.inc"
     "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_model.py"
     "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix.expected.json"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_variants.inc"
+    "${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_variants.expected.json"
     "${CMAKE_SOURCE_DIR}/scripts/build-qmix-fixture.sh"
     "${CMAKE_SOURCE_DIR}/tools/fixture/t64_rom_pack.c"
     "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.c"
