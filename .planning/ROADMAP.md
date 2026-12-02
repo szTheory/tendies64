@@ -67,7 +67,7 @@ boot (v1.4), and the Expansion Pak (EXP-01).
 
 - [x] **Phase 13: Corpus and Queue Transport** - Gate and process tooling, the pinned microcode corpus, ABI 1.1 with one new profile family, and the queue kernel running under an authored guest (completed 2026-12-01)
 - [x] **Phase 14: Mixer to the Audio Interface** - The unmodified mixer produces expected samples through AI raw capture, deterministically, with a first speed baseline (completed 2026-12-02)
-- [ ] **Phase 15: rdpq Command Stream and Close** - The unmodified rdpq overlay drives DPC to checked pixels, then bounded claims, the cold gate measurement and the carry-ins close the milestone
+- [x] **Phase 15: rdpq Command Stream and Close** - The unmodified rdpq overlay drives DPC to checked pixels, then bounded claims, the cold gate measurement and the carry-ins close the milestone (completed 2026-12-02)
 
 **Execution notes (fan-out 2026-12-01; see [synthesis](research/v1.3-fanout/SYNTHESIS.md)):**
 
@@ -180,7 +180,7 @@ Plans:
   3. One RSP-assembled triangle renders and is compared with an independent reference within a stated tolerance; if no independent reference is obtained, it is recorded as a regression pin and claimed as nothing more (VID-10)
   4. Claims and evidence say "unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest", label regression pins and software policies, and claim no libdragon software, game, accuracy or hardware compatibility (VER-08)
   5. The stale audit text, the three missing test `COST` values, HR-01, HR-02 and the missing Phase 11 and 12 security records are closed (CARRY-02), and a measured cold `gate-macos` run at the final head takes at most 750 s (GATE-05)
-**Plans**: 13/13 plans executed
+**Plans**: 13/13 plans complete
 - [x] 15-13-PLAN.md
 - [x] 15-01-PLAN.md
 - [x] 15-02-PLAN.md
