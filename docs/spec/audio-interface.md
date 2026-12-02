@@ -119,3 +119,37 @@ audio packets byte-for-byte and validates raw video output from the same guest
 run. The wrong-sample build changes only the first left sample and reaches the
 same packet comparator after accepted setup. Fixture identity, rights and
 local-only build status are in `fixtures/manifest.json`.
+
+## v1.3 family: interrupt at each DMA start (AUD-05)
+
+Scope: the four provisional ids `ntsc-cart-4m-openipl3-rdram-b-t1-si-v3` and its
+`-e4k`, `-e16k` and `-s32k` variants (descriptor 14, machine model 22, state 27),
+selected by the capability predicate `t64_has_ai_start_interrupt_policy` for the
+exact 14/22/27 tuple. The profile policy string, descriptor text and state layout
+are unchanged.
+
+On these ids MI AI pending bit `0x04` is set whenever an AI DMA descriptor becomes
+active: in the AI_LEN write that starts a descriptor on an enabled, idle AI; in the
+AI_CONTROL write of 1 that activates a descriptor queued while disabled; and at
+the sample event that completes the active descriptor and promotes the queued one
+(the full-to-not-full raise above, kept). It is not set when a descriptor is only
+queued behind an active one, when an effective length of zero is accepted as a
+no-op, when a refused write changes nothing, when a single descriptor completes
+into idle, or when a paused descriptor resumes. An AI_STATUS write still clears
+only bit `0x04`.
+
+Labels: the start rule is cited (secondary) from the n64brew "Audio Interface"
+page at revision 5924; the start from idle is labelled cited (secondary),
+interpretation for the idle case; promotion also matches the vendor header
+revision 1.21 full 1 to 0 transition. The edge cases are software policy where
+the cited text is silent, unqualified against hardware. Sources, hashes, rules
+and the hand-derived cases are in
+[audio-start-interrupt-cases.md](audio-start-interrupt-cases.md).
+
+The Phase 8 rule above (set only on the two-to-one completion, not on each start)
+stays in force for every earlier id, including the `ai-v1` and `si-v2` ids.
+
+Scope of the claim: the family behavior is exercised by unmodified libdragon RSP
+microcode at a pinned commit, driven by an authored guest (plan 14-03). Nothing is
+claimed about libdragon software, games, audio quality, accuracy or hardware
+compatibility; no console was measured.

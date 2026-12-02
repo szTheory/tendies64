@@ -83,6 +83,8 @@ TEST_SOURCES = {
     # the v26 test source from the same directory)
     "test_digest_v27": "core/tests/test_digest_v27.c",
     "test_state_v27": "core/tests/test_state_v27.c",
+    # plan 14-01 (AUD-05): the AI start-interrupt cases
+    "test_ai_start_interrupt": "core/tests/test_ai_start_interrupt.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -836,6 +838,46 @@ MUTANTS = [
             )
         ],
         "kill": [own_check("test_carry_pins", ["--case", "video-payload"])],
+        "record": [],
+    },
+    {
+        "id": "aud05-idle-raise-omit",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the start-interrupt raise removed from submit_dma (plan 14-01, AUD-05; a length write that starts a descriptor from idle no longer sets MI AI pending, the idle-start case sees the bit clear)",
+        "edits": [
+            (
+                "core/t64_ai.c",
+                "    if (t64_has_ai_start_interrupt_policy(machine)) {\n"
+                "      t64_mi_set_pending(machine, T64_MI_INTERRUPT_AI);\n",
+                "    if (t64_has_ai_start_interrupt_policy(machine)) {\n"
+                "      (void)machine;\n",
+            )
+        ],
+        "kill": [own_check("test_ai_start_interrupt", ["--case", "idle-start"])],
+        "record": [],
+    },
+    {
+        "id": "aud05-queued-submit-raise",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "submit_dma raises MI AI pending on every accepted submission, also when the descriptor is only queued behind an active one (plan 14-01, AUD-05; the queued-behind-active case sees the bit set after the acknowledge)",
+        "edits": [
+            (
+                "core/t64_ai.c",
+                "    ai->phase_remainder = remainder;\n"
+                "    if (t64_has_ai_start_interrupt_policy(machine)) {\n"
+                "      t64_mi_set_pending(machine, T64_MI_INTERRUPT_AI);\n"
+                "    }\n"
+                "  }\n",
+                "    ai->phase_remainder = remainder;\n"
+                "  }\n"
+                "  if (t64_has_ai_start_interrupt_policy(machine)) {\n"
+                "    t64_mi_set_pending(machine, T64_MI_INTERRUPT_AI);\n"
+                "  }\n",
+            )
+        ],
+        "kill": [own_check("test_ai_start_interrupt", ["--case", "queued-behind-active"])],
         "record": [],
     },
     {
