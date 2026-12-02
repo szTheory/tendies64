@@ -11,3 +11,5 @@ Recorded before the first core edit of plan 13-08 (the digest sweep compares eve
 - Mixer variants expectations commit: c2449a980c3dbed575661b8a83ddaf8be78163f0
 - VID-08 DPC expectations commit: 724bcc928918a227015ccb19c8ca91a99e166a1f
 - VID-09 image and NoOp expectations commit: 15baef94ecdd91e416421e1ef27771e0cc3f4531
+- rdpq checker commit: 071c90180b474125946e619c25fa60cd74eca5bd
+- rdpq expectations commit: 9f10185b79a8433a3d05f03dd8fa50ff216fe1b6
