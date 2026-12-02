@@ -46,10 +46,10 @@ digests.
 
 ### Profiles, ABI and state
 
-- [ ] **API-08**: The new profiles arrive through one additive ABI 1.1 amendment with no
+- [x] **API-08**: The new profiles arrive through one additive ABI 1.1 amendment with no
   `core/include` function or struct change; a consumer built against the committed 1.0 header runs
   against the 1.1 library, and no gate test pins the live record at ABI 1.0.
-- [ ] **CORE-07**: One new profile family and one state and container version cover every
+- [x] **CORE-07**: One new profile family and one state and container version cover every
   state-moving field planned for the milestone; ids are marked provisional until the milestone
   closes; a digest sweep shows earlier ids unchanged.
 
@@ -142,8 +142,8 @@ phase is inserted.
 | UCODE-01 | Phase 13 | Complete |
 | UCODE-02 | Phase 13 | Complete |
 | UCODE-03 | Phase 13 | Complete |
-| API-08 | Phase 13 | Pending |
-| CORE-07 | Phase 13 | Pending |
+| API-08 | Phase 13 | Complete |
+| CORE-07 | Phase 13 | Complete |
 | RSP-06 | Phase 13 | Complete |
 | RSP-07 | Phase 13 | Complete |
 | RSP-08 | Phase 13 | Complete |
