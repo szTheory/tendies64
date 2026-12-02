@@ -409,6 +409,7 @@ unit.core.state.v27-zimage
 unit.core.profile.v27-identity
 unit.core.profile.v27-predicate-matrix
 unit.core.state.v27-roundtrip
+repo.state-decode-v3
 repo.provisional-profiles'
 
 CPU_COVERAGE_OPCODES='ADD

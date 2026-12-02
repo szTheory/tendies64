@@ -66,3 +66,4 @@
 1	^unit\.core\.profile\.v27-predicate-matrix$
 1	^unit\.core\.state\.v27-roundtrip$
 29	^unit\.core\.(digest|profile|state)\.
+1	^repo\.state-decode-v3$

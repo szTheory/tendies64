@@ -8,9 +8,9 @@ audit follow in plan 09-09.1. Container version 1 carries state 25 (the four
 si-v1 ids); container version 2 carries state 26 (the four si-v2 ids, plan
 10-11) and is specified in the section "Container v2 (state 26)". Container
 version 3 carries state 27 (the four provisional si-v3 ids, plan 13-09): its
-format string is `t64.state-container.v3` and, at the registration, its section
-layout is the version 2 layout under the domain text `t64.state.si.27`; the
-members that state 27 adds arrive with plan 13-10 and are specified there.
+format string is `t64.state-container.v3` and its section layout is the version 2
+layout under the domain text `t64.state.si.27` plus the two members plan 13-10
+adds; they are specified in the section "Container v3 (state 27)".
 
 ## Scope and evidence
 
@@ -318,6 +318,91 @@ word for word and byte for byte). The mutants `v26-export-omit-hidden`,
 `scripts/p10-mutants.py` are each killed by `export-v26-idle`. These are
 comparisons of the code with itself and with a decoder written from the layout;
 they make no claim about any other build or implementation.
+
+## Container v3 (state 27)
+
+Container version 3 pairs exactly with state serialization version 27 (the four
+provisional si-v3 ids) and the format string `t64.state-container.v3`; every other
+pair of the version word and the state word is refused with the container version
+reason (the pairs are (1, 25), (2, 26) and (3, 27)). The canonical domain text is
+`t64.state.si.27`, the section ids, the table, the observer and the trailer are those
+of version 2. The digest is the digest of the canonical region as for the earlier
+versions; the exporter streams the same walker, so a member of the stream is exported,
+hashed and imported by one row each (the digest row and the export row are the same
+code; the importer row is the reader of section 8).
+
+### Layout delta
+
+Section 8 (RDP and VI) gains two u32 words directly behind the five depth scalars of
+version 2 (offset `S + 20` and `S + 24`, with `S` the offset of `depth_image_address`):
+
+| Word | Member | Range rule (importer) |
+|------|--------|-----------------------|
+| `S + 20` | `rdp.dpc_active_end` (the running END latch; 0 means none latched) | aligned to 8 and at most 4096 when the XBUS bit of the same section is set, else at most the RDRAM size (the register write rule of `core/t64_rdp.c`); when non-zero, `dpc_current` is at most the latch (reason FIELD_RANGE, rules ADDR_RANGE and LEN_LE) |
+| `S + 24` | `rdp.dpc_pipe_open` (the pipe stays open after the words drain until SyncFull completes) | 0 or 1 (BOOL_01) |
+
+In the digest stream the two words are the second new-span class (`T64_DIGEST_CLASS_NEW27`
+in `core/t64_internal.h`), so stripping the identity spans and that class from a
+state 27 stream gives the state 26 stream of a behavior-identical machine
+(`unit.core.digest.v27-strip-differential`). `set_refusal` clears both members and the
+machine reset clears the whole RDP structure. The importer reuses the existing reason and
+rule values: a new header value would be an ABI 1.2 change. The idle and in-flight event
+rule is unchanged: a pipe left open with the device idle and no work event is a state of
+the device (the SyncFull wait of Phase 15) and is accepted. This plan implements no
+behavior of DPC START, END or busy status; the members only exist, hash, export, import
+and reset, and Phase 15 reads them.
+
+Two rules widen on state 27 only (the state 26 branches are unchanged and refuse):
+
+- SetZImage accepts the address `0x00800000` (the detached Z image of the VID-09 path) in
+  addition to the RDRAM range, stores it as `depth_image_address`, and writes no memory.
+- The importer's depth address rule (aligned to 8, first halfword inside RDRAM) accepts the
+  same single address on state 27. A Z triangle with that image is still refused by the
+  depth preflight, because its pixel extent is beyond RDRAM.
+
+Both are a **software policy**: `docs/spec/rdp.md` is silent on a Z image beyond RDRAM, and
+the choice is a design decision of this repository, not a hardware statement.
+
+### The member re-check (one new member would need another state version)
+
+Every behavior planned for Phases 13 to 15 was re-checked against the members of state 27;
+only the two members above are new.
+
+| Behavior | State member that carries it | New member |
+|----------|------------------------------|------------|
+| BREAK resume, including the delay slot | `rsp.pc`, `delay_slot_pending`, `delay_target`, `branch_bubble_pending` | none |
+| SP_PC write discarding a pending branch | the same four members | none |
+| SP status mask (unused bits, set and clear keep the prior value) | stateless (the status word `sp_status` is the only state) | none |
+| SP DMA arbitration | active and pending descriptors, `dma_setup_remaining`, `dma_beat_cursor`, `active_dma_token`, `pending_dma_token`, `stall_slots` | none |
+| Full DMA queue stall (the third request stalls) | the two descriptors and the tokens above plus `stall_slots` (policy, recorded in `sp_model_version`) | none |
+| AI start interrupt, also from idle | MI pending is state; the raise happens at submit and promotion; resume from pause is not a start | none |
+| Mixer (LQV elements, DMA while storing, DP clock under profiling) | stateless or existing counters | none |
+| DPC pending START | `dpc_start`, with the pending flags `dpc_start_valid` and `dpc_end_valid` | none |
+| Incremental END after drain | `dpc_end` and the running latch | `dpc_active_end` (new) |
+| BUSY and PIPE_BUSY after drain until SyncFull | existing `busy`, `fence_pending` plus the open pipe | `dpc_pipe_open` (new) |
+| Detach images | `depth_image_address` and the widened rules above | none |
+| RDP NoOp | stateless | none |
+| LDV element 4 | stateless (a vector load decode) | none |
+| Triangles | the existing triangle block, coverage and hidden depth members | none |
+| Scheduler events | no new event kind, so the closed handler table is unchanged | none |
+
+Recorded limits: SP DMA register read-back (the live pointers a read returns on hardware)
+is not modelled; adding it later needs separate read-back latches. The 8 KiB AI address
+carry stays unmodelled for the same reason. The AI count, arbitration alternation and any
+new device beyond these rows are out of the plan: a row that needs a member beyond the two
+stops the plan and needs a numbered fix plan before state 27 is used.
+
+Evidence: `unit.core.digest.v27-completeness` (every member of the stream, both new members
+included), `unit.core.digest.v27-strip-differential`, `unit.core.state.v27-roundtrip`,
+`unit.core.state.v27-hostile-import` (the rows of `docs/spec/state-mutants-v27.txt`, 13
+rows, compared with the C table), `unit.core.state.v27-zimage`, `repo.state-decode-v3` (the
+independent decoder `fixtures/state/decode_container_v3.py`) and the six mutants
+`state27-active-end-omit-digest`, `-export`, `-import` and `state27-pipe-open-omit-digest`,
+`-export`, `-import` of `scripts/p10-mutants.py`. These are comparisons of the code with
+itself and with a layout and a decoder written from this document; every digest recorded
+on the four provisional ids is a regression pin, never cross-phase evidence. The runner
+admits the pair (27, v3) for a state export; the state import of the runner stays limited
+to state 25.
 
 ## Privacy and publication
 

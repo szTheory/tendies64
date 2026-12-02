@@ -16,6 +16,10 @@
  *                       equal; a pipe left open with the device idle and no
  *                       event is accepted
  *   v27-hostile-import  the rows of docs/spec/state-mutants-v27.txt
+ *   v27-decode          the independent container v3 decoder
+ *                       (fixtures/state/decode_container_v3.py) reads an
+ *                       exported state 27 blob and reports the injected
+ *                       members; every other version pairing is refused
  *   v27-zimage          SetZImage at 0x00800000 is accepted on state 27 and
  *                       refused on state 26 and at every other address beyond
  *                       RDRAM; the importer's depth rule widens on state 27 by
@@ -23,6 +27,19 @@
  *
  * usage: test_state_v27 [--list-cases|--case NAME]
  */
+#define _POSIX_C_SOURCE 200809L
+#if defined(__APPLE__)
+#define _DARWIN_C_SOURCE
+#elif !defined(_DEFAULT_SOURCE)
+#define _DEFAULT_SOURCE
+#endif
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
 #include "state_import_helpers.h"
 
 #define V2_STEM "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2"
@@ -790,9 +807,176 @@ static void case_v27_zimage(void) {
    * v26-depth-address-detached-refused); the live refusal is above */
 }
 
+
+/* ---- the independent container v3 decoder ------------------------------- */
+
+static unsigned file_sequence;
+
+static bool write_blob_file(const char *label, const uint8_t *bytes,
+                            size_t length, char *path_out, size_t capacity) {
+  const char *directory = getenv("T64_STATE_V3_SCRATCH_DIR");
+  size_t written = 0u;
+  int fd;
+
+  if (directory == NULL || directory[0] == '\0') {
+    T64_CHECK(false);
+    return false;
+  }
+  if (mkdir(directory, 0700) != 0 && errno != EEXIST) {
+    T64_CHECK(false);
+    return false;
+  }
+  if (snprintf(path_out, capacity, "%s/%s-%ld-%u.sta", directory, label,
+               (long)getpid(), file_sequence++) >= (int)capacity) {
+    T64_CHECK(false);
+    return false;
+  }
+  (void)unlink(path_out);
+  fd = open(path_out, O_WRONLY | O_CREAT | O_EXCL, 0600);
+  if (fd < 0) {
+    T64_CHECK(false);
+    return false;
+  }
+  while (written < length) {
+    const ssize_t count = write(fd, bytes + written, length - written);
+
+    if (count < 0 && errno == EINTR) continue;
+    if (count <= 0) break;
+    written += (size_t)count;
+  }
+  if (close(fd) != 0 || written != length) {
+    (void)unlink(path_out);
+    T64_CHECK(false);
+    return false;
+  }
+  return true;
+}
+
+/* Runs `python3 -B -I SCRIPT --blob PATH` and captures its one output line.
+ * Returns the exit status (0 accepted, 1 refused, 2 usage) or -1. */
+static int run_decoder(const char *script, const char *path, char *out,
+                       size_t capacity) {
+  int pipe_fds[2];
+  pid_t pid;
+  int status = 0;
+  size_t used = 0u;
+
+  out[0] = '\0';
+  if (script == NULL || script[0] == '\0' || pipe(pipe_fds) != 0) return -1;
+  pid = fork();
+  if (pid < 0) return -1;
+  if (pid == 0) {
+    char python[] = "python3";
+    char no_bytecode[] = "-B";
+    char isolated[] = "-I";
+    char blob_option[] = "--blob";
+    char *args[7];
+
+    (void)close(pipe_fds[0]);
+    (void)dup2(pipe_fds[1], STDOUT_FILENO);
+    args[0] = python;
+    args[1] = no_bytecode;
+    args[2] = isolated;
+    args[3] = (char *)(uintptr_t)script;
+    args[4] = blob_option;
+    args[5] = (char *)(uintptr_t)path;
+    args[6] = NULL;
+    execvp(python, args);
+    _exit(127);
+  }
+  (void)close(pipe_fds[1]);
+  for (;;) {
+    const ssize_t count = read(pipe_fds[0], out + used, capacity - 1u - used);
+
+    if (count < 0 && errno == EINTR) continue;
+    if (count <= 0) break;
+    used += (size_t)count;
+    if (used + 1u >= capacity) break;
+  }
+  out[used] = '\0';
+  (void)close(pipe_fds[0]);
+  while (waitpid(pid, &status, 0) < 0) {
+    if (errno != EINTR) return -1;
+  }
+  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+static int decode_blob(const char *label, const uint8_t *bytes, size_t length,
+                       char *out, size_t capacity) {
+  char path[512];
+  int status;
+
+  if (!write_blob_file(label, bytes, length, path, sizeof path)) return -1;
+  status = run_decoder(getenv("T64_STATE_DECODER_V3"), path, out, capacity);
+  (void)unlink(path);
+  return status;
+}
+
+static bool has_pair(const char *line, const char *key, unsigned long long v) {
+  char text[96];
+
+  (void)snprintf(text, sizeof text, "\"%s\":\"%llu\"", key, v);
+  return strstr(line, text) != NULL;
+}
+
+static void case_v27_decode(void) {
+  static char line[8192];
+  size_t i;
+
+  for (i = 0u; i < 4u; i++) {
+    t64_machine *machine = build_idle(v27_ids[i]);
+    uint8_t *blob;
+    size_t length = 0u;
+    const uint32_t active_end = UINT32_C(0x2000) + (uint32_t)i * 8u;
+
+    if (machine == NULL) continue;
+    inject(machine, active_end, (i & 1u) == 0u, false);
+    machine->rdp.depth_image_address = DETACHED_Z;
+    blob = export_blob(machine, &length);
+    if (blob != NULL) {
+      T64_CHECK_INT(decode_blob("v3", blob, length, line, sizeof line), 0);
+      T64_CHECK(strstr(line, "\"status\":\"accepted\"") != NULL);
+      T64_CHECK(has_pair(line, "container_version", 3u));
+      T64_CHECK(has_pair(line, "state_serialization_version", 27u));
+      T64_CHECK(has_pair(line, "dpc_active_end", active_end));
+      T64_CHECK(has_pair(line, "dpc_pipe_open", (i & 1u) == 0u ? 1u : 0u));
+      T64_CHECK(has_pair(line, "depth_image_address", DETACHED_Z));
+      T64_CHECK(has_pair(line, "guest_tick", machine->tick));
+      /* the pairing: container version 2 or 1 with state 27 is refused */
+      put32(blob + 0x008u, 2u);
+      T64_CHECK_INT(decode_blob("v3-word2", blob, length, line, sizeof line), 1);
+      T64_CHECK(strstr(line, "\"kind\":\"container-version\"") != NULL);
+      put32(blob + 0x008u, 1u);
+      T64_CHECK_INT(decode_blob("v3-word1", blob, length, line, sizeof line), 1);
+      T64_CHECK(strstr(line, "\"kind\":\"container-version\"") != NULL);
+      /* a state 26 word with container version 3 is refused too */
+      put32(blob + 0x008u, 3u);
+      put32(blob + 0x00Cu, 26u);
+      T64_CHECK_INT(decode_blob("v3-s26", blob, length, line, sizeof line), 1);
+      T64_CHECK(strstr(line, "\"kind\":\"container-version\"") != NULL);
+      free(blob);
+    }
+    t64_machine_destroy(machine);
+  }
+  {
+    /* a state 26 blob decodes as container version 2 without the new keys */
+    t64_machine *machine = build_idle(V2_STEM);
+    size_t length = 0u;
+    uint8_t *blob = machine == NULL ? NULL : export_blob(machine, &length);
+
+    if (blob != NULL) {
+      T64_CHECK_INT(decode_blob("v2", blob, length, line, sizeof line), 0);
+      T64_CHECK(has_pair(line, "container_version", 2u));
+      T64_CHECK(strstr(line, "dpc_active_end") == NULL);
+      free(blob);
+    }
+    if (machine != NULL) t64_machine_destroy(machine);
+  }
+}
+
 int main(int argc, char **argv) {
   static const char *const cases[] = {"v27-roundtrip", "v27-hostile-import",
-                                      "v27-zimage"};
+                                      "v27-zimage", "v27-decode"};
 
   if (argc == 2 && strcmp(argv[1], "--list-cases") == 0) {
     size_t index;
@@ -810,6 +994,10 @@ int main(int argc, char **argv) {
     if (strcmp(argv[2], "v27-hostile-import") == 0) {
       case_v27_hostile_import();
       return T64_TEST_FINISH("unit.core.state.v27-hostile-import");
+    }
+    if (strcmp(argv[2], "v27-decode") == 0) {
+      case_v27_decode();
+      return T64_TEST_FINISH("repo.state-decode-v3");
     }
     if (strcmp(argv[2], "v27-zimage") == 0) {
       case_v27_zimage();

@@ -162,7 +162,8 @@ typedef struct {
    * a state container; -1 when not importing. The child never opens a path. */
   int import_fd;
   /* The requested container format string (plan 10-15), already checked against
-   * the closed set {T64_STATE_CONTAINER_FORMAT, T64_STATE_CONTAINER_FORMAT_V2}
+   * the closed set {T64_STATE_CONTAINER_FORMAT, T64_STATE_CONTAINER_FORMAT_V2,
+   * T64_STATE_CONTAINER_FORMAT_V3}
    * by the option parser; NULL when not exporting. run_real pairs it with the
    * profile's state serialization version. */
   const char *format;
@@ -1186,9 +1187,10 @@ static bool leaf_extension_is(const char *leaf, const char *extension) {
 
 /* The state request against the profile (plan 10-15, CORE-06): the format
  * string is paired with the profile's state serialization version. An export is
- * admitted only as (25, T64_STATE_CONTAINER_FORMAT) or (26,
- * T64_STATE_CONTAINER_FORMAT_V2); an import is admitted for 25 only, because
- * the runner has no state-26 import path (that import is proven at core level).
+ * admitted only as (25, T64_STATE_CONTAINER_FORMAT), (26,
+ * T64_STATE_CONTAINER_FORMAT_V2) or (27, T64_STATE_CONTAINER_FORMAT_V3); an
+ * import is admitted for 25 only, because the runner has no state-26 or
+ * state-27 import path (those imports are proven at core level).
  * A request without an export leaf or an import descriptor is always admitted.
  * The option parser has already restricted the string to the closed set, so a
  * state-24 profile, a 25/v2 pair and a 26/v1 pair all end here. */
@@ -1202,6 +1204,9 @@ static bool state_request_admitted(const state_request *state,
   }
   if (state_serialization_version == 26u) {
     return strcmp(state->format, T64_STATE_CONTAINER_FORMAT_V2) == 0;
+  }
+  if (state_serialization_version == 27u) {
+    return strcmp(state->format, T64_STATE_CONTAINER_FORMAT_V3) == 0;
   }
   return false;
 }
@@ -2546,7 +2551,8 @@ int main(int argc, char **argv) {
         seen_save_format || seen_save_export_leaf || seen_replay_record ||
         seen_replay_interval || seen_replay_fd || seen_replay_report ||
         (strcmp(state.format, T64_STATE_CONTAINER_FORMAT) != 0 &&
-         strcmp(state.format, T64_STATE_CONTAINER_FORMAT_V2) != 0)) {
+         strcmp(state.format, T64_STATE_CONTAINER_FORMAT_V2) != 0 &&
+         strcmp(state.format, T64_STATE_CONTAINER_FORMAT_V3) != 0)) {
       return emit_prelaunch("usage", "not-started", guest_ticks, 2);
     }
   }

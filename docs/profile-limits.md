@@ -44,7 +44,10 @@ provisional until the milestone closes: the descriptor, profile hash and digests
 of these four ids may change as behavior commits land (`docs/abi/provisional-profiles.txt`
 and `docs/spec/api.md` section 13), no digest recorded on them is cross-phase
 evidence, and no unmodified-software, game, accuracy or hardware claim is made
-for them. The console target stays **unqualified**.
+for them. The console target stays **unqualified**. State 27 holds the two members
+`rdp.dpc_active_end` and `rdp.dpc_pipe_open` (behavior arrives in Phase 15) and widens the Z
+image address rule by the detached address `0x00800000` (software policy); SP DMA register
+read-back is not modelled (`docs/spec/state-container.md`, "Container v3 (state 27)").
 
 ## Measured native component evidence
 

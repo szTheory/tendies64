@@ -1175,6 +1175,13 @@ add_test(NAME unit.core.state.v27-zimage
   COMMAND test_state_v27 --case v27-zimage)
 add_test(NAME unit.core.state.v27-roundtrip
   COMMAND test_state_v27 --case v27-roundtrip)
+add_test(NAME repo.state-decode-v3
+  COMMAND test_state_v27 --case v27-decode)
+set_tests_properties(repo.state-decode-v3 PROPERTIES
+  LABELS "runner;phase13"
+  TIMEOUT 30
+  COST 3
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_STATE_DECODER_V3=${CMAKE_SOURCE_DIR}/fixtures/state/decode_container_v3.py;T64_STATE_V3_SCRATCH_DIR=${CMAKE_BINARY_DIR}/13-10-decode")
 set_tests_properties(unit.core.state.v27-hostile-import
   unit.core.state.v27-zimage unit.core.state.v27-roundtrip PROPERTIES
   LABELS "unit;phase13"
