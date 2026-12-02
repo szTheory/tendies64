@@ -2093,6 +2093,14 @@ static t64_status t64_rsp_issue_event(t64_machine *machine,
     }
     if (!dma_conflict) {
       t64_sp_rsp_dma_commit(machine, &dma_step);
+      if (machine->rsp_observed_stall_reason ==
+        T64_RSP_STALL_BANK_CONFLICT) {
+        /* sp-dma-beat-priority-v1: stall, do not classify the word yet. */
+        machine->rsp_observed_outcome = T64_RSP_ATTEMPT_NONE;
+        machine->rsp_observed_refusal_reason = T64_RSP_REFUSAL_NONE;
+        machine->rsp_observed_stall_reason = T64_RSP_STALL_BANK_CONFLICT;
+        machine->rsp.stall_slots++;
+      }
     } else {
       machine->rsp.stall_slots++;
     }
@@ -2149,7 +2157,10 @@ static t64_status t64_rsp_issue_event(t64_machine *machine,
       }
       machine->rsp_observed_ready_tick = ready_tick;
       machine->rsp_observed_stall_reason =
-          dma_conflict ? T64_RSP_STALL_BANK_CONFLICT : stall_reason;
+          dma_conflict || machine->rsp_observed_stall_reason ==
+                              T64_RSP_STALL_BANK_CONFLICT
+              ? T64_RSP_STALL_BANK_CONFLICT
+              : stall_reason;
       machine->rsp.stall_slots++;
       return T64_STATUS_OK;
     }
@@ -2185,7 +2196,28 @@ static t64_status t64_rsp_issue_event(t64_machine *machine,
     machine->rsp.stall_slots++;
     return T64_STATUS_OK;
   }
+  if (machine->rsp_observed_stall_reason ==
+        T64_RSP_STALL_BANK_CONFLICT) {
+    /* sp-dma-beat-priority-v1: the beat commits, nothing retires, the whole
+     * instruction is fetched and decoded again at the next opportunity. */
+    t64_sp_rsp_dma_commit(machine, &dma_step);
+    machine->rsp_observed_outcome = T64_RSP_ATTEMPT_NONE;
+    machine->rsp_observed_refusal_reason = T64_RSP_REFUSAL_NONE;
+    machine->rsp_observed_stall_reason = T64_RSP_STALL_BANK_CONFLICT;
+    machine->rsp.stall_slots++;
+    return T64_STATUS_OK;
+  }
   if (cp0_dma_write && dma_admission_status != T64_STATUS_OK) {
+    if (t64_has_rsp_dma_beat_policy(machine) &&
+        dma_admission.refusal_reason == T64_RSP_REFUSAL_DMA_QUEUE_FULL) {
+      /* Full queue: the due DMA step commits and the write is retried. */
+      t64_sp_rsp_dma_commit(machine, &dma_step);
+      machine->rsp_observed_outcome = T64_RSP_ATTEMPT_NONE;
+      machine->rsp_observed_refusal_reason = T64_RSP_REFUSAL_NONE;
+      machine->rsp_observed_stall_reason = T64_RSP_STALL_DMA_QUEUE_FULL;
+      machine->rsp.stall_slots++;
+      return T64_STATUS_OK;
+    }
     machine->rsp_observed_outcome = T64_RSP_ATTEMPT_REFUSED;
     t64_sp_rsp_dma_admission_refuse(machine, &dma_admission);
     return dma_admission_status == T64_STATUS_BUS_DEVICE_REFUSED

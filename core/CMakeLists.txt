@@ -1141,6 +1141,28 @@ set_tests_properties(unit.core.rsp.break-resume unit.core.rsp.sp-pc-discard
   COST 0.1
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 
+# RSP SP DMA beat arbitration (plan 13-12, RSP-07): cases A to G of docs/spec/rsp-dma-beat-cases.md
+# on the si-v3-s32k id and the legacy refusal on the functional and si-v2 ids. COST is the
+# measured native seconds; TIMEOUT is a literal of at least 3.5 times that and twice the COST (F-108).
+add_executable(test_rsp_dma_beat tests/test_rsp_dma_beat.c)
+target_include_directories(test_rsp_dma_beat PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_rsp_dma_beat PRIVATE t64_core)
+t64_target_warnings(test_rsp_dma_beat)
+add_dependencies(test_rsp_dma_beat t64-boot-fixtures)
+foreach(dma_beat_case skip-count dmem-out-store active-pc delay-slot bound full-queue rsp-issued
+    legacy-unchanged)
+  add_test(NAME unit.core.rsp.dma-beat.${dma_beat_case}
+    COMMAND test_rsp_dma_beat --case ${dma_beat_case})
+  set_tests_properties(unit.core.rsp.dma-beat.${dma_beat_case} PROPERTIES
+    LABELS "unit;phase13"
+    TIMEOUT 30
+    COST 0.1
+    ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+endforeach()
+
 # Digest v26 (plan 10-09): the completeness flip over every member of the RDP
 # block and the tables, and the strip differential against the v25 stream.
 add_executable(test_digest_v26 tests/test_digest_v26.c)

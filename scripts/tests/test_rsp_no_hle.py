@@ -87,6 +87,8 @@ MUTATION_SEEDS = (
     "SP write_rsp_status resume policy body mutation",
     "SP t64_rsp_validate_status_command resume policy body mutation",
     "SP t64_sp_write_register resume policy body mutation",
+    "RSP t64_rsp_issue_event beat policy body mutation",
+    "SP t64_sp_rsp_dma_preflight beat policy body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -952,6 +954,30 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
         )
         _must_reject(mutation_label, source_root, build_root)
         policy_path.write_text(original_policy, encoding="utf-8")
+        seeds_run += 1
+
+    # Plan 13-12: the refreshed digests of the two bodies edited for the
+    # sp-dma-beat-priority-v1 policy are live; one added statement inside each
+    # body must fail.
+    for body_file, body_label, body_anchor, mutation_label in (
+        ("t64_rsp.c", "t64_rsp_issue_event",
+         "\n  if (machine->rsp_observed_stall_reason ==\n",
+         "RSP t64_rsp_issue_event beat policy body mutation"),
+        ("t64_sp.c", "t64_sp_rsp_dma_preflight",
+         "    machine->rsp_observed_stall_reason = T64_RSP_STALL_BANK_CONFLICT;\n",
+         "SP t64_sp_rsp_dma_preflight beat policy body mutation"),
+    ):
+        beat_path = source_root / "core" / body_file
+        original_beat = beat_path.read_text(encoding="utf-8")
+        if original_beat.count(body_anchor) != 1:
+            raise AssertionError(f"{body_label} mutation anchor is not unique")
+        beat_path.write_text(
+            original_beat.replace(
+                body_anchor, body_anchor + "  machine->tick++;\n", 1),
+            encoding="utf-8",
+        )
+        _must_reject(mutation_label, source_root, build_root)
+        beat_path.write_text(original_beat, encoding="utf-8")
         seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(

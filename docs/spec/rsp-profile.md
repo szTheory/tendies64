@@ -128,7 +128,8 @@ The guide documents ignored low address/length bits, rectangular rows, the
 double-buffered active/pending queue, and single-port memories. It does not
 specify exact simultaneous issue/DMA arbitration. [Guide, pp. 96–97](https://ultra64.ca/files/documentation/silicon-graphics/SGI_Nintendo_64_RSP_Programmers_Guide.pdf)
 
-Accordingly, when an RSP fetch conflicts with an IMEM DMA beat, or an RSP
+On the legacy profiles (every id except the si-v3 family), when an RSP fetch
+conflicts with an IMEM DMA beat, or an RSP
 DMEM load/store conflicts with a DMEM DMA beat, the model refuses the entire
 opportunity before committing either the instruction/pair or DMA beat. The
 preflight leaves guest memory, readiness ticks, descriptors, and queued events
@@ -136,6 +137,29 @@ unchanged. The scheduled opportunity itself still consumes a guest tick and
 records a no-issue stall; this is deterministic refusal behavior, not a
 prediction of silicon arbitration. Active-PC IMEM overlap has its more
 specific `ACTIVE_IMEM_WRITE` refusal reason.
+
+On the si-v3 family the policy `sp-dma-beat-priority-v1` replaces that refusal
+(the name is carried in the descriptor text `sp_model_version`; rules, cases and
+hand-derived ticks in [rsp-dma-beat-cases.md](rsp-dma-beat-cases.md)). It is
+software policy, policy-derived and unqualified against hardware. A beat is
+due and conflicts when the beat's bank is IMEM and the opportunity fetches, or
+the beat's bank is DMEM and the decoded instruction (or pair) does a scalar,
+LWC2 or SWC2 access. On a conflict the beat commits and the opportunity retires
+nothing: PC, delay state, registers, ready ticks and CP0 stay unchanged, the
+stall is counted, and the whole instruction is fetched and decoded again at the
+next opportunity. With no conflict the beat commits first and then the
+instruction. DMA setup never conflicts; a branch bubble has no fetch so the
+beat commits and the bubble is consumed; an unsupported word with an IMEM beat
+due stalls and is not classified. An arbitration stall is reported as no
+outcome with stall reason bank conflict and refusal reason none, so it is never
+counted as a refusal. A full queue is a stall, not a refusal: the due DMA step
+commits and the fetched MTC0 retries (new stall reason "DMA queue full"); an
+invalid span and an exhausted token stay refused. Exclusion (a recorded
+narrowing of RSP-07): a beat that would overwrite the instruction at the
+current PC keeps the `ACTIVE_IMEM_WRITE` refusal and repeats it at every later
+opportunity; the guide calls loading over the executing PC undefined, and none
+of the three pinned microcodes needs it. Length, count, skip, bank wrap, the 12
+setup opportunities, promotion, DMA_BUSY and DMA_FULL are unchanged.
 
 Unsupported opcodes, including CP0 accesses to DPC registers, are refused and
 do not dispatch DP work. A full DMA queue and an invalid DRAM span are refused

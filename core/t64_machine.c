@@ -1279,7 +1279,7 @@ static const t64_profile_descriptor
         .timing_tier = "t1-instruction-cost-v1", \
         .scheduler_version = "tick-sequence-fifo-v1", \
         .pi_model_version = "pi_dma_bounded_cart_v1", \
-        .sp_model_version = "rsp-functional-issue-dma-divider-integer-v1", \
+        .sp_model_version = "rsp-functional-issue-dma-divider-sp-dma-beat-priority-v1", \
         .rom_min_bytes = 4096u, \
         .rom_max_bytes = T64_VR4300_OPENIPL3_ROM_LIMIT, \
         .event_queue_capacity = 256u, \

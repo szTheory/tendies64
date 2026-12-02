@@ -414,7 +414,15 @@ repo.provisional-profiles
 unit.core.rsp.break-resume
 unit.core.rsp.sp-pc-discard
 unit.core.rsp.status-mask
-unit.core.rsp.resume-legacy'
+unit.core.rsp.resume-legacy
+unit.core.rsp.dma-beat.skip-count
+unit.core.rsp.dma-beat.dmem-out-store
+unit.core.rsp.dma-beat.active-pc
+unit.core.rsp.dma-beat.delay-slot
+unit.core.rsp.dma-beat.bound
+unit.core.rsp.dma-beat.full-queue
+unit.core.rsp.dma-beat.rsp-issued
+unit.core.rsp.dma-beat.legacy-unchanged'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

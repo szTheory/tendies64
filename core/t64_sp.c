@@ -546,8 +546,12 @@ t64_status t64_sp_rsp_dma_preflight(t64_machine *machine, bool rsp_fetches,
     return T64_STATUS_BUS_DEVICE_REFUSED;
   }
   if (bank_conflict) {
-    machine->rsp_observed_refusal_reason = T64_RSP_REFUSAL_BANK_CONFLICT;
-    return T64_STATUS_BUS_DEVICE_REFUSED;
+    if (!t64_has_rsp_dma_beat_policy(machine)) {
+      machine->rsp_observed_refusal_reason = T64_RSP_REFUSAL_BANK_CONFLICT;
+      return T64_STATUS_BUS_DEVICE_REFUSED;
+    }
+    /* sp-dma-beat-priority-v1: the caller commits the beat and stalls. */
+    machine->rsp_observed_stall_reason = T64_RSP_STALL_BANK_CONFLICT;
   }
 
   step_out->kind = T64_RSP_DMA_STEP_BEAT;

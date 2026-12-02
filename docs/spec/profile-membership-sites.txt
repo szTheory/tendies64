@@ -57,12 +57,13 @@ core/t64_machine.c :: t64_machine_create :: descriptor_version,has_si_family_pro
 core/t64_machine.c :: write_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_observe.c :: t64_input_event_handler :: t64_has_si_profile
 core/t64_rdp.c :: apply_pending_command :: t64_has_si_v27_profile
-core/t64_rsp.c :: t64_rsp_issue_event :: t64_has_rsp_resume_policy
+core/t64_rsp.c :: t64_rsp_issue_event :: t64_has_rsp_dma_beat_policy,t64_has_rsp_resume_policy
 core/t64_scheduler.c :: vi_event_waits_for_output_capacity :: t64_has_vi_filter_v9_profile
 core/t64_si.c :: t64_si_read_register :: t64_has_si_profile
 core/t64_si.c :: t64_si_reset_machine_state :: t64_has_si_profile
 core/t64_si.c :: t64_si_write_register :: t64_has_si_profile
 core/t64_sp.c :: t64_rsp_validate_status_command :: t64_has_rsp_resume_policy
+core/t64_sp.c :: t64_sp_rsp_dma_preflight :: t64_has_rsp_dma_beat_policy
 core/t64_sp.c :: t64_sp_write_register :: t64_has_rsp_resume_policy
 core/t64_sp.c :: write_rsp_status :: t64_has_rsp_resume_policy
 core/t64_state.c :: state_commit :: t64_has_si_depth_state_profile
