@@ -1388,6 +1388,44 @@ set_tests_properties(unit.core.state.v27-hostile-import
   COST 2
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_STATE_MUTANT_INVENTORY_V27=${CMAKE_SOURCE_DIR}/docs/spec/state-mutants-v27.txt")
 
+# VER-07 (plan 14-05): split versus whole advance and export and import at asserted in-flight cuts
+# with the unmodified microcode running, on the queue tracer and the mixer ROMs at core level
+# (docs/spec/state-microcode-cases.md). COST is the measured native seconds rounded up; TIMEOUT is a
+# literal of at least 3.5 times that and twice the COST (F-108), audited for hosted macOS at 2.5x to
+# 3.5x native.
+add_executable(test_state_v27_microcode tests/test_state_v27_microcode.c)
+target_include_directories(test_state_v27_microcode PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_state_v27_microcode PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_state_v27_microcode)
+add_dependencies(test_state_v27_microcode t64-boot-fixtures t64-phase13-qtrace-fixture
+  t64-phase14-qmix-fixture)
+add_test(NAME unit.core.state.v27-microcode.split-qtrace
+  COMMAND test_state_v27_microcode --case split-qtrace)
+add_test(NAME unit.core.state.v27-microcode.split-qmix
+  COMMAND test_state_v27_microcode --case split-qmix)
+add_test(NAME unit.core.state.v27-microcode.import-qtrace
+  COMMAND test_state_v27_microcode --case import-qtrace)
+add_test(NAME unit.core.state.v27-microcode.import-qmix
+  COMMAND test_state_v27_microcode --case import-qmix)
+add_test(NAME unit.core.state.v27-microcode.doctored-blob
+  COMMAND test_state_v27_microcode --case doctored-blob)
+set_tests_properties(unit.core.state.v27-microcode.split-qtrace
+  unit.core.state.v27-microcode.split-qmix
+  unit.core.state.v27-microcode.import-qtrace
+  unit.core.state.v27-microcode.import-qmix
+  unit.core.state.v27-microcode.doctored-blob PROPERTIES
+  LABELS "unit;phase14"
+  TIMEOUT 30
+  ENVIRONMENT "T64_QTRACE_ROM=${T64_BOOT_FIXTURE_DIR}/phase13-qtrace-s32k.z64;T64_QMIX_ROM=${T64_BOOT_FIXTURE_DIR}/phase14-qmix-s32k.z64;T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+set_tests_properties(unit.core.state.v27-microcode.split-qtrace
+  unit.core.state.v27-microcode.split-qmix
+  unit.core.state.v27-microcode.import-qtrace PROPERTIES COST 2)
+set_tests_properties(unit.core.state.v27-microcode.import-qmix PROPERTIES COST 3)
+set_tests_properties(unit.core.state.v27-microcode.doctored-blob PROPERTIES COST 1)
+
 # Depth on the descriptor 13 family (plan 10-10): accepted effect with exact
 # color, depth and sidecar literals, the wrong-depth control, and the four Z
 # opcodes, modes and sidecar writers, in a new binary so the oracle-bound

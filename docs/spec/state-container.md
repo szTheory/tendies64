@@ -404,6 +404,19 @@ on the four provisional ids is a regression pin, never cross-phase evidence. The
 admits the pair (27, v3) for a state export; the state import of the runner stays limited
 to state 25.
 
+### VER-07 with the microcode running (Phase 14 plan 05)
+
+- VER-07 is proven at core level by the five `unit.core.state.v27-microcode` names
+  (`split-qtrace`, `split-qmix`, `import-qtrace`, `import-qmix`, `doctored-blob`; cases,
+  cut classes, drain rule and mutants in `docs/spec/state-microcode-cases.md`): state 27
+  blobs exported at asserted in-flight cuts (SP DMA in flight with the RSP running; for the
+  mixer ROM also the AI active with a second descriptor queued or its sample event pending,
+  and MI AI pending) of the unmodified libdragon RSP microcode at a pinned commit, driven by
+  an authored guest, are imported at core level through `t64_machine_state_import`.
+- The runner import stays state 25 only: `runner/t64_real.c` is not changed. A runner
+  state 27 import is a new item (open item O-6), not part of VER-07.
+- No member was added: state 27, container 3 and the member rows above are unchanged.
+
 ## Privacy and publication
 
 State blobs hold guest memory and device state and are private. The runner

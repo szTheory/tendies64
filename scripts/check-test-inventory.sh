@@ -444,7 +444,12 @@ repo.qmix-model-selftest
 repo.qmix-qualify
 unit.core.qmix.observe
 repo.qmix-check
-repo.qmix-controls'
+repo.qmix-controls
+unit.core.state.v27-microcode.split-qtrace
+unit.core.state.v27-microcode.split-qmix
+unit.core.state.v27-microcode.import-qtrace
+unit.core.state.v27-microcode.import-qmix
+unit.core.state.v27-microcode.doctored-blob'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

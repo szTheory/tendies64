@@ -56,6 +56,12 @@ ASSET_PIN_SOURCE = "scripts/build-boot-fixtures.sh"
 FILL_ROM = "build/fixtures/rdp-fill.z64"
 FILL_MANIFEST = "fixtures/manifest.json"
 FILL_MANIFEST_ID = "rdp-fill"
+# plan 14-05 (VER-07): the queue tracer and mixer accepted ROMs of the main tree (build-only manifest
+# rows), each checked against the SHA-256 of its manifest row before the worktree test uses it
+VER07_ROMS = {
+    "T64_QTRACE_ROM": ("build/fixtures/phase13-qtrace-s32k.z64", "qtrace-rom"),
+    "T64_QMIX_ROM": ("build/fixtures/phase14-qmix-s32k.z64", "qmix-rom"),
+}
 
 # The gate warning flags of core/CMakeLists.txt t64_target_warnings, used to
 # compile the test sources next to the core library built by CMake.
@@ -85,6 +91,8 @@ TEST_SOURCES = {
     "test_state_v27": "core/tests/test_state_v27.c",
     # plan 14-01 (AUD-05): the AI start-interrupt cases
     "test_ai_start_interrupt": "core/tests/test_ai_start_interrupt.c",
+    # plan 14-05 (VER-07): split, export and import with the microcode running
+    "test_state_v27_microcode": "core/tests/test_state_v27_microcode.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -881,6 +889,39 @@ MUTANTS = [
         "record": [],
     },
     {
+        "id": "ver07-import-sp-active-omit",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the state importer reads the active SP DMA descriptor and never stores it (plan 14-05, VER-07; the import at an in-flight cut loses class (a), the re-export differs and the run diverges)",
+        "edits": [
+            (
+                "core/t64_state.c",
+                "  state_read_sp_descriptor(r, &descriptor);\n"
+                "  STATE_STORE(r, m->sp.active, descriptor);\n",
+                "  state_read_sp_descriptor(r, &descriptor);\n",
+            )
+        ],
+        "kill": [own_check("test_state_v27_microcode", ["--case", "import-qmix"])],
+        "record": [],
+    },
+    {
+        "id": "ver07-export-ai-queued-drop",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the exporter and digest stream stops the AI descriptor loop after one descriptor, dropping the queued one (plan 14-05, VER-07; split stays equal because export and digest share the stream, research C7; the import at a cut with two descriptors queued is killed by the after-import comparison)",
+        "edits": [
+            (
+                "core/t64_digest.c",
+                "    hash_u32(sink, ai->sequence_exhausted ? 1u : 0u);\n"
+                "    for (logical = 0u; logical < ai->descriptor_count; logical++) {\n",
+                "    hash_u32(sink, ai->sequence_exhausted ? 1u : 0u);\n"
+                "    for (logical = 0u; logical < ai->descriptor_count && logical < 1u; logical++) {\n",
+            )
+        ],
+        "kill": [own_check("test_state_v27_microcode", ["--case", "import-qmix"])],
+        "record": [],
+    },
+    {
         "id": "control-no-compile",
         "tag": "control",
         "expect": "INVALID",
@@ -1041,6 +1082,21 @@ def fill_rom_path_and_check():
     return path if sha256_file(path) == rows[0].get("sha256") else None
 
 
+def ver07_rom_paths_and_check():
+    """The VER-07 ROMs of the main tree by environment name, each checked against its manifest row."""
+    manifest = json.loads(read_tracked(FILL_MANIFEST))
+    paths = {}
+    for name, (relative, manifest_id) in VER07_ROMS.items():
+        path = os.path.join(ROOT, relative)
+        rows = [e for e in manifest["entries"] if e.get("id") == manifest_id]
+        if len(rows) != 1 or not os.path.isfile(path):
+            return None
+        if sha256_file(path) != rows[0].get("sha256"):
+            return None
+        paths[name] = path
+    return paths
+
+
 def preset_values_ok():
     presets = json.loads(read_tracked("CMakePresets.json"))
     gate = [p for p in presets["configurePresets"] if p["name"] == "gate"][0]
@@ -1057,10 +1113,12 @@ def preset_values_ok():
 
 
 class Worktree:
-    def __init__(self, asset, fill_rom):
+    def __init__(self, asset, fill_rom, ver07_roms):
         self.env = {
             "T64_TEST_IPL3_PATH": asset,
             "T64_TEST_RDP_FILL_PATH": fill_rom,
+            # plan 14-05: T64_QTRACE_ROM and T64_QMIX_ROM of the main tree (checked pins)
+            **ver07_roms,
             # plan 10-11: the container decoders and the private blob directory
             # of test_state_export_v26 (inside the throwaway worktree)
             "T64_STATE_DECODER": os.path.join(
@@ -1207,6 +1265,10 @@ def run_mode(selected, with_controls):
     if fill_rom is None:
         log("error: the authored fill ROM is missing or differs from its manifest row")
         return 4
+    ver07_roms = ver07_rom_paths_and_check()
+    if ver07_roms is None:
+        log("error: a VER-07 ROM is missing or differs from its manifest row")
+        return 4
     chosen = [
         m for m in MUTANTS
         if (selected is None or m["id"] in selected)
@@ -1220,7 +1282,7 @@ def run_mode(selected, with_controls):
         return 4
     rows = []
     try:
-        tree = Worktree(asset, fill_rom)
+        tree = Worktree(asset, fill_rom, ver07_roms)
         log("step fixtures 0.0 (the main tree assets are reused; their SHA-256 equals the pins)")
         done, seconds = run(["cmake", "--preset", "gate"], worktree_path())
         log("step configure %.1f" % seconds)
