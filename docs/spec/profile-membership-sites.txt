@@ -31,11 +31,13 @@ core/t64_internal.h :: t64_has_rdp_texture_profile :: machine_model_version,stat
 core/t64_internal.h :: t64_has_rdp_triangle_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdp_vi_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdram_protocol_policy :: machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_has_rsp_acc48_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rsp_dest_element_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rsp_dma_beat_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rsp_functional_profile :: machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rsp_ldv_element_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rsp_resume_policy :: descriptor_version,machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_has_rsp_vsar_raw_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_si_depth_state_profile :: t64_has_si_v26_profile,t64_has_si_v27_profile
 core/t64_internal.h :: t64_has_si_profile :: t64_has_si_v25_profile,t64_has_si_v26_profile,t64_has_si_v27_profile
 core/t64_internal.h :: t64_has_si_v25_profile :: descriptor_version,machine_model_version,state_serialization_version
@@ -74,6 +76,7 @@ core/t64_rdp.c :: supported_opcode :: t64_has_rdp_noop_policy
 core/t64_rdp.c :: t64_rdp_event :: t64_has_dpc_latch_policy
 core/t64_rdp.c :: t64_rdp_write_register :: t64_has_dpc_latch_policy
 core/t64_rsp.c :: rsp_decode_divider :: t64_has_rsp_dest_element_policy
+core/t64_rsp.c :: rsp_decode_vector_multiply :: t64_has_rsp_acc48_policy,t64_has_rsp_vsar_raw_policy
 core/t64_rsp.c :: rsp_plan_vector_memory :: t64_has_rsp_ldv_element_policy
 core/t64_rsp.c :: t64_rsp_issue_event :: t64_has_rsp_dest_element_policy,t64_has_rsp_dma_beat_policy,t64_has_rsp_resume_policy
 core/t64_scheduler.c :: vi_event_waits_for_output_capacity :: t64_has_vi_filter_v9_profile

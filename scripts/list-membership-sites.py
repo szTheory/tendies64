@@ -67,6 +67,10 @@ MEMBERSHIP_TOKENS = (
     # element capability predicates of the 14/22/27 tuple.
     "t64_has_rsp_dest_element_policy",
     "t64_has_rsp_ldv_element_policy",
+    # Phase 15 behavior (plan 15-07, VID-10): the VSAR raw slice and 48-bit
+    # accumulator capability predicates of the 14/22/27 tuple.
+    "t64_has_rsp_vsar_raw_policy",
+    "t64_has_rsp_acc48_policy",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

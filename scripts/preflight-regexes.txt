@@ -138,5 +138,8 @@
 3	^(unit\.core\.qrdpq\.observe|repo\.qrdpq-(check|controls))$
 5	^repo\.qrdpq-
 # Plan 15-06 registers the VID-10 destination-bit and LDV element 4 cases (counts measured with ctest -N -R).
-3	^unit\.core\.rsp-family\.
+6	^unit\.core\.rsp-family\.
 1	^unit\.core\.rsp-family\.decode-legacy$
+# Plan 15-07 registers the VSAR raw slice, accumulator rule and legacy cases (counts measured with ctest -N -R;
+# the family row above was raised from 3 to 6).
+1	^unit\.core\.rsp-family\.acc-legacy$

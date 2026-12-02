@@ -23,7 +23,8 @@ classify(word, rdp_profile=True, family=True) returns a Verdict. family=True is
 the probe target, the v1.3 family (descriptor 14, model 22, state 27), which adds
 the rows of docs/spec/rsp-family-decode-cases.md (plan 15-06): VMOV, VRCP, VRCPL
 and VRCPH accept a destination element field of 8 to 15, and LDV accepts element
-4. family=False is the guide-transcribed table of every earlier id. The statuses
+4; and row V1 of docs/spec/rsp-family-accumulator-cases.md (plan 15-07): VSAR
+accepts raw elements 8, 9 and 10. family=False is the guide-transcribed table of every earlier id. The statuses
 are:
   ACCEPTED     the specification lists the form as implemented
   REFUSED      the specification lists the form as refused or reserved
@@ -185,8 +186,9 @@ def _classify_vector_function(w, family):
         return _no("COP2-VECTOR", "function=%d" % funct, "reserved-vector-function")
     mn = _VFUNC[funct]
     if funct == _VSAR:
-        # raw element 0, 1, 2 read the accumulator slices; other values refuse
-        if e > 2:
+        # raw element 0, 1, 2 read the accumulator slices; on the v1.3 family raw 8, 9
+        # and 10 read the high, middle and low slices (plan 15-07); other values refuse
+        if e > 2 and not (family and 8 <= e <= 10):
             return _no(mn, "raw-element=%d" % e, "vsar-element")
         return _ok(mn)
     if funct == _VNOP:

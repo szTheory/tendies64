@@ -151,8 +151,9 @@ static bool controls(probe_fixture *fixture) {
   uint32_t reason = 0u;
   /* a supported vector add (function 0x10, element 0) must retire */
   const uint32_t known_accepted = encode_vector(0u, 2u, 1u, 3u, UINT32_C(0x10));
-  /* VSAR (function 0x1d) with raw element 8: the form the profile refuses */
-  const uint32_t known_refused = encode_vector(8u, 0u, 0u, 3u, UINT32_C(0x1d));
+  /* VSAR (function 0x1d) with raw element 11: a form the profile refuses (raw 8 to 10 are accepted on
+   * the v1.3 family since plan 15-07, docs/spec/rsp-family-accumulator-cases.md rows V1 and V1d) */
+  const uint32_t known_refused = encode_vector(11u, 0u, 0u, 3u, UINT32_C(0x1d));
 
   if (!probe_word(fixture, known_accepted, &refused, &reason) || refused) {
     (void)fprintf(stderr, "control: the known supported word was not accepted\n");
@@ -161,7 +162,7 @@ static bool controls(probe_fixture *fixture) {
   if (!probe_word(fixture, known_refused, &refused, &reason) || !refused ||
       reason != T64_RSP_REFUSAL_UNSUPPORTED_OPCODE) {
     (void)fprintf(stderr,
-                  "control: the known refused VSAR raw element 8 was not refused as an "
+                  "control: the known refused VSAR raw element 11 was not refused as an "
                   "unsupported opcode\n");
     return false;
   }

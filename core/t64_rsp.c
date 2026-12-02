@@ -905,12 +905,20 @@ static bool rsp_decode_vector_multiply(const t64_machine *machine,
 
   if (function == UINT32_C(0x1d)) {
     uint32_t slice_shift;
+    bool slice_read_only = false;
     if (element == 0u) {
       slice_shift = 32u;
     } else if (element == 1u) {
       slice_shift = 16u;
     } else if (element == 2u) {
       slice_shift = 0u;
+    } else if (t64_has_rsp_vsar_raw_policy(machine) && element >= 8u &&
+               element <= 10u) {
+      /* Family raw 8, 9, 10: read the high, middle or low slice and write
+       * no slice; VS is not read (accumulator cases row V1). */
+      slice_shift = 32u - 16u * (element - 8u);
+      slice_read_only = true;
+      effect->reads_source_a = false;
     } else {
       return false;
     }
@@ -921,9 +929,12 @@ static bool rsp_decode_vector_multiply(const t64_machine *machine,
       uint64_t slice_mask = UINT64_C(0xffff) << slice_shift;
       effect->values[lane] = (uint16_t)(accumulator >> slice_shift);
       effect->accumulators[lane] =
-          (accumulator & ~slice_mask) |
-          ((uint64_t)rsp_read_vector_element(machine, source_a, lane)
-           << slice_shift);
+          slice_read_only
+              ? accumulator
+              : (accumulator & ~slice_mask) |
+                    ((uint64_t)rsp_read_vector_element(machine, source_a,
+                                                       lane)
+                     << slice_shift);
     }
     return true;
   }
@@ -953,6 +964,52 @@ static bool rsp_decode_vector_multiply(const t64_machine *machine,
     signed_b = rsp_signed16(source_b_bits);
     signed_product = signed_a * signed_b;
     unsigned_product = (uint32_t)source_a_bits * (uint32_t)source_b_bits;
+
+    if (function <= UINT32_C(0x0f) && (function & UINT32_C(0x04)) != 0u &&
+        t64_has_rsp_acc48_policy(machine)) {
+      /* Family rule A1 of the accumulator cases: VMUDL/VMADL (u*u) >> 16,
+       * VMUDM/VMADM s*u, VMUDN/VMADN u*s, VMUDH/VMADH (s*s) << 16, replacing
+       * or adding into the whole signed 48-bit lane modulo 2^48. */
+      int64_t term;
+      uint64_t window;
+
+      switch (function & UINT32_C(0x03)) {
+      case 0u:
+        term = (int64_t)(unsigned_product >> 16);
+        break;
+      case 1u:
+        term = (int64_t)signed_a * (int64_t)source_b_bits;
+        break;
+      case 2u:
+        term = (int64_t)source_a_bits * (int64_t)signed_b;
+        break;
+      default:
+        term = (int64_t)signed_product * INT64_C(65536);
+        break;
+      }
+      if (function >= UINT32_C(0x0c)) {
+        term += rsp_signed48(accumulator);
+      }
+      next_accumulator = (uint64_t)term & RSP_ACCUMULATOR_MASK;
+      if ((function & UINT32_C(0x01)) != 0u) {
+        /* M and H forms: signed clamp of ACC47..16. */
+        result = rsp_clamp_signed_accumulator(next_accumulator, 16u);
+      } else {
+        /* L and N forms: ACC15..0 while ACC47..16 fits 16 signed bits,
+         * else 0x0000 (negative) or 0xffff (positive). */
+        window = next_accumulator >> 31;
+        if (window == 0u || window == UINT64_C(0x1ffff)) {
+          result = (uint16_t)next_accumulator;
+        } else {
+          result = (next_accumulator & (UINT64_C(1) << 47)) != 0u
+                       ? UINT16_C(0x0000)
+                       : UINT16_C(0xffff);
+        }
+      }
+      effect->values[lane] = result;
+      effect->accumulators[lane] = next_accumulator;
+      continue;
+    }
 
     switch (function) {
     case UINT32_C(0x00): /* VMULF */

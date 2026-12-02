@@ -47,9 +47,12 @@ EXPECT_TOTAL_WORDS = 1944
 # Regression pins of the pinned bytes (observed from the build, never an independent fact).
 PIN_DISTINCT_WORDS = 1195
 # regression pins; rdpq moved from 28 to 8 and the total from 39 to 19 with plan 15-06 (the table
-# follows the family rows of docs/spec/rsp-family-decode-cases.md: 20 P15-B and P15-C words accepted)
-PIN_REFUSED = {"kernel": 0, "mixer": 11, "rdpq": 8}
-PIN_REFUSED_TOTAL = 19
+# follows the family rows of docs/spec/rsp-family-decode-cases.md: 20 P15-B and P15-C words accepted);
+# rdpq moved from 8 to 0, mixer from 11 to 7 and the total from 19 to 7 with plan 15-07 (row V1 of
+# docs/spec/rsp-family-accumulator-cases.md: VSAR raw 8 and 9 accepted, which also accepts the four
+# mixer VSAR words of the cut compressed-audio routine, orchestrator adjudication 2)
+PIN_REFUSED = {"kernel": 0, "mixer": 7, "rdpq": 0}
+PIN_REFUSED_TOTAL = 7
 
 SCAN_DIR = os.path.join(ROOT, "build", "ucode-scan")
 WORDS_FILE = os.path.join(SCAN_DIR, "words.txt")
@@ -59,6 +62,9 @@ LEDGER_FILE = os.path.join(ROOT, "docs", "spec", "rsp-corpus-refusals.tsv")
 LEDGER_COLUMNS = ("microcode", "text offset", "upstream label", "mnemonic", "field",
                   "requirement", "phase", "status", "consequence")
 STATUSES = ("open", "closed", "cut")
+# plan 15-07 recorded correction (orchestrator adjudication 2): a cut row whose consequence begins with
+# this marker is outside the equation and must have no probe refusal, like a closed row
+INCIDENTAL = "cut, incidentally accepted"
 KINDS = ("REGISTER", "RESEARCH")
 
 
@@ -272,6 +278,10 @@ def raw_word_findings(text):
     return out
 
 
+def _incidental(row):
+    return row["status"] == "cut" and row["consequence"].startswith(INCIDENTAL)
+
+
 def check_ledger(rows, errors, text, segs, probe, classify):
     """Return a list of finding messages."""
     msgs = list(errors) + raw_word_findings(text)
@@ -293,7 +303,7 @@ def check_ledger(rows, errors, text, segs, probe, classify):
         if key in seen:
             msgs.append("ledger line %d repeats a row for the same word" % row["_line"])
         seen.add(key)
-        if row["status"] == "closed":
+        if row["status"] == "closed" or _incidental(row):
             if key in refused:
                 msgs.append("ledger line %d is closed but the probe still refuses its word" % row["_line"])
             continue
@@ -319,7 +329,8 @@ def mode_ledger():
     text = open(LEDGER_FILE).read()
     rows, errors = parse_ledger(text)
     msgs = check_ledger(rows, errors, text, segs, probe, table.classify)
-    n_refused = sum(1 for r in rows if r["mnemonic"] not in KINDS and r["status"] != "closed")
+    n_refused = sum(1 for r in rows if r["mnemonic"] not in KINDS and r["status"] != "closed"
+                    and not _incidental(r))
     say("ucode-scan ledger: %d rows (%d refused-word rows open or cut), %d findings" % (
         len(rows), n_refused, len(msgs)))
     for m in msgs:
@@ -347,9 +358,13 @@ def selftest():
     # controls on the table: a known retired word and a known refused word
     good = table.classify(_enc_cop2_vector(0x10))      # VADD, element 0
     expect(good.status == table.ACCEPTED, "known supported word is not accepted")
-    bad = table.classify(_enc_cop2_vector(0x1D, e=8))   # VSAR raw element 8
+    bad = table.classify(_enc_cop2_vector(0x1D, e=8), family=False)   # VSAR raw element 8, earlier id
     expect(bad.status == table.REFUSED and bad.mnemonic == "VSAR" and bad.field == "raw-element=8",
-           "known refused VSAR raw element 8 is not refused with its field")
+           "known refused VSAR raw element 8 is not refused with its field on an earlier id")
+    expect(table.classify(_enc_cop2_vector(0x1D, e=8)).status == table.ACCEPTED,
+           "VSAR raw element 8 not accepted on the family")
+    expect(table.classify(_enc_cop2_vector(0x1D, e=11)).status == table.REFUSED,
+           "VSAR raw element 11 not refused on the family")
     expect(table.classify(_enc_cop2_vector(0x1D, e=2)).status == table.ACCEPTED, "VSAR element 2 not accepted")
     expect(table.classify(_enc_vmem(50, 4, e=2)).status == table.REFUSED, "LQV element 2 not refused")
     expect(table.classify(_enc_vmem(50, 3, e=8)).status == table.ACCEPTED, "LDV element 8 not accepted")
@@ -397,7 +412,7 @@ def selftest():
     hdr = "# synthetic\n"
     base_rows = [
         "mixer\t0x4\tLabelA\tLQV\telement=2\tnone\tnone\tcut\tcut with the routine",
-        "mixer\t0x10\tLabelA\tVSAR\traw-element=9\tnone\tnone\tcut\tcut with the routine",
+        "mixer\t0x10\tLabelA\tVSAR\traw-element=9\tnone\tnone\tcut\tcut, incidentally accepted, never executed",
         "rdpq\t0x8\tLabelB\tVMOV\tdestination=17\tVID-10\t15\topen\tslot",
         "rdpq\t0x10\tLabelB\tCOP2-VECTOR\tfunction=18\tVID-10\t15\topen\tslot",
         "kernel\t0x0\tLabelC\tREGISTER\tbreak resume\tRSP-06\t13\topen\tregister row",
@@ -411,7 +426,7 @@ def selftest():
         return check_ledger(rows, errs, text, segs, probe, table.classify)
 
     expect(ledger(rows_ok) == [], "a correct synthetic ledger fails: %r" % ledger(rows_ok))
-    dropped = ledger(rows_ok[:1] + rows_ok[2:])
+    dropped = ledger(rows_ok[1:])
     expect(any("missing ledger row" in m for m in dropped), "a dropped ledger row does not fail")
     extra = ledger(rows_ok + ["mixer\t0x0\tLabelA\tLQV\telement=2\tnone\tnone\tcut\tcut with the routine"])
     expect(any("no matching probe refusal" in m for m in extra), "an extra ledger row does not fail")
@@ -426,6 +441,17 @@ def selftest():
     rows, errs = parse_ledger(text)
     retired = check_ledger(rows, errs, text, segs, retired_probe, table.classify)
     expect(retired == [], "a closed row does not retire its entry: %r" % retired)
+    live_incidental = dict(probe)
+    live_incidental[segs["mixer"][4]] = ("refused", "synthetic")
+    text = hdr + "\n".join(rows_ok) + "\n"
+    rows, errs = parse_ledger(text)
+    live = check_ledger(rows, errs, text, segs, live_incidental, lambda w: table.classify(w, family=False))
+    expect(any("closed but the probe still refuses" in m for m in live),
+           "an incidentally accepted cut row with a live refusal does not fail")
+    plain_cut = ledger([rows_ok[0], rows_ok[1].replace("cut, incidentally accepted, never executed",
+                                                       "cut with the routine")] + rows_ok[2:])
+    expect(any("no matching probe refusal" in m for m in plain_cut),
+           "a plain cut row for an accepted word does not fail")
     badvocab = ledger([rows_ok[0].replace("\tcut\t", "\tmaybe\t")] + rows_ok[1:])
     expect(any("vocabulary" in m for m in badvocab), "a status outside the vocabulary does not fail")
     cols = ledger([rows_ok[0] + "\textra"] + rows_ok[1:])
@@ -437,7 +463,7 @@ def selftest():
         fail("selftest: " + e)
     if errors:
         return 1
-    say("ucode-scan selftest PASS (14 controls)")
+    say("ucode-scan selftest PASS (18 controls)")
     return 0
 
 

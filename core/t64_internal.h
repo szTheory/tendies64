@@ -1581,6 +1581,35 @@ static inline bool t64_has_rsp_ldv_element_policy(const t64_machine *machine) {
          machine->profile.state_serialization_version == 27u;
 }
 
+/*
+ * RSP VSAR raw slice capability (plan 15-07, VID-10 slot P15-A): exact
+ * predicate of the 14/22/27 tuple. VSAR raw elements 8, 9 and 10 read the
+ * high, middle and low accumulator slices into the destination and write no
+ * slice (n64brew Reality Signal Processor/CPU Core oldid 5539, cited
+ * (secondary)); docs/spec/rsp-family-accumulator-cases.md row V1. Other raw
+ * elements above 2 keep the refusal (software policy); every earlier id keeps
+ * the guide-transcribed VSAR row.
+ */
+static inline bool t64_has_rsp_vsar_raw_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+/*
+ * RSP 48-bit accumulator capability (plan 15-07, VID-10): exact predicate of
+ * the 14/22/27 tuple. VMUDL, VMUDM, VMUDN, VMUDH and the VMAD forms replace or
+ * add into the whole signed 48-bit lane with the per-variant shifts of
+ * docs/spec/rsp-family-accumulator-cases.md row A1 (cited, derived from the
+ * pinned routine's consumption pattern, or software policy, per variant);
+ * every earlier id keeps the guide-transcribed multiply rows byte for byte.
+ */
+static inline bool t64_has_rsp_acc48_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
 /* SI device family: the exact 12/20/25, 13/21/26 or 14/22/27 tuple. */
 static inline bool t64_has_si_profile(const t64_machine *machine) {
   return t64_has_si_v25_profile(machine) || t64_has_si_v26_profile(machine) ||
