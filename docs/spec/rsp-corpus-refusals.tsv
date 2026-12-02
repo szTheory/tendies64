@@ -59,10 +59,10 @@ rdpq	0xe20	rdpq_triangle_change_buffer_done	VMOV	destination=9	VID-10	15	open	P1
 rdpq	0xe28	rdpq_triangle_change_buffer_done	VMOV	destination=8	VID-10	15	open	P15-B VMOV and VRCP family destination bits; if VID-10 is cut the triangle command refuses and passthrough triangles are unaffected
 rdpq	0xe30	rdpq_triangle_change_buffer_done	VMOV	destination=11	VID-10	15	open	P15-B VMOV and VRCP family destination bits; if VID-10 is cut the triangle command refuses and passthrough triangles are unaffected
 rdpq	0xe38	rdpq_triangle_change_buffer_done	VMOV	destination=10	VID-10	15	open	P15-B VMOV and VRCP family destination bits; if VID-10 is cut the triangle command refuses and passthrough triangles are unaffected
-kernel	0x14	RSPQCmd_WaitNewInput	REGISTER	BREAK resume after the idle halt	RSP-06	13	open	BREAK followed by clear-halt re-executes the BREAK on the starting profile, so a queue wait never continues
-kernel	0x280	assertion_failed	REGISTER	BREAK in a delay slot on the assertion path	RSP-06	13	open	the assertion path BREAK is handled by the core; recorded so a profile change cannot silently drop it
-kernel	0x128	RSPQCmd_SwapBuffers	REGISTER	status write of command data (bits 25 to 31 refused)	RSP-06	13	open	buffer swap status writes refuse on the starting profile; the queue cannot switch buffers
-kernel	0x158	RSPQCmd_WriteStatus	REGISTER	status write of command data (bits 25 to 31 refused)	RSP-06	13	open	status-write commands refuse on the starting profile; the queue cannot signal the CPU
+kernel	0x14	RSPQCmd_WaitNewInput	REGISTER	BREAK resume after the idle halt	RSP-06	13	closed	on the si-v3 family BREAK resumes at the next architectural PC (sp-break-resume-v1); closed by plan 13-11, unqualified against hardware
+kernel	0x280	assertion_failed	REGISTER	BREAK in a delay slot on the assertion path	RSP-06	13	closed	the slot BREAK of the assertion loop halts at the branch target (software policy, sp-break-resume-v1); closed by plan 13-11
+kernel	0x128	RSPQCmd_SwapBuffers	REGISTER	status write of command data (bits 25 to 31 refused)	RSP-06	13	closed	on the si-v3 family bits 25 to 31 of a status command are ignored (sp-break-resume-v1); closed by plan 13-11
+kernel	0x158	RSPQCmd_WriteStatus	REGISTER	status write of command data (bits 25 to 31 refused)	RSP-06	13	closed	same as the buffer swap row; closed by plan 13-11
 kernel	0x230	DMAExec	REGISTER	SP DMA registers 1, 0 and 3 of the transfer start	RSP-07	13	open	overlay and data DMA to IMEM and DMEM cannot complete while the RSP runs
 kernel	0x238	DMAExec	REGISTER	SP DMA register 0 write	RSP-07	13	open	same as the DMA start row
 kernel	0x240	DMAExec	REGISTER	SP DMA write length and overlay load destination in IMEM (ACTIVE_IMEM_WRITE exclusion, expected unreachable)	RSP-07	13	open	an overlay load into the executing IMEM refuses; expected unreachable and covered by the plan 13-12 tracer

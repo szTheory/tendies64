@@ -57,10 +57,33 @@ Reading SP semaphore returns its prior value and sets it. Writing zero clears
 it; a nonzero write is refused. The guide documents read-to-set and zero-write
 release semantics. [Guide, p. 88](https://ultra64.ca/files/documentation/silicon-graphics/SGI_Nintendo_64_RSP_Programmers_Guide.pdf)
 
-At BREAK this functional profile leaves SP_PC on the BREAK instruction.
+On the legacy profiles (every id except the si-v3 family) BREAK leaves SP_PC
+on the BREAK instruction (the slot address for a BREAK in a delay slot).
 Resuming a later instruction therefore requires an explicit halted SP_PC
 write before clearing HALT. This is the current software policy; the cited
 BREAK description alone does not establish the subsequent hardware PC.
+
+On the si-v3 family (policy `sp-break-resume-v1`, named in the descriptor
+text `sp_register_policy`; rows and basis labels in
+[rsp-break-resume-cases.md](rsp-break-resume-cases.md)), BREAK moves the PC to
+the next architectural PC: the delay-slot target when the BREAK sits in a delay
+slot, otherwise PC+4 wrapping at 0xFFC, and clears both delay flags; a later
+clear-halt fetches from that PC. Cited: the straight-line and wrap rows (the
+queue kernel's idle wait in the pinned corpus, and the n64brew Interface page
+oldid 5376 and CPU Core page oldid 5539). Software policy: every BREAK row
+with a branch before it (self-branch, taken, not taken, JAL, JR). An accepted
+halted SP_PC write also clears both delay flags (cited: the Interface page
+says the write resets the RSP pipeline; the test setup is synthetic). SP_STATUS
+command words are masked with 0x01FFFFFF before they act (cited for the RSP
+origin: the corpus queue kernel states the register uses 25 bits; software
+policy for the CPU origin); the legacy profiles refuse such words. All of this
+is unqualified against hardware.
+
+Divergences, each unchanged and listed: setting and clearing one flag in the
+same write has no effect on hardware per the Interface page oldid 5376, while
+this core lets set win (software policy above); DMA address and length
+registers read back the written latches where the wiki describes advancing
+values; the hardware un-halt pipeline quirk is not reproduced.
 
 SP_PC is at `0x04080000`; the profile masks writes to the aligned 12-bit
 instruction address (`value & 0x0ffc`). Running PC writes are refused with
