@@ -100,6 +100,8 @@ MUTATION_SEEDS = (
     "RDP t64_rdp_event DPC latch body mutation",
     "RDP t64_rdp_read_register DPC latch body mutation",
     "RDP t64_rdp_write_register DPC latch body mutation",
+    "RDP apply_pending_command detached image body mutation",
+    "RDP supported_opcode NoOp body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -1064,6 +1066,35 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
             "fetched-path review is required",
         )
         dpc_path.write_text(original_dpc, encoding="utf-8")
+        seeds_run += 1
+
+    # Plan 15-02: the refreshed digests of the two t64_rdp.c bodies edited for
+    # the detached colour image and the RDP NoOp (VID-09) are live; one
+    # statement added before an anchor line of each body must fail the checker,
+    # naming that body. The anchors are the edited lines, so each is unique.
+    image_path = source_root / "core" / "t64_rdp.c"
+    original_image = image_path.read_text(encoding="utf-8")
+    for body_label, seed_label, body_anchor, statement in (
+        ("apply_pending_command", "detached image",
+         '    valid_fill = (format == 0u && (size == 2u ||\n',
+         '    width ^= 0u;\n'),
+        ("supported_opcode", "NoOp",
+         '    return (t64_has_rdp_noop_policy(machine) && opcode == RDP_OP_NOOP) ||\n',
+         '    opcode ^= 0u;\n'),
+    ):
+        if original_image.count(body_anchor) != 1:
+            raise AssertionError(f"{body_label} mutation anchor is not unique")
+        image_path.write_text(
+            original_image.replace(body_anchor, statement + body_anchor, 1),
+            encoding="utf-8",
+        )
+        _must_reject_naming(
+            f"RDP {body_label} {seed_label} body mutation",
+            source_root,
+            f"core/t64_rdp.c :: {body_label}: executable body changed; "
+            "fetched-path review is required",
+        )
+        image_path.write_text(original_image, encoding="utf-8")
         seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(
