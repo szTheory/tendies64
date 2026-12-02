@@ -91,6 +91,15 @@ MUTATION_SEEDS = (
     "SP t64_sp_rsp_dma_preflight beat policy body mutation",
     "AI submit_dma start interrupt body mutation",
     "AI activate_queued_descriptor start interrupt body mutation",
+    "RDP apply_pending_command DPC latch body mutation",
+    "RDP command_span_valid DPC latch body mutation",
+    "RDP dpc_status_value DPC latch body mutation",
+    "RDP finish_if_idle DPC latch body mutation",
+    "RDP handle_row DPC latch body mutation",
+    "RDP schedule_next_committed DPC latch body mutation",
+    "RDP t64_rdp_event DPC latch body mutation",
+    "RDP t64_rdp_read_register DPC latch body mutation",
+    "RDP t64_rdp_write_register DPC latch body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -1005,6 +1014,56 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
         )
         _must_reject(mutation_label, source_root, build_root)
         start_path.write_text(original_start, encoding="utf-8")
+        seeds_run += 1
+
+    # Plan 15-01: the refreshed digests of the nine t64_rdp.c bodies edited for
+    # the DPC latch policy (VID-08) are live; one statement added before an
+    # anchor line of each body must fail the checker, naming that body. The
+    # anchors read the fetch bound or the predicate so each is unique.
+    dpc_path = source_root / "core" / "t64_rdp.c"
+    original_dpc = dpc_path.read_text(encoding="utf-8")
+    for body_label, body_anchor, statement in (
+        ("apply_pending_command",
+         '  finish_if_idle(machine, next);\n',
+         '  machine->tick++;\n'),
+        ("command_span_valid",
+         '  if (end > t64_rdp_fetch_bound(machine)) {\n',
+         '  end ^= 0u;\n'),
+        ("dpc_status_value",
+         '  if (t64_has_dpc_latch_policy(machine) && rdp->dpc_pipe_open)\n',
+         '  value ^= 0u;\n'),
+        ("finish_if_idle",
+         '  if (next >= t64_rdp_fetch_bound(machine) && !rdp->render_active &&\n',
+         '  machine->tick++;\n'),
+        ("handle_row",
+         '    finish_if_idle(machine, next_command);\n',
+         '    machine->tick++;\n'),
+        ("schedule_next_committed",
+         '  if (next >= t64_rdp_fetch_bound(machine)) return T64_STATUS_OK;\n',
+         '  machine->tick++;\n'),
+        ("t64_rdp_event",
+         '    if (t64_has_dpc_latch_policy(machine)) rdp->dpc_pipe_open = false;\n',
+         '    machine->tick++;\n'),
+        ("t64_rdp_read_register",
+         '  *value_out = value;\n',
+         '  value ^= 0u;\n'),
+        ("t64_rdp_write_register",
+         '      if (rdp->dpc_start_valid && running) {\n',
+         '      machine->tick++;\n'),
+    ):
+        if original_dpc.count(body_anchor) != 1:
+            raise AssertionError(f"{body_label} mutation anchor is not unique")
+        dpc_path.write_text(
+            original_dpc.replace(body_anchor, statement + body_anchor, 1),
+            encoding="utf-8",
+        )
+        _must_reject_naming(
+            f"RDP {body_label} DPC latch body mutation",
+            source_root,
+            f"core/t64_rdp.c :: {body_label}: executable body changed; "
+            "fetched-path review is required",
+        )
+        dpc_path.write_text(original_dpc, encoding="utf-8")
         seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(
