@@ -1,0 +1,542 @@
+{
+ "schema": "t64.qrdpq-stream.v1",
+ "claim": "unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest",
+ "note": "Every RDP word the rdpq overlay must leave in the RDRAM RDP buffer, in buffer order. label literal: a passthrough word equal to the queued word; label derived: a word of a rewriting handler, arithmetic in docs/spec/rdpq-stream-cases.md. Emitted by fixtures/qrdpq/qrdpq_checker.py from fixtures/qrdpq/qrdpq_layout.inc; no value comes from an emulator run.",
+ "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+ "buffer": "0x00300000",
+ "word_count": 40,
+ "words": [
+  {
+   "index": 0,
+   "addr": "0x00300000",
+   "word": "0xEF00000000000000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetOtherModes",
+   "source": "SOM1",
+   "queued": [
+    "0xEF00000000000000"
+   ],
+   "arithmetic": "cached with the top byte zeroed; sent with 0xEF in the top byte"
+  },
+  {
+   "index": 1,
+   "addr": "0x00300008",
+   "word": "0xED00000000001000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetOtherModes",
+   "source": "SOM1",
+   "queued": [
+    "0xEF00000000000000"
+   ],
+   "arithmetic": "the cached scissor re-emitted after SetOtherModes; one- or two-cycle: bounds unchanged"
+  },
+  {
+   "index": 2,
+   "addr": "0x00300010",
+   "word": "0xFF88000000800000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetColorImage",
+   "source": "DETACH",
+   "queued": [
+    "0xFF88000000800000"
+   ],
+   "arithmetic": "bitdepth (a0 >> 19) & 3 = 1 cached; address + lookup slot 0 (0)"
+  },
+  {
+   "index": 3,
+   "addr": "0x00300018",
+   "word": "0xF700000000000000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetColorImage",
+   "source": "DETACH",
+   "queued": [
+    "0xFF88000000800000"
+   ],
+   "arithmetic": "SetFillColor from the colour cache 0x00000000 at bitdepth 1"
+  },
+  {
+   "index": 4,
+   "addr": "0x00300020",
+   "word": "0xFE00000000800000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetZImage",
+   "source": "ZIMG",
+   "queued": [
+    "0xFE00000000800000"
+   ],
+   "arithmetic": "address + lookup slot 0 (0)"
+  },
+  {
+   "index": 5,
+   "addr": "0x00300028",
+   "word": "0xC000000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "NoOp",
+   "source": "NOOP",
+   "queued": [
+    "0xC000000000000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 6,
+   "addr": "0x00300030",
+   "word": "0xFF10001F00110000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetColorImage",
+   "source": "CIMG",
+   "queued": [
+    "0xFF10001F00110000"
+   ],
+   "arithmetic": "bitdepth (a0 >> 19) & 3 = 2 cached; address + lookup slot 0 (0)"
+  },
+  {
+   "index": 7,
+   "addr": "0x00300038",
+   "word": "0xF700000000000000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetColorImage",
+   "source": "CIMG",
+   "queued": [
+    "0xFF10001F00110000"
+   ],
+   "arithmetic": "SetFillColor from the colour cache 0x00000000 at bitdepth 2"
+  },
+  {
+   "index": 8,
+   "addr": "0x00300040",
+   "word": "0xED00000000080080",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetScissor with exclusive bounds",
+   "source": "SCISSOREX",
+   "queued": [
+    "0xD200000000080080"
+   ],
+   "arithmetic": "0xD2 xor 0x3F = 0xED; cached; one- or two-cycle: bounds unchanged"
+  },
+  {
+   "index": 9,
+   "addr": "0x00300048",
+   "word": "0xE600000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "SyncLoad",
+   "source": "SYNCLOAD",
+   "queued": [
+    "0xE600000000000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 10,
+   "addr": "0x00300050",
+   "word": "0xE700000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "SyncPipe",
+   "source": "SYNCPIPE",
+   "queued": [
+    "0xE700000000000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 11,
+   "addr": "0x00300058",
+   "word": "0xE800000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "SyncTile",
+   "source": "SYNCTILE",
+   "queued": [
+    "0xE800000000000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 12,
+   "addr": "0x00300060",
+   "word": "0xEA01002030405060",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetKeyGB",
+   "source": "KEYGB",
+   "queued": [
+    "0xEA01002030405060"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 13,
+   "addr": "0x00300068",
+   "word": "0xEB00000000708090",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetKeyR",
+   "source": "KEYR",
+   "queued": [
+    "0xEB00000000708090"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 14,
+   "addr": "0x00300070",
+   "word": "0xEC0A1B2C3D4E5F60",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetConvert",
+   "source": "CONVERT",
+   "queued": [
+    "0xEC0A1B2C3D4E5F60"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 15,
+   "addr": "0x00300078",
+   "word": "0xEE00000012340056",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetPrimDepth",
+   "source": "PRIMDEPTH",
+   "queued": [
+    "0xEE00000012340056"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 16,
+   "addr": "0x00300080",
+   "word": "0xFD10000700102200",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetTextureImage",
+   "source": "TEXIMG",
+   "queued": [
+    "0xFD10000700102200"
+   ],
+   "arithmetic": "address + lookup slot 0 (0)"
+  },
+  {
+   "index": 17,
+   "addr": "0x00300088",
+   "word": "0xF510040000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetTile",
+   "source": "TILE0",
+   "queued": [
+    "0xF510040000000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 18,
+   "addr": "0x00300090",
+   "word": "0xF510010001000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetTile",
+   "source": "TILE1",
+   "queued": [
+    "0xF510010001000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 19,
+   "addr": "0x00300098",
+   "word": "0xF20000000001C000",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetTileSize",
+   "source": "TILESIZE",
+   "queued": [
+    "0xF20000000001C000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 20,
+   "addr": "0x003000A0",
+   "word": "0xF40000000001C000",
+   "label": "literal",
+   "batch": 1,
+   "command": "LoadTile",
+   "source": "LOADTILE",
+   "queued": [
+    "0xF40000000001C000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 21,
+   "addr": "0x003000A8",
+   "word": "0xF300000000007000",
+   "label": "literal",
+   "batch": 1,
+   "command": "LoadBlock",
+   "source": "LOADBLOCK",
+   "queued": [
+    "0xF300000000007000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 22,
+   "addr": "0x003000B0",
+   "word": "0xF00000000100C000",
+   "label": "literal",
+   "batch": 1,
+   "command": "LoadTLUT",
+   "source": "LOADTLUT",
+   "queued": [
+    "0xF00000000100C000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 23,
+   "addr": "0x003000B8",
+   "word": "0xF800000011223344",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetFogColor",
+   "source": "FOG",
+   "queued": [
+    "0xF800000011223344"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 24,
+   "addr": "0x003000C0",
+   "word": "0xF900000055667788",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetBlendColor",
+   "source": "BLEND",
+   "queued": [
+    "0xF900000055667788"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 25,
+   "addr": "0x003000C8",
+   "word": "0xFB00000099AABBCC",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetEnvColor",
+   "source": "ENV",
+   "queued": [
+    "0xFB00000099AABBCC"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 26,
+   "addr": "0x003000D0",
+   "word": "0xFC121824FF33FFFF",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetCombine",
+   "source": "COMBINE",
+   "queued": [
+    "0xFC121824FF33FFFF"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 27,
+   "addr": "0x003000D8",
+   "word": "0xC800000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "filled triangle",
+   "source": "TRI",
+   "queued": [
+    "0xC800000000000000",
+    "0x0004000000000000",
+    "0x0008000000000000",
+    "0x000C000000000000"
+   ],
+   "arithmetic": "triangle passthrough: byte 1 ORed with the cached mode bits (0x00)"
+  },
+  {
+   "index": 28,
+   "addr": "0x003000E0",
+   "word": "0x0004000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "filled triangle",
+   "source": "TRI",
+   "queued": [
+    "0xC800000000000000",
+    "0x0004000000000000",
+    "0x0008000000000000",
+    "0x000C000000000000"
+   ],
+   "arithmetic": "triangle passthrough: copied unchanged"
+  },
+  {
+   "index": 29,
+   "addr": "0x003000E8",
+   "word": "0x0008000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "filled triangle",
+   "source": "TRI",
+   "queued": [
+    "0xC800000000000000",
+    "0x0004000000000000",
+    "0x0008000000000000",
+    "0x000C000000000000"
+   ],
+   "arithmetic": "triangle passthrough: copied unchanged"
+  },
+  {
+   "index": 30,
+   "addr": "0x003000F0",
+   "word": "0x000C000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "filled triangle",
+   "source": "TRI",
+   "queued": [
+    "0xC800000000000000",
+    "0x0004000000000000",
+    "0x0008000000000000",
+    "0x000C000000000000"
+   ],
+   "arithmetic": "triangle passthrough: copied unchanged"
+  },
+  {
+   "index": 31,
+   "addr": "0x003000F8",
+   "word": "0xEF30000000000000",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetOtherModes",
+   "source": "SOM2",
+   "queued": [
+    "0xEF30000000000000"
+   ],
+   "arithmetic": "cached with the top byte zeroed; sent with 0xEF in the top byte"
+  },
+  {
+   "index": 32,
+   "addr": "0x00300100",
+   "word": "0xED0000000007F080",
+   "label": "derived",
+   "batch": 1,
+   "command": "SetOtherModes",
+   "source": "SOM2",
+   "queued": [
+    "0xEF30000000000000"
+   ],
+   "arithmetic": "the cached scissor re-emitted after SetOtherModes; fill or copy cycle: XL - 0x1000 (one quarter pixel)"
+  },
+  {
+   "index": 33,
+   "addr": "0x00300108",
+   "word": "0xED00000000080080",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetScissor",
+   "source": "SCISSOR",
+   "queued": [
+    "0xED00000000080080"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 34,
+   "addr": "0x00300110",
+   "word": "0xF700000000010001",
+   "label": "literal",
+   "batch": 1,
+   "command": "SetFillColor",
+   "source": "FILLCOLOR",
+   "queued": [
+    "0xF700000000010001"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 35,
+   "addr": "0x00300118",
+   "word": "0xF607C07C00000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "FillRectangle",
+   "source": "CLEAR",
+   "queued": [
+    "0xF607C07C00000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 36,
+   "addr": "0x00300120",
+   "word": "0xE900000000000000",
+   "label": "literal",
+   "batch": 1,
+   "command": "SyncFull",
+   "source": "SYNCFULL",
+   "queued": [
+    "0xE900000000000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  },
+  {
+   "index": 37,
+   "addr": "0x00300128",
+   "word": "0xF7000000F801F801",
+   "label": "derived",
+   "batch": 2,
+   "command": "SetFillColor with a 32-bit colour",
+   "source": "FILL32",
+   "queued": [
+    "0xD6000000FF0000FF"
+   ],
+   "arithmetic": "colour 0xFF0000FF cached; bitdepth 2: RGBA5551 0xF801 in both halves"
+  },
+  {
+   "index": 38,
+   "addr": "0x00300130",
+   "word": "0xF605C05C00020020",
+   "label": "derived",
+   "batch": 2,
+   "command": "FillRectangle with exclusive bounds",
+   "source": "RECTEX",
+   "queued": [
+    "0xC206006000020020"
+   ],
+   "arithmetic": "fill or copy cycle: XL and YL - 1 pixel (a0 - 0x4004); 0xC2 xor 0x34 = 0xF6"
+  },
+  {
+   "index": 39,
+   "addr": "0x00300138",
+   "word": "0xE900000000000000",
+   "label": "literal",
+   "batch": 2,
+   "command": "SyncFull",
+   "source": "SYNCFULL",
+   "queued": [
+    "0xE900000000000000"
+   ],
+   "arithmetic": "passthrough: the queued word unchanged"
+  }
+ ]
+}
