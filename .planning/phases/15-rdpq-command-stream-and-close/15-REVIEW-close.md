@@ -179,6 +179,71 @@ The named Task 2 tests in the clone (`ctest -R` over `gov.(claims|rights|pii).re
 
 no real defect
 
+## Hosted evidence
+
+Both runs were read with `gh run view <run> --json jobs,headSha,event,conclusion` and with
+`gh run view <run> --log --job <job>` for each of the four jobs. Durations are the job's `startedAt` to `completedAt`
+from the Actions API. Every value below names its run and head. None comes from a native run or a projection.
+
+- cold gate-macos: 689 s against 750 s, run 46959472723, head 7d44064f05a1e4a9b79bb8a1d38defb08c5aa3df, Cache not found line present
+
+| Run | Event | Head | Job | Conclusion | startedAt to completedAt | Duration | Gate step | ctest | Binutils cache |
+|-----|-------|------|-----|------------|--------------------------|----------|-----------|-------|----------------|
+| 46957537078 | push | 7d44064f05a1e4a9b79bb8a1d38defb08c5aa3df | gate-macos (143735961778) | success | 19:55:42Z to 20:05:25Z | 583 s | 495 s | 358 s, 452 of 452 | `Cache hit for: binutils-macOS-ARM64-69d0bfd4...` |
+| 46957537078 | push | same | gate-linux (143735962418) | success | 19:55:42Z to 20:00:46Z | 304 s | 243 s | 177 s, 452 of 452 | `Cache hit for: binutils-Linux-X64-69d0bfd4...` |
+| 46959472723 | workflow_dispatch | same | gate-macos (143743076274) | success | 20:06:00Z to 20:17:29Z | 689 s | 615 s | 329 s, 452 of 452 | `Cache not found for input keys: binutils-macOS-ARM64-69d0bfd4...` at 20:06:07Z; `Cache saved with key: binutils-macOS-ARM64-69d0bfd4...` at 20:17:21Z (Post Restore step) |
+| 46959472723 | workflow_dispatch | same | gate-linux (143743077010) | success | 20:06:01Z to 20:11:05Z | 304 s | 248 s | 173 s, 452 of 452 | `Cache hit for: binutils-Linux-X64-69d0bfd4...` |
+
+- Head: both runs ran 7d44064, and the final code head is 00fd12e. `git diff --stat 00fd12e 7d44064` lists only
+  `.planning/ROADMAP.md`, `15-11-SUMMARY.md` and `15-FINAL-HEAD.md`, so the measured tree equals the final code head
+  in every code, test, fixture, script, CMake and CI file (finding R-3).
+- Gate sub-steps (`[gate]` lines):
+  - cold macOS: sh-n 0, lint-selftest 10, fixture-qualification 178 (the Binutils build), configure 2, build 36,
+    boot-evidence-selftest 29, test-inventory-selftest 4, test-inventory 2, ctest 329, core-lint 24, total 615;
+  - warm macOS: fixture-qualification 3, build 56, boot-evidence-selftest 33, ctest 358, core-lint 25, total 495;
+  - cold Linux: ctest 173, total 247;
+  - warm Linux: ctest 177, total 243.
+
+  Every job prints `test inventory PASS preset=gate count=452` and `[gate] PASS`.
+- Other macOS steps: the cold job's audio qualification step took 43 s (`100% tests passed out of 4`) and its Phase 9
+  qualification step printed `100% tests passed out of 2`; the warm job's steps took 51 s and 5 s.
+- Compile lines: every new C file of the phase has its `Building C object` line in both Linux jobs and in the cold
+  macOS job: `test_dpc_family.c`, `test_qrdpq_observer.c`, `test_qtri_observer.c`, `test_rdp_family_images.c`,
+  `test_rdp_family_triangle.c`, `test_rsp_family_acc.c`, `test_rsp_family_decode.c`, `test_state_v27_dpc.c`. No
+  `warning:` or `error:` line appears on either Linux job. The two macOS jobs have only the 8 linker lines of R-7,
+  which were also present at the Phase 14 head.
+- Every one of the 34 Phase 15 names (label `phase15`) passed on all four jobs, each below its TIMEOUT. The largest,
+  as cold macOS / cold Linux seconds against TIMEOUT:
+  - `unit.core.state.v27-dpc.cut-export` 3.32 / 1.81 against 30;
+  - `unit.core.state.v27-dpc.import-doctored` 2.78 / 1.24 against 30;
+  - `unit.core.qtri.observe` 2.59 / 2.66 against 20;
+  - `unit.core.state.v27-detached-colour` 2.53 / 1.23 against 30;
+  - `repo.qrdpq-qualify` 2.52 / 0.91 against 30;
+  - `repo.qtri-qualify` 2.51 / 0.90 against 30;
+  - `unit.core.qrdpq.observe` 2.30 / 2.84 against 20.
+- Summed hosted seconds of the 34 Phase 15 names: 21.44 on cold macOS and 27.41 on warm macOS, 13.52 and 13.84 on
+  Linux, all against the 60 s ceiling.
+- Per id, the counted names of `docs/claims/v13.md`, all passing on all four jobs:
+  - VID-08, 9 names: 8.05 s cold macOS, 4.32 s cold Linux;
+  - VID-09, 8 names: 5.10 s and 4.26 s;
+  - VID-10, 12 names: 2.88 s and 2.85 s.
+- CARRY-02 names, macOS / Linux seconds against TIMEOUT:
+  - `runner.cpu-diagnostic` 44.13 / 18.44 (cold) and 52.88 / 18.61 (warm), against 240;
+  - `unit.core.state.import-v26-hostile` 30.08 / 15.15 and 29.99 / 15.64, against 300;
+  - `runner.state-export` 29.70 / 17.44 and 23.49 / 17.91, against 480;
+  - `harness.phase12-qualification` 32.76 / 6.06 and 33.92 / 6.14.
+- VER-08: `repo.claim-wording` 0.12 / 0.07 (cold) and 0.15 / 0.06 (warm), TIMEOUT 20; `gov.claims.repo` 0.30 / 0.06
+  and 0.35 / 0.06.
+- Before and after:
+  - before: F-142 cold 606 s at 354 names (Phase 12), F-145 Gate step 297 s warm at 397 names, and run 46836192306
+    (Phase 14 head, 418 names) gate-macos 515 s warm and gate-linux 407 s;
+  - after, at 452 names: cold gate-macos 689 s, warm gate-macos 583 s, gate-linux 304 s on both runs.
+
+  The cold cost over the warm run of the same head is 106 s. The Binutils build took about 175 s, and the cold
+  ctest was 29 s faster than the warm one.
+- LOG rows, appended with `scripts/ci-review.sh ... --append docs/ci-reviews/LOG.md`: the Runs rows of 46957537078
+  and 46959472723, and the finding F-147 (taken) on 46959472723. The LOG diff adds 3 lines and removes 0.
+
 ## Verdict
 
 Plans 15-06 to 15-09, fix plan 15-13, plan 15-10 and plan 15-11 are independently reviewed at the final head with the
