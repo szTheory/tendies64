@@ -143,3 +143,5 @@
 # Plan 15-07 registers the VSAR raw slice, accumulator rule and legacy cases (counts measured with ctest -N -R;
 # the family row above was raised from 3 to 6).
 1	^unit\.core\.rsp-family\.acc-legacy$
+# Plan 15-08 registers the triangle model selftest before the guest exists (count measured with ctest -N -R).
+1	^repo\.qtri-model-selftest$

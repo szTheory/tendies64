@@ -376,6 +376,16 @@ set_tests_properties(repo.qrdpq-controls PROPERTIES
   LABELS "runner;phase15" TIMEOUT 20 COST 0.03 FIXTURES_REQUIRED t64_qrdpq_results
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 15 VID-10 (plan 15-08): the independent rational triangle model selftest (standard library only,
+# no build, no ROM): the hand-derived anchor rows of docs/spec/triangle-reference.md, the layout
+# contract and byte equality with fixtures/qtri/qtri.expected.json. Registered before the guest exists.
+# Measured 0.09 s natively (load below 8); COST is that rounded up to two decimals, and the literal
+# TIMEOUT is far above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.qtri-model-selftest
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri_model.py --selftest)
+set_tests_properties(repo.qtri-model-selftest PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 20 COST 0.09 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table
