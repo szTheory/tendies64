@@ -3,3 +3,4 @@
 Recorded before the first core edit of plan 13-08 (the digest sweep compares every later head to it).
 
 - Sweep base: 30bbc90359e7bcc764856058f8ea67581243d888
+- Tracer expectations commit: 3a46b6acc5c01647a4a457880fb55ab047d3cb57
