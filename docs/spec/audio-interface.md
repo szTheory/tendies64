@@ -149,7 +149,7 @@ and the hand-derived cases are in
 The Phase 8 rule above (set only on the two-to-one completion, not on each start)
 stays in force for every earlier id, including the `ai-v1` and `si-v2` ids.
 
-Scope of the claim: the family behavior is exercised by unmodified libdragon RSP
-microcode at a pinned commit, driven by an authored guest (plan 14-03). Nothing is
-claimed about libdragon software, games, audio quality, accuracy or hardware
-compatibility; no console was measured.
+Scope of the claim: the family behavior is exercised by
+unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest
+(plan 14-03). Nothing is claimed about libdragon software, games, audio quality,
+accuracy or hardware compatibility; no console was measured.
