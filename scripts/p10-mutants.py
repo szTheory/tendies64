@@ -97,6 +97,8 @@ TEST_SOURCES = {
     "test_dpc_family": "core/tests/test_dpc_family.c",
     # plan 15-02 (VID-09): the detached colour image, NoOp and SyncFull interrupt cases
     "test_rdp_family_images": "core/tests/test_rdp_family_images.c",
+    # plan 15-06 (VID-10): the destination element bits and LDV element 4 cases
+    "test_rsp_family_decode": "core/tests/test_rsp_family_decode.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -1029,6 +1031,36 @@ MUTANTS = [
             )
         ],
         "kill": [own_check("test_rdp_family_images", ["--case", "legacy-refusals"])],
+        "record": [],
+    },
+    {
+        "id": "vid10-dest-high-refused",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the family acceptance of destination fields 8 to 15 is removed at the divider site, so VRCP, VRCPL and VRCPH with a high destination field refuse (plan 15-06, VID-10; the dest-bits case reads a refusal at W1 of row B2)",
+        "edits": [
+            (
+                "core/t64_rsp.c",
+                "         destination_element <= 15u && function <= UINT32_C(0x32)))) {\n",
+                "         destination_element <= 7u && function <= UINT32_C(0x32)))) {\n",
+            )
+        ],
+        "kill": [own_check("test_rsp_family_decode", ["--case", "dest-bits"])],
+        "record": [],
+    },
+    {
+        "id": "vid10-ldv-element4-legacy",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the LDV element predicate is bypassed, so an earlier id accepts LDV element 4 (plan 15-06, VID-10; the decode-legacy case reads no refusal for row L1c on si-v2-s32k)",
+        "edits": [
+            (
+                "core/t64_rsp.c",
+                "        !(load && element == 4u && t64_has_rsp_ldv_element_policy(machine))) {\n",
+                "        !(load && element == 4u && machine != NULL)) {\n",
+            )
+        ],
+        "kill": [own_check("test_rsp_family_decode", ["--case", "decode-legacy"])],
         "record": [],
     },
 ]

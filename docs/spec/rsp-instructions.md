@@ -285,3 +285,27 @@ of its saturated destination. VNOP requires the COP2 vector-format bit; low
 function bits alone cannot turn malformed scalar COP2 moves into no-ops.
 A fetched VNOP followed by VADD retires in separate VU issue slots, preserving
 VNOP's no-effect contract even with a useful following instruction.
+
+## v1.3 family decode rows (VID-10 slots P15-B and P15-C)
+
+These rows apply only to the four provisional ids `ntsc-cart-4m-openipl3-rdram-b-t1-si-v3` and its `-e4k`, `-e16k`
+and `-s32k` variants (descriptor 14, machine model 22, state 27), behind two exact-tuple predicates in
+`core/t64_internal.h`. The guide-transcribed rows above stay in force for every earlier id, which keeps every
+refusal named there. The expectations, the authored words and the hand-derived results are in
+`docs/spec/rsp-family-decode-cases.md`; `unit.core.rsp-family.dest-bits`, `unit.core.rsp-family.ldv-element4` and
+`unit.core.rsp-family.decode-legacy` check them.
+
+| Row | Rule on the family | Label |
+| --- | --- | --- |
+| B1 | VMOV accepts a destination element field `de` of 8 to 15 and behaves as the same word with `de & 7`: destination lane `de & 7`, the source lane from the element selector with `de & 7` as the lane, one lane and its accumulator low 16 bits written (`t64_has_rsp_dest_element_policy`). | cited (secondary): n64brew Reality Signal Processor/CPU Core oldid 5539, section "Single-lane instructions" (the five-bit destination field, high bits ignored, lane = bits 2..0) |
+| B2 | VRCP, VRCPL and VRCPH accept `de` of 8 to 15 and write lane `de & 7`; the divider latch rules and values of the reciprocal software policy above are unchanged (same predicate). | cited (secondary) for the lane, oldid 5539; the divider rules stay software policy |
+| B3 | `de` of 16 to 31 and the VRSQ, VRSQL and VRSQH forms with `de` above 7 keep the refusal. | software policy, unqualified against hardware (the cited text accepts them; no pinned word needs them) |
+| C1 | LDV accepts element 4: 8 bytes from DMEM into bytes 4 to 11 of the register, in memory order, other bytes unchanged (`t64_has_rsp_ldv_element_policy`). | cited (secondary): oldid 5539, section "Scalar loads: LBV, LSV, LLV, LDV" (the element selects the first byte; wider loads continue into the following lanes) |
+| C2 | LDV elements other than 0, 4 and 8, including those that would pass byte 15, and SDV elements other than 0 and 8 keep the refusal. | software policy, unqualified against hardware (the cited text describes a shortened load that is not modelled) |
+
+VSAR, the multiply rules and every accumulator effect are unchanged by these rows. The authored decode table of the
+corpus scan (`scripts/ucode_decode_table.py`) follows them for the probe target. The rows retire the 20 `rdpq`
+ledger rows of slots P15-B and P15-C in `docs/spec/rsp-corpus-refusals.tsv`; they belong to the cuttable VID-10
+block, and a cut of that block reverts them together with the other eight triangle rows.
+
+The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plan 15-09); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.
