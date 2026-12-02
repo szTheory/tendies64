@@ -508,8 +508,12 @@ add_test(NAME runner.cpu-diagnostic
   COMMAND test_cpu_diagnostic $<TARGET_FILE:t64-cpu-diagnostic>
           $<TARGET_FILE:t64-cpu-diagnostic-test-hooks>
           ${CMAKE_SOURCE_DIR})
+# CARRY-02 (plan 15-10): COST is the measured native seconds, the largest of three runs on an
+# idle host (load 6.2 to 7.8), 12.42 s, rounded up to two decimals; lane: the required gate (the
+# gate preset, hosted gate-macos and gate-linux). The registered limit is unchanged.
 set_tests_properties(runner.cpu-diagnostic PROPERTIES
   LABELS runner TIMEOUT 240
+  COST 12.42
   ENVIRONMENT
     "T64_TEST_IPL3_PATH=${CMAKE_SOURCE_DIR}/build/fixtures/ipl3_compat.z64")
 
@@ -888,8 +892,12 @@ add_test(NAME runner.state-export
   COMMAND test_state_runner all
     $<TARGET_FILE:t64-supervisor> $<TARGET_FILE:t64-supervisor-test>
     $<TARGET_FILE:t64-result-check> ${CMAKE_SOURCE_DIR})
+# CARRY-02 (plan 15-10): COST is the measured native seconds, the largest of three runs on an
+# idle host (load 6.2 to 7.8), 6.53 s, rounded up to two decimals; lane: the required gate (the
+# gate preset, hosted gate-macos and gate-linux). The registered limit is unchanged.
 set_tests_properties(runner.state-export PROPERTIES
   LABELS "runner;controls" TIMEOUT 480
+  COST 6.53
   ENVIRONMENT "T64_PHASE09_EVIDENCE_DIR=${CMAKE_BINARY_DIR}/09-08-evidence;T64_STATE_DECODER=${CMAKE_SOURCE_DIR}/fixtures/state/decode_container.py")
 
 # The RDP fill builder recompiles the shared ROM packer in place on every run,

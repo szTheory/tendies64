@@ -1783,6 +1783,11 @@ set_tests_properties(unit.core.state.import-v26-roundtrip
   LABELS "unit;phase10"
   TIMEOUT 300
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_STATE_MUTANT_INVENTORY_V26=${CMAKE_SOURCE_DIR}/docs/spec/state-mutants-v26.txt")
+# CARRY-02 (plan 15-10): COST of the hostile case is the measured native seconds, the largest of
+# three runs on an idle host (load 6.2 to 7.8), 6.97 s, rounded up to two decimals; lane: the
+# required gate (the gate preset, hosted gate-macos and gate-linux). The registered limits and the
+# sanitizer overrides are unchanged.
+set_tests_properties(unit.core.state.import-v26-hostile PROPERTIES COST 6.97)
 
 # Plan 11-22 (W2-01): the boundary of the importer's Z product proof against the
 # live acceptance, one case of the same binary; two rows of scripts/p10-mutants.py
