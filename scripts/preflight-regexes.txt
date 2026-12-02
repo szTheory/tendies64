@@ -67,7 +67,8 @@
 1	^unit\.core\.state\.v27-roundtrip$
 # Raised from 29 to 34 by plan 14-05: the five unit.core.state.v27-microcode names.
 # Raised from 34 to 36 by plan 15-01: the two unit.core.state.v27-dpc names.
-36	^unit\.core\.(digest|profile|state)\.
+# Raised from 36 to 37 by plan 15-02: unit.core.state.v27-detached-colour.
+37	^unit\.core\.(digest|profile|state)\.
 1	^repo\.state-decode-v3$
 # Plan 13-11 registers the RSP-06 resume cases (counts measured with ctest -N -R).
 1	^unit\.core\.rsp\.break-resume$
@@ -120,3 +121,6 @@
 7	^unit\.core\.dpc\.
 1	^unit\.core\.dpc\.legacy-unchanged$
 2	^unit\.core\.state\.v27-dpc\.
+# Plan 15-02 registers the VID-09 detached colour image, NoOp and SyncFull interrupt cases (counts measured with ctest -N -R).
+4	^unit\.core\.rdp-family\.
+1	^unit\.core\.state\.v27-detached-colour$

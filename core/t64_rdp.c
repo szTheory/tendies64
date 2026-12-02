@@ -54,6 +54,7 @@
 #define RDP_OP_SYNC_PIPE UINT32_C(0x27)
 #define RDP_OP_SYNC_TILE UINT32_C(0x28)
 #define RDP_OP_SYNC_FULL UINT32_C(0x29)
+#define RDP_OP_NOOP UINT32_C(0x00)
 
 static uint64_t read_be64(const uint8_t *bytes) {
   uint64_t value = 0u;
@@ -408,7 +409,8 @@ static bool supported_opcode(const t64_machine *machine, uint32_t opcode) {
   case RDP_OP_SYNC_FULL:
     return true;
   default:
-    return (t64_has_rdp_triangle_profile(machine) &&
+    return (t64_has_rdp_noop_policy(machine) && opcode == RDP_OP_NOOP) ||
+           (t64_has_rdp_triangle_profile(machine) &&
             (t64_rdp_triangle_word_count(opcode) != 0u ||
              opcode == RDP_OP_SET_PRIM_COLOR)) ||
            (t64_has_rdp_depth_profile(machine) &&
@@ -504,11 +506,12 @@ static t64_status apply_pending_command(t64_machine *machine) {
     size = (uint32_t)((word >> 51) & UINT64_C(3));
     width = (uint32_t)((word >> 32) & UINT64_C(0x3ff)) + 1u;
     base = (uint32_t)(word & UINT64_C(0x03ffffff));
-    valid_fill = format == 0u && (size == 2u ||
-                                  (t64_has_rdp_blender_profile(machine) &&
-                                   size == 3u)) &&
-                 width <= 1024u &&
-                 (base & (size == 3u ? UINT32_C(3) : UINT32_C(1))) == 0u;
+    valid_fill = (format == 0u && (size == 2u ||
+                                   (t64_has_rdp_blender_profile(machine) &&
+                                    size == 3u)) &&
+                  width <= 1024u &&
+                  (base & (size == 3u ? UINT32_C(3) : UINT32_C(1))) == 0u) ||
+                 t64_rdp_detached_color_image(machine, format, size, base);
     if (!valid_fill) {
       rdp->dpc_current = address;
       record_command(machine, word, command_byte, opcode);

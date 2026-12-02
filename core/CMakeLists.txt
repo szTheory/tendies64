@@ -1946,6 +1946,39 @@ endforeach()
 set_tests_properties(unit.core.state.v27-dpc.cut-export PROPERTIES COST 0.79)
 set_tests_properties(unit.core.state.v27-dpc.import-doctored PROPERTIES COST 0.52)
 
+# VID-09 (plan 15-02): the detached colour image, the RDP NoOp and one DP interrupt per SyncFull
+# on the v1.3 family, rows D1 to D4, N1, I1, L1 and S1 to S3 of
+# docs/spec/rdp-family-image-cases.md. COST is the measured native seconds rounded up to two
+# decimals (load below 8: 0.015 s, 0.005 s, 0.004 s, 0.017 s and 0.48 s for detached-colour-image,
+# noop, syncfull-interrupt-once, legacy-refusals and the state case); TIMEOUT is a literal of at
+# least 3.5 times those seconds and at least twice the COST (F-108).
+add_executable(test_rdp_family_images tests/test_rdp_family_images.c)
+target_include_directories(test_rdp_family_images PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_rdp_family_images PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_rdp_family_images)
+add_dependencies(test_rdp_family_images t64-boot-fixtures)
+foreach(image_case detached-colour-image noop syncfull-interrupt-once legacy-refusals)
+  add_test(NAME unit.core.rdp-family.${image_case}
+    COMMAND test_rdp_family_images --case ${image_case})
+  set_tests_properties(unit.core.rdp-family.${image_case} PROPERTIES
+    LABELS "unit;phase15"
+    TIMEOUT 30
+    COST 0.02
+    ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+endforeach()
+set_tests_properties(unit.core.rdp-family.noop PROPERTIES COST 0.01)
+set_tests_properties(unit.core.rdp-family.syncfull-interrupt-once PROPERTIES COST 0.01)
+add_test(NAME unit.core.state.v27-detached-colour
+  COMMAND test_rdp_family_images --case state-detached-colour)
+set_tests_properties(unit.core.state.v27-detached-colour PROPERTIES
+  LABELS "unit;phase15"
+  TIMEOUT 30
+  COST 0.48
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+
 # Long admission fuzzing and the intentional fault are only available from the
 # existing ASan/UBSan preset. They are deliberately absent from the fast gate.
 set(T64_HAS_ADDRESS_AND_UNDEFINED_SANITIZERS FALSE)

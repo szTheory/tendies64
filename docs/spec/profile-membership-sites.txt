@@ -25,6 +25,8 @@ core/t64_internal.h :: t64_has_eeprom_save :: t64_has_si_profile
 core/t64_internal.h :: t64_has_rdp_blender_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdp_combiner_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdp_depth_profile :: descriptor_version,machine_model_version,state_serialization_version,t64_has_si_depth_state_profile,t64_has_vi_filter_v9_profile
+core/t64_internal.h :: t64_has_rdp_detached_image_policy :: descriptor_version,machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_has_rdp_noop_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_rdp_texture_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdp_triangle_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_rdp_vi_profile :: machine_model_version,state_serialization_version,t64_has_vi_filter_v9_profile
@@ -43,6 +45,7 @@ core/t64_internal.h :: t64_has_vi_filter_v9_profile :: descriptor_version,machin
 core/t64_internal.h :: t64_has_vi_scanout_profile :: t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_vi_scanout_v8_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_vr4300_cpu_state :: machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_rdp_detached_color_image :: t64_has_rdp_detached_image_policy
 core/t64_internal.h :: t64_rdp_fetch_bound :: t64_has_dpc_latch_policy
 core/t64_internal.h :: t64_rdp_start_pending_at_drain :: t64_has_dpc_latch_policy
 core/t64_isviewer.c :: t64_isviewer_active :: ai_profile_id,descriptor_version,machine_model_version,state_serialization_version,t64_has_si_profile
@@ -65,6 +68,7 @@ core/t64_observe.c :: t64_input_event_handler :: t64_has_si_profile
 core/t64_rdp.c :: apply_pending_command :: t64_has_si_v27_profile
 core/t64_rdp.c :: dpc_status_value :: t64_has_dpc_latch_policy
 core/t64_rdp.c :: finish_if_idle :: t64_has_dpc_latch_policy
+core/t64_rdp.c :: supported_opcode :: t64_has_rdp_noop_policy
 core/t64_rdp.c :: t64_rdp_event :: t64_has_dpc_latch_policy
 core/t64_rdp.c :: t64_rdp_write_register :: t64_has_dpc_latch_policy
 core/t64_rsp.c :: t64_rsp_issue_event :: t64_has_rsp_dma_beat_policy,t64_has_rsp_resume_policy

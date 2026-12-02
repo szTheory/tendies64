@@ -1718,7 +1718,11 @@ static void state_read_rdp(state_reader *r) {
   /* The image and scissor values are kept in locals: a render in progress is
    * checked against them below (the fill, copy and triangle row handlers of
    * core/t64_rdp.c and core/t64_rdp_raster.c index RDRAM from these values
-   * without checking them again). */
+   * without checking them again). An idle descriptor has no address rule on
+   * any version, as SetColorImage stores its address unchecked: the detached
+   * colour image of plan 15-02 (format I, 8-bit, T64_RDP_DETACHED_Z_IMAGE_ADDRESS,
+   * docs/spec/rdp-family-image-cases.md S1) imports on state 27 with no rule
+   * widened, and a render through it is refused below. */
   image_address = state_rd32(r);
   STATE_STORE(r, rdp->color_image_address, image_address);
   image_width = state_rd32(r);

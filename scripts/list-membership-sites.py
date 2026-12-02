@@ -59,6 +59,10 @@ MEMBERSHIP_TOKENS = (
     # Phase 15 behavior (plan 15-01, VID-08): the DPC latch capability predicate
     # of the 14/22/27 tuple.
     "t64_has_dpc_latch_policy",
+    # Phase 15 behavior (plan 15-02, VID-09): the detached colour image and RDP
+    # NoOp capability predicates of the 14/22/27 tuple.
+    "t64_has_rdp_detached_image_policy",
+    "t64_has_rdp_noop_policy",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

@@ -465,7 +465,12 @@ unit.core.dpc.busy-until-syncfull
 unit.core.dpc.refused-writes
 unit.core.dpc.legacy-unchanged
 unit.core.state.v27-dpc.cut-export
-unit.core.state.v27-dpc.import-doctored'
+unit.core.state.v27-dpc.import-doctored
+unit.core.rdp-family.detached-colour-image
+unit.core.rdp-family.noop
+unit.core.rdp-family.syncfull-interrupt-once
+unit.core.rdp-family.legacy-refusals
+unit.core.state.v27-detached-colour'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

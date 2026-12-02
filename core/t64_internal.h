@@ -1512,8 +1512,46 @@ static inline void t64_rdp_start_pending_at_drain(t64_machine *machine) {
 
 /* The one Z image address beyond RDRAM that state 27 accepts: the detached
  * image of the VID-09 path (a software policy where docs/spec/rdp.md is
- * silent). The address is stored and no memory is written through it. */
+ * silent). The address is stored and no memory is written through it. Plan
+ * 15-02 uses the same address for the detached colour image of the family. */
 #define T64_RDP_DETACHED_Z_IMAGE_ADDRESS UINT32_C(0x00800000)
+
+/*
+ * Detached colour image capability (plan 15-02, VID-09): exact predicate of
+ * the 14/22/27 tuple. SetColorImage with format I, size 8-bit and the detach
+ * address is stored as a descriptor that writes no memory; a draw while it is
+ * current stays refused by the draw-time colour image rule.
+ * docs/spec/rdp-family-image-cases.md (software policy); every earlier id
+ * keeps the colour image refusal.
+ */
+static inline bool t64_has_rdp_detached_image_policy(
+    const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+/*
+ * RDP NoOp capability (plan 15-02, VID-09): exact predicate of the 14/22/27
+ * tuple. A command word whose six-bit opcode field is 0 (the overlay's
+ * passthrough byte 0xC0 included) is accepted with no effect but the command
+ * pointer and the per-command counters. docs/spec/rdp-family-image-cases.md
+ * (software policy); every earlier id keeps the unsupported-opcode refusal.
+ */
+static inline bool t64_has_rdp_noop_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+/* The detached colour descriptor of the family: format I (4), size 8-bit (1)
+ * and exactly the detach address; the width field is not part of the rule. */
+static inline bool t64_rdp_detached_color_image(const t64_machine *machine,
+                                                uint32_t format, uint32_t size,
+                                                uint32_t address) {
+  return t64_has_rdp_detached_image_policy(machine) && format == 4u &&
+         size == 1u && address == T64_RDP_DETACHED_Z_IMAGE_ADDRESS;
+}
 
 /* SI device family: the exact 12/20/25, 13/21/26 or 14/22/27 tuple. */
 static inline bool t64_has_si_profile(const t64_machine *machine) {
