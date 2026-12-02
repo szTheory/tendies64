@@ -1181,6 +1181,18 @@ set_tests_properties(unit.core.rsp.break-resume unit.core.rsp.sp-pc-discard
 # RSP SP DMA beat arbitration (plan 13-12, RSP-07): cases A to G of docs/spec/rsp-dma-beat-cases.md
 # on the si-v3-s32k id and the legacy refusal on the functional and si-v2 ids. COST is the
 # measured native seconds; TIMEOUT is a literal of at least 3.5 times that and twice the COST (F-108).
+# Queue tracer observer (plan 13-15, RSP-08): runs a tracer ROM on a named profile one guest tick at
+# a time, samples the RSP and SP DMA state independently of the guest and writes one results record
+# (a JSON file under the build tree) that fixtures/qtrace/qtrace_oracle.py judges. It holds no expectation.
+add_executable(test_queue_tracer tests/test_queue_tracer.c)
+target_include_directories(test_queue_tracer PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_queue_tracer PRIVATE t64_core)
+t64_target_warnings(test_queue_tracer)
+add_dependencies(test_queue_tracer t64-boot-fixtures t64-ucode t64-phase13-qtrace-fixture)
+
 add_executable(test_rsp_dma_beat tests/test_rsp_dma_beat.c)
 target_include_directories(test_rsp_dma_beat PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"
