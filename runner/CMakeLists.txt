@@ -252,6 +252,25 @@ add_test(NAME repo.qtrace-qualify
 set_tests_properties(repo.qtrace-qualify PROPERTIES
   LABELS "runner;phase13" TIMEOUT 30 COST 2)
 
+# Phase 13 RSP-08 (plan 13-15): the judge reads the three records written by unit.core.qtrace.observe
+# (fixture t64_qtrace_results). repo.qtrace-check judges the accepted ROM: contract criteria, coverage and
+# the separately labelled regression pins. repo.qtrace-controls judges the wrong-overlay and single-flush
+# controls and proves a doctored record is flagged. Under a second natively each.
+add_test(NAME repo.qtrace-check
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qtrace/qtrace_judge.py
+    --check ${CMAKE_BINARY_DIR}/qtrace-records/main.json)
+set_tests_properties(repo.qtrace-check PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qtrace_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+add_test(NAME repo.qtrace-controls
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qtrace/qtrace_judge.py
+    --check-controls ${CMAKE_BINARY_DIR}/qtrace-records/main.json
+    ${CMAKE_BINARY_DIR}/qtrace-records/wrong-overlay.json
+    ${CMAKE_BINARY_DIR}/qtrace-records/single-flush.json)
+set_tests_properties(repo.qtrace-controls PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qtrace_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table

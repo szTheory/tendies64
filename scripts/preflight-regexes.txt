@@ -80,7 +80,10 @@
 1	^unit\.core\.rsp\.dma-beat\.legacy-unchanged$
 16	^(repo\.rsp-no-hle|repo\.si-membership-sites|repo\.p10-mutant-anchors|harness\.rdp-oracle-authority|harness\.state-field-use-audit|repo\.ucode-refusal-scan|unit\.core\.rsp\.dma-beat\.)
 17	^(unit\.core\.(rsp|sp)\.|runner\.rsp|harness\.rsp)
-# Plan 13-14 registers the queue tracer checks (counts measured with ctest -N -R).
+# Plan 13-14 registers the queue tracer checks; plan 13-15 adds the observer, check and controls (counts measured with ctest -N -R).
 1	^repo\.qtrace-oracle-selftest$
 1	^repo\.qtrace-qualify$
-2	^repo\.qtrace-
+1	^unit\.core\.qtrace\.observe$
+1	^repo\.qtrace-check$
+1	^repo\.qtrace-controls$
+4	^repo\.qtrace-

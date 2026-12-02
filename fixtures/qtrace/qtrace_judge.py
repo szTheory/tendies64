@@ -91,6 +91,26 @@ def judge_record(obj):
     ]
 
 
+# Regression pins of the accepted ROM on the provisional si-v3 id (plan 13-15, recorded after the
+# first passing run). They are never expectations: they are asserted separately from the contract
+# criteria and re-recorded as behavior lands in Phases 14 and 15 (never cross-phase evidence).
+REGRESSION_PINS = {
+    "completion_tick": 710481,
+    "stalls_imem": 8,
+    "stalls_dmem": 6,
+    "refetch_count": 14,
+    "dmem_0e0": 35655760,
+    "dmem_058": 35651612,
+    "final_sig_more": 0,
+    "digest": "403e23686c42ef15de40a5c6e167ab3ef0472494e931096f97d8e800201b77b5",
+}
+
+
+def judge_pins(obj):
+    pins = obj.get("pins") or {}
+    return [(key, want, pins.get(key)) for key, want in sorted(REGRESSION_PINS.items())]
+
+
 def run_check(path):
     with open(path, encoding="utf-8") as handle:
         obj = json.load(handle)
@@ -103,7 +123,15 @@ def run_check(path):
         else:
             print("PASS %s" % name)
     print("qtrace record %s" % ("FAIL (%d criteria)" % bad if bad else "PASS"))
-    return 1 if bad else 0
+    drift = 0
+    for key, want, got in judge_pins(obj):
+        if got == want:
+            print("PIN regression pin %s = %s" % (key, got))
+        else:
+            drift += 1
+            print("PIN-DRIFT regression pin %s: recorded %s, observed %s "
+                  "(a pin, not an expectation: re-record it with the reason)" % (key, want, got))
+    return 1 if bad or drift else 0
 
 
 def run_controls(main_path, wrong_path, single_path):

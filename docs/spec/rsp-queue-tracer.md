@@ -169,3 +169,27 @@ poll ends with one edge, the guest records one edge, issues one recovery flush, 
 with 0x2008) and waits for the idle state, so the unread batch B word is not consumed by the next offset's flush and no
 later offset ends with SIG2 set. The oracle's `check_single_flush` already accepts a row with one edge and requires a
 clean ending for every other row, so no expectation edit is needed. The accepted ROM contains no recovery code.
+
+## Run results, claim and limits (plan 13-15)
+
+Claim wording, exactly: unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest. Nothing is
+claimed about libdragon software, games, accuracy or hardware compatibility.
+
+Result on the provisional id `ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k`: every contract criterion of the table above
+passes for the accepted ROM (judged by `fixtures/qtrace/qtrace_judge.py` against the unchanged oracle), coverage passes
+(before, inside and after the idle race window all occur; bank-conflict stalls in both banks), no attempt was refused, and
+both controls behave as required (the wrong-overlay record makes the accepted-ROM success checker report FAIL).
+
+Limits: SP DMA read-back is not modelled; arbitration is software policy, unqualified against hardware; no RDP command is
+driven; the high-priority buffer swap is not driven; internal commands only; overlays are not loaded.
+
+### Regression pins (never expectations)
+
+Each line below was recorded from the passing run of the accepted ROM and is asserted separately by `repo.qtrace-check`.
+
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phases 14 and 15; never cross-phase evidence): completion tick 710481
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phases 14 and 15; never cross-phase evidence): bank-conflict stalls IMEM 8 and DMEM 6
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phases 14 and 15; never cross-phase evidence): refetch count 14
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phases 14 and 15; never cross-phase evidence): DMEM 0x0E0 = 35655760 and DMEM 0x058 = 35651612 (decimal)
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phases 14 and 15; never cross-phase evidence): final SIG_MORE 0
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phases 14 and 15; never cross-phase evidence): final machine digest 403e23686c42ef15de40a5c6e167ab3ef0472494e931096f97d8e800201b77b5

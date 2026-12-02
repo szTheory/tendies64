@@ -1193,6 +1193,19 @@ target_link_libraries(test_queue_tracer PRIVATE t64_core)
 t64_target_warnings(test_queue_tracer)
 add_dependencies(test_queue_tracer t64-boot-fixtures t64-ucode t64-phase13-qtrace-fixture)
 
+# Plan 13-15: the observer runs the three tracer ROMs on the si-v3-s32k id and writes three results
+# records under the CMake binary directory (fixture t64_qtrace_results); the runner names repo.qtrace-check
+# and repo.qtrace-controls judge them with fixtures/qtrace/qtrace_judge.py. COST is the measured native
+# seconds rounded up; TIMEOUT is a literal of at least 3.5 times that and twice the COST (F-108).
+set(T64_QTRACE_RECORDS "${CMAKE_BINARY_DIR}/qtrace-records")
+add_test(NAME unit.core.qtrace.observe
+  COMMAND sh -c "set -e; mkdir -p \"$T64_QTRACE_RECORDS\"; for pair in s32k:main wrong-overlay-s32k:wrong-overlay single-flush-s32k:single-flush; do \"$T64_QTRACE_OBSERVER\" --rom \"$T64_QTRACE_ROM_DIR/phase13-qtrace-\${pair%%:*}.z64\" --profile ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k --out \"$T64_QTRACE_RECORDS/\${pair##*:}.json\" --budget 100000000; done")
+set_tests_properties(unit.core.qtrace.observe PROPERTIES
+  LABELS "unit;phase13"
+  TIMEOUT 60
+  COST 3
+  FIXTURES_SETUP t64_qtrace_results
+  ENVIRONMENT "T64_QTRACE_OBSERVER=$<TARGET_FILE:test_queue_tracer>;T64_QTRACE_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QTRACE_RECORDS=${T64_QTRACE_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 add_executable(test_rsp_dma_beat tests/test_rsp_dma_beat.c)
 target_include_directories(test_rsp_dma_beat PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"
