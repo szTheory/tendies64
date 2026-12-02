@@ -66,7 +66,7 @@ scan plus the refusals seen when the queue tracer runs) drives the plans of Phas
 boot (v1.4), and the Expansion Pak (EXP-01).
 
 - [x] **Phase 13: Corpus and Queue Transport** - Gate and process tooling, the pinned microcode corpus, ABI 1.1 with one new profile family, and the queue kernel running under an authored guest (completed 2026-12-01)
-- [ ] **Phase 14: Mixer to the Audio Interface** - The unmodified mixer produces expected samples through AI raw capture, deterministically, with a first speed baseline
+- [x] **Phase 14: Mixer to the Audio Interface** - The unmodified mixer produces expected samples through AI raw capture, deterministically, with a first speed baseline (completed 2026-12-02)
 - [ ] **Phase 15: rdpq Command Stream and Close** - The unmodified rdpq overlay drives DPC to checked pixels, then bounded claims, the cold gate measurement and the carry-ins close the milestone
 
 **Execution notes (fan-out 2026-12-01; see [synthesis](research/v1.3-fanout/SYNTHESIS.md)):**
@@ -157,7 +157,7 @@ Plans:
   2. On the new profiles, AI raises its interrupt at each DMA start, including from idle, as the cited source describes (AUD-05)
   3. With microcode running, split and whole advance give equal digests, and so do export and import during an in-flight DMA (VER-07)
   4. A script reports end-to-end latency, guest ticks per host second and the ratio to model time for named workloads only when final digest and completion tick equal their pins, adds no gate test and saves one sampling profile (PERF-01)
-**Plans**: 8/8 plans executed
+**Plans**: 8/8 plans complete
 - [x] 14-01-PLAN.md
 - [x] 14-02-PLAN.md
 - [x] 14-03-PLAN.md
