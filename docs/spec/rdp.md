@@ -569,3 +569,37 @@ reset effects on the sidecar). Their expected
 values are hand-written literals taken from the derivation records and from
 this table, never from `z_compress`, `z_decompress` or another production
 helper.
+
+## v1.3 family DPC latch policy (VID-08)
+
+This section applies only to the four provisional `si-v3` ids (descriptor 14,
+machine model 22, state 27, container 3), selected by the capability predicate
+`t64_has_dpc_latch_policy`. The transport rules above stay in force, unchanged,
+for every earlier id. The rows, the authored command list and the hand-derived
+register values and ticks are in `docs/spec/dpc-pending-cases.md`; the tests
+are `unit.core.dpc.*` and `unit.core.state.v27-dpc.*`.
+
+- A START write latches the address and sets START_PENDING (status bit 10); it
+  starts no transfer and leaves CURRENT unchanged; a second START replaces the
+  latched value. Cited (secondary): n64brew "Reality Display Processor/Interface"
+  oldid 5765.
+- An END write with START latched starts the transfer from START to END when no
+  transfer runs; while one runs it sets END_PENDING (bit 9, the existing
+  `dpc_end_valid` member) and the pending transfer starts when the running one
+  has transferred its last word. Cited (secondary); the drain tick is software
+  policy.
+- An END write with no START latched extends the transfer from the last end,
+  while it runs or after it drained; START equal to END is a zero-byte transfer
+  that such an END extends. Cited (secondary).
+- Status bits 5 and 6 stay set from the first accepted transfer until the
+  fetched SyncFull completes (`dpc_pipe_open`), and clear at that completion.
+  Software policy: a reconciliation of the self-inconsistent cited page with the
+  status bit the pinned kernel waits on.
+- Alignment and range refusals are kept; an END below the latched START, an END
+  below the last end, and an END that would fetch words with no START latched
+  and no transfer accepted since reset or the last refusal are refused. Software
+  policy.
+
+Limit: software policy where the cited text is silent or self-inconsistent, unqualified against hardware. No new state member, state version, container or profile text is involved.
+
+The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plans 15-04 and 15-09); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.

@@ -93,6 +93,8 @@ TEST_SOURCES = {
     "test_ai_start_interrupt": "core/tests/test_ai_start_interrupt.c",
     # plan 14-05 (VER-07): split, export and import with the microcode running
     "test_state_v27_microcode": "core/tests/test_state_v27_microcode.c",
+    # plan 15-01 (VID-08): the DPC latch cases of the v1.3 family
+    "test_dpc_family": "core/tests/test_dpc_family.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -934,6 +936,65 @@ MUTANTS = [
             )
         ],
         "kill": [],
+        "record": [],
+    },
+    {
+        "id": "vid08-pending-start-drop",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the latched START is discarded at drain instead of starting the pending transfer (plan 15-01, VID-08; the start-while-busy case reads CURRENT at the old end after the drain)",
+        "edits": [
+            (
+                "core/t64_internal.h",
+                "  if (!t64_has_dpc_latch_policy(machine) ||\n"
+                "      rdp->dpc_current < rdp->dpc_active_end || !rdp->dpc_start_valid ||\n"
+                "      !rdp->dpc_end_valid) {\n"
+                "    return;\n"
+                "  }\n"
+                "  rdp->dpc_current = rdp->dpc_start;\n"
+                "  rdp->dpc_active_end = rdp->dpc_end;\n",
+                "  if (!t64_has_dpc_latch_policy(machine) ||\n"
+                "      rdp->dpc_current < rdp->dpc_active_end || !rdp->dpc_start_valid ||\n"
+                "      !rdp->dpc_end_valid) {\n"
+                "    return;\n"
+                "  }\n",
+            )
+        ],
+        "kill": [own_check("test_dpc_family", ["--case", "start-while-busy"])],
+        "record": [],
+    },
+    {
+        "id": "vid08-end-after-drain-ignore",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "an END write with no START latched after the drain is accepted but ignored (plan 15-01, VID-08; the incremental-end case reads the old END and fetches nothing)",
+        "edits": [
+            (
+                "core/t64_rdp.c",
+                "    if (t64_has_dpc_latch_policy(machine)) {\n"
+                "      /* docs/spec/dpc-pending-cases.md: a latched START starts at this END\n",
+                "    if (t64_has_dpc_latch_policy(machine)) {\n"
+                "      if (!rdp->dpc_start_valid && rdp->dpc_current >= rdp->dpc_active_end)\n"
+                "        return T64_STATUS_OK;\n"
+                "      /* docs/spec/dpc-pending-cases.md: a latched START starts at this END\n",
+            )
+        ],
+        "kill": [own_check("test_dpc_family", ["--case", "incremental-end"])],
+        "record": [],
+    },
+    {
+        "id": "vid08-busy-clears-at-drain",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "status bits 5 and 6 clear when the words drain instead of when the SyncFull completes (plan 15-01, VID-08; the busy-until-syncfull case reads STATUS 0x080 at the drain)",
+        "edits": [
+            (
+                "core/t64_rdp.c",
+                "  if (t64_has_dpc_latch_policy(machine) && rdp->dpc_pipe_open)\n",
+                "  if (t64_has_dpc_latch_policy(machine) && rdp->dpc_pipe_open && rdp->busy)\n",
+            )
+        ],
+        "kill": [own_check("test_dpc_family", ["--case", "busy-until-syncfull"])],
         "record": [],
     },
 ]
