@@ -32,7 +32,7 @@ created: "2026-12-02"
 | VID-08 | DPC latch, pending START, incremental END, busy until SyncFull, refused writes, legacy unchanged, state 27 cut export and doctored import | `unit.core.dpc.*` (7), `unit.core.state.v27-dpc.*` (2), `repo.rsp-no-hle`, `repo.si-membership-sites`, three `vid08-*` mutants | `docs/spec/dpc-pending-cases.md` (15-01 T1, '- VID-08 DPC expectations commit:') |
 | VID-09 (RDP) | detached colour image, NoOp, one DP interrupt per SyncFull, legacy refusals, importer widening | `unit.core.rdp-family.*` (4), `unit.core.state.v27-detached-colour`, two `vid09-*` mutants | `docs/spec/rdp-family-image-cases.md` (15-02 T1) |
 | VID-09 (rdpq) | checker selftest, ROM identity, stream words, pixels, interrupts, DPC rows, controls, observed ledger rows | `repo.qrdpq-checker-selftest`, `repo.qrdpq-qualify`, `unit.core.qrdpq.observe`, `repo.qrdpq-check`, `repo.qrdpq-controls`, `repo.ucode-refusal-scan` | `qrdpq_checker.py` and layout (commit A), `qrdpq.stream.json`, `qrdpq.expected.json`, `rdpq-stream-cases.md` (commit B, 15-03 T1) |
-| VID-10 | destination bits, LDV element 4, VSAR raw slices, 48-bit accumulator rule, 28 rows closed, triangle words within tolerance, exact pixels, controls | `unit.core.rsp-family.*` (6, or 5 if the rule spilled), `repo.qtri-model-selftest`, `repo.qtri-qualify`, `unit.core.qtri.observe`, `repo.qtri-check`, `repo.qtri-controls`, `vid10-*` mutants | `rsp-family-decode-cases.md` (15-06 T1), `rsp-family-accumulator-cases.md` (15-07 T1), `qtri_model.py` and `triangle-reference.md` with the tolerance (15-08 T1) |
+| VID-10 | destination bits, LDV element 4, VSAR raw slices, 48-bit accumulator rule, 28 rows closed, triangle words within tolerance, exact pixels, family edge rule (fix 15-13), controls | `unit.core.rsp-family.*` (6, or 5 if the rule spilled), `unit.core.rdp-family.triangle-*` (3, fix 15-13), `repo.qtri-model-selftest`, `repo.qtri-qualify`, `unit.core.qtri.observe`, `repo.qtri-check`, `repo.qtri-controls`, `vid10-*` mutants | `rsp-family-decode-cases.md` (15-06 T1), `rsp-family-accumulator-cases.md` (15-07 T1), `qtri_model.py` and `triangle-reference.md` with the tolerance (15-08 T1) |
 | VER-08 | claim wording on one line in every run record, no forbidden phrase, claim blocks, limits | `repo.claim-wording`, `gov.claims.repo` | decision 6 wording and limits; checker selftest cases (15-10 T4) |
 | CARRY-02 | three COST values, HR-01, HR-02, two security records (table-driven by threat class; every class and every critical or high id spot-verified with file and line, at least min(2, ids) per plan; the rest DEFERRED with a reason, never verified), stale rows re-verified | COST properties via `ctest --show-only=json-v1`, `scripts/check-host-title.py --selftest`, `harness.phase12-qualification`, verdict and sampling-rule lines, every archived id present in its record | `docs/evidence/phase15-carry.md` (15-10) |
 | GATE-05 | cold `gate-macos` job of the final head at most 750 s | hosted job duration plus the 'Cache not found for input keys: binutils-macOS-ARM64-' line, read in 15-12 | `15-FINAL-HEAD.md` (15-11 T3) |
@@ -50,8 +50,9 @@ created: "2026-12-02"
 | 15-06 | 3 | 440 | 71 |
 | 15-07 | 3 (2 if spilled) | 443 | 71 |
 | 15-08 | 2 | 445 | 73 |
-| 15-09 | 3 | 448 | 73 |
-| 15-10 | 1 | 449 | 73 |
+| 15-13 (fix) | 3 | 448 | 73 |
+| 15-09 (resumed) | 3 | 451 | 73 |
+| 15-10 | 1 | 452 | 73 |
 | 15-05, 15-11, 15-12 | 0 | unchanged | unchanged |
 
 Count gates are relative to `build/15-NN/count-before.txt`, never to these planned totals; a VID-10 cut removes 15-06 to 15-09's names and rows.
@@ -72,6 +73,7 @@ Count gates are relative to `build/15-NN/count-before.txt`, never to these plann
 - [ ] `docs/spec/rsp-family-decode-cases.md`, `core/tests/test_rsp_family_decode.c` — VID-10
 - [ ] `docs/spec/rsp-family-accumulator-cases.md`, `core/tests/test_rsp_family_acc.c` — VID-10
 - [ ] `fixtures/qtri/` layout, model, expected file, guest, judge; `docs/spec/triangle-reference.md`; `scripts/build-qtri-fixture.sh`; `core/tests/test_qtri_observer.c` — VID-10
+- [ ] `docs/spec/rdp-family-triangle-cases.md`, `core/tests/test_rdp_family_triangle.c` — VID-10 fix 15-13
 - [ ] `scripts/check-claim-wording.py`, `docs/claims/v13.md` — VER-08
 - [ ] `docs/evidence/phase15-carry.md`, `11-SECURITY.md`, `12-SECURITY.md` — CARRY-02
 - [ ] `15-FINAL-HEAD.md`, `15-CLOSE.md` — GATE-05 and the close
