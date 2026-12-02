@@ -462,18 +462,22 @@ Hand-derived fill word (cited rule above): colour 0xFF0000FF -> `(31<<11)|(0<<6)
 | A7 | One DP interrupt per SyncFull holds in the existing fence path | R-4 | an extra interrupt would fail VID-09 |
 | A8 | Native seconds for the three COST names | R-8 | ordering only; measured in 15-10 |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Can the multiply rule be settled with only the two allowed sources?**
    - Known: the cited page treats the accumulator as one 48-bit register; the microcode's integer/fraction naming agrees; the guide is not fetched.
    - Unclear: per-variant shifts for VMUDL/VMUDM/VMUDN.
    - Recommendation: write each chain's hand arithmetic in 15-07 task 1; label unresolved variants software policy; if neither source can settle them, cut per decision 5.
+   - RESOLVED: owned by plan 15-07 task 1 (decision line, spill to 15-13 or cut).
 2. **Where does the DPC interrupt count come from for two SyncFulls with a single DPC transfer?**
    - Recommendation: 15-02 task 1 reads the fence branch once more and writes the row.
+   - RESOLVED: owned by plan 15-02 task 1.
 3. **Does 15-07 fit four tasks with two behaviours?**
    - Recommendation: keep both in task 3; spill the accumulator rule to 15-13 only if it needs more than one function.
+   - RESOLVED: spill rule in the 15-07 task 1 decision line and the CONTEXT adjudication.
 4. **Which hosted seconds will the three CARRY-02 names declare?**
    - Recommendation: native measurement on an idle host (A8).
+   - RESOLVED: owned by plan 15-10 task 1 (native seconds on an idle host; timeouts unchanged).
 
 ## Environment Availability
 
