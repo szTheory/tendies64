@@ -66,7 +66,8 @@
 1	^unit\.core\.profile\.v27-predicate-matrix$
 1	^unit\.core\.state\.v27-roundtrip$
 # Raised from 29 to 34 by plan 14-05: the five unit.core.state.v27-microcode names.
-34	^unit\.core\.(digest|profile|state)\.
+# Raised from 34 to 36 by plan 15-01: the two unit.core.state.v27-dpc names.
+36	^unit\.core\.(digest|profile|state)\.
 1	^repo\.state-decode-v3$
 # Plan 13-11 registers the RSP-06 resume cases (counts measured with ctest -N -R).
 1	^unit\.core\.rsp\.break-resume$
@@ -115,3 +116,7 @@
 5	^unit\.core\.state\.v27-microcode\.
 2	^unit\.core\.state\.v27-microcode\.split-(qtrace|qmix)$
 7	^(repo\.p10-mutant-anchors|harness\.state-field-use-audit|unit\.core\.state\.v27-microcode\.)
+# Plan 15-01 registers the VID-08 DPC latch cases and the state cut cases (counts measured with ctest -N -R).
+7	^unit\.core\.dpc\.
+1	^unit\.core\.dpc\.legacy-unchanged$
+2	^unit\.core\.state\.v27-dpc\.

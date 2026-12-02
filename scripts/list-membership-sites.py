@@ -56,6 +56,9 @@ MEMBERSHIP_TOKENS = (
     # Phase 14 behavior (plan 14-01, AUD-05): the AI start interrupt capability
     # predicate of the 14/22/27 tuple.
     "t64_has_ai_start_interrupt_policy",
+    # Phase 15 behavior (plan 15-01, VID-08): the DPC latch capability predicate
+    # of the 14/22/27 tuple.
+    "t64_has_dpc_latch_policy",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

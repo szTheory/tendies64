@@ -454,6 +454,19 @@ repo.qmix-variants-selftest
 unit.core.qmix.variants-observe
 repo.qmix-variants-check'
 
+# Phase 15 names (rdpq command stream and close): every name also carries the extra CTest
+# label phase15. One name per line, closing quote on the last name; each later plan
+# appends the names it registers.
+PHASE15_TESTS='unit.core.dpc.latch-start
+unit.core.dpc.start-while-busy
+unit.core.dpc.incremental-end
+unit.core.dpc.zero-length
+unit.core.dpc.busy-until-syncfull
+unit.core.dpc.refused-writes
+unit.core.dpc.legacy-unchanged
+unit.core.state.v27-dpc.cut-export
+unit.core.state.v27-dpc.import-doctored'
+
 CPU_COVERAGE_OPCODES='ADD
 ADDU
 SUB
@@ -555,7 +568,7 @@ expected_names() {
     *) echo "unsupported preset: $_preset" >&2; return 2 ;;
   esac
   {
-    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$PHASE14_TESTS" "$_extra"
+    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$PHASE14_TESTS" "$PHASE15_TESTS" "$_extra"
   } | awk 'NF' | sort
 }
 

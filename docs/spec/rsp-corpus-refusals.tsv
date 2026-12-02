@@ -67,10 +67,10 @@ kernel	0x230	DMAExec	REGISTER	SP DMA registers 1, 0 and 3 of the transfer start	
 kernel	0x238	DMAExec	REGISTER	SP DMA register 0 write	RSP-07	13	closed	same as the DMA start row; closed by plan 13-12
 kernel	0x240	DMAExec	REGISTER	SP DMA write length and overlay load destination in IMEM (ACTIVE_IMEM_WRITE exclusion, expected unreachable)	RSP-07	13	closed	an overlay load into the executing IMEM keeps the ACTIVE_IMEM_WRITE refusal; recorded exclusion of RSP-07 (REQUIREMENTS, ROADMAP, profile limits); expected unreachable; closed by plan 13-12
 kernel	0x244	DMAIn1	REGISTER	SP DMA register 2 write	RSP-07	13	closed	same as the DMA start row; closed by plan 13-12
-kernel	0x1a4	RSPQCmd_RdpSetBuffer	REGISTER	DPC END write	VID-08	15	open	incremental END after drain is unavailable; RDP command lists cannot be fed
-kernel	0x1d8	RSPQCmd_RdpAppendBuffer	REGISTER	DPC END write	VID-08	15	open	same as the first DPC END row
-kernel	0x1c4	RSPQCmd_RdpSetBuffer	REGISTER	DPC START write while busy	VID-08	15	open	pending START is unavailable; a second RDP command buffer cannot start
-rdpq	0xd1c	rdpq_triangle_dma_idle	REGISTER	DPC END write	VID-08	15	open	the triangle path cannot append to the RDP command buffer until VID-08 lands
+kernel	0x1a4	RSPQCmd_RdpSetBuffer	REGISTER	DPC END write	VID-08	15	closed	resolved by plan 15-01 on the si-v3 family (VID-08); earlier ids keep the refusal
+kernel	0x1d8	RSPQCmd_RdpAppendBuffer	REGISTER	DPC END write	VID-08	15	closed	resolved by plan 15-01 on the si-v3 family (VID-08); earlier ids keep the refusal
+kernel	0x1c4	RSPQCmd_RdpSetBuffer	REGISTER	DPC START write while busy	VID-08	15	closed	resolved by plan 15-01 on the si-v3 family (VID-08); earlier ids keep the refusal
+rdpq	0xd1c	rdpq_triangle_dma_idle	REGISTER	DPC END write	VID-08	15	closed	resolved by plan 15-01 on the si-v3 family (VID-08); earlier ids keep the refusal; exercised by the triangle run of plan 15-09; stays closed on the VID-08 unit tests alone if VID-10 is cut
 kernel	0x178	RSPQCmd_RdpSetBuffer	REGISTER	DP register read (register 8)	CORE-07	13	closed	DP register reads refuse on profiles without an RDP; the si-v3 family derives from an RDP-capable profile, so closed by plan 13-09
 kernel	0x1e0	RSPQ_RdpWait	REGISTER	DP register read (register 11)	CORE-07	13	closed	same as the register 8 read row; closed by plan 13-09
 kernel	0x1ec	RSPQ_RdpWait	REGISTER	DP register read (register 11)	CORE-07	13	closed	same as the register 8 read row; closed by plan 13-09

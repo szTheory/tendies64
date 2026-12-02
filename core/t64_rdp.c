@@ -103,12 +103,16 @@ static void set_refusal(t64_machine *machine, uint32_t reason) {
   machine->rdp.dpc_pipe_open = false;
 }
 
-static void finish_if_idle(t64_rdp_state *rdp, uint32_t next) {
-  if (next >= rdp->dpc_end && !rdp->render_active && !rdp->fence_pending &&
-      !rdp->command_pending && !rdp->texrect_pending) {
+static void finish_if_idle(t64_machine *machine, uint32_t next) {
+  t64_rdp_state *rdp = &machine->rdp;
+
+  if (next >= t64_rdp_fetch_bound(machine) && !rdp->render_active &&
+      !rdp->fence_pending && !rdp->command_pending && !rdp->texrect_pending) {
     rdp->busy = false;
-    rdp->dpc_start_valid = false;
-    rdp->dpc_end_valid = false;
+    if (!t64_has_dpc_latch_policy(machine)) {
+      rdp->dpc_start_valid = false;
+      rdp->dpc_end_valid = false;
+    }
     rdp->dpc_status &= ~T64_RDP_STATUS_BUSY;
   }
 }
@@ -127,7 +131,9 @@ static bool rdp_event_queued(const t64_machine *machine) {
   return false;
 }
 
-static uint32_t dpc_status_value(const t64_rdp_state *rdp) {
+static uint32_t dpc_status_value(const t64_machine *machine) {
+  const t64_rdp_state *rdp = &machine->rdp;
+  const uint32_t bound = t64_rdp_fetch_bound(machine);
   uint32_t value = T64_DPC_STATUS_CBUF_READY;
 
   if (rdp->dpc_xbus) value |= T64_DPC_STATUS_XBUS;
@@ -136,14 +142,15 @@ static uint32_t dpc_status_value(const t64_rdp_state *rdp) {
   if (rdp->busy && !rdp->dpc_freeze && !rdp->dpc_flush)
     value |= T64_DPC_STATUS_START_GCLK;
   if (rdp->render_active) value |= T64_DPC_STATUS_PIPE_BUSY;
-  if (rdp->busy && (rdp->command_pending ||
-                    rdp->dpc_current < rdp->dpc_end) &&
+  if (rdp->busy && (rdp->command_pending || rdp->dpc_current < bound) &&
       !rdp->dpc_freeze && !rdp->dpc_flush) {
     value |= T64_DPC_STATUS_CMD_BUSY;
   }
-  if (rdp->busy && rdp->dpc_current < rdp->dpc_end && !rdp->dpc_freeze &&
+  if (rdp->busy && rdp->dpc_current < bound && !rdp->dpc_freeze &&
       !rdp->dpc_flush)
     value |= T64_DPC_STATUS_DMA_BUSY;
+  if (t64_has_dpc_latch_policy(machine) && rdp->dpc_pipe_open)
+    value |= T64_DPC_STATUS_PIPE_BUSY | T64_DPC_STATUS_CMD_BUSY;
   if (rdp->dpc_end_valid) value |= T64_DPC_STATUS_END_VALID;
   if (rdp->dpc_start_valid) value |= T64_DPC_STATUS_START_VALID;
   return value;
@@ -158,7 +165,7 @@ static t64_status schedule_next_committed(t64_machine *machine,
   t64_event_reservation reservation;
   t64_status status;
 
-  if (next >= machine->rdp.dpc_end) return T64_STATUS_OK;
+  if (next >= t64_rdp_fetch_bound(machine)) return T64_STATUS_OK;
   status = t64_schedule_reserve_after(
       machine, UINT64_C(1), T64_RDP_DEVICE, T64_RDP_EVENT_WORK, 0u, 0u,
       t64_rdp_event, &reservation);
@@ -186,7 +193,7 @@ static bool command_span_valid(const t64_machine *machine, uint32_t address,
     *reason_out = T64_RDP_REFUSAL_SPAN;
     return false;
   }
-  if (end > machine->rdp.dpc_end) {
+  if (end > t64_rdp_fetch_bound(machine)) {
     *reason_out = T64_RDP_REFUSAL_TRUNCATED_WORD;
     return false;
   }
@@ -361,7 +368,7 @@ static t64_status handle_row(t64_machine *machine) {
       rdp->copy_count++;
     else
       rdp->fill_count++;
-    finish_if_idle(rdp, next_command);
+    finish_if_idle(machine, next_command);
   } else {
     rdp->render_y++;
   }
@@ -661,7 +668,7 @@ static t64_status apply_pending_command(t64_machine *machine) {
   rdp->pending_opcode_field = 0u;
   rdp->pending_command_word = 0u;
   rdp->command_count++;
-  finish_if_idle(rdp, next);
+  finish_if_idle(machine, next);
   return T64_STATUS_OK;
 }
 
@@ -682,7 +689,7 @@ t64_status t64_rdp_read_register(const t64_machine *machine,
   case T64_DP_START: value = machine->rdp.dpc_start; break;
   case T64_DP_END: value = machine->rdp.dpc_end; break;
   case T64_DP_CURRENT: value = machine->rdp.dpc_current; break;
-  case T64_DP_STATUS: value = dpc_status_value(&machine->rdp); break;
+  case T64_DP_STATUS: value = dpc_status_value(machine); break;
   case T64_DP_CLOCK: value = machine->rdp.dpc_clock_counter; break;
   case T64_DP_BUFFER_BUSY: value = machine->rdp.dpc_buffer_busy_counter; break;
   case T64_DP_PIPE_BUSY: value = machine->rdp.dpc_pipe_busy_counter; break;
@@ -712,18 +719,59 @@ t64_status t64_rdp_write_register(t64_machine *machine, uint32_t address,
   switch (address) {
   case T64_DP_START:
     xbus = rdp->dpc_xbus;
-    if (rdp->busy || (value & UINT32_C(7)) != 0u ||
+    if ((rdp->busy && !t64_has_dpc_latch_policy(machine)) ||
+        (value & UINT32_C(7)) != 0u ||
         (xbus ? value >= T64_SP_DMEM_BYTES
               : (uint64_t)value >= machine->profile.rdram_bytes))
       return T64_STATUS_BUS_DEVICE_REFUSED;
     rdp->dpc_start = value;
-    rdp->dpc_current = value;
+    if (!t64_has_dpc_latch_policy(machine)) rdp->dpc_current = value;
     rdp->dpc_start_valid = true;
     rdp->refusal_reason = T64_RDP_REFUSAL_NONE;
     rdp->dpc_status &= ~T64_RDP_STATUS_ERROR;
     return T64_STATUS_OK;
   case T64_DP_END:
     xbus = rdp->dpc_xbus;
+    if (t64_has_dpc_latch_policy(machine)) {
+      /* docs/spec/dpc-pending-cases.md: a latched START starts at this END
+       * when no transfer runs and waits behind the running one otherwise; with
+       * no START latched the END extends the transfer from the last end. */
+      const bool running = rdp->dpc_current < rdp->dpc_active_end;
+      const uint32_t from =
+          rdp->dpc_start_valid && !running ? rdp->dpc_start : rdp->dpc_current;
+
+      if ((value & UINT32_C(7)) != 0u ||
+          (xbus ? value > T64_SP_DMEM_BYTES
+                : (uint64_t)value > machine->profile.rdram_bytes) ||
+          (rdp->dpc_start_valid
+               ? value < rdp->dpc_start
+               : (value < rdp->dpc_active_end || value < rdp->dpc_current ||
+                  (rdp->dpc_active_end == 0u && value > rdp->dpc_current))))
+        return T64_STATUS_BUS_DEVICE_REFUSED;
+      if (rdp->dpc_start_valid && running) {
+        rdp->dpc_end = value;
+        rdp->dpc_end_valid = true;
+        rdp->refusal_reason = T64_RDP_REFUSAL_NONE;
+        return T64_STATUS_OK;
+      }
+      if (value > from && !rdp->dpc_freeze && !rdp->dpc_flush &&
+          !rdp_event_queued(machine)) {
+        status = schedule_work_after_committed(machine);
+        if (status != T64_STATUS_OK) return status;
+      }
+      rdp->dpc_current = from;
+      rdp->dpc_active_end = value;
+      rdp->dpc_end = value;
+      rdp->dpc_start_valid = false;
+      rdp->dpc_end_valid = false;
+      rdp->refusal_reason = T64_RDP_REFUSAL_NONE;
+      if (value > from) {
+        rdp->busy = true;
+        rdp->dpc_status |= T64_RDP_STATUS_BUSY;
+        rdp->dpc_pipe_open = true;
+      }
+      return T64_STATUS_OK;
+    }
     if ((value & UINT32_C(7)) != 0u || value < rdp->dpc_current ||
         (xbus ? value > T64_SP_DMEM_BYTES
               : (uint64_t)value > machine->profile.rdram_bytes) ||
@@ -758,7 +806,7 @@ t64_status t64_rdp_write_register(t64_machine *machine, uint32_t address,
         (rdp->dpc_freeze || rdp->dpc_flush) && rdp->busy &&
         !rdp_event_queued(machine) &&
         (rdp->command_pending || rdp->render_active || rdp->fence_pending ||
-         rdp->dpc_current < rdp->dpc_end)) {
+         rdp->dpc_current < t64_rdp_fetch_bound(machine))) {
       status = schedule_work_after_committed(machine);
       if (status != T64_STATUS_OK) return status;
     }
@@ -800,10 +848,11 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
     increment_counter(&rdp->dpc_clock_counter);
     rdp->fence_pending = false;
     rdp->fullsync_count++;
+    if (t64_has_dpc_latch_policy(machine)) rdp->dpc_pipe_open = false;
     t64_mi_set_pending(machine, UINT32_C(0x20));
     t64_trace_emit(machine, machine->tick, T64_TRACE_DEVICE_RDP,
                    T64_TRACE_KIND_RDP_COMPLETE, rdp->fullsync_count);
-    finish_if_idle(rdp, rdp->dpc_current);
+    finish_if_idle(machine, rdp->dpc_current);
     return T64_STATUS_OK;
   }
   if (rdp->command_pending) return apply_pending_command(machine);
@@ -833,12 +882,15 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
       set_refusal(machine, copy_reason);
       return T64_STATUS_OK;
     }
-    status = (x0 <= x1 && y0 <= y1)
+    status = (x0 <= x1 && y0 <= y1) ||
+                     (t64_has_dpc_latch_policy(machine) &&
+                      rdp->dpc_start_valid && rdp->dpc_end_valid)
                  ? schedule_work_after_committed(machine)
                  : schedule_next_committed(machine, address + UINT32_C(8));
     if (status != T64_STATUS_OK) return status;
     increment_counter(&rdp->dpc_clock_counter);
     rdp->dpc_current = address + UINT32_C(8);
+    t64_rdp_start_pending_at_drain(machine);
     rdp->texrect_pending = false;
     rdp->pending_texrect_word = 0u;
     rdp->pending_command_address = 0u;
@@ -847,12 +899,12 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
     record_command(machine, first_word, (uint8_t)(first_word >> 56),
                    rect_opcode);
     rdp->command_count++;
-    finish_if_idle(rdp, rdp->dpc_current);
+    finish_if_idle(machine, rdp->dpc_current);
     return T64_STATUS_OK;
   }
   address = rdp->dpc_current;
-  if (address >= rdp->dpc_end) {
-    finish_if_idle(rdp, address);
+  if (address >= t64_rdp_fetch_bound(machine)) {
+    finish_if_idle(machine, address);
     return T64_STATUS_OK;
   }
   if (!command_span_valid(machine, address, &reason)) {
@@ -884,7 +936,7 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
         set_refusal(machine, T64_RDP_REFUSAL_SPAN);
         return T64_STATUS_OK;
       }
-      if (packet_end > rdp->dpc_end) {
+      if (packet_end > t64_rdp_fetch_bound(machine)) {
         increment_counter(&rdp->dpc_clock_counter);
         record_command(machine, word, command_byte, opcode);
         set_refusal(machine, T64_RDP_REFUSAL_TRUNCATED_WORD);
@@ -899,7 +951,7 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
     }
   }
   if ((opcode == RDP_OP_TEX_RECT || opcode == RDP_OP_TEX_RECT_FLIP) &&
-      (uint64_t)address + UINT64_C(16) > rdp->dpc_end) {
+      (uint64_t)address + UINT64_C(16) > t64_rdp_fetch_bound(machine)) {
     increment_counter(&rdp->dpc_clock_counter);
     record_command(machine, word, command_byte, opcode);
     set_refusal(machine, T64_RDP_REFUSAL_TRUNCATED_WORD);
@@ -925,7 +977,11 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
       (uint32_t)(rdp->pending_triangle_word_count != 0u
                      ? rdp->pending_triangle_word_count * 8u
                      : 8u);
-  rdp->dpc_start_valid = false;
-  rdp->dpc_end_valid = false;
+  if (t64_has_dpc_latch_policy(machine)) {
+    t64_rdp_start_pending_at_drain(machine);
+  } else {
+    rdp->dpc_start_valid = false;
+    rdp->dpc_end_valid = false;
+  }
   return T64_STATUS_OK;
 }

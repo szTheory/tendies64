@@ -1902,6 +1902,50 @@ set_tests_properties(harness.rsp-divider-audit PROPERTIES
   LABELS runner TIMEOUT 60
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# VID-08 (plan 15-01): the DPC latch rules of the v1.3 family, rows R1 to R9 and R11 of
+# docs/spec/dpc-pending-cases.md, and the export and import of row R10 at asserted in-flight
+# cuts. COST is the measured native seconds rounded up to two decimals (load below 8: 0.012 s
+# for each of the five latch cases, 0.37, 0.16, 0.79 and 0.52 s for the others); TIMEOUT is a
+# literal of at least 3.5 times those seconds and at least twice the COST (F-108).
+add_executable(test_dpc_family tests/test_dpc_family.c)
+target_include_directories(test_dpc_family PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_dpc_family PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_dpc_family)
+add_dependencies(test_dpc_family t64-boot-fixtures)
+foreach(dpc_case latch-start start-while-busy incremental-end zero-length
+    busy-until-syncfull refused-writes legacy-unchanged)
+  add_test(NAME unit.core.dpc.${dpc_case}
+    COMMAND test_dpc_family --case ${dpc_case})
+  set_tests_properties(unit.core.dpc.${dpc_case} PROPERTIES
+    LABELS "unit;phase15"
+    TIMEOUT 30
+    COST 0.02
+    ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+endforeach()
+set_tests_properties(unit.core.dpc.refused-writes PROPERTIES COST 0.37)
+set_tests_properties(unit.core.dpc.legacy-unchanged PROPERTIES COST 0.16)
+add_executable(test_state_v27_dpc tests/test_state_v27_dpc.c)
+target_include_directories(test_state_v27_dpc PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_state_v27_dpc PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_state_v27_dpc)
+add_dependencies(test_state_v27_dpc t64-boot-fixtures)
+foreach(dpc_state_case cut-export import-doctored)
+  add_test(NAME unit.core.state.v27-dpc.${dpc_state_case}
+    COMMAND test_state_v27_dpc --case ${dpc_state_case})
+  set_tests_properties(unit.core.state.v27-dpc.${dpc_state_case} PROPERTIES
+    LABELS "unit;phase15"
+    TIMEOUT 30
+    ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+endforeach()
+set_tests_properties(unit.core.state.v27-dpc.cut-export PROPERTIES COST 0.79)
+set_tests_properties(unit.core.state.v27-dpc.import-doctored PROPERTIES COST 0.52)
+
 # Long admission fuzzing and the intentional fault are only available from the
 # existing ASan/UBSan preset. They are deliberately absent from the fast gate.
 set(T64_HAS_ADDRESS_AND_UNDEFINED_SANITIZERS FALSE)

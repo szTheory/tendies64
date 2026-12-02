@@ -1468,6 +1468,48 @@ static inline bool t64_has_ai_start_interrupt_policy(
          machine->profile.state_serialization_version == 27u;
 }
 
+/*
+ * DPC latch capability (plan 15-01, VID-08): exact predicate of the 14/22/27
+ * tuple. A START write only latches (START_PENDING, dpc_start_valid); the next
+ * END write starts it when no transfer runs or marks it pending (END_PENDING,
+ * dpc_end_valid) while one runs; the pending transfer starts when the running
+ * one has transferred its last word; an END with no START latched extends the
+ * transfer from the last end, also after the drain; status bits 5 and 6 stay
+ * set from the first accepted transfer until the fetched SyncFull completes
+ * (dpc_pipe_open). docs/spec/dpc-pending-cases.md; every earlier id keeps the
+ * Phase 4 transport rules.
+ */
+static inline bool t64_has_dpc_latch_policy(const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
+/* The fetch bound of the running transfer: the running END latch on the DPC
+ * latch family, the END register on every earlier id. */
+static inline uint32_t t64_rdp_fetch_bound(const t64_machine *machine) {
+  return t64_has_dpc_latch_policy(machine) ? machine->rdp.dpc_active_end
+                                           : machine->rdp.dpc_end;
+}
+
+/* The drain point of the DPC latch family: once the running transfer has
+ * transferred its last word, a pending transfer (START and END both latched)
+ * starts at once. Earlier ids and a transfer with words left are unchanged. */
+static inline void t64_rdp_start_pending_at_drain(t64_machine *machine) {
+  t64_rdp_state *rdp = &machine->rdp;
+
+  if (!t64_has_dpc_latch_policy(machine) ||
+      rdp->dpc_current < rdp->dpc_active_end || !rdp->dpc_start_valid ||
+      !rdp->dpc_end_valid) {
+    return;
+  }
+  rdp->dpc_current = rdp->dpc_start;
+  rdp->dpc_active_end = rdp->dpc_end;
+  rdp->dpc_start_valid = false;
+  rdp->dpc_end_valid = false;
+  if (rdp->dpc_active_end > rdp->dpc_current) rdp->dpc_pipe_open = true;
+}
+
 /* The one Z image address beyond RDRAM that state 27 accepts: the detached
  * image of the VID-09 path (a software policy where docs/spec/rdp.md is
  * silent). The address is stored and no memory is written through it. */
