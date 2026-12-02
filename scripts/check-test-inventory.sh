@@ -482,7 +482,8 @@ unit.core.rsp-family.decode-legacy
 unit.core.rsp-family.vsar-raw-slices
 unit.core.rsp-family.acc48-multiply
 unit.core.rsp-family.acc-legacy
-repo.qtri-model-selftest'
+repo.qtri-model-selftest
+repo.qtri-qualify'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

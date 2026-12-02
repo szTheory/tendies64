@@ -341,6 +341,45 @@ add_custom_target(t64-phase15-qrdpq-fixture ALL
   DEPENDS ${T64_PHASE15_QRDPQ_OUTPUTS})
 add_dependencies(t64-phase15-qrdpq-fixture t64-ucode t64-boot-fixtures)
 
+# Phase 15 VID-10 (plan 15-08): the authored triangle ROMs, the accepted ROM and the wrong-vertex
+# control (assembler symbol QTRI_WRONG_VERTEX), built by scripts/build-qtri-fixture.sh from
+# fixtures/qtri/qtri.S with the pinned queue kernel and rdpq segments of t64-ucode. The builder
+# cross-checks the layout include against nm and the built segments. The model, the expected file
+# and the reference document are listed so an expectation change rebuilds (they are not ROM inputs).
+# No ROM runs here.
+set(T64_PHASE15_QTRI_STEMS phase15-qtri-s32k phase15-qtri-wrong-vertex-s32k)
+set(T64_PHASE15_QTRI_OUTPUTS)
+foreach(T64_QTRI_STEM IN LISTS T64_PHASE15_QTRI_STEMS)
+  list(APPEND T64_PHASE15_QTRI_OUTPUTS
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRI_STEM}.z64"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRI_STEM}.elf"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRI_STEM}.payload.bin"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRI_STEM}.json")
+endforeach()
+add_custom_command(
+  OUTPUT ${T64_PHASE15_QTRI_OUTPUTS}
+  COMMAND "${CMAKE_COMMAND}" -E env "CC=${CMAKE_C_COMPILER}"
+    sh "${CMAKE_SOURCE_DIR}/scripts/build-qtri-fixture.sh" --build
+  DEPENDS
+    "${T64_UCODE_STAMP}"
+    "${CMAKE_SOURCE_DIR}/fixtures/manifest.json"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri.S"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri.ld"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri_layout.inc"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri_model.py"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtri/qtri.expected.json"
+    "${CMAKE_SOURCE_DIR}/docs/spec/triangle-reference.md"
+    "${CMAKE_SOURCE_DIR}/scripts/build-qtri-fixture.sh"
+    "${CMAKE_SOURCE_DIR}/tools/fixture/t64_rom_pack.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.h"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  COMMENT "Building authored Phase 15 triangle fixtures"
+  VERBATIM)
+add_custom_target(t64-phase15-qtri-fixture ALL
+  DEPENDS ${T64_PHASE15_QTRI_OUTPUTS})
+add_dependencies(t64-phase15-qtri-fixture t64-ucode t64-boot-fixtures)
+
 # Keep the new RDP fixture recipe independently qualified so extending it does
 # not change the historical boot/hello builder source pin.
 set(T64_RDP_FILL_FIXTURE_OUTPUTS

@@ -386,6 +386,16 @@ add_test(NAME repo.qtri-model-selftest
 set_tests_properties(repo.qtri-model-selftest PROPERTIES
   LABELS "runner;phase15" TIMEOUT 20 COST 0.09 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 15 VID-10 (plan 15-08): identity of the two built triangle ROMs (t64-phase15-qtri-fixture)
+# against their build-only manifest rows, plus the layout cross-check against nm and the built
+# segments of the pinned kernel and rdpq builds. No ROM runs here. Measured 1.08 to 1.12 s
+# natively (load below 6; the qrdpq qualify measured the same at that load); COST is the largest
+# measurement, and the literal TIMEOUT is far above 3.5 times it and twice the COST (S8).
+add_test(NAME repo.qtri-qualify
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/build-qtri-fixture.sh --qualify)
+set_tests_properties(repo.qtri-qualify PROPERTIES
+  LABELS "runner;phase15" TIMEOUT 30 COST 1.12)
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table
