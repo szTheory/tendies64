@@ -303,6 +303,44 @@ add_custom_target(t64-phase14-qmix-fixture ALL
   DEPENDS ${T64_PHASE14_QMIX_OUTPUTS})
 add_dependencies(t64-phase14-qmix-fixture t64-ucode t64-boot-fixtures)
 
+# Phase 15 VID-09 (plan 15-03): the authored rdpq ROMs, the accepted ROM and the wrong-literal
+# control (assembler symbol QRDPQ_WRONG_LITERAL), built by scripts/build-qrdpq-fixture.sh from
+# fixtures/qrdpq/qrdpq.S with the pinned queue kernel and rdpq segments of t64-ucode. The builder
+# cross-checks the layout include against nm and the built segments. The checker and the two
+# literal files are listed so an expectation change rebuilds (they are not ROM inputs).
+set(T64_PHASE15_QRDPQ_STEMS phase15-qrdpq-s32k phase15-qrdpq-wrong-literal-s32k)
+set(T64_PHASE15_QRDPQ_OUTPUTS)
+foreach(T64_QRDPQ_STEM IN LISTS T64_PHASE15_QRDPQ_STEMS)
+  list(APPEND T64_PHASE15_QRDPQ_OUTPUTS
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QRDPQ_STEM}.z64"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QRDPQ_STEM}.elf"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QRDPQ_STEM}.payload.bin"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QRDPQ_STEM}.json")
+endforeach()
+add_custom_command(
+  OUTPUT ${T64_PHASE15_QRDPQ_OUTPUTS}
+  COMMAND "${CMAKE_COMMAND}" -E env "CC=${CMAKE_C_COMPILER}"
+    sh "${CMAKE_SOURCE_DIR}/scripts/build-qrdpq-fixture.sh" --build
+  DEPENDS
+    "${T64_UCODE_STAMP}"
+    "${CMAKE_SOURCE_DIR}/fixtures/manifest.json"
+    "${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq.S"
+    "${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq.ld"
+    "${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq_layout.inc"
+    "${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq_checker.py"
+    "${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq.stream.json"
+    "${CMAKE_SOURCE_DIR}/fixtures/qrdpq/qrdpq.expected.json"
+    "${CMAKE_SOURCE_DIR}/scripts/build-qrdpq-fixture.sh"
+    "${CMAKE_SOURCE_DIR}/tools/fixture/t64_rom_pack.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.h"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  COMMENT "Building authored Phase 15 rdpq fixtures"
+  VERBATIM)
+add_custom_target(t64-phase15-qrdpq-fixture ALL
+  DEPENDS ${T64_PHASE15_QRDPQ_OUTPUTS})
+add_dependencies(t64-phase15-qrdpq-fixture t64-ucode t64-boot-fixtures)
+
 # Keep the new RDP fixture recipe independently qualified so extending it does
 # not change the historical boot/hello builder source pin.
 set(T64_RDP_FILL_FIXTURE_OUTPUTS

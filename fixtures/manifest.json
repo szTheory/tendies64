@@ -2075,6 +2075,72 @@
         "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qmix/qmix_variants.py and fixtures/qmix/qmix_variants.expected.json (committed before this ROM existed), never from this digest",
         "revision": "sha256:958aef2b75a1f8ca0c69269e30315d0ead7525f5127b6da07d0a877ddf9a78ed"
       }
+    },
+    {
+      "id": "qrdpq-rom",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "5b8b4a904ba6b3355994bfc3e035e06e413c8aa3",
+        "path": "fixtures/qrdpq/qrdpq.S"
+      },
+      "build": {
+        "recipe": "Assemble fixtures/qrdpq/qrdpq.S and fixtures/qrdpq/qrdpq.ld with the qualified GNU Binutils 2.45 tools (no defsym) with the built pinned segments on the include path (SHA-256 ucode-queue-text 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6, ucode-queue-data 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5, ucode-rdpq-text f0e92f2c072e2eeeb4962984b4086a0c4ddbb40e4f76485ddb69284c18beeb47, ucode-rdpq-data 1aca00835bad84316c16b552016f9e5a6e8da4ed39ff9c148c9bce79e9876c7e), then run sh scripts/build-qrdpq-fixture.sh --build. Source-content SHA-256 d25308498aa0c1795398d381fd52717c99a23c55049db4d8dacff240231d408c (includes the layout include, the four segments and the builder). Exact generated ROM SHA-256 a18356650704463019d1f87989e7bcef03cc9b86754a4a84c8e9b7fff43d4159 (11992 bytes), stem phase15-qrdpq-s32k. Embeds the rights-cleared Unlicense IPL3 payload and the pinned Unlicense microcode segments. Generated binaries remain local/build-only.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "a18356650704463019d1f87989e7bcef03cc9b86754a4a84c8e9b7fff43d4159",
+      "size": 11992,
+      "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "The assembly, linker script, layout include, builder and checker are authored here under Apache-2.0 (LICENSE). The generated cartridge embeds the separately recorded 4096-byte Unlicense IPL3 asset and payload and the built pinned queue and rdpq microcode segments (n64brew/libdragon at the recorded pin, Unlicense; rows ucode-queue-text, ucode-queue-data, ucode-rdpq-text and ucode-rdpq-data). It is the accepted ROM: two batches of rdpq commands through the unmodified rdpq overlay into the RDRAM RDP buffer, a cleared and filled 32 by 32 RGBA16 target and two SyncFulls. The ROM is a local build output, never committed or uploaded.",
+      "notices": [
+        "Authored assembly, linker script and include are licensed under Apache-2.0; see LICENSE.",
+        "Embedded IPL3 is covered by the separately recorded pinned Unlicense source asset.",
+        "Embedded queue and rdpq microcode is Unlicense at the recorded pin; the ROM is build-only."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qrdpq/qrdpq_checker.py, fixtures/qrdpq/qrdpq.stream.json and fixtures/qrdpq/qrdpq.expected.json (committed before this ROM existed), never from this digest",
+        "revision": "sha256:a18356650704463019d1f87989e7bcef03cc9b86754a4a84c8e9b7fff43d4159"
+      }
+    },
+    {
+      "id": "qrdpq-wrong-literal-rom",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "5b8b4a904ba6b3355994bfc3e035e06e413c8aa3",
+        "path": "fixtures/qrdpq/qrdpq.S"
+      },
+      "build": {
+        "recipe": "Assemble fixtures/qrdpq/qrdpq.S and fixtures/qrdpq/qrdpq.ld with the qualified GNU Binutils 2.45 tools (--defsym QRDPQ_WRONG_LITERAL=1) with the built pinned segments on the include path (SHA-256 ucode-queue-text 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6, ucode-queue-data 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5, ucode-rdpq-text f0e92f2c072e2eeeb4962984b4086a0c4ddbb40e4f76485ddb69284c18beeb47, ucode-rdpq-data 1aca00835bad84316c16b552016f9e5a6e8da4ed39ff9c148c9bce79e9876c7e), then run sh scripts/build-qrdpq-fixture.sh --build. Source-content SHA-256 d25308498aa0c1795398d381fd52717c99a23c55049db4d8dacff240231d408c (includes the layout include, the four segments and the builder). Exact generated ROM SHA-256 f0eb79e3d270ceff0b7c38f183bdf96a16b2759baf9fa5253685d3dccf9e334c (11992 bytes), stem phase15-qrdpq-wrong-literal-s32k. Embeds the rights-cleared Unlicense IPL3 payload and the pinned Unlicense microcode segments. Generated binaries remain local/build-only.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "f0eb79e3d270ceff0b7c38f183bdf96a16b2759baf9fa5253685d3dccf9e334c",
+      "size": 11992,
+      "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "The assembly, linker script, layout include, builder and checker are authored here under Apache-2.0 (LICENSE). The generated cartridge embeds the separately recorded 4096-byte Unlicense IPL3 asset and payload and the built pinned queue and rdpq microcode segments (n64brew/libdragon at the recorded pin, Unlicense; rows ucode-queue-text, ucode-queue-data, ucode-rdpq-text and ucode-rdpq-data). It is the wrong-literal control: the batch 2 colour of SetFillColor32 differs, so its stream and pixels must not match the literal files. The ROM is a local build output, never committed or uploaded.",
+      "notices": [
+        "Authored assembly, linker script and include are licensed under Apache-2.0; see LICENSE.",
+        "Embedded IPL3 is covered by the separately recorded pinned Unlicense source asset.",
+        "Embedded queue and rdpq microcode is Unlicense at the recorded pin; the ROM is build-only."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qrdpq/qrdpq_checker.py, fixtures/qrdpq/qrdpq.stream.json and fixtures/qrdpq/qrdpq.expected.json (committed before this ROM existed), never from this digest",
+        "revision": "sha256:f0eb79e3d270ceff0b7c38f183bdf96a16b2759baf9fa5253685d3dccf9e334c"
+      }
     }
   ]
 }

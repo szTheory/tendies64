@@ -126,3 +126,7 @@
 1	^unit\.core\.state\.v27-detached-colour$
 # Plan 15-03 registers the rdpq checker selftest before the guest exists (count measured with ctest -N -R).
 1	^repo\.qrdpq-checker-selftest$
+# Plan 15-03 registers the rdpq ROM identity check (counts measured with ctest -N -R; the family row
+# counts the checker selftest and the qualify check).
+1	^repo\.qrdpq-qualify$
+2	^repo\.qrdpq-

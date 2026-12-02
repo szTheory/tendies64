@@ -471,7 +471,8 @@ unit.core.rdp-family.noop
 unit.core.rdp-family.syncfull-interrupt-once
 unit.core.rdp-family.legacy-refusals
 unit.core.state.v27-detached-colour
-repo.qrdpq-checker-selftest'
+repo.qrdpq-checker-selftest
+repo.qrdpq-qualify'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
