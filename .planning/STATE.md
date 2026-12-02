@@ -10,10 +10,10 @@ last_activity_desc: Milestone v1.3 completed and archived
 state_head: 8b8b8e83831d2c651f94c538b4aca1ad7a458e88
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 3
   total_plans: 38
   completed_plans: 38
-  percent: 33
+  percent: 100
 current_phase: 15
 ---
 
@@ -21,10 +21,10 @@ current_phase: 15
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-01)
+See: .planning/PROJECT.md (updated 2026-12-02)
 
 **Core value:** Every Tendies64 support claim is backed by evidence: a named profile, a pinned build and a reproducible, rights-cleared guest result.
-**Current focus:** v1.3 Real Microcode — Phase 13 Corpus and Queue Transport (next: plan Phase 13); Phases 13-15 (scope: research/v1.3-fanout/SYNTHESIS.md)
+**Current focus:** v1.3 Real Microcode complete and archived 2026-12-02; next: /gsd-new-milestone (v1.4)
 
 ## Current Position
 
