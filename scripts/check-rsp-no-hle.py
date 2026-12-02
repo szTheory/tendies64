@@ -365,7 +365,7 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_rdp_raster.c :: t64_rdp_triangle_bounds": "6d24815e52050ca23ed33c0dba4b5e1a4623e63f574ac094fc5742f69c3dd9ff",
     "core/t64_rdp_raster.c :: t64_rdp_triangle_extent": "a312903b14465ae766c826310494c6f07874adcc4a1b9b0c989f96792775d63b",
     "core/t64_rdp_raster.c :: t64_rdp_triangle_opcode_accepted": "469ebb7cc7694c070f79ca2dc618f03ab1a8b29f690d6bc2df74b9b635363dc6",
-    "core/t64_rdp_raster.c :: t64_rdp_triangle_render_row": "904343aed521eac46de207006632a5b95f94ac51270d96a0958681d84c8014fc",
+    "core/t64_rdp_raster.c :: t64_rdp_triangle_render_row": "7c4289e67f6fb38cdf82eb4ed52e8c9c5368a3f511aad948588eb87f5e40b902",
     "core/t64_rdp_raster.c :: t64_rdp_triangle_word_count": "9c4ba2233607144ba272f851462678760aae1ad6e24cd2b2fa635d24ebdf272c",
     "core/t64_rdp_raster.c :: texture_channel5": "17a9184f0b0b54ee26aa50902b7d727c41f0bd05830b1713e519e3f8d4e8505a",
     "core/t64_rdp_raster.c :: texture_channel_q16": "fe71be8419580dd185832ca0cc82988f112bcb089aca42de74f718d9217f70fe",
