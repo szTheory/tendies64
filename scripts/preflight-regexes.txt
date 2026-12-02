@@ -96,8 +96,9 @@
 # Plan 14-02 registers the mixer ROM identity check (counts measured with ctest -N -R).
 1	^repo\.qmix-qualify$
 # Raised from 2 to 5 by plan 14-03: model-selftest, qualify, check, controls and the fixture setup of the
-# latter two counted once. Raised from 5 to 6 by plan 14-07 (repo.qmix-variants-selftest).
-6	^repo\.qmix-
+# latter two counted once. Raised from 5 to 6 by plan 14-07 (repo.qmix-variants-selftest), then from 6 to 8
+# (repo.qmix-variants-check and its fixture setup unit.core.qmix.variants-observe).
+8	^repo\.qmix-
 # Plan 14-07 registers the variants selftest before the variant ROM exists (count measured with ctest -N -R).
 1	^repo\.qmix-variants-selftest$
 # Plan 14-03 registers the mixer observer, the check and the controls (counts measured with ctest -N -R;
@@ -106,6 +107,10 @@
 2	^repo\.qmix-check$
 2	^repo\.qmix-controls$
 3	^(unit\.core\.qmix\.observe|repo\.qmix-(check|controls))$
+# Plan 14-07 registers the variants observer and check (counts measured with ctest -N -R; the fixture
+# closure of the check counts the variants observer setup).
+1	^unit\.core\.qmix\.variants-observe$
+2	^repo\.qmix-variants-check$
 # Plan 14-05 registers the VER-07 split, import and doctored-blob cases (counts measured with ctest -N -R).
 5	^unit\.core\.state\.v27-microcode\.
 2	^unit\.core\.state\.v27-microcode\.split-(qtrace|qmix)$

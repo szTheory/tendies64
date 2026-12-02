@@ -1298,6 +1298,18 @@ set_tests_properties(unit.core.qmix.observe PROPERTIES
   COST 2
   FIXTURES_SETUP t64_qmix_results
   ENVIRONMENT "T64_QMIX_OBSERVER=$<TARGET_FILE:test_qmix_observer>;T64_QMIX_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QMIX_RECORDS=${T64_QMIX_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+# Plan 14-07 (AUD-04 variants): the same observer runs the resampling variants ROM on the si-v3-s32k id
+# and writes one record (fixture t64_qmix_variants_results); repo.qmix-variants-check judges it against
+# fixtures/qmix/qmix_variants.expected.json. Measured 0.19 s natively; COST rounded up, literal TIMEOUT
+# at least 3.5 times that and twice the COST (F-108).
+add_test(NAME unit.core.qmix.variants-observe
+  COMMAND sh -c "set -e; mkdir -p \"$T64_QMIX_RECORDS\"; \"$T64_QMIX_OBSERVER\" --rom \"$T64_QMIX_ROM_DIR/phase14-qmix-variants-s32k.z64\" --profile ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k --out \"$T64_QMIX_RECORDS/variants.json\" --budget 100000000")
+set_tests_properties(unit.core.qmix.variants-observe PROPERTIES
+  LABELS "unit;phase14"
+  TIMEOUT 20
+  COST 1
+  FIXTURES_SETUP t64_qmix_variants_results
+  ENVIRONMENT "T64_QMIX_OBSERVER=$<TARGET_FILE:test_qmix_observer>;T64_QMIX_ROM_DIR=${T64_BOOT_FIXTURE_DIR};T64_QMIX_RECORDS=${T64_QMIX_RECORDS};T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 add_executable(test_rsp_dma_beat tests/test_rsp_dma_beat.c)
 target_include_directories(test_rsp_dma_beat PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

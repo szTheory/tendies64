@@ -450,7 +450,9 @@ unit.core.state.v27-microcode.split-qmix
 unit.core.state.v27-microcode.import-qtrace
 unit.core.state.v27-microcode.import-qmix
 unit.core.state.v27-microcode.doctored-blob
-repo.qmix-variants-selftest'
+repo.qmix-variants-selftest
+unit.core.qmix.variants-observe
+repo.qmix-variants-check'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

@@ -320,6 +320,17 @@ set_tests_properties(repo.qmix-controls PROPERTIES
   LABELS "runner;phase14" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qmix_results
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 14 AUD-04 variants (plan 14-07): judges the record written by unit.core.qmix.variants-observe
+# (fixture t64_qmix_variants_results) against fixtures/qmix/qmix_variants.expected.json (read unchanged),
+# runs the doctored-copy self-test and asserts the separately labelled variant regression pins.
+# Measured 0.03 s natively; COST rounded up, literal TIMEOUT far above 3.5 times it.
+add_test(NAME repo.qmix-variants-check
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_judge.py
+    --check-variants ${CMAKE_BINARY_DIR}/qmix-records/variants.json)
+set_tests_properties(repo.qmix-variants-check PROPERTIES
+  LABELS "runner;phase14" TIMEOUT 20 COST 1 FIXTURES_REQUIRED t64_qmix_variants_results
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table

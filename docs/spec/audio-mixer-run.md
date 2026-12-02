@@ -106,3 +106,22 @@ Each line below was recorded from the passing run of the accepted ROM and is ass
 - regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): SP DMA descriptor count 85
 - regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): bank-conflict stalls IMEM 339 and DMEM 61, DMA queue-full stalls 0
 - regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): final machine digest d97138e09ddf26138644b134ce8278c5d76f0fb612dfc1c3272281bde932fd60
+
+## Variant regression pins (never expectations)
+
+The resampling variants ROM `phase14-qmix-variants-s32k` of plan 14-07 (expectation
+`docs/spec/audio-mixer-variants.md`, `fixtures/qmix/qmix_variants.expected.json`, committed before the ROM
+existed) passed every contract row of `repo.qmix-variants-check` on its first run on
+`ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k`: RDRAM output, packet bytes and metadata of V05, V20, V125 and
+VLP, positions, filter state, the eleven MI AI observations, MI AI pending at each of the four activations,
+refusal count 0, and the doctored-copy self-test flags one changed output byte and one changed packet byte.
+Each line below was recorded from that run and is asserted separately by `repo.qmix-variants-check`; the base
+pin lines above are unchanged.
+
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): variants completion tick 1436589
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): variants AI activation ticks 568693, 785612, 1002531 and 1219450
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): variants in-flight tick counts (a) 2284, (b) 646869, (c) 216970, all three 480
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): variants first co-occurrence tick 572580
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): variants SP DMA descriptor count 58
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): variants bank-conflict stalls IMEM 339 and DMEM 48, DMA queue-full stalls 0
+- regression pin (recorded on a provisional id; re-recorded as behavior lands in Phase 15; never cross-phase evidence): variants final machine digest 2d6b87b8d71c2a5f3f902d36ca4d10f8c462dfa329b3be041afe60a147cda9aa

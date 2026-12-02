@@ -18,6 +18,13 @@ Modes:
   --check-controls MAIN WRONG LEGACY   prove the doctored copies of MAIN are flagged, WRONG fails
                                        the accepted-ROM checker and LEGACY is RED in the way named
                                        in advance; exit 1 when a control is not satisfied
+  --check-variants RECORD              judge the record of the resampling variants ROM (plan 14-07)
+                                       against fixtures/qmix/qmix_variants.expected.json (read
+                                       unchanged; the variant module fixtures/qmix/qmix_variants.py is
+                                       imported unchanged) with the same rows as --check plus the
+                                       guest variant word and the untouched OUTU region, then prove a
+                                       doctored copy of RECORD is flagged; exit 1 on any FAIL row, a
+                                       doctored copy that is not flagged or a regression pin drift
 """
 
 from __future__ import annotations
@@ -32,6 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import qmix_model as model  # noqa: E402  (imported unchanged)
+import qmix_variants as variants  # noqa: E402  (imported unchanged)
 
 RECORD_SCHEMA = "t64.qmix-record.v1"
 FAMILY_PROFILE = "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k"
@@ -75,9 +83,13 @@ def _frame_label(offset):
     return "frame %d %s byte %d" % (frame, "left" if rest < 2 else "right", rest % 2)
 
 
-def judge_record(obj):
-    """The accepted-ROM checker: a list of (row, None) for PASS or (row, (got, want)) for FAIL."""
-    exp = load_expected()
+def judge_record(obj, exp=None):
+    """The accepted-ROM checker: a list of (row, None) for PASS or (row, (got, want)) for FAIL.
+
+    exp is the expected document (default: fixtures/qmix/qmix.expected.json); the variants check
+    passes fixtures/qmix/qmix_variants.expected.json, which has the same row shapes."""
+    if exp is None:
+        exp = load_expected()
     lay = model.parse_layout()
     rows = []
     block = obj.get("results_block") or ""
@@ -275,16 +287,18 @@ REGRESSION_PINS = {
 }
 
 
-def pin_lines(obj):
+def pin_lines(obj, table=None):
     """Lines that all begin 'regression pin'; the second value says whether a recorded pin drifted."""
+    if table is None:
+        table = REGRESSION_PINS
     pins = obj.get("pins") or {}
     lines = []
     drift = 0
-    assert_pins = obj.get("profile") == FAMILY_PROFILE and REGRESSION_PINS
+    assert_pins = obj.get("profile") == FAMILY_PROFILE and table
     for key in sorted(k for k in pins if k != "label"):
         got = pins[key]
-        if assert_pins and key in REGRESSION_PINS:
-            want = REGRESSION_PINS[key]
+        if assert_pins and key in table:
+            want = table[key]
             if got == want:
                 lines.append("regression pin %s = %s (matches the recorded pin)" % (key, json.dumps(got)))
             else:
@@ -420,15 +434,122 @@ def run_controls(main_path, wrong_path, legacy_path):
     return 1 if bad else 0
 
 
+# Regression pins of the variants ROM on the provisional si-v3-s32k id (plan 14-07, recorded after the
+# first passing run of the variants). Never expectations; asserted apart from the contract rows and
+# re-recorded as behavior lands in Phase 15 (never cross-phase evidence).
+VARIANT_REGRESSION_PINS = {
+    "completion_tick": 1436589,
+    "ai_start_ticks": [568693, 785612, 1002531, 1219450],
+    "inflight_ticks": {"a": 2284, "b": 646869, "c": 216970, "all": 480},
+    "first_cooccurrence_tick": 572580,
+    "sp_dma_count": 58,
+    "stalls_imem": 339,
+    "stalls_dmem": 48,
+    "stalls_queue_full": 0,
+    "digest": "2d6b87b8d71c2a5f3f902d36ca4d10f8c462dfa329b3be041afe60a147cda9aa",
+}
+
+
+def load_variants_expected():
+    with open(variants.EXPECTED_PATH, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def judge_variants(obj):
+    """The variants checker: the --check rows on the variants expectation plus two variant rows."""
+    exp = load_variants_expected()
+    lay = model.parse_layout()
+    rows = judge_record(obj, exp)
+    block = obj.get("results_block") or ""
+    got = _u32(block, lay["R_VARIANT"]) if block else None
+    rows.append(("guest variant word (R_VARIANT)", None if got == exp["variant_id"] else
+                 ("%r" % got, "%d" % exp["variant_id"])))
+    region = exp["outu_region"]
+    outputs = {o.get("addr"): o.get("hex") for o in (obj.get("rdram") or {}).get("outputs") or []}
+    got = outputs.get(int(region["addr"], 16))
+    rows.append(("OUTU region keeps the authored fill (%s)" % region["addr"],
+                 None if got == region["hex"] else
+                 ("missing", "%d bytes" % region["bytes"]) if got is None else
+                 _first_diff(got, region["hex"], label=_frame_label) or ("?", "?")))
+    return rows
+
+
+def variants_doctored(obj):
+    """(name, ok) results of the doctored-copy self-test of the variants record."""
+    exp = load_variants_expected()
+    base = set(name for name, failure in judge_variants(obj) if failure is not None)
+    results = []
+    first = exp["commands"][0]
+    row_name = "output %s (%s)" % (first["name"], first["output"])
+    doctored = copy.deepcopy(obj)
+    flagged = None
+    try:
+        out = [o for o in doctored["rdram"]["outputs"] if o["addr"] == int(first["output_addr"], 16)][0]
+        raw = bytearray(bytes.fromhex(out["hex"]))
+        raw[17] ^= 0x01
+        out["hex"] = bytes(raw).hex()
+        flagged = [name for name, failure in judge_variants(doctored) if failure is not None]
+    except (KeyError, IndexError, TypeError, ValueError):
+        pass
+    results.append(("doctored copy (one RDRAM output byte of %s) is flagged by the row '%s' [%s]"
+                    % (first["name"], row_name, ", ".join(flagged or [])),
+                    flagged is not None and row_name in set(flagged) - base))
+    last = exp["packet_metadata"][-1]
+    row_name = "packet %d (%s) bytes" % (last["order"], last["buffer"])
+    doctored = copy.deepcopy(obj)
+    flagged = None
+    try:
+        packet = doctored["packets"][last["order"]]
+        raw = bytearray(bytes.fromhex(packet["hex"]))
+        raw[42] ^= 0x80
+        packet["hex"] = bytes(raw).hex()
+        flagged = [name for name, failure in judge_variants(doctored) if failure is not None]
+    except (KeyError, IndexError, TypeError, ValueError):
+        pass
+    results.append(("doctored copy (one packet byte of %s) is flagged by the row '%s' [%s]"
+                    % (last["buffer"], row_name, ", ".join(flagged or [])),
+                    flagged is not None and row_name in set(flagged) - base))
+    return results
+
+
+def run_check_variants(path):
+    with open(path, encoding="utf-8") as handle:
+        obj = json.load(handle)
+    if obj.get("schema") != RECORD_SCHEMA:
+        print("FAIL record schema: got %r, want %r" % (obj.get("schema"), RECORD_SCHEMA))
+        return 1
+    rows = judge_variants(obj)
+    for line in render(rows):
+        print(line)
+    bad = sum(1 for _, failure in rows if failure is not None)
+    for tag, present in classes(obj):
+        print("observation VER-07 class %s: %s" % (tag, "present" if present else "absent"))
+    print("qmix variants record %s" % ("FAIL (%d criteria)" % bad if bad else "PASS"))
+    doctor_bad = 0
+    for name, ok in variants_doctored(obj):
+        print("%s %s" % ("PASS" if ok else "FAIL", name))
+        doctor_bad += 0 if ok else 1
+    print("qmix variants doctored-copy self-test %s" % ("FAIL (%d)" % doctor_bad if doctor_bad else "PASS"))
+    lines, drift = pin_lines(obj, VARIANT_REGRESSION_PINS)
+    print("regression pin section: values recorded from a run on a provisional id, asserted apart from "
+          "the contract rows above; they are pins, never expectations")
+    for line in lines:
+        print(line)
+    return 1 if bad or doctor_bad or drift else 0
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check")
     parser.add_argument("--check-controls", nargs=3, metavar=("MAIN", "WRONG", "LEGACY"))
+    parser.add_argument("--check-variants")
     args = parser.parse_args(argv)
     if args.check:
         return run_check(args.check)
     if args.check_controls:
         return run_controls(*args.check_controls)
+    if args.check_variants:
+        return run_check_variants(args.check_variants)
     parser.print_usage(sys.stderr)
     return 2
 
