@@ -79,6 +79,10 @@ TEST_SOURCES = {
     "test_rdp_depth_composite": "core/tests/test_rdp_depth_composite.c",
     "test_digest_v26": "core/tests/test_digest_v26.c",
     "test_state_export_v26": "core/tests/test_state_export_v26.c",
+    # plan 13-10: the state 27 digest and state tests (the digest test includes
+    # the v26 test source from the same directory)
+    "test_digest_v27": "core/tests/test_digest_v27.c",
+    "test_state_v27": "core/tests/test_state_v27.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -175,6 +179,96 @@ DIGEST_VIDEO_PAYLOAD = (
 # One table. Anchors are the shortest unique multi-line strings of the committed
 # source; the anchor check keeps a refactor from silently retiring a mutant.
 MUTANTS = [
+    {
+        "id": "state27-active-end-omit-digest",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the dpc_active_end hash call removed from the state 27 stream of t64_digest_stream (plan 13-10; the completeness case sees the member leave the stream)",
+        "edits": [
+            (
+                "core/t64_digest.c",
+                "          hash_u32_new27(sink, rdp->dpc_active_end);\n",
+                "          (void)rdp->dpc_active_end;\n",
+            )
+        ],
+        "kill": [own_check("test_digest_v27", ["--case", "v27-completeness"])],
+        "record": [],
+    },
+    {
+        "id": "state27-pipe-open-omit-digest",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the dpc_pipe_open hash call removed from the state 27 stream of t64_digest_stream (plan 13-10; the completeness case sees the member leave the stream)",
+        "edits": [
+            (
+                "core/t64_digest.c",
+                "          hash_u32_new27(sink, rdp->dpc_pipe_open ? 1u : 0u);\n",
+                "          (void)rdp->dpc_pipe_open;\n",
+            )
+        ],
+        "kill": [own_check("test_digest_v27", ["--case", "v27-completeness"])],
+        "record": [],
+    },
+    {
+        "id": "state27-active-end-omit-export",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the exported dpc_active_end word carries dpc_end instead (the digest walker is the export walker, so the true latch never reaches the blob; plan 13-10, the round trip sees the imported member differ from the injected one)",
+        "edits": [
+            (
+                "core/t64_digest.c",
+                "          hash_u32_new27(sink, rdp->dpc_active_end);\n",
+                "          hash_u32_new27(sink, rdp->dpc_end);\n",
+            )
+        ],
+        "kill": [own_check("test_state_v27", ["--case", "v27-roundtrip"])],
+        "record": [],
+    },
+    {
+        "id": "state27-pipe-open-omit-export",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the exported dpc_pipe_open word carries dpc_flush instead (plan 13-10, the round trip sees the imported flag differ from the injected one)",
+        "edits": [
+            (
+                "core/t64_digest.c",
+                "          hash_u32_new27(sink, rdp->dpc_pipe_open ? 1u : 0u);\n",
+                "          hash_u32_new27(sink, rdp->dpc_flush ? 1u : 0u);\n",
+            )
+        ],
+        "kill": [own_check("test_state_v27", ["--case", "v27-roundtrip"])],
+        "record": [],
+    },
+    {
+        "id": "state27-active-end-omit-import",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the state 27 reader consumes dpc_active_end but never stores it, so the commit leaves it zero (plan 13-10; the round trip sees the member and the digest differ)",
+        "edits": [
+            (
+                "core/t64_state.c",
+                "      STATE_STORE(r, rdp->dpc_active_end, active_end);\n",
+                "      (void)active_end;\n",
+            )
+        ],
+        "kill": [own_check("test_state_v27", ["--case", "v27-roundtrip"])],
+        "record": [],
+    },
+    {
+        "id": "state27-pipe-open-omit-import",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the state 27 reader consumes dpc_pipe_open but never stores it (plan 13-10; the round trip sees the flag and the digest differ)",
+        "edits": [
+            (
+                "core/t64_state.c",
+                "      FBOOL(rdp->dpc_pipe_open);\n",
+                "      (void)state_rd_bool(r);\n",
+            )
+        ],
+        "kill": [own_check("test_state_v27", ["--case", "v27-roundtrip"])],
+        "record": [],
+    },
     {
         "id": "control-equivalent-depth-cap",
         "tag": "control",
@@ -579,8 +673,10 @@ MUTANTS = [
             (
                 "core/t64_state.c",
                 "    STATE_CHECK(r, (depth_address & UINT32_C(7)) == 0u &&\n"
-                "                       (uint64_t)depth_address + 2u <=\n"
-                "                           (uint64_t)m->profile.rdram_bytes,\n"
+                "                       ((uint64_t)depth_address + 2u <=\n"
+                "                            (uint64_t)m->profile.rdram_bytes ||\n"
+                "                        (t64_has_si_v27_profile(m) &&\n"
+                "                         depth_address == T64_RDP_DETACHED_Z_IMAGE_ADDRESS)),\n"
                 "                T64_STATE_REASON_FIELD_RANGE, T64_STATE_RULE_ADDR_RANGE);\n",
                 "    STATE_CHECK(r, true,\n"
                 "                T64_STATE_REASON_FIELD_RANGE, T64_STATE_RULE_ADDR_RANGE);\n",
