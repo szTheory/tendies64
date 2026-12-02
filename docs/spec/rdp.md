@@ -631,3 +631,33 @@ hand-derived results are in `docs/spec/rdp-family-image-cases.md`; the tests are
 Limit: software policy where this document is silent, unqualified against hardware. No new state member, state version, container or profile text is involved; standard-mode rectangles, blits, copy-mode alpha compare and textured rectangles stay refused (VID-11).
 
 The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plan 15-04); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.
+
+## v1.3 family edge rule for edge-only triangles (VID-10, plan 15-13)
+
+This section applies only to the four provisional `si-v3` ids (descriptor 14,
+machine model 22, state 27), selected by the capability predicate
+`t64_has_rdp_triangle_edge_policy`. The cases, the packet words and the
+hand-derived pixel rows are in `docs/spec/rdp-family-triangle-cases.md`; the tests
+are `unit.core.rdp-family.triangle-edges`, `.triangle-lft-left` and
+`.triangle-legacy`.
+
+- The minor edge of a triangle span starts at XM with DxMDy above YM and at XL
+  with DxLDy from YM (derived from the field layout above: XH and XM are given at
+  YH, XL at YM).
+- lft = 1 makes the major edge the left end of the span and lft = 0 the right end
+  (derived from the field layout plus the pinned microcode routine's emission
+  rule, which sets the bit exactly when the middle vertex lies right of the major
+  edge).
+- The major edge, the attribute origin (XH and DxHDy at the pixel-centre row), the
+  coverage rule, the Y range and the shade, texture, depth, combiner and blender
+  routes are unchanged.
+
+The paragraph on `lft` in "Triangle profile and software raster policy" above
+(the Phase 7 reading: lft = 0 left-major, minor edge from XH and then XM) stays in
+force for every earlier id, byte for byte.
+
+Limit: the family edge rule is not qualified against hardware; the coverage rule
+and the signed encodings remain software policy. No profile text, policy string,
+state member, state version or `core/include` line changes.
+
+The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plans 15-09 and 15-13); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.

@@ -101,6 +101,8 @@ TEST_SOURCES = {
     "test_rsp_family_decode": "core/tests/test_rsp_family_decode.c",
     # plan 15-07 (VID-10): the VSAR raw slice and 48-bit accumulator rule cases
     "test_rsp_family_acc": "core/tests/test_rsp_family_acc.c",
+    # plan 15-13 (VID-10): the family triangle edge rule cases
+    "test_rdp_family_triangle": "core/tests/test_rdp_family_triangle.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -1094,6 +1096,41 @@ MUTANTS = [
             )
         ],
         "kill": [own_check("test_rsp_family_acc", ["--case", "acc48-multiply"])],
+        "record": [],
+    },
+    {
+        "id": "vid10-raster-lft-legacy",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the family span loop reads lft as the earlier ids do, lft 0 making the major edge the left end (plan 15-13, VID-10; the triangle-edges case reads no pixel in row 0 of packet R)",
+        "edits": [
+            (
+                "core/t64_rdp_raster.c",
+                "  major_left_flag = family_edges ? UINT64_C(1) : UINT64_C(0);\n",
+                "  major_left_flag = UINT64_C(0);\n",
+            )
+        ],
+        "kill": [own_check("test_rdp_family_triangle", ["--case", "triangle-edges"])],
+        "record": [],
+    },
+    {
+        "id": "vid10-raster-minor-origin",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the family minor edges start from XH above YM and from XM below YM again (plan 15-13, VID-10; the triangle-edges case reads row 0 of packet X and rows 4 to 7 of packet R)",
+        "edits": [
+            (
+                "core/t64_rdp_raster.c",
+                "  upper_minor_origin = family_edges ? xm16 : xh16;\n",
+                "  upper_minor_origin = xh16;\n",
+            ),
+            (
+                "core/t64_rdp_raster.c",
+                "  lower_minor_origin = family_edges ? xl16 : xm16;\n",
+                "  lower_minor_origin = xm16;\n",
+            ),
+        ],
+        "kill": [own_check("test_rdp_family_triangle", ["--case", "triangle-edges"])],
         "record": [],
     },
 ]
