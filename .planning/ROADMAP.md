@@ -157,11 +157,11 @@ Plans:
   2. On the new profiles, AI raises its interrupt at each DMA start, including from idle, as the cited source describes (AUD-05)
   3. With microcode running, split and whole advance give equal digests, and so do export and import during an in-flight DMA (VER-07)
   4. A script reports end-to-end latency, guest ticks per host second and the ratio to model time for named workloads only when final digest and completion tick equal their pins, adds no gate test and saves one sampling profile (PERF-01)
-**Plans**: 3/8 plans executed
+**Plans**: 4/8 plans executed
 - [x] 14-01-PLAN.md
 - [x] 14-02-PLAN.md
 - [x] 14-03-PLAN.md
-- [ ] 14-04-PLAN.md
+- [x] 14-04-PLAN.md
 - [ ] 14-05-PLAN.md
 - [ ] 14-06-PLAN.md
 - [ ] 14-07-PLAN.md
