@@ -18,12 +18,19 @@
  *   (none)              the accepted ROM
  *   QMIX_WRONG_SAMPLE   one authored sample of channel 0 differs (negative control); the schedule is
  *                       the same, so the comparison against the expected file must fail
+ *   QMIX_VARIANTS       the resampling variants of plan 14-07 (docs/spec/audio-mixer-variants.md):
+ *                       includes qmix_variants.inc (committed with its expectation before this path),
+ *                       writes the variant waveforms and settings blocks instead of the base ones and
+ *                       runs four commands, all played; every base line assembles unchanged without it
  */
         .set mips3
         .set noreorder
         .set noat
 
         .include "qmix_layout.inc"
+.ifdef QMIX_VARIANTS
+        .include "qmix_variants.inc"
+.endif
 
 /* ---- macros (the first eight as in the Phase 13 guest, with the MX_ names) ---------------- */
 
@@ -246,6 +253,52 @@
         addiu   $s2, $s2, MX_BATCH_BYTES
         .endm
 
+.ifdef QMIX_VARIANTS
+/* one variant channel record (slot \s of variant \v) at uncached \sbase; position 0 from the zero fill */
+        .macro vrecord sbase, v, s
+        put32   \sbase, MX_RECORDS_OFFSET + MX_RECORD_BYTES * \s + 0x04, MV_V\v\()_S\s\()_STEP
+        put32   \sbase, MX_RECORDS_OFFSET + MX_RECORD_BYTES * \s + 0x08, MV_V\v\()_S\s\()_LEN
+        put32   \sbase, MX_RECORDS_OFFSET + MX_RECORD_BYTES * \s + 0x0C, MV_V\v\()_S\s\()_LOOP
+        put32   \sbase, MX_RECORDS_OFFSET + MX_RECORD_BYTES * \s + 0x10, MV_V\v\()_S\s\()_WAVE
+        put32   \sbase, MX_RECORDS_OFFSET + MX_RECORD_BYTES * \s + 0x14, MV_V\v\()_S\s\()_FLAGS
+        .endm
+
+/* variant mixer command \k: the mix macro with the MV_ command words */
+        .macro vmix k
+        qput    0x04, MV_CMD\k\()_W1
+        qput    0x08, MV_CMD\k\()_OUT
+        qput    0x0C, MV_CMD\k\()_SETTINGS
+        qput    0x14, MX_CMD_TWS_MASK
+        qput    0x10, MX_CMD_TWS_SYNC
+        qput    0x00, MV_CMD\k\()_W0
+        flush
+        wait_status 0x200, 0x200, 400000
+        check_timeout MX_TO_SYNC + \k
+        wait_halt_pc MX_SYM_WAKEUP, 400000
+        check_timeout MX_TO_IDLE + \k
+        lw      $t0, 0x10($s0)
+        sw      $t0, R_CMD_BASE + R_CMD_STRIDE * \k + R_CMD_STATUS($s1)
+        li      $t1, MX_SP_PC_REG
+        lw      $t0, 0($t1)
+        andi    $t0, $t0, 0xFFF
+        sw      $t0, R_CMD_BASE + R_CMD_STRIDE * \k + R_CMD_PC($s1)
+        li      $t0, MX_ST_CLEAR_SYNC
+        sw      $t0, 0x10($s0)
+        lw      $t0, 0x10($s0)
+        sw      $t0, R_CMD_BASE + R_CMD_STRIDE * \k + R_CMD_STATUS_AFTER($s1)
+        li      $t3, MX_UNCACHED + MV_CMD\k\()_SETTINGS + MX_RECORDS_OFFSET
+        li      $t4, MX_UNCACHED + MX_PHYS_RESULTS + R_CMD_BASE + R_CMD_STRIDE * \k + R_CMD_POS
+        li      $t5, MX_WAVE_COUNT
+1:      lw      $t0, 0($t3)
+        addiu   $t3, $t3, MX_RECORD_BYTES
+        sw      $t0, 0($t4)
+        addiu   $t5, $t5, -1
+        bnez    $t5, 1b
+        addiu   $t4, $t4, 4
+        addiu   $s2, $s2, MX_BATCH_BYTES
+        .endm
+.endif
+
 /* ---- program ------------------------------------------------------------------------------- */
 
         .section .text.start, "ax"
@@ -263,10 +316,14 @@ _start:
         fill_words MX_PHYS_DUMMY, 4, 0
         fill_words MX_PHYS_XVOL_SAVE, MX_XVOL_BYTES / 4, 0
 
+.ifdef QMIX_VARIANTS
+        put32   $s1, R_VARIANT, MV_VARIANT_ID
+.else
 .ifdef QMIX_WRONG_SAMPLE
         put32   $s1, R_VARIANT, MX_VARIANT_WRONG
 .else
         put32   $s1, R_VARIANT, MX_VARIANT_MAIN
+.endif
 .endif
 
         /* output regions: the authored fill, then the OUTU neighbor words */
@@ -279,6 +336,41 @@ _start:
         put32   $s3, -4, MX_NEIGHBOR_BEFORE
         put32   $s3, MX_BUF_BYTES, MX_NEIGHBOR_AFTER
 
+.ifdef QMIX_VARIANTS
+        /* variant waveforms: zero every stride, then copy each channel's authored samples */
+        fill_words MV_PHYS_WAVES, MV_WAVE_COUNT * MV_WAVE_STRIDE / 4, 0
+        copy_words mv_v0_s0, MV_V0_S0_WAVE, MV_V0_S0_BYTES / 4
+        copy_words mv_v0_s1, MV_V0_S1_WAVE, MV_V0_S1_BYTES / 4
+        copy_words mv_v1_s0, MV_V1_S0_WAVE, MV_V1_S0_BYTES / 4
+        copy_words mv_v1_s1, MV_V1_S1_WAVE, MV_V1_S1_BYTES / 4
+        copy_words mv_v2_s0, MV_V2_S0_WAVE, MV_V2_S0_BYTES / 4
+        copy_words mv_v2_s1, MV_V2_S1_WAVE, MV_V2_S1_BYTES / 4
+        copy_words mv_v3_s0, MV_V3_S0_WAVE, MV_V3_S0_BYTES / 4
+        copy_words mv_v3_s1, MV_V3_S1_WAVE, MV_V3_S1_BYTES / 4
+
+        /* variant settings blocks S1 (V05), S2 (V20), S2U (V125), S3 (VLP): the base volume table and
+           the two records of the command */
+        fill_words MV_CMD0_SETTINGS, MX_SETTINGS_BYTES / 4, 0
+        fill_words MV_CMD1_SETTINGS, MX_SETTINGS_BYTES / 4, 0
+        fill_words MV_CMD2_SETTINGS, MX_SETTINGS_BYTES / 4, 0
+        fill_words MV_CMD3_SETTINGS, MX_SETTINGS_BYTES / 4, 0
+        volumes MV_CMD0_SETTINGS
+        volumes MV_CMD1_SETTINGS
+        volumes MV_CMD2_SETTINGS
+        volumes MV_CMD3_SETTINGS
+        li      $s3, MX_UNCACHED + MV_CMD0_SETTINGS
+        vrecord $s3, 0, 0
+        vrecord $s3, 0, 1
+        li      $s3, MX_UNCACHED + MV_CMD1_SETTINGS
+        vrecord $s3, 1, 0
+        vrecord $s3, 1, 1
+        li      $s3, MX_UNCACHED + MV_CMD2_SETTINGS
+        vrecord $s3, 2, 0
+        vrecord $s3, 2, 1
+        li      $s3, MX_UNCACHED + MV_CMD3_SETTINGS
+        vrecord $s3, 3, 0
+        vrecord $s3, 3, 1
+.else
         /* waveforms: zero every stride, then copy each channel's authored samples */
         fill_words MX_PHYS_WAVES, MX_WAVE_COUNT * MX_WAVE_STRIDE / 4, 0
         copy_words mx_wave0, MX_CH0_WAVE, MX_CH0_BYTES / 4
@@ -320,6 +412,7 @@ _start:
         record  $s3, 6
         record  $s3, 7
         record  $s3, 8
+.endif
 
         /* guest-image copies: kernel text, kernel data, state image, overlay data and text */
         copy_words mx_kernel_text, MX_PHYS_TEXT, MX_TEXT_WORDS
@@ -392,6 +485,47 @@ _start:
         andi    $t0, $t0, 0xFFF
         sw      $t0, R_BOOT_PC($s1)
 
+.ifdef QMIX_VARIANTS
+        /* variant schedule (docs/spec/audio-mixer-variants.md): V05 into OUT0, then the AI start */
+        vmix    0
+        put32   $s5, 0x10, MX_DACRATE
+        put32   $s5, 0x14, MX_BITRATE
+        put32   $s5, 0x08, 1
+        ai_submit MV_CMD0_OUT
+        observe 0
+
+        /* V20 into OUT1 while OUT0 plays; OUT1 queued; observation 1 */
+        vmix    1
+        ai_submit MV_CMD1_OUT
+        observe 1
+
+        /* V125 into OUT2; not full; observation 2; acknowledge; observation 3; OUT2 queued; 4 */
+        vmix    2
+        wait_ai_not_full 4000000
+        check_timeout MX_TO_AI_NOT_FULL + 0
+        observe 2
+        ai_ack
+        observe 3
+        ai_submit MV_CMD2_OUT
+        observe 4
+
+        /* VLP into OUT3; not full; observation 5; acknowledge; 6; OUT3 queued; 7 */
+        vmix    3
+        wait_ai_not_full 4000000
+        check_timeout MX_TO_AI_NOT_FULL + 1
+        observe 5
+        ai_ack
+        observe 6
+        ai_submit MV_CMD3_OUT
+        observe 7
+
+        /* not full (OUT2 done, OUT3 promoted); observation 8; acknowledge; observation 9 */
+        wait_ai_not_full 4000000
+        check_timeout MX_TO_AI_NOT_FULL + 2
+        observe 8
+        ai_ack
+        observe 9
+.else
         /* schedule step 3: A1 into OUT0 */
         mix     0
 
@@ -440,6 +574,7 @@ _start:
         observe 8
         ai_ack
         observe 9
+.endif
 
         /* step 11: idle; observation 10; the DMEM filter state (left then right, 128 bytes) */
         wait_ai_idle 4000000

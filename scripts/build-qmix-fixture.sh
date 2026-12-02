@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds the two Phase 14 mixer ROMs from fixtures/qmix/qmix.S (AUD-04, plan 14-02).
+# Builds the Phase 14 mixer ROMs from fixtures/qmix/qmix.S (AUD-04, plan 14-02; the resampling
+# variants ROM added by plan 14-07).
 # Provenance: a copy of scripts/build-qtrace-fixture.sh (same pinned asset, payload, Binutils
 # and packer source hashes, same prerequisite and layout checks) with its own source list,
 # stems and metadata schema, the embedded pinned queue kernel and mixer segments (built by
@@ -8,7 +9,7 @@
 # ELFs (the build fails when one differs). The guest includes no generated file. The earlier
 # builders are not modified. Distributed under the repository license (Apache-2.0).
 #
-# Modes: --build (assemble, link, pack the two ROMs), --qualify (identity of the built ROMs
+# Modes: --build (assemble, link, pack the three ROMs), --qualify (identity of the built ROMs
 # against their manifest rows). The ROMs are build-only: each embeds the Unlicense microcode
 # and the IPL3 asset, so they are never committed or uploaded.
 set -eu
@@ -36,12 +37,13 @@ UCODE_OUT=build/fixtures/ucode/$UCODE_PIN/out
 NM=${T64_MIPS_NM:-$TOOL_DIR/mips64-elf-nm}
 
 # stem and manifest id pairs (a variant is the same source with one assembler symbol)
-QMIX_STEMS='phase14-qmix-s32k phase14-qmix-wrong-sample-s32k'
+QMIX_STEMS='phase14-qmix-s32k phase14-qmix-wrong-sample-s32k phase14-qmix-variants-s32k'
 LAYOUT=fixtures/qmix/qmix_layout.inc
 manifest_id() {
     case $1 in
         phase14-qmix-s32k) printf 'qmix-rom\n' ;;
         phase14-qmix-wrong-sample-s32k) printf 'qmix-wrong-sample-rom\n' ;;
+        phase14-qmix-variants-s32k) printf 'qmix-variants-rom\n' ;;
         *) die "unknown stem $1" ;;
     esac
 }
@@ -103,11 +105,12 @@ verify_prerequisites() {
     sh scripts/build-ucode.sh --qualify >/dev/null || die 'built kernel segments differ from their recorded digests'
 }
 
-# The model and the expected file are not inputs of the ROM bytes, so they are left
-# out and can gain modes without moving the manifest rows.
+# The model and the expected files are not inputs of the ROM bytes, so they are left
+# out and can gain modes without moving the manifest rows. The variants include is an
+# input of the variants ROM only (plan 14-07).
 source_content_sha256() {
     cat fixtures/qmix/qmix.S fixtures/qmix/qmix.ld fixtures/qmix/qmix_layout.inc \
-        fixtures/qmix/qmix_waves.inc \
+        fixtures/qmix/qmix_waves.inc fixtures/qmix/qmix_variants.inc \
         "$UCODE_OUT/rsp_queue.text.bin" "$UCODE_OUT/rsp_queue.data.bin" \
         "$UCODE_OUT/rsp_mixer.text.bin" "$UCODE_OUT/rsp_mixer.data.bin" \
         tools/fixture/t64_rom_pack.c tools/common/t64_sha256.c \
@@ -270,8 +273,12 @@ run_build() {
         fixtures/qmix/qmix.S fixtures/qmix/qmix.ld ''
     build_variant "$staging" phase14-qmix-wrong-sample-s32k \
         fixtures/qmix/qmix.S fixtures/qmix/qmix.ld QMIX_WRONG_SAMPLE
+    build_variant "$staging" phase14-qmix-variants-s32k \
+        fixtures/qmix/qmix.S fixtures/qmix/qmix.ld QMIX_VARIANTS
     cmp -s "$staging/phase14-qmix-s32k.z64" "$staging/phase14-qmix-wrong-sample-s32k.z64" && \
         die 'the wrong-sample control ROM equals the accepted ROM'
+    cmp -s "$staging/phase14-qmix-s32k.z64" "$staging/phase14-qmix-variants-s32k.z64" && \
+        die 'the variants ROM equals the accepted ROM'
     for stem in $QMIX_STEMS; do
         write_metadata "$staging" "$stem"
         mv "$staging/$stem.z64" "build/fixtures/$stem.z64"
