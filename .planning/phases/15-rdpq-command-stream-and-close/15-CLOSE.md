@@ -113,7 +113,8 @@ Nothing is claimed about libdragon software, games, accuracy or hardware compati
   - VID-10: 15-06, 15-07, 15-08, 15-09, 15-13;
   - VER-08: 15-04, 15-10;
   - GATE-05: 15-11;
-  - CARRY-02: 15-10.
+  - CARRY-02: 15-10;
+  - all six ids also sit under requirements-partial of 15-12-SUMMARY.md (this plan) and move with them.
 - REQUIREMENTS.md: tick VID-08, VID-09, VID-10, VER-08, GATE-05 and CARRY-02, and set their traceability rows to
   Complete.
 - ROADMAP.md: tick the Phase 15 row and its plan list (15-01 to 15-13), and record the phase as complete.
