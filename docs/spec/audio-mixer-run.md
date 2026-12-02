@@ -53,7 +53,7 @@ Both compare points of `docs/spec/audio-mixer-cases.md` are judged by exact byte
 - Refusal count: 0 on the accepted ROM, the wrong-sample ROM and the earlier id.
 - Resource-limit yields: 0 (the observer never waited on the packet queue).
 - IMEM-destination SP DMA descriptors once the kernel runs: one, the kernel overlay path loading the mixer text to IMEM
-  offset 0x288 (2712 bytes) with the RSP running at PC 0x248; the destination does not contain the PC at issue and no
+  offset 0x288 (2712 bytes) with the RSP running at PC 0x248 (observation of this run, not a pin and not asserted by any test); the destination does not contain the PC at issue and no
   tick of the transfer had the PC inside it. The guest's boot load of the kernel text (IMEM offset 0, 648 bytes) runs
   with the RSP halted. The mixer itself issued no IMEM-destination DMA. Every IMEM destination was checked against the
   `ACTIVE_IMEM_WRITE` exclusion; none covered the PC.
