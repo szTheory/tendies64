@@ -56,3 +56,9 @@
 10	^(unit\.core\.profile\.v2[67]|unit\.core\.profile\.v27-(registry|differential|predicates)|unit\.core\.ucode\.probe|repo\.ucode-refusal-scan|repo\.si-membership-sites)
 25	^(repo\.abi|repo\.stale|unit\.core\.api\.|install\.abi-1\.0-consumer)
 3	^(repo\.provisional-profiles|repo\.docs|repo\.docs-selftest)$
+# Plan 13-10 registers the state 27 digest, import and Z image cases (counts measured with ctest -N -R).
+1	^unit\.core\.digest\.v27-completeness$
+1	^unit\.core\.digest\.v27-strip-differential$
+1	^unit\.core\.state\.v27-hostile-import$
+1	^unit\.core\.state\.v27-zimage$
+5	^(unit\.core\.(digest\.v27-completeness|state\.v27-(hostile-import|zimage))|repo\.rsp-no-hle|repo\.si-membership-sites)$

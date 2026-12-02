@@ -735,6 +735,10 @@ typedef struct {
   uint32_t dpc_buffer_busy_counter;
   uint32_t dpc_pipe_busy_counter;
   uint32_t dpc_tmem_counter;
+  /* State 27 (plan 13-10): the running END latch (0: none latched). Phase 15
+   * owns the behavior; the member only exists, hashes, exports, imports and
+   * resets. */
+  uint32_t dpc_active_end;
   uint32_t pending_command_address;
   uint32_t pending_command_byte;
   uint32_t pending_opcode_field;
@@ -827,6 +831,9 @@ typedef struct {
   bool combine_mode_valid;
   bool render_triangle;
   bool shade_triangle;
+  /* State 27 (plan 13-10): the pipe stays open after the words drain until
+   * SyncFull completes (Phase 15 owns the behavior). */
+  bool dpc_pipe_open;
 } t64_rdp_state;
 
 typedef struct {
@@ -1446,6 +1453,11 @@ static inline bool t64_has_rsp_dma_beat_policy(const t64_machine *machine) {
          machine->profile.machine_model_version == 22u &&
          machine->profile.state_serialization_version == 27u;
 }
+
+/* The one Z image address beyond RDRAM that state 27 accepts: the detached
+ * image of the VID-09 path (a software policy where docs/spec/rdp.md is
+ * silent). The address is stored and no memory is written through it. */
+#define T64_RDP_DETACHED_Z_IMAGE_ADDRESS UINT32_C(0x00800000)
 
 /* SI device family: the exact 12/20/25, 13/21/26 or 14/22/27 tuple. */
 static inline bool t64_has_si_profile(const t64_machine *machine) {
@@ -2096,6 +2108,9 @@ static inline bool t64_internal_storage_range(t64_host_storage storage,
 #define T64_DIGEST_CLASS_IDENTITY UINT32_C(1)
 #define T64_DIGEST_CLASS_MARKER UINT32_C(2)
 #define T64_DIGEST_CLASS_NEW UINT32_C(3)
+/* State 27 (plan 13-10): the second new-span level, the members only the state
+ * 27 stream carries, so a stripped v27 stream equals the v26 stream. */
+#define T64_DIGEST_CLASS_NEW27 UINT32_C(4)
 
 typedef struct {
   size_t offset;

@@ -81,6 +81,8 @@ MUTATION_SEEDS = (
     "AI scheduler admission body mutation",
     "missing RDP combiner object file",
     "RDP depth evaluate body mutation",
+    "RDP apply_pending_command body mutation",
+    "RDP set_refusal body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -898,6 +900,25 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
     _must_reject("RDP depth evaluate body mutation", source_root, build_root)
     depth_path.write_text(original_depth, encoding="utf-8")
     seeds_run += 1
+
+    # Plan 13-10: the refreshed digests of apply_pending_command and
+    # set_refusal are live; one added statement inside each body must fail.
+    rdp_body_path = source_root / "core" / "t64_rdp.c"
+    original_rdp_body = rdp_body_path.read_text(encoding="utf-8")
+    for body_label, body_anchor in (
+        ("apply_pending_command", "  if (opcode == RDP_OP_SET_Z_IMAGE) {\n"),
+        ("set_refusal", "  machine->rdp.dpc_pipe_open = false;\n"),
+    ):
+        if original_rdp_body.count(body_anchor) != 1:
+            raise AssertionError(f"{body_label} mutation anchor is not unique")
+        rdp_body_path.write_text(
+            original_rdp_body.replace(
+                body_anchor, body_anchor + "  machine->rdp.copy_count++;\n", 1),
+            encoding="utf-8",
+        )
+        _must_reject(f"RDP {body_label} body mutation", source_root, build_root)
+        rdp_body_path.write_text(original_rdp_body, encoding="utf-8")
+        seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(
         temp_root / "missing-rdp-combiner-object"

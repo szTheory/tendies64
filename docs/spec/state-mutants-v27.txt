@@ -1,0 +1,43 @@
+# Structure-aware state-import mutants for state 27 (plan 13-10, CORE-07).
+#
+# One row per mutant: name :: status :: reason :: section id :: rule
+# The row format, the names and the reading are those of docs/spec/state-mutants-v26.txt,
+# which stays frozen at its Phase 10 rows; the state 27 rows live here so that file and
+# the count sentences of docs/spec/state-container.md do not move. Names are the closed
+# names of core/include/tendies64/t64_machine.h without the T64_STATUS_,
+# T64_STATE_REASON_ and T64_STATE_RULE_ prefixes; section id is the T64_STATE_SECTION_*
+# number of the section the report names (0: none) and the rule is NONE where the reason
+# has none. Section 8 is the RDP and VI section.
+#
+# Authored before the C table of core/tests/test_state_v27.c from the layout of
+# docs/spec/state-container.md ("Container v3 (state 27)"): section 8 carries the two
+# state 27 members as u32 words directly behind the five depth scalars (dpc_active_end,
+# then dpc_pipe_open), and the depth address rule widens by exactly one address,
+# 0x00800000 (the detached Z image, a software policy). The importer rules are: END
+# aligned to 8 and at most the end of the memory the XBUS bit selects (4096 with XBUS,
+# else the RDRAM size), a latched END (non-zero) at least the transfer cursor, and a
+# pipe flag of 0 or 1. The test compares this file with its table name by name, in this
+# order, tuple by tuple.
+#
+# Every mutant is applied to an accepted state 27 blob (an idle machine of the si-v3 stem
+# id with injected members), keeps magic, per-section hashes, trailer and declared digest
+# valid by re-signing with the domain text of the blob, and must reach exactly its own
+# tuple with the machine allocation byte identical and the allocator counters unchanged.
+# The rows with state 26 targets start from a state 26 blob of the matching si-v2 machine.
+#
+# the running END latch and the pipe flag
+v27-active-end-unaligned :: STATE_RANGE :: FIELD_RANGE :: 8 :: ADDR_RANGE
+v27-active-end-beyond-ram :: STATE_RANGE :: FIELD_RANGE :: 8 :: ADDR_RANGE
+v27-active-end-beyond-dmem-with-xbus :: STATE_RANGE :: FIELD_RANGE :: 8 :: ADDR_RANGE
+v27-current-above-active-end :: STATE_RANGE :: FIELD_RANGE :: 8 :: LEN_LE
+v27-pipe-open-two :: STATE_RANGE :: FIELD_RANGE :: 8 :: BOOL_01
+# the depth address rule: widened by the detached address only, closed everywhere else
+v27-depth-address-beyond-ram :: STATE_RANGE :: FIELD_RANGE :: 8 :: ADDR_RANGE
+v27-depth-address-near-detached :: STATE_RANGE :: FIELD_RANGE :: 8 :: ADDR_RANGE
+v27-depth-address-unaligned :: STATE_RANGE :: FIELD_RANGE :: 8 :: ADDR_RANGE
+v26-depth-address-detached-refused :: STATE_RANGE :: FIELD_RANGE :: 8 :: ADDR_RANGE
+# the state 27 domain and the state pairing
+v27-domain-state-26-text :: STATE_FORMAT :: SECTION_BOUNDS :: 0 :: NONE
+v26-domain-state-27-text :: STATE_FORMAT :: SECTION_BOUNDS :: 0 :: NONE
+v27-machine-state-26-blob :: STATE_VERSION :: STATE_VERSION :: 0 :: NONE
+v26-machine-state-27-blob :: STATE_VERSION :: STATE_VERSION :: 0 :: NONE

@@ -99,6 +99,8 @@ static void set_refusal(t64_machine *machine, uint32_t reason) {
   machine->rdp.pending_triangle_word_count = 0u;
   machine->rdp.render_triangle = false;
   machine->rdp.shade_triangle = false;
+  machine->rdp.dpc_active_end = 0u;
+  machine->rdp.dpc_pipe_open = false;
 }
 
 static void finish_if_idle(t64_rdp_state *rdp, uint32_t next) {
@@ -473,7 +475,9 @@ static t64_status apply_pending_command(t64_machine *machine) {
     if (!t64_has_rdp_depth_profile(machine) ||
         (word & UINT64_C(0x00fffffffc000000)) != 0u ||
         (address_value & UINT32_C(7)) != 0u ||
-        address_value > machine->profile.rdram_bytes - 2u) {
+        (address_value > machine->profile.rdram_bytes - 2u &&
+         !(t64_has_si_v27_profile(machine) &&
+           address_value == T64_RDP_DETACHED_Z_IMAGE_ADDRESS))) {
       rdp->dpc_current = address;
       record_command(machine, word, command_byte, opcode);
       set_refusal(machine, T64_RDP_REFUSAL_INVALID_IMAGE);

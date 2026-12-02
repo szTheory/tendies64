@@ -1159,7 +1159,7 @@ static const rdp_member rdp_members[] = {
 
 /* The structure has no member the table does not name (a new member changes
  * the size, or lands in padding that the inert sweep below flips). */
-#define RDP_STATE_SIZE 5144u
+#define RDP_STATE_SIZE 5152u
 _Static_assert(sizeof(t64_rdp_state) == RDP_STATE_SIZE,
                "t64_rdp_state changed: add the new member to rdp_members");
 

@@ -1124,6 +1124,53 @@ set_tests_properties(unit.core.digest.v26-completeness
   LABELS "unit;phase10"
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 
+# Digest v27 (plan 13-10, CORE-07): the completeness flip over every member of the state 27
+# stream (the two new RDP members included) and the strip differential against the v26 stream
+# with a second new-span level. The binary includes the v26 test source for its stream capture
+# and builders. COST is the measured native seconds; TIMEOUT is a literal of at least 3.5 times
+# that and twice the COST (F-108).
+add_executable(test_digest_v27 tests/test_digest_v27.c)
+target_include_directories(test_digest_v27 PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_digest_v27 PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_digest_v27)
+add_dependencies(test_digest_v27 t64-boot-fixtures)
+add_test(NAME unit.core.digest.v27-completeness
+  COMMAND test_digest_v27 --case v27-completeness)
+add_test(NAME unit.core.digest.v27-strip-differential
+  COMMAND test_digest_v27 --case v27-strip-differential)
+set_tests_properties(unit.core.digest.v27-completeness
+  unit.core.digest.v27-strip-differential PROPERTIES
+  LABELS "unit;phase13"
+  TIMEOUT 30
+  COST 2
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+
+# State 27 export, import and Z image rules (plan 13-10, CORE-07): the round trip of the two
+# new members, the hostile rows of docs/spec/state-mutants-v27.txt and the widened Z image
+# rules. COST is the measured native seconds; TIMEOUT is a literal of at least 3.5 times that
+# and twice the COST (F-108).
+add_executable(test_state_v27 tests/test_state_v27.c)
+target_include_directories(test_state_v27 PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_state_v27 PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_state_v27)
+add_dependencies(test_state_v27 t64-boot-fixtures)
+add_test(NAME unit.core.state.v27-hostile-import
+  COMMAND test_state_v27 --case v27-hostile-import)
+add_test(NAME unit.core.state.v27-zimage
+  COMMAND test_state_v27 --case v27-zimage)
+set_tests_properties(unit.core.state.v27-hostile-import
+  unit.core.state.v27-zimage PROPERTIES
+  LABELS "unit;phase13"
+  TIMEOUT 30
+  COST 2
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_STATE_MUTANT_INVENTORY_V27=${CMAKE_SOURCE_DIR}/docs/spec/state-mutants-v27.txt")
+
 # Depth on the descriptor 13 family (plan 10-10): accepted effect with exact
 # color, depth and sidecar literals, the wrong-depth control, and the four Z
 # opcodes, modes and sidecar writers, in a new binary so the oracle-bound

@@ -85,6 +85,12 @@ static void hash_u32_new(t64_digest_sink *sink, uint32_t value) {
   hash_u32_class(sink, value, T64_DIGEST_CLASS_NEW);
 }
 
+/* State 27 (plan 13-10): members only the state 27 stream carries use the
+ * second new-span class, so a stripped v27 stream equals the v26 stream. */
+static void hash_u32_new27(t64_digest_sink *sink, uint32_t value) {
+  hash_u32_class(sink, value, T64_DIGEST_CLASS_NEW27);
+}
+
 static void hash_u64_new(t64_digest_sink *sink, uint64_t value) {
   hash_u32_new(sink, (uint32_t)(value >> 32));
   hash_u32_new(sink, (uint32_t)value);
@@ -752,6 +758,12 @@ t64_status t64_digest_stream(const t64_machine *machine,
         hash_u32_new(sink, rdp->primitive_z);
         hash_u32_new(sink, rdp->primitive_dz);
         hash_u32_new(sink, rdp->primitive_depth_valid ? 1u : 0u);
+        if (has_v27_domain) {
+          /* State 27 (plan 13-10): the running END latch and the pipe-open
+           * flag, directly behind the five depth scalars. */
+          hash_u32_new27(sink, rdp->dpc_active_end);
+          hash_u32_new27(sink, rdp->dpc_pipe_open ? 1u : 0u);
+        }
       }
       hash_u32(sink, rdp->work_policy_version);
       hash_u32(sink, rdp->random_state);

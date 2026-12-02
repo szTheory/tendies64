@@ -402,6 +402,10 @@ install.abi-1.0-consumer
 unit.core.profile.v27-predicates
 unit.core.profile.v27-registry
 unit.core.profile.v27-differential
+unit.core.digest.v27-completeness
+unit.core.digest.v27-strip-differential
+unit.core.state.v27-hostile-import
+unit.core.state.v27-zimage
 repo.provisional-profiles'
 
 CPU_COVERAGE_OPCODES='ADD

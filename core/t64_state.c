@@ -1689,6 +1689,9 @@ static void state_read_rdp(state_reader *r) {
   uint32_t depth_address = 0u;
   bool depth_valid = false;
   bool primitive_depth_valid = false;
+  uint32_t current;
+  uint32_t active_end = 0u;
+  bool xbus;
   uint64_t packet[T64_RDP_TRIANGLE_MAX_WORDS];
   uint32_t x_begin;
   uint32_t x_end;
@@ -1700,7 +1703,8 @@ static void state_read_rdp(state_reader *r) {
 
   F32(rdp->dpc_start);
   F32(rdp->dpc_end);
-  F32(rdp->dpc_current);
+  current = state_rd32(r);
+  STATE_STORE(r, rdp->dpc_current, current);
   F32(rdp->dpc_status);
   F32(rdp->dpc_clock_counter);
   F32(rdp->dpc_buffer_busy_counter);
@@ -1819,9 +1823,15 @@ static void state_read_rdp(state_reader *r) {
      * The two primitive words are 16-bit registers (SetPrimDepth keeps the
      * low halves of its two fields). */
     depth_address = state_rd32(r);
+    /* State 27 (plan 13-10) widens the range by exactly one address: the
+     * detached Z image of the VID-09 path (software policy, see
+     * docs/spec/state-container.md "Container v3 (state 27)"). Version 26
+     * keeps the RDRAM range only. */
     STATE_CHECK(r, (depth_address & UINT32_C(7)) == 0u &&
-                       (uint64_t)depth_address + 2u <=
-                           (uint64_t)m->profile.rdram_bytes,
+                       ((uint64_t)depth_address + 2u <=
+                            (uint64_t)m->profile.rdram_bytes ||
+                        (t64_has_si_v27_profile(m) &&
+                         depth_address == T64_RDP_DETACHED_Z_IMAGE_ADDRESS)),
                 T64_STATE_REASON_FIELD_RANGE, T64_STATE_RULE_ADDR_RANGE);
     STATE_STORE(r, rdp->depth_image_address, depth_address);
     depth_valid = state_rd_bool(r);
@@ -1830,6 +1840,14 @@ static void state_read_rdp(state_reader *r) {
     F32_U16(rdp->primitive_dz);
     primitive_depth_valid = state_rd_bool(r);
     STATE_STORE(r, rdp->primitive_depth_valid, primitive_depth_valid);
+    if (t64_has_si_v27_profile(m)) {
+      /* State 27 (plan 13-10): the running END latch and the pipe-open flag.
+       * The END range depends on the XBUS bit read below, so the rules run
+       * after the flags of the block. */
+      active_end = state_rd32(r);
+      STATE_STORE(r, rdp->dpc_active_end, active_end);
+      FBOOL(rdp->dpc_pipe_open);
+    }
   }
   F32(rdp->work_policy_version);
   F32(rdp->random_state);
@@ -1861,7 +1879,8 @@ static void state_read_rdp(state_reader *r) {
   STATE_STORE(r, rdp->render_active, render_active);
   STATE_STORE(r, rdp->fence_pending, fence_pending);
   STATE_STORE(r, rdp->busy, busy);
-  FBOOL(rdp->dpc_xbus);
+  xbus = state_rd_bool(r);
+  STATE_STORE(r, rdp->dpc_xbus, xbus);
   freeze = state_rd_bool(r);
   flush = state_rd_bool(r);
   STATE_STORE(r, rdp->dpc_freeze, freeze);
@@ -1873,6 +1892,21 @@ static void state_read_rdp(state_reader *r) {
   STATE_STORE(r, rdp->command_pending, command_pending);
   STATE_STORE(r, rdp->texrect_pending, texrect_pending);
   FBOOL(rdp->render_texture_flip);
+  if (t64_has_si_v27_profile(m)) {
+    /* State 27 (plan 13-10): the running END is aligned to 8 and inside the
+     * memory the XBUS bit selects (the register write rule of
+     * core/t64_rdp.c), and the transfer cursor never passes a latched END.
+     * Zero means no END latched. A pipe left open with the device idle and no
+     * event is a state (the SyncFull wait of Phase 15), so the idle and
+     * in-flight rule below is unchanged. */
+    STATE_CHECK(r, (active_end & UINT32_C(7)) == 0u &&
+                       (xbus ? active_end <= UINT32_C(0x1000)
+                             : (uint64_t)active_end <=
+                                   (uint64_t)m->profile.rdram_bytes),
+                T64_STATE_REASON_FIELD_RANGE, T64_STATE_RULE_ADDR_RANGE);
+    STATE_CHECK(r, active_end == 0u || current <= active_end,
+                T64_STATE_REASON_FIELD_RANGE, T64_STATE_RULE_LEN_LE);
+  }
   /* A triangle render flag always belongs to a render in progress (the
    * refusal path and the last row clear both together). */
   STATE_CHECK(r, !render_triangle || render_active,
