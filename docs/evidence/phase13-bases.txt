@@ -15,3 +15,5 @@ Recorded before the first core edit of plan 13-08 (the digest sweep compares eve
 - rdpq expectations commit: 9f10185b79a8433a3d05f03dd8fa50ff216fe1b6
 - VID-10 decode expectations commit: 2bdf3391696820dc83437fbf056a16c663ca8d7e
 - VID-10 accumulator and VSAR expectations commit: fe124fac500be15e818aed1cf61825eeda4a3211
+- qtri model commit: 02476cc062cdc0c1f7e6826f61e3a2335c5b1680
+- qtri expectations commit: 8af10629c469b7728e2489484f0e2691213d012e
