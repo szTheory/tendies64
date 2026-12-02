@@ -280,6 +280,16 @@ add_test(NAME repo.qmix-model-selftest
 set_tests_properties(repo.qmix-model-selftest PROPERTIES
   LABELS "runner;phase14" TIMEOUT 20 COST 0.1 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 14 AUD-04 variants (plan 14-07): the resampling variant expectation selftest (standard library
+# and the unchanged base model only, no build, no ROM): hand index sequences per step, the loop wrap,
+# positions, hand frame rows, safe-input rules, the base-bytes guard and byte equality with
+# fixtures/qmix/qmix_variants.expected.json. Registered before the variant ROM exists. Measured 0.04 s
+# natively; COST rounded up, literal TIMEOUT far above 3.5 times it.
+add_test(NAME repo.qmix-variants-selftest
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qmix/qmix_variants.py --selftest)
+set_tests_properties(repo.qmix-variants-selftest PROPERTIES
+  LABELS "runner;phase14" TIMEOUT 20 COST 0.1 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # Phase 14 AUD-04 (plan 14-02): identity of the two built mixer ROMs (t64-phase14-qmix-fixture)
 # against their build-only manifest rows, plus the literal-offset cross-check against nm of the
 # pinned kernel and mixer ELFs. No ROM runs here. Measured 0.8 s natively; COST rounded up,
