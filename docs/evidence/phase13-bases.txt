@@ -8,3 +8,4 @@ Recorded before the first core edit of plan 13-08 (the digest sweep compares eve
 - Mixer model commit: 3034725b8c5992d340587f3077e2ff48ea707789
 - Mixer expectations commit: 88904a597b5ec0bb33f1ac4a47ff242a36b984e8
 - VER-07 invariants commit: 6e98bfa6a00f64f66f350df3fa5885e4cccbeff2
+- Mixer variants expectations commit: c2449a980c3dbed575661b8a83ddaf8be78163f0
