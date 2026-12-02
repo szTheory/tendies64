@@ -467,3 +467,13 @@ Phase 14 touches none. Listed with their defaults so a plan does not drift into 
 - **O-9** Owner stops: none touched (decision 11). Physical console measurement, protected ROMs, paid services, D2, D4 to D8 and any release or tag stay untouched; the default for each is the software-only path.
 
 </deferred>
+
+## Orchestrator adjudication of the research questions (binding for planning)
+- Q1 (VMACF alignment): the vendor guide PDF is NOT fetched (not a text file, rights not documented). A3 is committed with a silent ninth channel, which proves the large core runs and does not prove VMACF alignment. The VMACF limit is recorded in the spec text and the close record. If a later source settles it, a core fix is a new numbered plan, not part of this phase.
+- Q2: keep the preserve-ACC47..32 policy; design the sets around it and assert both accumulator variants give equal PCM in the model.
+- Q3: C1 (the A2 saturation row becomes a wrap row), C2 (step 1.0 is 0x2000 for 16-bit and 0x1000 for 8-bit) and C3 (filter state stays in DMEM, initial state zero, the guest patches the RDRAM overlay data header) are adopted; the research file wins over this CONTEXT where they differ.
+- Q4: the double-buffered guest design is adopted for VER-07.
+- Q5: no PDF fetch (see Q1).
+- Q6: the local interpreter source file stays unused and unread from now on; nothing may cite it.
+- Q7: mutants, qualification and PERF runs wait for load of 8 or below, up to 30 minutes, and record rather than force.
+- AUD-05 uses the n64brew page at revision 5924 (hashes in 14-RESEARCH.md); the idle-start row is labelled "cited (secondary), interpretation for the idle case".
