@@ -660,3 +660,12 @@ pure-passthrough handler, named in the cases document).
   software-only path.
 
 </deferred>
+
+## Orchestrator adjudication of the research findings (binding for planning)
+- Accumulator rule (research finding 1, questions 1 and 3): the VID-10 triangle path needs the 48-bit accumulator read through VSAR. A family-gated accumulator rule is settled by hand arithmetic before any run, from the cited page plus the microcode's own consumption pattern, and every variant not derivable that way is labelled software policy. It is its own early task (plan 15-07 task 1) in the sealed function; if it does not fit four tasks it moves to the reserved fix slot 15-13. If it cannot be settled at all, VID-10 is cut under decision 5 (the ROADMAP cut order), with the consequence recorded in the close record; this is not an owner stop.
+- DPC (finding 3, question 2): no new state member and no stored END_PENDING bit. If the DPC rows cannot be met without a sixth member, plan 15-01 stops and the run stops (the stop condition of decision 2); do not add a member.
+- NoOp and the detached colour image are accepted on the family only, per decision 3.
+- GATE-05 (finding 6): the new-test budget is at most 60 hosted seconds summed over all new names for the phase. The trim list T0..T3 of the research is allowed in risk order; T4 (dropping the duplicate rsp-no-hle run in the audio qualification step) and T5 (Binutils make -j edit) are NOT allowed because they edit closed-qualifier inputs. Over 750 s: one rerun, then a numbered trim plan; limits are never widened.
+- CARRY-02 (finding 7): only the open items are planned: three COST values, HR-01, HR-02 (with the closed-qualifier pre-check and a written disposition if an edit would break a qualifier), and the two SECURITY records.
+- The planner also writes 15-VALIDATION.md (nyquist) from the research Validation Architecture section.
+- Question 4 (import-v26-hostile cost): COST follows the locked native-seconds rule, measured on an idle host; record the odd hosted ratio, change no timeout.
