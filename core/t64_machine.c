@@ -1297,7 +1297,7 @@ static const t64_profile_descriptor
         .guest_time_bound_policy = "inclusive-idle-advance-v1", \
         .halt_precedence_policy = "halt-at-bound-wins-v1", \
         .pi_register_policy = "bounded-pi-register-and-cart-dma-v1", \
-        .sp_register_policy = "rsp-issue-status-dma-policy-v1", \
+        .sp_register_policy = "rsp-issue-status-dma-sp-break-resume-v1", \
         .device_error_policy = "sticky-pi-error-v1", \
         .dma_cancel_policy = "token-match-complete-once-v1", \
         .dma_visibility_policy = "rsp-one-beat-per-issue-v1", \

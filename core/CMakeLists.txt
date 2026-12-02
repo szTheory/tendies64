@@ -1114,6 +1114,33 @@ set_tests_properties(unit.core.profile.v27-registry
   COST 2
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_BOOT_FIXTURES_DIR=${T64_BOOT_FIXTURE_DIR}")
 
+# RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
+# docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the
+# functional and si-v2 ids. COST is the measured native seconds; TIMEOUT is a literal of at
+# least 3.5 times that and twice the COST (F-108).
+add_executable(test_rsp_break_resume tests/test_rsp_break_resume.c)
+target_include_directories(test_rsp_break_resume PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_rsp_break_resume PRIVATE t64_core)
+t64_target_warnings(test_rsp_break_resume)
+add_dependencies(test_rsp_break_resume t64-boot-fixtures)
+add_test(NAME unit.core.rsp.break-resume
+  COMMAND test_rsp_break_resume --case break-resume)
+add_test(NAME unit.core.rsp.sp-pc-discard
+  COMMAND test_rsp_break_resume --case sp-pc-discard)
+add_test(NAME unit.core.rsp.status-mask
+  COMMAND test_rsp_break_resume --case status-mask)
+add_test(NAME unit.core.rsp.resume-legacy
+  COMMAND test_rsp_break_resume --case resume-legacy)
+set_tests_properties(unit.core.rsp.break-resume unit.core.rsp.sp-pc-discard
+  unit.core.rsp.status-mask unit.core.rsp.resume-legacy PROPERTIES
+  LABELS "unit;phase13"
+  TIMEOUT 30
+  COST 0.1
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+
 # Digest v26 (plan 10-09): the completeness flip over every member of the RDP
 # block and the tables, and the strip differential against the v25 stream.
 add_executable(test_digest_v26 tests/test_digest_v26.c)

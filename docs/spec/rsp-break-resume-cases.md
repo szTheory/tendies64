@@ -76,7 +76,7 @@ The raw word stays in the bus trace.
 | RSP origin | RSP program writes 0xFE000400 (SET_SIG0 plus bits 25-31) through MTC0 to register 4 | behaves as 0x00000400: SIG0 set, instruction retires | cited: `rsp_queue.inc` writes a whole command word with the high byte holding a command id into this register, and states that the register uses only 25 bits; the Interface page (oldid 5376) lists bits 31-25 of the write layout as unused (it does not say "ignored") |
 | CPU origin | host bus write of 0xFE000400 to SP_STATUS | behaves as 0x00000400 | software policy (the wiki unused-bit marking, applied to the host origin) |
 | only unused bits | host write of 0xFE000000 | no change to any flag; accepted | software policy |
-| raw word in trace | host write 0xFE000001 (clear halt) from a halted machine with the trace on | the trace record's low 32 bits are 0xFE000001 | protocol contract (the trace keeps what the bus carried) |
+| raw word in trace | RSP program writes 0xFE000400 through MTC0 with the trace on | the bus trace record carries the raw word 0xFE000400 with the register address (the guest write wrapper emits the word it received; the host write path emits no record) | protocol contract (the trace keeps what the bus carried); amended in plan 13-11 after the code showed the host path has no trace record |
 | legacy | the same words on a legacy id | refused with the unsupported status and no flag changes (host); the MTC0 does not retire (guest) | existing behavior, unchanged |
 
 ## Divergences recorded, not changed here

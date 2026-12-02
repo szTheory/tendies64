@@ -2415,7 +2415,14 @@ static t64_status t64_rsp_issue_event(t64_machine *machine,
   }
   if (is_break) {
     machine->rsp.sp_status |= T64_RSP_STATUS_HALT | T64_RSP_STATUS_BROKE;
-    if (was_delay_slot) {
+    if (t64_has_rsp_resume_policy(machine)) {
+      /* sp-break-resume-v1: continue at the next architectural PC. */
+      machine->rsp.pc = was_delay_slot
+                            ? machine->rsp.delay_target & UINT32_C(0x00000ffc)
+                            : (pc + UINT32_C(4)) & UINT32_C(0x00000ffc);
+      machine->rsp.delay_slot_pending = false;
+      machine->rsp.branch_bubble_pending = false;
+    } else if (was_delay_slot) {
       machine->rsp.delay_slot_pending = false;
       machine->rsp.branch_bubble_pending = false;
     }

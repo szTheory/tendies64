@@ -83,6 +83,10 @@ MUTATION_SEEDS = (
     "RDP depth evaluate body mutation",
     "RDP apply_pending_command body mutation",
     "RDP set_refusal body mutation",
+    "RSP t64_rsp_issue_event resume policy body mutation",
+    "SP write_rsp_status resume policy body mutation",
+    "SP t64_rsp_validate_status_command resume policy body mutation",
+    "SP t64_sp_write_register resume policy body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -918,6 +922,36 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
         )
         _must_reject(f"RDP {body_label} body mutation", source_root, build_root)
         rdp_body_path.write_text(original_rdp_body, encoding="utf-8")
+        seeds_run += 1
+
+    # Plan 13-11: the refreshed digests of the four bodies edited for the
+    # sp-break-resume-v1 policy are live; one added statement inside each
+    # body must fail.
+    for body_file, body_label, body_anchor, mutation_label in (
+        ("t64_rsp.c", "t64_rsp_issue_event",
+         "      /* sp-break-resume-v1: continue at the next architectural PC. */\n",
+         "RSP t64_rsp_issue_event resume policy body mutation"),
+        ("t64_sp.c", "write_rsp_status",
+         "  bool clear_halt = (command & UINT32_C(0x1)) != 0u;\n",
+         "SP write_rsp_status resume policy body mutation"),
+        ("t64_sp.c", "t64_rsp_validate_status_command",
+         "  bool set_single_step = (command & UINT32_C(0x40)) != 0u;\n",
+         "SP t64_rsp_validate_status_command resume policy body mutation"),
+        ("t64_sp.c", "t64_sp_write_register",
+         "      if (t64_has_rsp_resume_policy(machine)) {\n",
+         "SP t64_sp_write_register resume policy body mutation"),
+    ):
+        policy_path = source_root / "core" / body_file
+        original_policy = policy_path.read_text(encoding="utf-8")
+        if original_policy.count(body_anchor) != 1:
+            raise AssertionError(f"{body_label} mutation anchor is not unique")
+        policy_path.write_text(
+            original_policy.replace(
+                body_anchor, body_anchor + "  machine->tick++;\n", 1),
+            encoding="utf-8",
+        )
+        _must_reject(mutation_label, source_root, build_root)
+        policy_path.write_text(original_policy, encoding="utf-8")
         seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(

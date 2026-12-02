@@ -744,7 +744,8 @@ t64_status t64_rsp_validate_status_command(const t64_machine *machine,
   if (machine == NULL || !t64_has_rsp_functional_profile(machine)) {
     return T64_STATUS_INVALID_ARGUMENT;
   }
-  if ((command & ~command_mask) != 0u) {
+  if ((command & ~command_mask) != 0u &&
+      !t64_has_rsp_resume_policy(machine)) {
     return T64_STATUS_BUS_UNSUPPORTED;
   }
   if (set_halt && origin == T64_RSP_STATUS_ORIGIN_HOST &&
@@ -759,9 +760,14 @@ t64_status t64_rsp_validate_status_command(const t64_machine *machine,
   return T64_STATUS_OK;
 }
 
-static t64_status write_rsp_status(t64_machine *machine, uint32_t command,
+static t64_status write_rsp_status(t64_machine *machine,
+                                   uint32_t raw_command,
                                    t64_rsp_status_origin origin) {
   uint32_t bit;
+  /* sp-break-resume-v1: bits 25-31 are ignored. */
+  uint32_t command = t64_has_rsp_resume_policy(machine)
+                         ? raw_command & UINT32_C(0x01ffffff)
+                         : raw_command;
   bool clear_halt = (command & UINT32_C(0x1)) != 0u;
   bool set_halt = (command & UINT32_C(0x2)) != 0u;
   bool start = clear_halt && !set_halt &&
@@ -866,6 +872,10 @@ t64_status t64_sp_write_register(t64_machine *machine, uint32_t address,
                       T64_STATUS_BUS_DEVICE_REFUSED);
       }
       machine->rsp.pc = value & UINT32_C(0x00000ffc);
+      if (t64_has_rsp_resume_policy(machine)) {
+        machine->rsp.delay_slot_pending = false;
+        machine->rsp.branch_bubble_pending = false;
+      }
       machine->rsp_observed_refusal_reason = T64_RSP_REFUSAL_NONE;
       return T64_STATUS_OK;
     }

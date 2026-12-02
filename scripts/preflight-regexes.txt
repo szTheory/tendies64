@@ -67,3 +67,11 @@
 1	^unit\.core\.state\.v27-roundtrip$
 29	^unit\.core\.(digest|profile|state)\.
 1	^repo\.state-decode-v3$
+# Plan 13-11 registers the RSP-06 resume cases (counts measured with ctest -N -R).
+1	^unit\.core\.rsp\.break-resume$
+1	^unit\.core\.rsp\.sp-pc-discard$
+1	^unit\.core\.rsp\.status-mask$
+1	^unit\.core\.rsp\.resume-legacy$
+4	^unit\.core\.(rsp|sp)\.
+9	^(repo\.rsp-no-hle|repo\.si-membership-sites|repo\.p10-mutant-anchors|harness\.rdp-oracle-authority|harness\.state-field-use-audit|unit\.core\.rsp\.(break-resume|sp-pc-discard|status-mask|resume-legacy))$
+4	^(repo\.docs|repo\.ucode-refusal-scan)$

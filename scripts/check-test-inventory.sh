@@ -410,7 +410,11 @@ unit.core.profile.v27-identity
 unit.core.profile.v27-predicate-matrix
 unit.core.state.v27-roundtrip
 repo.state-decode-v3
-repo.provisional-profiles'
+repo.provisional-profiles
+unit.core.rsp.break-resume
+unit.core.rsp.sp-pc-discard
+unit.core.rsp.status-mask
+unit.core.rsp.resume-legacy'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
