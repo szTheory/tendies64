@@ -239,6 +239,19 @@ add_test(NAME repo.ucode-build-controls
 set_tests_properties(repo.ucode-build-controls PROPERTIES
   LABELS "runner;phase13" TIMEOUT 20 COST 1)
 
+# Phase 13 RSP-08: the queue tracer oracle selftest (standard library only, no build needed) and the
+# identity of the three built ROMs against their build-only manifest rows (the ROMs come from the
+# ALL-reached target t64-phase13-qtrace-fixture, so qualify relies on the gate build having run it).
+# Measured under a second natively each; COST rounded up, literal TIMEOUT far above 3.5 times it.
+add_test(NAME repo.qtrace-oracle-selftest
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/fixtures/qtrace/qtrace_oracle.py --selftest)
+set_tests_properties(repo.qtrace-oracle-selftest PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 20 COST 1 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+add_test(NAME repo.qtrace-qualify
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/build-qtrace-fixture.sh --qualify)
+set_tests_properties(repo.qtrace-qualify PROPERTIES
+  LABELS "runner;phase13" TIMEOUT 30 COST 2)
+
 # Phase 13 UCODE-03: the refusal scan. repo.ucode-scan-extract writes the distinct words under
 # the ignored build tree (fixture t64_ucode_extract), unit.core.ucode.probe records what the core
 # does with each (fixture t64_ucode_probe), and repo.ucode-refusal-scan checks the authored table

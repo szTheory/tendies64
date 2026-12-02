@@ -1877,6 +1877,105 @@
         "source": "identity pin of the built segment (size and SHA-256) from the fan-out falsifier run; not a behavior expectation",
         "revision": "sha256:1aca00835bad84316c16b552016f9e5a6e8da4ed39ff9c148c9bce79e9876c7e"
       }
+    },
+    {
+      "id": "qtrace-rom",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "3039f3201bac581562e51c2940f44e4ccb2975a2",
+        "path": "fixtures/qtrace/qtrace.S"
+      },
+      "build": {
+        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (no defsym) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 23403f4323cd0d9a53a4f926d7c9572948f1d1987725620dfaa21fb67a4aa998 (includes the kernel segment bytes). Exact generated ROM SHA-256 d27f0608ac05fe259327ceb2c2ff2d617087b1c7e9c464a5ec2fd4082089e7b2 (8400 bytes), stem phase13-qtrace-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "d27f0608ac05fe259327ceb2c2ff2d617087b1c7e9c464a5ec2fd4082089e7b2",
+      "size": 8400,
+      "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "The assembly, linker script, include, builder and oracle are authored here under Apache-2.0 (LICENSE). The generated cartridge embeds the separately recorded 4096-byte Unlicense IPL3 asset and payload and the built pinned queue microcode segments (n64brew/libdragon at the recorded pin, Unlicense; rows ucode-queue-text and ucode-queue-data). It is the accepted ROM: boot, two WriteStatus cycles and the offset sweep. The ROM is a local build output, never committed or uploaded.",
+      "notices": [
+        "Authored assembly, linker script and include are licensed under Apache-2.0; see LICENSE.",
+        "Embedded IPL3 is covered by the separately recorded pinned Unlicense source asset.",
+        "Embedded queue microcode is Unlicense at the recorded pin; the ROM is build-only."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qtrace/qtrace_oracle.py (committed before any run), never from this digest",
+        "revision": "sha256:d27f0608ac05fe259327ceb2c2ff2d617087b1c7e9c464a5ec2fd4082089e7b2"
+      }
+    },
+    {
+      "id": "qtrace-wrong-overlay-rom",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "3039f3201bac581562e51c2940f44e4ccb2975a2",
+        "path": "fixtures/qtrace/qtrace.S"
+      },
+      "build": {
+        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (--defsym QTRACE_WRONG_OVERLAY=1) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 23403f4323cd0d9a53a4f926d7c9572948f1d1987725620dfaa21fb67a4aa998 (includes the kernel segment bytes). Exact generated ROM SHA-256 9bd76e9f9da7b880d34ea230446171c30690adb9d3cf49f14b23e131dd629ba6 (6656 bytes), stem phase13-qtrace-wrong-overlay-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "9bd76e9f9da7b880d34ea230446171c30690adb9d3cf49f14b23e131dd629ba6",
+      "size": 6656,
+      "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "The assembly, linker script, include, builder and oracle are authored here under Apache-2.0 (LICENSE). The generated cartridge embeds the separately recorded 4096-byte Unlicense IPL3 asset and payload and the built pinned queue microcode segments (n64brew/libdragon at the recorded pin, Unlicense; rows ucode-queue-text and ucode-queue-data). It is the wrong-overlay control: one batch whose first command carries a wrong overlay id. The ROM is a local build output, never committed or uploaded.",
+      "notices": [
+        "Authored assembly, linker script and include are licensed under Apache-2.0; see LICENSE.",
+        "Embedded IPL3 is covered by the separately recorded pinned Unlicense source asset.",
+        "Embedded queue microcode is Unlicense at the recorded pin; the ROM is build-only."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qtrace/qtrace_oracle.py (committed before any run), never from this digest",
+        "revision": "sha256:9bd76e9f9da7b880d34ea230446171c30690adb9d3cf49f14b23e131dd629ba6"
+      }
+    },
+    {
+      "id": "qtrace-single-flush-rom",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "3039f3201bac581562e51c2940f44e4ccb2975a2",
+        "path": "fixtures/qtrace/qtrace.S"
+      },
+      "build": {
+        "recipe": "Assemble fixtures/qtrace/qtrace.S and fixtures/qtrace/qtrace.ld with the qualified GNU Binutils 2.45 tools (--defsym QTRACE_SINGLE_FLUSH=1) with the built pinned queue kernel segments (ucode-queue-text sha256 71f2d919a312a7c471e904ee81bb46b389b997ab6861d9593cb4aa3a3dadc4a6 and ucode-queue-data sha256 12f20f9751b831c05b1028285a6e8778ff58dcb7b5a5decef9255ae6393d6cd5) on the include path, then run sh scripts/build-qtrace-fixture.sh --build. Source-content SHA-256 23403f4323cd0d9a53a4f926d7c9572948f1d1987725620dfaa21fb67a4aa998 (includes the kernel segment bytes). Exact generated ROM SHA-256 7cee323268cc21695a5f9dde341989509096333ac6d1926b5e71e81fa98d8315 (8344 bytes), stem phase13-qtrace-single-flush-s32k. Includes the separately rights-cleared Unlicense IPL3 payload and the pinned Unlicense queue microcode segments. Generated binaries remain local/build-only.",
+        "toolchain": [
+          "GNU Binutils 2.45"
+        ]
+      },
+      "sha256": "7cee323268cc21695a5f9dde341989509096333ac6d1926b5e71e81fa98d8315",
+      "size": 8344,
+      "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": [
+        "build-only"
+      ],
+      "rights_evidence": "The assembly, linker script, include, builder and oracle are authored here under Apache-2.0 (LICENSE). The generated cartridge embeds the separately recorded 4096-byte Unlicense IPL3 asset and payload and the built pinned queue microcode segments (n64brew/libdragon at the recorded pin, Unlicense; rows ucode-queue-text and ucode-queue-data). It is the single-flush control: flush B dropped in the sweep. The ROM is a local build output, never committed or uploaded.",
+      "notices": [
+        "Authored assembly, linker script and include are licensed under Apache-2.0; see LICENSE.",
+        "Embedded IPL3 is covered by the separately recorded pinned Unlicense source asset.",
+        "Embedded queue microcode is Unlicense at the recorded pin; the ROM is build-only."
+      ],
+      "expected": {
+        "kind": "regression-pin",
+        "source": "identity pin of the built ROM (size and SHA-256); the behavior expectation comes from fixtures/qtrace/qtrace_oracle.py (committed before any run), never from this digest",
+        "revision": "sha256:7cee323268cc21695a5f9dde341989509096333ac6d1926b5e71e81fa98d8315"
+      }
     }
   ]
 }

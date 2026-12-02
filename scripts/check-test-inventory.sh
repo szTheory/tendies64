@@ -422,7 +422,9 @@ unit.core.rsp.dma-beat.delay-slot
 unit.core.rsp.dma-beat.bound
 unit.core.rsp.dma-beat.full-queue
 unit.core.rsp.dma-beat.rsp-issued
-unit.core.rsp.dma-beat.legacy-unchanged'
+unit.core.rsp.dma-beat.legacy-unchanged
+repo.qtrace-oracle-selftest
+repo.qtrace-qualify'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

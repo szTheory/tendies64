@@ -224,6 +224,43 @@ add_custom_command(
 add_custom_target(t64-ucode ALL DEPENDS "${T64_UCODE_STAMP}")
 add_dependencies(t64-ucode t64-boot-fixtures)
 
+# Phase 13 queue tracer fixtures (plan 13-14, RSP-08): one authored guest builds the accepted ROM and
+# its two one-defsym controls (wrong overlay id, single flush). Each ROM embeds the pinned queue
+# microcode segments (built by t64-ucode into the ignored build tree) and the IPL3 asset, so the
+# rows are build-only. The target is in ALL for the same once-per-job reason as t64-ucode: the
+# plan 13-15 observer executable depends on it and repo.qtrace-qualify reads its outputs.
+set(T64_PHASE13_QTRACE_STEMS
+  phase13-qtrace-s32k phase13-qtrace-wrong-overlay-s32k phase13-qtrace-single-flush-s32k)
+set(T64_PHASE13_QTRACE_OUTPUTS)
+foreach(T64_QTRACE_STEM IN LISTS T64_PHASE13_QTRACE_STEMS)
+  list(APPEND T64_PHASE13_QTRACE_OUTPUTS
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRACE_STEM}.z64"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRACE_STEM}.elf"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRACE_STEM}.payload.bin"
+    "${T64_BOOT_FIXTURE_DIR}/${T64_QTRACE_STEM}.json")
+endforeach()
+add_custom_command(
+  OUTPUT ${T64_PHASE13_QTRACE_OUTPUTS}
+  COMMAND "${CMAKE_COMMAND}" -E env "CC=${CMAKE_C_COMPILER}"
+    sh "${CMAKE_SOURCE_DIR}/scripts/build-qtrace-fixture.sh" --build
+  DEPENDS
+    "${T64_UCODE_STAMP}"
+    "${CMAKE_SOURCE_DIR}/fixtures/manifest.json"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtrace/qtrace.S"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtrace/qtrace.ld"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtrace/qtrace_layout.inc"
+    "${CMAKE_SOURCE_DIR}/fixtures/qtrace/qtrace.expected.json"
+    "${CMAKE_SOURCE_DIR}/scripts/build-qtrace-fixture.sh"
+    "${CMAKE_SOURCE_DIR}/tools/fixture/t64_rom_pack.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.c"
+    "${CMAKE_SOURCE_DIR}/tools/common/t64_sha256.h"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  COMMENT "Building authored Phase 13 queue tracer fixtures"
+  VERBATIM)
+add_custom_target(t64-phase13-qtrace-fixture ALL
+  DEPENDS ${T64_PHASE13_QTRACE_OUTPUTS})
+add_dependencies(t64-phase13-qtrace-fixture t64-ucode t64-boot-fixtures)
+
 # Keep the new RDP fixture recipe independently qualified so extending it does
 # not change the historical boot/hello builder source pin.
 set(T64_RDP_FILL_FIXTURE_OUTPUTS
