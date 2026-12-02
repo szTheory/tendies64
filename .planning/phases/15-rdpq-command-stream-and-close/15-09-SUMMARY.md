@@ -19,8 +19,8 @@ actuals:
   commits: 1
 plan_head_before: 6f50b0b18aec1524c9d4f2e28ca985b919abebcf
 plan_head_after: 92ac1b9bd031d4823057fd61ffe3bd2913efe925
-requirements-completed: []
-requirements-partial: [VID-10]
+requirements-completed: [VID-10]
+requirements-partial: []
 key-files:
   created: [core/tests/test_qtri_observer.c, fixtures/qtri/qtri_judge.py, docs/spec/triangle-run.md]
   modified: [core/CMakeLists.txt, runner/CMakeLists.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, docs/spec/rsp-corpus-refusals.tsv]

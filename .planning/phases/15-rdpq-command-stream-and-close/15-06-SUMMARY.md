@@ -24,8 +24,8 @@ actuals:
   commits: 6
 plan_head_before: b7ff5603ebbf7757973f0cf73dabf23ab539558c
 plan_head_after: 320846927a387880a59bcc584d4024f9c31da1d8
-requirements-completed: []
-requirements-partial: [VID-10]
+requirements-completed: [VID-10]
+requirements-partial: []
 key-files:
   created: [docs/spec/rsp-family-decode-cases.md, core/tests/test_rsp_family_decode.c]
   modified: [core/t64_internal.h, core/t64_rsp.c, core/CMakeLists.txt, docs/evidence/phase13-bases.txt, docs/spec/rsp-corpus-refusals.tsv, scripts/list-membership-sites.py, docs/spec/profile-membership-sites.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, scripts/ucode_decode_table.py, scripts/ucode-scan.py, scripts/check-rsp-no-hle.py, scripts/tests/test_rsp_no_hle.py, scripts/p10-mutants.py, docs/spec/rsp-instructions.md]

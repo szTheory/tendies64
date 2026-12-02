@@ -18,8 +18,8 @@ actuals:
   commits: 1
 plan_head_before: a0a63fbae5f6ae4603fd8e3019b121b19f7021e6
 plan_head_after: aea58206c05d924a5f9cd46c1f293c264563c586
-requirements-completed: []
-requirements-partial: [VID-08, VID-09]
+requirements-completed: [VID-08, VID-09]
+requirements-partial: []
 key-files:
   created: [.planning/phases/15-rdpq-command-stream-and-close/15-REVIEW-dpc-rdpq.md]
   modified: []

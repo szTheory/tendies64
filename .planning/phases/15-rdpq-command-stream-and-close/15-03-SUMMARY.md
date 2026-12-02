@@ -24,8 +24,8 @@ actuals:
   commits: 6
 plan_head_before: bb18775f30a3215c133e815f58b475e938df6193
 plan_head_after: e07bbb749caa0dadd8eb5b5f6053693b780a8dde
-requirements-completed: []
-requirements-partial: [VID-09]
+requirements-completed: [VID-09]
+requirements-partial: []
 key-files:
   created: [fixtures/qrdpq/qrdpq_layout.inc, fixtures/qrdpq/qrdpq_checker.py, fixtures/qrdpq/qrdpq.stream.json, fixtures/qrdpq/qrdpq.expected.json, docs/spec/rdpq-stream-cases.md, fixtures/qrdpq/qrdpq.S, fixtures/qrdpq/qrdpq.ld, scripts/build-qrdpq-fixture.sh]
   modified: [fixtures/manifest.json, core/CMakeLists.txt, runner/CMakeLists.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, docs/evidence/phase13-bases.txt]

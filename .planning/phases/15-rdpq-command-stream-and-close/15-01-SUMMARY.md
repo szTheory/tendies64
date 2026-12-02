@@ -26,8 +26,8 @@ actuals:
   commits: 6
 plan_head_before: 102948d9284d860172798d80c2af240d33dfbea1
 plan_head_after: 97a30e66cc98dcc575e250c101c2438954060b9a
-requirements-completed: []
-requirements-partial: [VID-08]
+requirements-completed: [VID-08]
+requirements-partial: []
 key-files:
   created: [docs/spec/dpc-pending-cases.md, core/tests/test_dpc_family.c, core/tests/test_state_v27_dpc.c]
   modified: [core/t64_rdp.c, core/t64_internal.h, core/CMakeLists.txt, docs/evidence/phase13-bases.txt, docs/spec/rsp-corpus-refusals.tsv, scripts/list-membership-sites.py, docs/spec/profile-membership-sites.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, scripts/check-rsp-no-hle.py, scripts/tests/test_rsp_no_hle.py, scripts/p10-mutants.py, docs/spec/rdp.md]

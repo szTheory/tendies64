@@ -21,8 +21,8 @@ actuals:
   commits: 4
 plan_head_before: 7ab5d5567e8bd3735c1aa37993e1beb711adbfb6
 plan_head_after: c21bc5085526492bb7bf704d4dce3d7ea6d41d7a
-requirements-completed: []
-requirements-partial: [CARRY-02, VER-08]
+requirements-completed: [CARRY-02, VER-08]
+requirements-partial: []
 key-files:
   created: [docs/evidence/phase15-carry.md, docs/claims/v13.md, scripts/check-claim-wording.py, .planning/milestones/v1.2-phases/11-installed-consumer-and-freeze-candidate/11-SECURITY.md, .planning/milestones/v1.2-phases/12-minimal-host-playable-homebrew-and-final-bind/12-SECURITY.md]
   modified: [runner/CMakeLists.txt, core/CMakeLists.txt, host/pump/t64h_pump.h, scripts/check-host-title.py, docs/spec/rsp-corpus-refusals.tsv, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt]

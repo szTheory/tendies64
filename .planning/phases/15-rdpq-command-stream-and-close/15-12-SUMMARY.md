@@ -18,8 +18,8 @@ actuals:
   commits: 3
 plan_head_before: 7d44064f05a1e4a9b79bb8a1d38defb08c5aa3df
 plan_head_after: adeae1be629e92571eb5e0916f3b83219e9f4c57
-requirements-completed: []
-requirements-partial: [VID-08, VID-09, VID-10, VER-08, GATE-05, CARRY-02]
+requirements-completed: [VID-08, VID-09, VID-10, VER-08, GATE-05, CARRY-02]
+requirements-partial: []
 key-files:
   created: [.planning/phases/15-rdpq-command-stream-and-close/15-REVIEW-close.md, .planning/phases/15-rdpq-command-stream-and-close/15-CLOSE.md]
   modified: [docs/ci-reviews/LOG.md]

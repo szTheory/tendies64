@@ -22,8 +22,8 @@ actuals:
   commits: 6
 plan_head_before: 9743952d0e78965f9322b340443c3ff26d89c516
 plan_head_after: 91c5e107b4b02c2841b8131fbb9eef4a519e7edb
-requirements-completed: []
-requirements-partial: [VID-10]
+requirements-completed: [VID-10]
+requirements-partial: []
 key-files:
   created: [fixtures/qtri/qtri_layout.inc, fixtures/qtri/qtri_model.py, fixtures/qtri/qtri.expected.json, docs/spec/triangle-reference.md, fixtures/qtri/qtri.S, fixtures/qtri/qtri.ld, scripts/build-qtri-fixture.sh]
   modified: [fixtures/manifest.json, core/CMakeLists.txt, runner/CMakeLists.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, docs/evidence/phase13-bases.txt]

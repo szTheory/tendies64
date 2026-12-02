@@ -24,8 +24,8 @@ actuals:
   commits: 6
 plan_head_before: 8aff9c079ea1614876331970fe32e972a088f9e5
 plan_head_after: 80bc24fc8181b3ee92b4df16dab764d34e03972b
-requirements-completed: []
-requirements-partial: [VID-10]
+requirements-completed: [VID-10]
+requirements-partial: []
 key-files:
   created: [docs/spec/rsp-family-accumulator-cases.md, core/tests/test_rsp_family_acc.c]
   modified: [core/t64_internal.h, core/t64_rsp.c, core/CMakeLists.txt, core/tests/test_ucode_scan.c, docs/evidence/phase13-bases.txt, docs/spec/rsp-corpus-refusals.tsv, docs/spec/profile-membership-sites.txt, docs/spec/rsp-instructions.md, scripts/list-membership-sites.py, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, scripts/ucode_decode_table.py, scripts/ucode-scan.py, scripts/check-rsp-no-hle.py, scripts/tests/test_rsp_no_hle.py, scripts/p10-mutants.py]

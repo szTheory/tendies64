@@ -23,8 +23,8 @@ actuals:
   commits: 9
 plan_head_before: 48acde4ea81bc5dde3561cf948dacc8c842c49d6
 plan_head_after: adc9b341058e3f2ce2fb257f15285d9ec6224529
-requirements-completed: []
-requirements-partial: [VID-10]
+requirements-completed: [VID-10]
+requirements-partial: []
 key-files:
   created: [docs/spec/rdp-family-triangle-cases.md, core/tests/test_rdp_family_triangle.c]
   modified: [core/t64_internal.h, core/t64_rdp_raster.c, core/CMakeLists.txt, core/tests/test_profile_v27.c, docs/evidence/phase13-bases.txt, docs/spec/profile-membership-sites.txt, docs/spec/rdp.md, scripts/list-membership-sites.py, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, scripts/check-rsp-no-hle.py, scripts/tests/test_rsp_no_hle.py, scripts/p10-mutants.py]

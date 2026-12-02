@@ -22,8 +22,8 @@ actuals:
   commits: 1
 plan_head_before: 4e95d038465c7ee035709fce9bd0c6ffafea3704
 plan_head_after: 667c3c977adb544770b333856dcb744f107c7bda
-requirements-completed: []
-requirements-partial: [VID-09, VER-08]
+requirements-completed: [VID-09, VER-08]
+requirements-partial: []
 key-files:
   created: [core/tests/test_qrdpq_observer.c, fixtures/qrdpq/qrdpq_judge.py, docs/spec/rdpq-run.md]
   modified: [core/CMakeLists.txt, runner/CMakeLists.txt, scripts/check-test-inventory.sh, scripts/preflight-regexes.txt, docs/spec/rsp-corpus-refusals.tsv]

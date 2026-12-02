@@ -21,8 +21,8 @@ actuals:
 plan_head_before: ddeb87fc9776beba5ef685dc666c4aabf4648138
 plan_head_after: fe7d6d2633af76329b313c33b6406c7c06aca5c7
 final_code_head: 00fd12eabc26a86b1166d5126ff9a836f43cbf53
-requirements-completed: []
-requirements-partial: [GATE-05]
+requirements-completed: [GATE-05]
+requirements-partial: []
 key-files:
   created: [.planning/phases/15-rdpq-command-stream-and-close/15-FINAL-HEAD.md]
   modified: [scripts/perf-baseline.py, runner/CMakeLists.txt, docs/profile-limits.md, docs/abi/provisional-profiles.txt, scripts/check-provisional-profiles.py, docs/spec/api.md]

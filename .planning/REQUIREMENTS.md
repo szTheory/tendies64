@@ -17,7 +17,7 @@ digests.
 - [x] **GATE-04**: The test-inventory selftest runs a bounded number of `ctest` processes and
   still fails its removal, duplicate, unexpected, disabled, empty and enumeration controls, with
   hosted step timings recorded before and after.
-- [ ] **GATE-05**: A measured cold `gate-macos` run at the final head takes at most 750 s.
+- [x] **GATE-05**: A measured cold `gate-macos` run at the final head takes at most 750 s.
 - [x] **GATE-06**: One preflight and one plan lint serve every v1.3 phase; Docker checks give up
   within 15 s and record SKIP; the lint reports each seeded violation (more than 4 tasks in a plan,
   more than 15 plans in a phase, a SUMMARY missing its requirement ids, an edit to a pinned oracle
@@ -28,7 +28,7 @@ digests.
 - [x] **CARRY-01**: Behavior tests with expectations derived from the specification kill each of
   the perspective-floor copy mutants (DEF-W1-01) and the video packet payload digest mutant (W-5),
   before any sealed RDP body or digest walker is edited.
-- [ ] **CARRY-02**: The stale audit text, the three missing test `COST` values, HR-01, HR-02 and
+- [x] **CARRY-02**: The stale audit text, the three missing test `COST` values, HR-01, HR-02 and
   the missing Phase 11 and 12 security records are closed.
 
 ### Microcode corpus
@@ -76,12 +76,12 @@ digests.
 
 ### Video
 
-- [ ] **VID-08**: On new profiles, DPC pending START, incremental END after drain and busy status
+- [x] **VID-08**: On new profiles, DPC pending START, incremental END after drain and busy status
   follow the cited description, and survive state export and import.
-- [ ] **VID-09**: The unmodified `rdpq` overlay accepts its detached images and RDP NoOp, emits a
+- [x] **VID-09**: The unmodified `rdpq` overlay accepts its detached images and RDP NoOp, emits a
   command stream equal to authored literals for passthrough commands, and clears and fills a target
   to hand-derived pixels with one DP interrupt per SyncFull.
-- [ ] **VID-10**: One RSP-assembled triangle renders and is compared with an independent reference
+- [x] **VID-10**: One RSP-assembled triangle renders and is compared with an independent reference
   within a stated tolerance; if no independent reference is obtained it is recorded as a
   regression pin and claimed as nothing more.
 
@@ -89,7 +89,7 @@ digests.
 
 - [x] **VER-07**: With microcode running, split and whole advance, and export and import during an
   in-flight DMA, give equal digests.
-- [ ] **VER-08**: Claims and evidence say "unmodified libdragon RSP microcode at a pinned commit,
+- [x] **VER-08**: Claims and evidence say "unmodified libdragon RSP microcode at a pinned commit,
   driven by an authored guest", label regression pins and software policies, and claim no libdragon
   software, game, accuracy or hardware compatibility. Limits stated with it: the active-PC IMEM
   overwrite is excluded (`ACTIVE_IMEM_WRITE`), DMA arbitration is software policy unqualified against
@@ -135,10 +135,10 @@ phase is inserted.
 |---|---|---|
 | GATE-03 | Phase 13 | Complete |
 | GATE-04 | Phase 13 | Complete |
-| GATE-05 | Phase 15 | Pending |
+| GATE-05 | Phase 15 | Complete |
 | GATE-06 | Phase 13 | Complete |
 | CARRY-01 | Phase 13 | Complete |
-| CARRY-02 | Phase 15 | Pending |
+| CARRY-02 | Phase 15 | Complete |
 | UCODE-01 | Phase 13 | Complete |
 | UCODE-02 | Phase 13 | Complete |
 | UCODE-03 | Phase 13 | Complete |
@@ -149,11 +149,11 @@ phase is inserted.
 | RSP-08 | Phase 13 | Complete |
 | AUD-04 | Phase 14 | Complete |
 | AUD-05 | Phase 14 | Complete |
-| VID-08 | Phase 15 | Pending |
-| VID-09 | Phase 15 | Pending |
-| VID-10 | Phase 15 | Pending |
+| VID-08 | Phase 15 | Complete |
+| VID-09 | Phase 15 | Complete |
+| VID-10 | Phase 15 | Complete |
 | VER-07 | Phase 14 | Complete |
-| VER-08 | Phase 15 | Pending |
+| VER-08 | Phase 15 | Complete |
 | PERF-01 | Phase 14 | Complete |
 
 **Coverage:** 22 v1.3 requirements; 22 mapped (Phase 13: 12, Phase 14: 4, Phase 15: 6); 0 unmapped; 0 mapped twice.
