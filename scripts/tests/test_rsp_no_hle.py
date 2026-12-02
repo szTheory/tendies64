@@ -102,6 +102,9 @@ MUTATION_SEEDS = (
     "RDP t64_rdp_write_register DPC latch body mutation",
     "RDP apply_pending_command detached image body mutation",
     "RDP supported_opcode NoOp body mutation",
+    "RSP rsp_decode_divider destination element body mutation",
+    "RSP rsp_plan_vector_memory LDV element body mutation",
+    "RSP t64_rsp_issue_event VMOV destination element body mutation",
     "missing RDP depth object file",
     "AI audio copy injected-effect mutation",
     "bus decode-region injected-effect mutation",
@@ -1095,6 +1098,38 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
             "fetched-path review is required",
         )
         image_path.write_text(original_image, encoding="utf-8")
+        seeds_run += 1
+
+    # Plan 15-06: the refreshed digests of the three t64_rsp.c bodies edited for
+    # the destination element bits and LDV element 4 (VID-10) are live; one
+    # statement added before an anchor line of each body must fail the checker,
+    # naming that body. The anchors are the edited lines, so each is unique.
+    decode_path = source_root / "core" / "t64_rsp.c"
+    original_decode = decode_path.read_text(encoding="utf-8")
+    for body_label, seed_label, body_anchor, statement in (
+        ("rsp_decode_divider", "destination element",
+         '  effect->destination_lane = destination_element & UINT32_C(7);\n',
+         '  lane = 0u;\n'),
+        ("rsp_plan_vector_memory", "LDV element",
+         '    if (element != 0u && element != 8u &&\n',
+         '    element ^= 0u;\n'),
+        ("t64_rsp_issue_event", "VMOV destination element",
+         '      vmov_destination_lane = rd & UINT32_C(7);\n',
+         '      machine->tick++;\n'),
+    ):
+        if original_decode.count(body_anchor) != 1:
+            raise AssertionError(f"{body_label} mutation anchor is not unique")
+        decode_path.write_text(
+            original_decode.replace(body_anchor, statement + body_anchor, 1),
+            encoding="utf-8",
+        )
+        _must_reject_naming(
+            f"RSP {body_label} {seed_label} body mutation",
+            source_root,
+            f"core/t64_rsp.c :: {body_label}: executable body changed; "
+            "fetched-path review is required",
+        )
+        decode_path.write_text(original_decode, encoding="utf-8")
         seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(
