@@ -25,7 +25,7 @@ digests.
 
 ### Carry-ins
 
-- [ ] **CARRY-01**: Behavior tests with expectations derived from the specification kill each of
+- [x] **CARRY-01**: Behavior tests with expectations derived from the specification kill each of
   the perspective-floor copy mutants (DEF-W1-01) and the video packet payload digest mutant (W-5),
   before any sealed RDP body or digest walker is edited.
 - [ ] **CARRY-02**: The stale audit text, the three missing test `COST` values, HR-01, HR-02 and
@@ -33,14 +33,14 @@ digests.
 
 ### Microcode corpus
 
-- [ ] **UCODE-01**: The fixture build fetches exactly the manifest-listed libdragon files at the
+- [x] **UCODE-01**: The fixture build fetches exactly the manifest-listed libdragon files at the
   pinned commit into an ignored directory and refuses a wrong hash, wrong size, missing or extra
   file; git tracks no upstream bytes.
 - [ ] **UCODE-02**: The queue kernel, mixer and `rdpq` microcode build with the pinned Binutils, a
   host preprocessor and authored headers to identical text and data digests on macOS/Clang and
   Linux/GCC; each segment fits 4 KiB; both overlays begin with the kernel's text and data; a
   control rejects non-o32 register numbering.
-- [ ] **UCODE-03**: A static scan decodes every instruction word of the three microcodes and lists
+- [x] **UCODE-03**: A static scan decodes every instruction word of the three microcodes and lists
   each encoding or register access the core refuses; each listed item is assigned to the
   requirement and phase that implements it, or is cut in writing with its consequence.
 
@@ -55,15 +55,15 @@ digests.
 
 ### RSP execution
 
-- [ ] **RSP-06**: On new profiles, BREAK followed by clear-halt resumes at the next instruction,
+- [x] **RSP-06**: On new profiles, BREAK followed by clear-halt resumes at the next instruction,
   including delay-slot cases, and RSP status writes ignore unused bits, each from a cited source or
   a recorded software policy.
-- [ ] **RSP-07**: On new profiles, SP DMA to IMEM and DMEM completes while the RSP executes under a
+- [x] **RSP-07**: On new profiles, SP DMA to IMEM and DMEM completes while the RSP executes under a
   named, versioned arbitration policy, with a progress test and exact final bytes; the policy is
   labelled unqualified against hardware. Excluded and recorded: a DMA beat that would overwrite the
   instruction at the current PC keeps the `ACTIVE_IMEM_WRITE` refusal (none of the three pinned
   microcodes needs it).
-- [ ] **RSP-08**: The pinned queue kernel, driven by an authored guest, executes internal commands
+- [x] **RSP-08**: The pinned queue kernel, driven by an authored guest, executes internal commands
   through two flush and idle cycles with expected signals, over a sweep of CPU/RSP phase offsets,
   and a wrong-overlay-id control fails.
 
@@ -137,16 +137,16 @@ phase is inserted.
 | GATE-04 | Phase 13 | Pending |
 | GATE-05 | Phase 15 | Pending |
 | GATE-06 | Phase 13 | Pending |
-| CARRY-01 | Phase 13 | Pending |
+| CARRY-01 | Phase 13 | Complete |
 | CARRY-02 | Phase 15 | Pending |
-| UCODE-01 | Phase 13 | Pending |
+| UCODE-01 | Phase 13 | Complete |
 | UCODE-02 | Phase 13 | Pending |
-| UCODE-03 | Phase 13 | Pending |
+| UCODE-03 | Phase 13 | Complete |
 | API-08 | Phase 13 | Pending |
 | CORE-07 | Phase 13 | Pending |
-| RSP-06 | Phase 13 | Pending |
-| RSP-07 | Phase 13 | Pending |
-| RSP-08 | Phase 13 | Pending |
+| RSP-06 | Phase 13 | Complete |
+| RSP-07 | Phase 13 | Complete |
+| RSP-08 | Phase 13 | Complete |
 | AUD-04 | Phase 14 | Pending |
 | AUD-05 | Phase 14 | Pending |
 | VID-08 | Phase 15 | Pending |
