@@ -95,6 +95,8 @@ TEST_SOURCES = {
     "test_state_v27_microcode": "core/tests/test_state_v27_microcode.c",
     # plan 15-01 (VID-08): the DPC latch cases of the v1.3 family
     "test_dpc_family": "core/tests/test_dpc_family.c",
+    # plan 15-02 (VID-09): the detached colour image, NoOp and SyncFull interrupt cases
+    "test_rdp_family_images": "core/tests/test_rdp_family_images.c",
     # plan 10-12: the v26 importer test links the fuzz campaign of the Phase 9
     # import test, so its entry is a list: the test source first, then the others
     "test_state_import_v26": [
@@ -995,6 +997,38 @@ MUTANTS = [
             )
         ],
         "kill": [own_check("test_dpc_family", ["--case", "busy-until-syncfull"])],
+        "record": [],
+    },
+    {
+        "id": "vid09-noop-refused",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the family NoOp acceptance is removed, so opcode field 0 is refused as an unsupported opcode (plan 15-02, VID-09; the noop case reads refusal 3 and CURRENT stalled at the first NoOp)",
+        "edits": [
+            (
+                "core/t64_internal.h",
+                "static inline bool t64_has_rdp_noop_policy(const t64_machine *machine) {\n"
+                "  return machine != NULL && machine->profile.descriptor_version == 14u &&\n",
+                "static inline bool t64_has_rdp_noop_policy(const t64_machine *machine) {\n"
+                "  return machine == NULL && machine->profile.descriptor_version == 14u &&\n",
+            )
+        ],
+        "kill": [own_check("test_rdp_family_images", ["--case", "noop"])],
+        "record": [],
+    },
+    {
+        "id": "vid09-detached-colour-legacy",
+        "tag": "mutant",
+        "expect": "KILLED",
+        "title": "the detached image predicate is bypassed, so an earlier id accepts the detached colour image (plan 15-02, VID-09; the legacy-refusals case reads no refusal for D1 on si-v2-s32k)",
+        "edits": [
+            (
+                "core/t64_internal.h",
+                "  return t64_has_rdp_detached_image_policy(machine) && format == 4u &&\n",
+                "  return machine != NULL && format == 4u &&\n",
+            )
+        ],
+        "kill": [own_check("test_rdp_family_images", ["--case", "legacy-refusals"])],
         "record": [],
     },
 ]

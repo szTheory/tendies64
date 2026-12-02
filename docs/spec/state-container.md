@@ -1237,3 +1237,19 @@ outcomes on the gate build: ten are accepted and return, four are refused (the A
 descriptor of length 0 and the SP transfer of length 0 and the PI transfer of length 0
 by a field rule, the EEPROM deadline at the maximum by `TICK_LE`). That a state is
 accepted is not a statement that the machine can reach it.
+
+### State 27 and the detached colour image (plan 15-02)
+
+The detached colour image of the v1.3 family (SetColorImage format I, 8-bit, address
+`0x00800000`; `docs/spec/rdp.md`, section "v1.3 family detached colour image and NoOp
+(VID-09)") needs no importer rule widening, no member and no version change. The
+reader gives the colour image members a rule only for a render in progress (the
+section "Reader bounds added by the audit" above); an idle descriptor is stored as
+read on every state version, as SetColorImage stores its address unchecked and the
+draw checks it. So a state 27 blob with the detached descriptor current round-trips
+(`unit.core.state.v27-detached-colour`, row S1 of
+`docs/spec/rdp-family-image-cases.md`), the same blob is refused by a state 26 machine
+through the existing version rule (row S2), and a render in progress through the
+detached image is refused by the render rule with `FIELD_RANGE` and `ADDR_RANGE` in
+section 8 (row S3). The state 26 reader and the runner import (state 25 only) are
+unchanged.

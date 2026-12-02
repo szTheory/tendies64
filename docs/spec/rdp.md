@@ -603,3 +603,31 @@ are `unit.core.dpc.*` and `unit.core.state.v27-dpc.*`.
 Limit: software policy where the cited text is silent or self-inconsistent, unqualified against hardware. No new state member, state version, container or profile text is involved.
 
 The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plans 15-04 and 15-09); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.
+
+## v1.3 family detached colour image and NoOp (VID-09)
+
+This section applies only to the four provisional `si-v3` ids (descriptor 14,
+machine model 22, state 27, container 3), selected by the capability predicates
+`t64_has_rdp_detached_image_policy` and `t64_has_rdp_noop_policy`. Every earlier
+id keeps every rule above, unchanged. The rows, the authored command words and the
+hand-derived results are in `docs/spec/rdp-family-image-cases.md`; the tests are
+`unit.core.rdp-family.*` and `unit.core.state.v27-detached-colour`.
+
+- SetColorImage with format I (4), size 8-bit (1) and exactly the address
+  `0x00800000` is accepted as a stored descriptor and writes no memory; the width
+  field is not part of the rule. Every other colour image keeps the rule above.
+  Software policy, unqualified against hardware: this document is silent on a
+  colour image beyond RDRAM, and the detach address and format are an authored
+  convention matching the detached Z image of plan 13-10.
+- A FillRectangle or triangle while the detached colour image is current stays
+  refused at its effect (the draw-time colour image rule), with no RDRAM byte
+  written; a later RGBA16 or RGBA32 SetColorImage replaces the descriptor.
+- A command word whose six-bit opcode field is 0 (the overlay's passthrough byte
+  `0xC0` included) is accepted as an RDP NoOp: only CURRENT and the per-command
+  counters advance. Software policy, unqualified against hardware.
+- Each fetched SyncFull raises MI DP pending once, at its completion; two SyncFulls
+  in one transfer raise it twice (derived from the transport rules above).
+
+Limit: software policy where this document is silent, unqualified against hardware. No new state member, state version, container or profile text is involved; standard-mode rectangles, blits, copy-mode alpha compare and textured rectangles stay refused (VID-11).
+
+The family behaviour is exercised by unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest (plan 15-04); nothing is claimed about libdragon software, games, accuracy or hardware compatibility.
