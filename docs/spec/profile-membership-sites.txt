@@ -3,6 +3,8 @@
 # Format: path :: function :: detail
 
 # Block 1: version-membership sites (tokens in body)
+core/t64_ai.c :: activate_queued_descriptor :: t64_has_ai_start_interrupt_policy
+core/t64_ai.c :: submit_dma :: t64_has_ai_start_interrupt_policy
 core/t64_ai.c :: t64_ai_event :: t64_has_ai_device
 core/t64_ai.c :: t64_ai_event_can_dispatch :: t64_has_ai_device
 core/t64_ai.c :: t64_ai_event_waits_for_output_capacity :: t64_has_ai_device
@@ -15,6 +17,7 @@ core/t64_cpu.c :: cpu_successor_extra_event_budget :: t64_has_si_profile
 core/t64_digest.c :: t64_digest_stream :: machine_model_version,state_serialization_version,t64_has_ai_profile,t64_has_si_depth_state_profile,t64_has_si_v25_profile,t64_has_si_v27_profile,t64_has_vi_filter_v9_profile
 core/t64_internal.h :: t64_has_ai_device :: t64_has_ai_profile,t64_has_si_profile
 core/t64_internal.h :: t64_has_ai_profile :: descriptor_version,machine_model_version,state_serialization_version
+core/t64_internal.h :: t64_has_ai_start_interrupt_policy :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_cpu_compat_extension_policy :: machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_cpu_compat_policy :: machine_model_version,state_serialization_version
 core/t64_internal.h :: t64_has_eeprom_save :: t64_has_si_profile

@@ -87,3 +87,6 @@
 2	^repo\.qtrace-check$
 2	^repo\.qtrace-controls$
 5	^repo\.qtrace-
+# Plan 14-01 registers the AUD-05 start-interrupt cases (counts measured with ctest -N -R).
+8	^unit\.core\.ai\.start-interrupt\.
+1	^unit\.core\.ai\.start-interrupt\.legacy-unchanged$

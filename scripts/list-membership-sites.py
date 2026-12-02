@@ -53,6 +53,9 @@ MEMBERSHIP_TOKENS = (
     # Phase 13 registration (plan 13-09): the depth-state gate shared by the
     # 13/21/26 and 14/22/27 tuples.
     "t64_has_si_depth_state_profile",
+    # Phase 14 behavior (plan 14-01, AUD-05): the AI start interrupt capability
+    # predicate of the 14/22/27 tuple.
+    "t64_has_ai_start_interrupt_policy",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

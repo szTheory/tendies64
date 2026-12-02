@@ -429,6 +429,18 @@ unit.core.qtrace.observe
 repo.qtrace-check
 repo.qtrace-controls'
 
+# Phase 14 names (mixer to the audio interface): every name also carries the extra CTest
+# label phase14. One name per line, closing quote on the last name; each later plan
+# appends the names it registers.
+PHASE14_TESTS='unit.core.ai.start-interrupt.idle-start
+unit.core.ai.start-interrupt.enable-after-queue
+unit.core.ai.start-interrupt.queued-behind-active
+unit.core.ai.start-interrupt.refused-write
+unit.core.ai.start-interrupt.completion-to-idle
+unit.core.ai.start-interrupt.pause-resume
+unit.core.ai.start-interrupt.ack-keeps-others
+unit.core.ai.start-interrupt.legacy-unchanged'
+
 CPU_COVERAGE_OPCODES='ADD
 ADDU
 SUB
@@ -530,7 +542,7 @@ expected_names() {
     *) echo "unsupported preset: $_preset" >&2; return 2 ;;
   esac
   {
-    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$_extra"
+    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$PHASE14_TESTS" "$_extra"
   } | awk 'NF' | sort
 }
 

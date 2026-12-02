@@ -151,6 +151,9 @@ static t64_status activate_queued_descriptor(t64_machine *machine) {
   ai->event_generation = token;
   ai->event_token = token;
   ai->phase_remainder = remainder;
+  if (t64_has_ai_start_interrupt_policy(machine)) {
+    t64_mi_set_pending(machine, T64_MI_INTERRUPT_AI);
+  }
   return T64_STATUS_OK;
 }
 
@@ -244,6 +247,9 @@ static t64_status submit_dma(t64_machine *machine, uint32_t raw_length) {
     ai->event_generation = token;
     ai->event_token = token;
     ai->phase_remainder = remainder;
+    if (t64_has_ai_start_interrupt_policy(machine)) {
+      t64_mi_set_pending(machine, T64_MI_INTERRUPT_AI);
+    }
   }
   return T64_STATUS_OK;
 }

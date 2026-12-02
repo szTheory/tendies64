@@ -908,6 +908,28 @@ set_tests_properties(unit.core.ai.profile unit.core.ai.old-profile-refusals
 set_tests_properties(unit.core.ai.profile-pins
   unit.core.ai.profile-mutations PROPERTIES LABELS unit)
 
+# AI start interrupt on the v1.3 family (plan 14-01, AUD-05): the eight cases of
+# docs/spec/audio-start-interrupt-cases.md on the si-v3 ids, and the legacy-unchanged case on the ai-v1
+# and si-v2-s32k ids. COST is the measured native seconds rounded up (at most 0.0075 s per case); TIMEOUT
+# is a literal of at least 3.5 times that and twice the COST (F-108).
+add_executable(test_ai_start_interrupt tests/test_ai_start_interrupt.c)
+target_include_directories(test_ai_start_interrupt PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(test_ai_start_interrupt PRIVATE t64_core)
+t64_target_warnings(test_ai_start_interrupt)
+add_dependencies(test_ai_start_interrupt t64-boot-fixtures)
+foreach(ai_start_case idle-start enable-after-queue queued-behind-active refused-write
+    completion-to-idle pause-resume ack-keeps-others legacy-unchanged)
+  add_test(NAME unit.core.ai.start-interrupt.${ai_start_case}
+    COMMAND test_ai_start_interrupt --case ${ai_start_case})
+  set_tests_properties(unit.core.ai.start-interrupt.${ai_start_case} PROPERTIES
+    LABELS "unit;phase14"
+    TIMEOUT 30
+    COST 0.01
+    ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+endforeach()
+
 # Phase 9 identity, digest and ledger tests (plan 09-01).
 add_executable(test_si_profile tests/test_si_profile.c)
 target_include_directories(test_si_profile PRIVATE

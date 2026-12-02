@@ -1455,6 +1455,19 @@ static inline bool t64_has_rsp_dma_beat_policy(const t64_machine *machine) {
          machine->profile.state_serialization_version == 27u;
 }
 
+/*
+ * AI start interrupt capability (plan 14-01, AUD-05): exact predicate of the
+ * 14/22/27 tuple. MI AI pending is also raised when a descriptor becomes active
+ * (docs/spec/audio-start-interrupt-cases.md); every earlier id keeps the Phase 8
+ * full-to-not-full rule only.
+ */
+static inline bool t64_has_ai_start_interrupt_policy(
+    const t64_machine *machine) {
+  return machine != NULL && machine->profile.descriptor_version == 14u &&
+         machine->profile.machine_model_version == 22u &&
+         machine->profile.state_serialization_version == 27u;
+}
+
 /* The one Z image address beyond RDRAM that state 27 accepts: the detached
  * image of the VID-09 path (a software policy where docs/spec/rdp.md is
  * silent). The address is stored and no memory is written through it. */
