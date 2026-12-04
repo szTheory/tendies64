@@ -1,36 +1,33 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.3
-status: Awaiting next milestone
-stopped_at: Session resumed, proceeding to resume
-last_updated: "2026-12-04T17:20:41.306Z"
-last_activity: 2026-12-02
-last_activity_desc: Milestone v1.3 completed and archived
-state_head: 6c5711ec30de8c3239084c63b1db98ef615737d6
+milestone: v1.4
+milestone_name: Libdragon ROM Runner
+status: planning
+last_updated: "2026-12-04T18:34:20.686Z"
+last_activity: 2026-12-04
 progress:
   total_phases: 0
-  completed_phases: 3
-  total_plans: 38
-  completed_plans: 38
-milestone_name: Real Microcode
-current_phase: 15
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-02)
+See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Every Tendies64 support claim is backed by evidence: a named profile, a pinned build and a reproducible, rights-cleared guest result.
-**Current focus:** v1.3 Real Microcode complete and archived 2026-12-02; next: /gsd-new-milestone (v1.4)
+**Current focus:** v1.4 Libdragon ROM Runner — scope one rights-cleared, authored standard ROM through the production supervised runner with a bounded guest result.
 
 ## Current Position
 
-Phase: Milestone v1.3 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-02 — Milestone v1.3 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-04 — Milestone v1.4 started
 
 
 ## Performance Metrics
@@ -81,6 +78,9 @@ Per-plan timings and decisions for Phases 9-12: [state history](milestones/v1.2-
 - Owner decision 2026-11-26 (answer "Bind ABI 1.0 / package 1.0.0", Phase 12 plan check): the Phase 12 final ABI bind sets ABI major 1 and the installed CMake package version 1.0.0 as ABI identity constants, not a release version: project(VERSION), tags, the release channel and release naming (D6) stay unselected, no tag, no release. The bind record states this; the owner may choose release versioning independently later.
 - GATE-03 (plan 13-01, 2026-12-01): the Phase 10-12 records moved to `.planning/milestones/v1.2-phases/` in one commit with every reader re-pointed; `repo.planning-readers` (scripts/check-planning-readers.sh, five seeded styles, allowlist table) rejects new readers of the planning directory, so Phase 13-15 records never become gate inputs.
 - ABI 1.1 and package 1.1.0 (plan 13-09, 2026-12-01): the additive amendment of Phase 13 follows the owner decision of 2026-11-26 (identity constants only, docs/spec/api.md section 14): project(VERSION), tags, the release channel and release naming stay unselected, no tag, no release. The four descriptor 14 ids (si-v3 family) are registered as provisional ids until the Phase 15 close (docs/abi/provisional-profiles.txt; written exception in api.md section 13).
+
+- v1.4 fan-out (2026-12-04; owner accepted the candidate scope): one project-authored, rights-cleared libdragon guest through the standard ROM packaging and production IPL3/ELF path, using a named prepared IPL3-entry profile and the production supervised runner. Require independent expected guest output plus an explicit bounded completion event; keep guest verdict, guest progress, and host status separate. Extend CPU/OS behavior only from the first compliant guest refusal. This is one exact software integration result, not hardware accuracy, broad compatibility, or market-gap evidence. See [fan-out synthesis](research/v1.4-fanout/SYNTHESIS.md).
+- v1.4 carry-in recommendation: re-triage all v1.3 audit rows against G3 before requirements; the exact count is not established. Candidate carry-ins are W2 digest sweep, W3 fresh sanitizer for changed paths, W4 active claim-limit corrections, and W5 new-profile policy strings; keep W1 state export deferred unless the runner needs it. Limit the milestone to five G3 rows, each with a plan or explicit disposition. The first guest attempt follows source/tool/package provenance and complete generated-ROM rights closure; do not substitute upstream diagnostic ROMs or broaden D2/D4 authority.
 
 ### Pending Todos
 

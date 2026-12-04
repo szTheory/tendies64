@@ -19,21 +19,23 @@ build and a reproducible, rights-cleared guest result. When tradeoffs arise,
 correct and deterministic behavior that can be verified comes before speed,
 breadth or polish.
 
-## Current Milestone: v1.3 Real Microcode
+## Current Milestone: v1.4 Libdragon ROM Runner
 
-**Goal:** Pinned, unmodified libdragon `rspq`, mixer and `rdpq` RSP microcode, built from source
-at fetch time and driven by an authored guest, runs through the SP DMA, DPC and AI paths on new
-additive profiles, with independently derived pixel and sample expectations and a first measured
-speed baseline.
+**Goal:** Run one rights-cleared, project-authored libdragon ROM through the production
+headless runner and produce an independently specified, bounded guest result under a named
+profile. The result applies only to the exact artifact, build, profile and contract.
 
 **Target features:**
-- A rights-cleared microcode corpus fetched by hash and built with the pinned Binutils; upstream
-  sources are never committed
-- RSP and SP DMA behaviour the queue kernel needs, under named policies on new profile ids
-- Mixer output to AI raw capture, and `rdpq` command streams through DPC to checked pixels
-- A speed baseline (measurement only), the v1.2 carry-ins and cheaper gate and process tooling
+- Pin the stable libdragon source and matching toolchain; audit the exact linked and generated
+  ROM contents and their rights before building, running or publishing the artifact
+- Admit one canonical standard N64 ROM through a new additive profile and the normal production
+  IPL3/ELF path, starting from an explicitly named prepared IPL3-entry state
+- Require expected guest output plus a build-bound completion event; keep guest verdict, guest
+  progress, and host/runner status separate
+- Add CPU/OS behavior only when the first rights-cleared guest attempt reaches a refusal that
+  requires it; preserve prior profile and result meanings
 
-Scope and rationale: `.planning/research/v1.3-fanout/SYNTHESIS.md`.
+Scope and rationale: `.planning/research/v1.4-fanout/SYNTHESIS.md`.
 
 ## Requirements
 
@@ -93,6 +95,7 @@ These are hypotheses until shipped and verified. They are scoped further in
 
 - [x] v1.3: named, rights-cleared libdragon RSP microcode running through SP DMA, DPC and AI on new profiles with independent expectations (shipped 2026-12-02; audit tech_debt, accepted)
 - [x] v1.3: named performance workloads measured with output held constant (qtrace and qmix only; throughput and latency separate from CI time)
+- [ ] v1.4: one pinned, rights-cleared, project-authored standard libdragon ROM reaches an independently checked bounded result through the supervised headless runner under a named profile; CPU/OS changes are limited to observed guest requirements
 - [ ] Accessories (Controller Pak, Rumble Pak, Transfer Pak) as separate, explicitly named profiles
 - [ ] Public external diagnostic CI only after D2 rights permission; keep
       qualified external diagnostics local and preserve the cleared authored
@@ -284,4 +287,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-01 at the start of milestone v1.3*
+*Last updated: 2026-12-04 at the start of milestone v1.4*
