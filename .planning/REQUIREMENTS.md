@@ -55,27 +55,27 @@ Deferred until a concrete guest or user need promotes them with the required evi
 
 ## Traceability
 
-The roadmapper will map every v1 requirement to exactly one phase.
+Each v1 requirement has one owning phase. The [roadmap](ROADMAP.md#phase-details) records observable completion criteria and the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) records the GATE-07 dispositions.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| TOOL-01 | Pending | Pending |
-| RIGHTS-01 | Pending | Pending |
-| BOOT-05 | Pending | Pending |
-| RUN-08 | Pending | Pending |
-| RUN-09 | Pending | Pending |
-| CORE-08 | Pending | Pending |
-| EVID-01 | Pending | Pending |
-| QUAL-01 | Pending | Pending |
-| QUAL-02 | Pending | Pending |
-| CLAIM-01 | Pending | Pending |
-| GATE-07 | Pending | Pending |
+| TOOL-01 | Phase 16 | Pending |
+| RIGHTS-01 | Phase 16 | Pending |
+| BOOT-05 | Phase 17 | Pending |
+| RUN-08 | Phase 17 | Pending |
+| RUN-09 | Phase 17 | Pending |
+| CORE-08 | Phase 17 | Pending |
+| EVID-01 | Phase 18 | Pending |
+| QUAL-01 | Phase 18 | Pending |
+| QUAL-02 | Phase 18 | Pending |
+| CLAIM-01 | Phase 18 | Pending |
+| GATE-07 | Phase 16 | Pending |
 
 **Coverage:**
 - v1 requirements: 11 total
-- Mapped to phases: 0
-- Unmapped: 11
+- Mapped to phases: 11
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-04*
-*Last updated: 2026-12-04 after v1.4 scope acceptance*
+*Last updated: 2026-12-04 after v1.4 roadmap mapping*

@@ -6,7 +6,7 @@
 - ✅ **v1.1 Observable Machine** — Phases 7–9 complete 2026-11-20 (VID-04 descoped to v1.2 by owner decision). [Archive](milestones/v1.1-ROADMAP.md), [requirements](milestones/v1.1-REQUIREMENTS.md), [audit](milestones/v1.1-MILESTONE-AUDIT.md), [phase records](milestones/v1.1-phases/). This is not a software release.
 - ✅ **v1.2 Embeddable and Playable** — Phases 10–12 complete 2026-11-26 (14 requirements; ABI bound at 1.0, package 1.0.0 as an ABI identity; VID-04 stays deferred). [Archive](milestones/v1.2-ROADMAP.md), [requirements](milestones/v1.2-REQUIREMENTS.md), [audit](milestones/v1.2-MILESTONE-AUDIT.md). Phase directories 10–12 are archived in `.planning/milestones/v1.2-phases/`; the live gate scripts read their PIN-IMPACT records at that fixed path. This is a planning identifier, not a software release.
 - ✅ **v1.3 Real Microcode** — Phases 13–15 complete 2026-12-02 (22 requirements; audit status tech_debt, accepted). [Archive](milestones/v1.3-ROADMAP.md), [requirements](milestones/v1.3-REQUIREMENTS.md), [audit](milestones/v1.3-MILESTONE-AUDIT.md). This is a planning identifier, not a software release.
-- 📋 **Rolling horizons (v1.3 next, v1.4 near, v1.5 mid, then long)** — refreshed every milestone; see [Rolling Roadmap](#rolling-roadmap-refreshed-2026-12-01).
+- 🚧 **v1.4 Libdragon ROM Runner** — Phases 16–18. The owner accepted scope on 2026-12-04. See the [Rolling Roadmap](#rolling-roadmap-refreshed-2026-12-04).
 
 ## Decision Gates
 
@@ -16,17 +16,23 @@ repository under szTheory (owner, 2026-11-09).
 | ID | Decision | Status / who decides | Default until decided | Blocks |
 |----|----------|----------------------|-----------------------|--------|
 | D1 | Implementation language, build system, API/ABI | Recorded as the Phase 1 ADR. Self-unblockable, but one-way once core code exists, so it goes in the owner decision batch. Not an owner stop | C17, CMake 3.25+, Ninja, CTest (Rust is the runner-up) | Any core code merging (Phase 1 exit) |
-| D2 | `nemu64-test` ROM use in public CI and public artifacts | **Owner stop** (AUTONOMY section 4). Rights not documented (Geneva 9 font, embedded IPL3, compiled crates) | Build and run locally only. No committed ROMs, no uploaded artifacts, no public results derived from it | Public CI lanes and published results in Phases 4-6. Does **not** block local work |
+| D2 | `nemu64-test` ROM use in public CI and public artifacts | **Owner stop** (AUTONOMY section 4). Rights not documented (Geneva 9 font, embedded IPL3, compiled crates) | Existing qualified local routes retain their limits. No committed ROMs, uploaded artifacts or public results derived from the suite. | Public external diagnostic CI and the publication of derived results |
 | D3 | IPL3 variant/revision pin and maintenance owner | Resolved in Phase 3 | n64brew/libdragon IPL3 compat pinned to 98154dafd5ac50e74ee09a5de1035d24a53f54f0; source/binary Unlicense reviewed; Tendies64 maintainers own the pin. See Phase 3 primary/provenance and verification records | Phase 3 (BOOT-02) |
 | D4 | Copy allowlist beyond ISC, MIT, BSD-3, Unlicense | Open (owner) | Keep the allowlist as written. Link-only zlib host dependencies follow the dependency policy, with notices | Any copy of out-of-list code (e.g. BSD-2, zlib, MIT-0, Apache-2.0 sibling code) |
-| D5 | Angrylion-Plus as a local oracle; redistribution of derived expected data | Unknown (owner or legal) | Out-of-tree local runs only. Never copy its code. Derived data stays local | Phase 7 conformance claims that use it |
+| D5 | Angrylion-Plus as a local oracle; redistribution of derived expected data | Unresolved (owner or legal) | Hold oracle use pending authority and the per-file rights audit. Keep any separately authorized local work out of tree and its data local. | VID-04 oracle work and claims that use it |
 | D6 | Release channel and versioning | Open (owner) | Research and local implementation continue; nothing is released | Releases at milestone close only |
 | D7 | "Tendies64" name clearance | Not trademark-cleared | No branding, logos or store listings | Public branding and store presence |
-| D8 | Private commercial-ROM lane (owner-held ROMs, local-only results) | Open (owner) | No private lane | v1.5 promotion. Does **not** block v1.3 or v1.4 |
+| D8 | Private commercial-ROM lane (owner-held ROMs, local-only results) | Open (owner) | No private lane | Any private commercial-ROM lane, a conditional v1.6+ candidate |
 
 The standing hard stops in AUTONOMY section 4 apply to every phase: protected content and fixtures
 without documented rights; physical-console measurement; PII, credentials and private paths; and
 paid services.
+
+## v1.4 — Libdragon ROM Runner
+
+### Overview
+
+v1.4 takes one project-authored libdragon application from an audited normal build through a prepared IPL3-entry state in the production headless runner. It builds on the completed v1.3 runner and device evidence. The result covers the exact ROM, build, profile and contract. Scope excludes arbitrary ROM/ELF loading, PIF cold boot, public upstream diagnostics, physical validation and broad compatibility or market-gap claims. The Phase 10–12 and Phase 13–15 archives stay at their fixed paths.
 
 ## Phases
 
@@ -61,40 +67,133 @@ Full phase details, success criteria and plan lists: [v1.3 archive](milestones/v
 
 </details>
 
-## Rolling Roadmap (refreshed 2026-12-01)
+- [ ] **Phase 16: Audited Guest Build and First Run** - Build and audit one authored ROM, then record its first bounded result or refusal through the production runner.
+- [ ] **Phase 17: Exact ROM Boot and Bounded Result** - Run that ROM through its guest IPL3 path on one additive profile and return a bounded guest verdict.
+- [ ] **Phase 18: Qualification and Claim Boundaries** - Verify exact results, negative controls, prior-profile continuity and CI cost, then bind the claim to its evidence.
 
-Priority order: NEXT, NEAR, MID, LONG. Refreshed at every new milestone from a fan-out; milestone ids are planning identifiers, not software versions. Sources: [fan-out synthesis](research/v1.3-fanout/SYNTHESIS.md) and [roadmap lens](research/v1.3-fanout/lens-roadmap.md). No demand evidence exists for any horizon. Headless ROM testing is not claimed as a gap: a neighbouring project (ares-64) documents it in its README, which was read and not run.
+## Phase Details
 
-**Guardrails.**
+### Phase 16: Audited Guest Build and First Run
 
-- **G1** After the freeze, no ABI break to add a profile, device or error subcode. Behavior changes use new profile ids; the state container stays outside the ABI.
-- **G2** Compatibility appears only as per-profile evidence tiers; private-lane results are never public claims.
-- **G3** Every open warning-level and carry-in row from the last audit is counted (text staleness is one row). At most 5 enter planning after triage, and each has an owning plan or leaves scope. Carry-ins older than two milestones are closed or moved to Out of Scope.
-- **G4** Time budget: the cold hosted macOS gate takes at most 750 s; any new test over 10 s declares `COST` and its lane; the corpus is assembled once per job; work over budget is moved or trimmed before push.
-- **G5** At most 3 phases and one owner-decision batch per milestone; at most 12 initial and 15 total plans per phase, 30-36 for the milestone, 40 hard cap; plans at most 4 tasks and about 45 minutes; no decimal plans; independent review per wave in scratch clones; every conditional phase names its fallback.
-- **G6** No evidence derived from the producer under test; third-party guest code is input only; emulator-recorded pins are labelled not independent; oracle agreement is not hardware truth.
-- **G7** Per-file rights rows before first use, including generated binaries; fetch named files and never clone third-party N64 repositories; commercial content only under a decided private lane.
-- **G8** A milestone that targets outside code attempts it in its first phase, and the observed refusal ledger drives later plans.
+**Goal**: A developer can reproduce one rights-cleared authored standard ROM and inspect its first bounded attempt through the production runner.
 
-G3 count at v1.3 scoping, from the [v1.2 audit](milestones/v1.2-MILESTONE-AUDIT.md): seven rows have an owning requirement (DEF-W1-01 and W-5 in CARRY-01; W-8 in API-08; stale text, missing `COST` values, HR-01 with HR-02, and the W-3 security records in CARRY-02). This is above the limit of 5 and is recorded for owner review; it is not an approval. The W-1 empty summary ids are also covered by the GATE-06 lint. T1, T2, T5, T6 and the draft Phase 11 and 12 VALIDATION files are out of scope; the remaining audit rows (bookkeeping, accepted limits and owner-review items) have no owning plan and leave scope.
+**Depends on**: Nothing
 
-| Horizon | Milestone and goal | Rationale | Dependencies | Promotion evidence | Blocking decision |
-|---------|--------------------|-----------|--------------|--------------------|-------------------|
-| NEXT | **v1.3 Real Microcode** (this milestone): pinned, unmodified libdragon `rspq`, mixer and `rdpq` RSP microcode under an authored guest, through SP DMA, DPC and AI on new profiles, with independent expectations and a speed baseline | By code reading no registered profile can run libdragon `rspq`; this is the first guest code not written by the emulator's author, and later horizons need the same semantics | v1.2 profiles and ABI 1.0 | Promoted 2026-12-01: fan-out synthesis; the three microcodes assembled with a host preprocessor and the pinned Binutils on macOS (Linux/GCC equality, full decode and execution unchecked) | None |
-| NEAR | **v1.4 libdragon ROM Runner**: a pinned, unmodified libdragon-built ROM boots and reports pass or fail headlessly (new IPL3/ELF admission profile, CPU and OS gaps, toolchain and binary-rights audit, PERF-02 only if measured, release candidate if D6) | First thing an outside developer could run; libdragon's own tests would give third-party expectations | v1.3 semantics; a toolchain route; rights for everything linked into the ROM (newlib, libgcc) | v1.3 close, the refusal ledger, the toolchain and binary-rights audit | None to start; D6 and D7 before anything is published |
-| MID | **v1.5 Commercial-Shaped Boot and Private Lane**: HLE boot per CIC profile (EXP-03, 6105 last), Expansion Pak (EXP-01), large ROMs, FlashRAM and accessories (EXP-04/05), a local lane for owner-held ROMs with hash-keyed local results and tier labels | Larger ambition step; private evidence only (G2). EXP-01 moves earlier only if a guest needs 8 MiB | v1.4 runner | v1.4 close; a refusal ledger from real ROMs; measured speed adequate for sweeps | D8 |
-| MID (fillers) | Trace front end or GDB stub (PLAY-03); VID-04 RDP differential evidence | Worth more once outside ROMs run | v1.4; for VID-04 also the parallel-rdp per-file rights audit, a cleared corpus and a replay adapter | A named use that needs the tool; the audit result for VID-04 | D5 for VID-04; none for trace or GDB |
-| LONG | ACC-01 timing, PAL/MPAL (EXP-02), RTC (EXP-06), JIT (PERF-03), 64DD (EXP-07), optional GPU renderer (PLAY-02), a LibFuturo adapter, public external CI | Each raises an evidence class or widens breadth; none unblocks an earlier horizon | Speed measurements, timing sources and rights, per item | Primary-document timing sources; lockstep digest equality for any JIT; a rights-cleared disk route | D2 for public external CI; rights for 64DD |
+**Requirements**: TOOL-01, RIGHTS-01, GATE-07
 
-Backlog with triggers, unscheduled: VID-11 (`rdpq` standard-mode rectangles, blits and copy alpha compare), ACC-02 (a safe per-file route or a vector mismatch), PLAY-01 (save-state UI, rewind, fast-forward), AUD-06 (compressed-audio VADPCM mixing on a new profile: needs LQV elements 2-14 and VSAR raw elements 8 and 9; cut from v1.3 in writing by plan 13-06, so compressed waveforms refuse and AUD-04's channel set uses raw PCM; trigger: a guest that needs compressed waveforms).
+**Success Criteria** (what must be TRUE):
 
-**Owner-decision batches.** Nothing blocks v1.3. D5 is not granted by default (no oracle, VID-04 unscheduled). D2, D4 and D7 are unchanged. D6 (release channel and versioning): a decision is recommended before the v1.4 close; default no release and no tag. D8 (private commercial-ROM lane): needed before v1.5; default no lane. The Phase 12 owner checklist and the recorded exceptions for owner review (nine in `docs/evidence/phase12-qualification.md`) stay pending and non-blocking. Optional, carried from the v1.2 close: whether the owner will ever run test ROMs on their own console.
+1. The carry-in ledger accounts for each v1.3 audit and CARRY-02 row. The five selected rows have an owning plan scope and the rest have an explicit disposition.
+2. The build record identifies the exact stable libdragon source, matching toolchain package and SHA-256, each executed tool and the normal `n64.mk` recipe. It identifies the resulting canonical big-endian `.z64` ROM with the production open IPL3 and packaged ELF.
+3. The rights ledger covers source, package and tools before acquisition or use, reasonably identifiable link and asset inputs before the build, and actual linked library/runtime members, IPL3 and generated assets before execution. Any unresolved rights stop use of the affected artifact. The ledger records the permitted artifact lane.
+4. After the pre-use checks, the exact built standard ROM is sent through the production runner and supervisor for the first bounded attempt. The independently expected output, completion event and case inventory are recorded before execution. Retain the earliest admission/boot refusal or terminal outcome; do not report a guest pass unless the specified guest path ran and met its contract. This attempt precedes speculative CPU or OS changes.
+
+**Plans**: TBD
+
+Phase 16 records the 29-ID baseline before the first profile or behavior change. Keep the first attempt early, with only the exact intake/setup needed to observe it. The current fixture boundary may refuse the standard ROM before guest progress; preserve that as the first result, then implement the exact production IPL3/ELF route in Phase 17 and retry the same guest. If provenance or rights cannot be resolved, halt the candidate and batch the specific owner decision. If the guest completes through an already available compliant route, drop speculative core work.
+
+### Phase 17: Exact ROM Boot and Bounded Result
+
+**Goal**: A developer can run the exact authored standard ROM through guest-executed production IPL3 and its embedded ELF under one named profile, with a decisive guest result within a deterministic bound.
+
+**Depends on**: Phase 16
+
+**Requirements**: BOOT-05, RUN-08, RUN-09, CORE-08
+
+**Success Criteria** (what must be TRUE):
+
+1. The supervised production runner admits the exact ROM under one additive NTSC/cartridge/4 MiB profile. Guest-visible progress shows the named prepared IPL3-entry state, execution of the production IPL3, and handoff to the packaged ELF through the guest loader.
+2. Changed-content or wrong-digest, malformed, truncated, oversized and wrong-profile fixtures reaching the production admission path are refused before guest progress and leave machine state unchanged.
+3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
+4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
+
+**Plans**: TBD
+
+Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
+
+### Phase 18: Qualification and Claim Boundaries
+
+**Goal**: A developer can reproduce and audit the exact result and see which claims the software evidence supports.
+
+**Depends on**: Phase 17
+
+**Requirements**: EVID-01, QUAL-01, QUAL-02, CLAIM-01
+
+**Success Criteria** (what must be TRUE):
+
+1. The production runner, report parser and supervisor distinguish guest failure, wrong output, missing output or completion, deterministic guest-tick timeout, admission or execution refusal, output overflow, and malformed reports or process/wall-time harness failure. Each exercised control reaches its intended class, and none yields a pass.
+2. The receipt binds the exact ROM/IPL3, authored source revision, SDK/toolchain, build recipe, machine profile/descriptor, pre-run independent expected-result contract, runner build, command, guest bound and canonical observations. The case inventory is complete, and actual hosted run IDs identify the qualifying jobs and evidence allowed by the artifact lane.
+3. The before-and-after sweep checks all 29 prior registered profile IDs and preserves their pinned identity and digest behavior. Fresh ASan/UBSan records cover changed core, admission and parser paths before qualification. Cheap actual-entry checks and local Linux `act` preflight precede hosted CI, and the cold macOS gate stays within 750 seconds.
+4. Active claims and profile limits reflect the exact new prepared-entry profile, tested artifact, build and software evidence tier. They record R-1 (the composite guest draws no pixels on the si-v3 family and the differential compares audio/save only after the first video packet) and R-2 (triangle evidence covers edge-only opcode `0x08`). The state-container spec accurately states that the runner does not expose state-27 export.
+
+**Plans**: TBD
+
+Qualification uses a local guest lane until its rights record authorizes a specific hosted route. In the local-only case, retain the exact guest result locally and use the permitted hosted regression jobs as separately identified evidence. If measured cost exceeds the gate, narrow or move eligible work before push while retaining every required control. At close, audit final HEAD, confirm main is green and triage open PRs. D6 governs release from the exact tested artifact.
+
+## Carry-In Reconciliation
+
+GATE-07 selects **five** G3 rows. The named plan scopes below must resolve to concrete plan IDs during phase planning. This ledger covers the [v1.3 audit](milestones/v1.3-MILESTONE-AUDIT.md) and the [CARRY-02 closure](../docs/evidence/phase15-carry.md).
+
+| v1.3 audit row | Disposition for v1.4 | Owning plan scope or reopen trigger |
+|----------------|----------------------|-------------------------------------|
+| F-143 aarch64 Linux compile preflight | Redesign deferred. Keep its evidence limit and use an already audited supported Linux `act` image for local preflight. | Hosted Linux remains authoritative. Revisit only on a measured preflight problem. |
+| Phase 13 17-plan exception | Historical and out of scope. | Apply the current G5 caps. |
+| PERF-01 qtrace/qmix-only coverage | Deferred. | Revisit an additional workload only when a named measurement informs a decision. |
+| Stale qmix source metadata | Deferred. | Correct narrow metadata only if the existing receipt is used. Its SHA remains binding. |
+| W1 state-27 runner export documentation | **Selected — 1.** Correct the live overstatement in the state-container spec. Runner support stays out of scope. | Phase 18, active claim and documentation corrections. |
+| W2 prior profile digest sweep | **Selected — 2.** Rebase the sweep on all 29 registered IDs before changing the profile or core behavior, then repeat at close. | Phase 16, baseline profile sweep. Phase 18 reruns it in qualification. |
+| W3 stale ASan/UBSan evidence | **Selected — 3.** Obtain fresh coverage of the changed core/admission/parser surfaces and hostile inputs. | Phase 18, changed-path sanitizer qualification. |
+| W4 missing active R-1/R-2 limits | **Selected — 4.** Correct the live limits in v1.3 claims and profile limits to match reached evidence. | Phase 18, active claim and documentation corrections. |
+| W5 descriptor policy strings | **Selected — 5.** Name the actual AI/RDP and boot policy in the new descriptor and preserve the registered descriptors. | Phase 17, additive profile and its identity checks. |
+| Claim list and missing v1.3 hosted IDs | Historical retrofit out of scope. | The complete v1.4 receipt and claim inventory are new EVID-01/CLAIM-01 work. Preserve the original v1.3 run record. |
+| 28 judgment-tier verification items | Retain the disclosed non-blocking owner-attested items. | Existing owner decision gates apply to any new activity. |
+| 31-file dated-text sweep | Out of scope as one text-staleness row. | W1/W4 corrections are limited to the named active evidence overstatements. |
+| 63 deferred Phase 11/12 security IDs | Out of scope under the G3 age rule. Retain their unverified status. | Review the new ROM/tool/admission/report surface under the current workflow. |
+| Two archived planning record readers | Deferred. | Revisit only if an authorized change alters a reader or its necessary inputs. Both existing archive paths are fixed. |
+| `abi11-scratch-seed.sh` | Out of scope. | Revisit only if it breaks a gate or is directly touched. |
+
+| CARRY-02 row | Disposition for v1.4 |
+|--------------|----------------------|
+| ST-1 facade header | Closed in v1.3 by the ABI 1.1 amendment. |
+| ST-2 freeze-candidate copy | Closed in v1.3 by the ABI 1.1 amendment. |
+| ST-3 API control sentence | Closed in v1.3 by the ABI 1.1 amendment. |
+| ST-4 archived pump-count remark | Closed as documented historical wording. Preserve the archived record. |
+| `runner.cpu-diagnostic` COST | Closed with measured COST and hosted receipts. |
+| `unit.core.state.import-v26-hostile` COST | Closed with measured COST and hosted receipts. |
+| `runner.state-export` COST | Closed with measured COST and hosted receipts. |
+| HR-01 host-pump stop list | Closed in v1.3 with corrected stop names and qualification. |
+| HR-02 title comparator missing-script control | Closed in v1.3 with the control and qualification. |
+| Phase 11 security filing | Closed in v1.3. Its 28 deferred IDs remain unverified and are covered by the audit disposition above. |
+| Phase 12 security filing | Closed in v1.3. Its 35 deferred IDs remain unverified and are covered by the audit disposition above. |
+
+## Rolling Roadmap (refreshed 2026-12-04)
+
+Milestone IDs are planning identifiers. The owner accepted the narrow NEXT scope on 2026-12-04. The later horizons are candidates that need the listed evidence. The documented headless runner in ares-64 is prior art. Tendies64's proposed value is a reproducible result tied to an exact artifact, build and profile. See the [v1.4 fan-out synthesis](research/v1.4-fanout/SYNTHESIS.md) and [rolling roadmap lens](research/v1.4-fanout/lens-rolling-roadmap.md).
+
+| Horizon | Milestone and goal | Rationale | Dependencies | Promotion evidence | Owner decision gates |
+|---------|--------------------|-----------|--------------|--------------------|----------------------|
+| NEXT | **v1.4 Libdragon ROM Runner** — one project-authored rights-cleared `.z64` reaches a supervised result under one named profile. | v1.3 ran unmodified RSP microcode driven by authored fixtures. An SDK-built application completing through its packaged boot path is the next missing evidence. | v1.3 runner and core, stable SDK/toolchain, audited exact production IPL3 and generated-ROM closure, G3 reconciliation. | Approved scope plus a pinned build and rights ledger, independent guest contract, real supervised result and controls, prior-profile continuity and permitted hosted evidence. | Unresolved source/artifact rights halt the candidate. Keep guest artifacts local until separately cleared for a hosted lane. D2/D4 still apply, D6 controls tags and releases, D7 controls branding. |
+| NEAR | **v1.5 Refusal-led Guest Breadth** — one additional guest or behavior cluster chosen from a concrete refusal and named consumer need. | A distinct reached operation can demonstrate that the runner and evidence contract support another useful case. | v1.4 close, refusal ledger, named consumer and exact rights-cleared fixture. | An independent expectation for the new operation, preservation of the first guest and prior profile/result semantics, and fresh changed-path digest/sanitizer evidence. | Existing rights and publication stops apply. D8 remains closed to private commercial-ROM work unless separately decided. |
+| MID | **v1.6+ Commercial-shaped Paths** — consider HLE boot variants, 8 MiB, larger ROMs, FlashRAM, accessories or an optional private lane when an identified guest requires them. | Defers additional machine variants until a lawful guest demonstrates the need and distinguishes their behavior. | Refusal-led need, primary sources for boot/device policy and lawful fixtures. | New exact machine profiles, independent expectations, rights audit and retained affected-guest evidence. | D8 must be resolved before any owner-held or commercial ROM enters a private lane. Protected-input and physical-console stops remain in force. |
+| LONG | **Evidence-triggered Breadth** — PAL/MPAL/RTC, 64DD, JIT/GPU, RDP differential work, external diagnostics and LibFuturo. | Each adds a new behavior, integration or evidence class that needs a concrete use case. | Named guest or consumer, documented behavior and rights, and a measured bottleneck for performance work. | Primary evidence and independent expectations, additive profiles and prior-behavior continuity, measured speed and lockstep evidence for optimized paths, lawful disk fixtures for 64DD. | D2 gates public external diagnostics. D5 plus per-file audit gates oracle work. D4, D6, D7 and D8 and protected-input and physical-console stops apply when relevant. |
+
+Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits or copy-alpha behavior, ACC-02 needs a safe per-file source or a vector mismatch, AUD-06 needs a guest with compressed waveforms, and host/replay/trace tools need a named consumer. The Phase 12 controller checklist and prior judgment-tier items remain non-blocking owner-attested records.
+
+### Guardrails
+
+- **G1** Keep the public C ABI stable. Use additive profile IDs for behavior changes and keep the state container outside the ABI.
+- **G2** Scope claims to exact profiles and evidence tiers. Keep private-lane results private.
+- **G3** Count every open warning/carry-in row. Select at most five, count text staleness once, and close or move rows older than two milestones out of scope. The reconciliation above is the v1.4 ledger.
+- **G4** Keep the cold hosted macOS gate at or below 750 seconds. Set COST and a named lane for new tests over 10 seconds. Assemble the corpus once per job. Use cheap provenance, PII, manifest, inventory and actual-entry checks and local Linux `act` before hosted CI. Use measurements to justify new build or CI cost.
+- **G5** At most three phases and one owner-decision batch. Target 30–36 plans with 40 as the hard ceiling, at most 12 initial and 15 total plans per phase, and at most four tasks and about 45 minutes per plan. Use integer plan numbers, independent review per wave in scratch clones, and a fallback for conditional work. The v1.3 17-plan exception was specific to that milestone. Cut optional performance measurement and polish before asking for a scope decision about a must-have.
+- **G6** Derive expectations independently before the first run. Label emulator-observed values as regression pins.
+- **G7** Audit per-file provenance, rights and the generated-binary composition before use. Fetch named files at pinned revisions and keep existing reviewed fixture pins intact. Never clone third-party N64 repositories. Protected inputs and public third-party diagnostic artifacts remain subject to the standing stops.
+- **G8** Make the first rights-cleared guest attempt in Phase 16 and record the first refusal before CPU or OS implementation proceeds. Keep the exact-fixture scope, prepared IPL3 entry and separately bounded guest and host outcomes.
 
 ## Progress
 
-| Milestone | Phases | Status | Completed |
-|-----------|--------|--------|-----------|
-| v1.0 Verified Headless Core | 1-6 | Complete | 2026-11-15 |
-| v1.1 Observable Machine | 7-9 | Complete | 2026-11-20 |
-| v1.2 Embeddable and Playable | 10-12 | Complete | 2026-11-26 |
-| v1.3 Real Microcode | 13-15 | Complete | 2026-12-02 |
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 16. Audited Guest Build and First Run | 0/TBD | Not started | - |
+| 17. Exact ROM Boot and Bounded Result | 0/TBD | Not started | - |
+| 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |
