@@ -1,7 +1,7 @@
 # Phase 16: Audited Guest Build and First Run - Context
 
 **Gathered:** 2026-12-04
-**Status:** Ready for planning
+**Status:** Plan reviewed; ready for execution
 
 <domain>
 ## Phase Boundary
@@ -22,6 +22,7 @@ Reproduce one project-authored standard libdragon ROM from an audited stable SDK
 - Pin the stable libdragon source, matching toolchain package and digest; record every executed tool and exact build recipe.
 - Complete provenance and rights checks before acquiring or using packages and tools. Record reasonably identifiable link and asset inputs before building, then inspect the actual linked members, production IPL3 and generated assets before executing the ROM.
 - Keep the ROM, ELF, map and other restricted build outputs in ignored local build storage. Commit portable source, manifests and sanitized evidence only. Any unresolved right stops use of the affected artifact and requires a specific owner decision.
+- [Owner decision, 2026-12-04] Record this one ignored local-only candidate in a schema-conformant `fixtures/phase16/manifest.json`; keep `fixtures/manifest.json` and its oracle-request identity unchanged. The candidate remains unregistered and outside CI and public distribution.
 - Default to the local artifact lane. Do not add hosted upload or distribution behavior in this phase.
 
 ### First-run contract

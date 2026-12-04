@@ -88,9 +88,20 @@ Full phase details, success criteria and plan lists: [v1.3 archive](milestones/v
 3. The rights ledger covers source, package and tools before acquisition or use, reasonably identifiable link and asset inputs before the build, and actual linked library/runtime members, IPL3 and generated assets before execution. Any unresolved rights stop use of the affected artifact. The ledger records the permitted artifact lane.
 4. After the pre-use checks, the exact built standard ROM is sent through the production runner and supervisor for the first bounded attempt. The independently expected output, completion event and case inventory are recorded before execution. Retain the earliest admission/boot refusal or terminal outcome; do not report a guest pass unless the specified guest path ran and met its contract. This attempt precedes speculative CPU or OS changes.
 
-**Plans**: TBD
+**Plans**: 8 plans
+
+- [ ] [16-01-PLAN.md](phases/16-audited-guest-build-and-first-run/16-01-PLAN.md) — Qualify the pinned SDK, official toolchain and build inputs.
+- [ ] [16-02-PLAN.md](phases/16-audited-guest-build-and-first-run/16-02-PLAN.md) — Author one guest and seal its independent expectation and case inventory.
+- [ ] [16-05-PLAN.md](phases/16-audited-guest-build-and-first-run/16-05-PLAN.md) — Establish the symmetric 29-profile baseline for W2.
+- [ ] [16-06-PLAN.md](phases/16-audited-guest-build-and-first-run/16-06-PLAN.md) — Review the intake, guest contract and baseline in scratch archives before the build.
+- [ ] [16-03-PLAN.md](phases/16-audited-guest-build-and-first-run/16-03-PLAN.md) — Build the standard ROM, clear its exact composition and seal its local manifest and completion event.
+- [ ] [16-07-PLAN.md](phases/16-audited-guest-build-and-first-run/16-07-PLAN.md) — Review the committed build and local-use seal in scratch archives before execution.
+- [ ] [16-04-PLAN.md](phases/16-audited-guest-build-and-first-run/16-04-PLAN.md) — Preserve the first supervised result and reproduce the original ROM.
+- [ ] [16-08-PLAN.md](phases/16-audited-guest-build-and-first-run/16-08-PLAN.md) — Review the original result and clean rebuild in scratch archives before phase close.
 
 Phase 16 records the 29-ID baseline before the first profile or behavior change. Keep the first attempt early, with only the exact intake/setup needed to observe it. The current fixture boundary may refuse the standard ROM before guest progress; preserve that as the first result, then implement the exact production IPL3/ELF route in Phase 17 and retry the same guest. If provenance or rights cannot be resolved, halt the candidate and batch the specific owner decision. If the guest completes through an already available compliant route, drop speculative core work.
+
+The schema-checked phase-local manifest, run binding and build ledger record the exact artifact identities and local-only custody. The root fixture manifest and its oracle-request identity remain pinned. Independent reviews of the committed source and evidence in each implementation wave gate the next wave and phase close.
 
 ### Phase 17: Exact ROM Boot and Bounded Result
 
@@ -141,7 +152,7 @@ GATE-07 selects **five** G3 rows. The named plan scopes below must resolve to co
 | PERF-01 qtrace/qmix-only coverage | Deferred. | Revisit an additional workload only when a named measurement informs a decision. |
 | Stale qmix source metadata | Deferred. | Correct narrow metadata only if the existing receipt is used. Its SHA remains binding. |
 | W1 state-27 runner export documentation | **Selected — 1.** Correct the live overstatement in the state-container spec. Runner support stays out of scope. | Phase 18, active claim and documentation corrections. |
-| W2 prior profile digest sweep | **Selected — 2.** Rebase the sweep on all 29 registered IDs before changing the profile or core behavior, then repeat at close. | Phase 16, baseline profile sweep. Phase 18 reruns it in qualification. |
+| W2 prior profile digest sweep | **Selected — 2.** Rebase the sweep on all 29 registered IDs before changing the profile or core behavior, then repeat at close. | [Phase 16, Plan 05](phases/16-audited-guest-build-and-first-run/16-05-PLAN.md). Phase 18 reruns it in qualification. |
 | W3 stale ASan/UBSan evidence | **Selected — 3.** Obtain fresh coverage of the changed core/admission/parser surfaces and hostile inputs. | Phase 18, changed-path sanitizer qualification. |
 | W4 missing active R-1/R-2 limits | **Selected — 4.** Correct the live limits in v1.3 claims and profile limits to match reached evidence. | Phase 18, active claim and documentation corrections. |
 | W5 descriptor policy strings | **Selected — 5.** Name the actual AI/RDP and boot policy in the new descriptor and preserve the registered descriptors. | Phase 17, additive profile and its identity checks. |
@@ -194,6 +205,6 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 16. Audited Guest Build and First Run | 0/TBD | Not started | - |
+| 16. Audited Guest Build and First Run | 0/8 | Planned | - |
 | 17. Exact ROM Boot and Bounded Result | 0/TBD | Not started | - |
 | 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |

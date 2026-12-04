@@ -24,3 +24,7 @@ No new deferred ideas; existing out-of-scope boundaries are listed in CONTEXT.md
 [auto] [Evidence storage] — Q: "Where should generated ROM and build outputs live?" → Selected: "Ignored, task-local build output; portable manifests and sanitized evidence in the repository." (reversible technical — the local storage arrangement is cheap to change)
 [auto] [First attempt] — Q: "How should a refusal or incomplete first run be handled?" → Selected: "Preserve the earliest exact result and carry the reached refusal into Phase 17." (reversible technical — this retains evidence without changing the public contract)
 [auto] [Verification scope] — Q: "Should this phase broaden tests or add infrastructure before observing the guest?" → Selected: "Run only the cheap rights, identity, inventory and actual-entry checks needed to authorize and capture the first attempt." (reversible technical — additional local checks are easy to add when a concrete gap appears)
+
+## Owner decision during plan review
+
+Plan review found that the canonical fixture manifest is pinned by an owner-gated oracle-authority check, while the project also requires a manifest entry for each ROM fixture. The owner selected a schema-conformant phase-local `fixtures/phase16/manifest.json` for the single ignored local-only candidate. The root `fixtures/manifest.json` and oracle-request identity remain unchanged; the new artifact is not registered or distributed. This choice is recorded in CONTEXT.md and implemented by Plan 16-03.

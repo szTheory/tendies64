@@ -1,0 +1,29 @@
+# Phase 16 Source Coverage
+
+| Source | Item | Plan | Status | Evidence required |
+|---|---|---|---|---|
+| Goal | Reproduce one rights-cleared standard ROM and inspect its first bounded production attempt | 16-01 through 16-04 | Covered | Qualified inputs, independent contract, exact build and rights ledger, original production result, matching clean rebuild |
+| Goal | Reconcile carry-ins and establish the baseline before changing behavior | 16-05 | Covered | Roadmap ledger and two-tree receipt with all 29 registered IDs |
+| Requirement | TOOL-01 | 16-01 through 16-04 | Covered | Stable source, matched official toolchain, every tool, exact normal recipe and reproducible canonical z64 |
+| Requirement | RIGHTS-01 | 16-01, 16-03, 16-04 | Covered | Pre-acquisition, pre-build and actual generated-composition gates with ignored custody and exact stop conditions |
+| Requirement | GATE-07 | 16-05 and roadmap ledger | Covered | W2 runs here. W5 is owned by Phase 17. W1, W3 and W4 are owned by Phase 18. Other rows retain recorded dispositions. |
+| Research | Stable named source, release asset and matching recipe | 16-01 | Covered | Exact source, release, asset, digest and local image in the lock; verified input bytes and startup |
+| Research | Standard n64.mk, production IPL3, compressed ELF and symbols, no external guest assets | 16-02, 16-03 | Covered | One authored recipe, map and ELF/ROM comparison tied to pinned source and actual tool bytes |
+| Research | Separate package/tool rights, link-input/member rights, boot and asset provenance | 16-01, 16-03, 16-07 | Covered | Audited planned inputs and exact generated members with explicit rights and local lane in the phase-local binding and per-member ledger |
+| Research | Actual production runner/supervisor and original result-v2 classification | 16-04 | Covered | Controlled actual entry, exact input, earliest raw result and separate receipt; file caps, registry and launch stage checked against source |
+| Research | Independent expectation, build-bound event, bounded guest and host execution, complete case inventory | 16-02, 16-03, 16-04 | Covered | Authored literal and cases precede run; package-specific event verified; exact supervisor command and actual classified observations |
+| Research | Explicit two-tree coverage for the 29 Phase 15 profile IDs | 16-05 | Covered | Symmetric explicit roster, independent pinned registry, per-side canonical profile identities and admitted digest witnesses |
+| Context | One authored standard ROM and early exact supervised attempt | 16-02, 16-03, 16-04 | Covered | One normal ROM, sealed pre-use evidence and once-only original attempt |
+| Context | Frozen ABI, result-v2, profile identities and machine behavior | 16-04, 16-05 | Covered | Pinned production-surface diff and full prior-profile comparison |
+| Context | Pinned source/tool, audit before use, exact linked and generated rights | 16-01, 16-03 | Covered | Rights-specific stop before each affected transition and exact tested identities |
+| Context | Ignored raw artifacts and local-only distribution with sanitized records | 16-01, 16-03, 16-04, 16-07 | Covered | Ignored artifacts, schema-checked phase-local manifest with no payload path, distribution exactly local-only, exact hash sealed before use, and rights/provenance/PII gates |
+| Context | Pre-run contract/seal and original first-result integrity | 16-02, 16-03, 16-04 | Covered | Sealed inventory, transcript and completion linked to the exact ROM; original result and process observations retained |
+| Context | Earliest outcome drives later changes | 16-04 | Covered | Reached refusal and exact observed evidence transferred to Phase 17; result or lack of execution accurately scoped |
+| Context | Five carry-ins, recorded exclusions and current G5 caps | 16-05 and roadmap ledger | Covered | Eight plans with two tasks each, v1.3 archive paths retained, remaining selected rows assigned to later owning phases |
+| Context | Keep verification to necessary gates before the first attempt | 16-03, 16-04 | Covered | One qualified build and positive entry control precede the attempt; reproducibility check follows |
+| Goal | Record exact source, build, size/digest, per-member rights and permitted custody | 16-01, 16-03, 16-07 | Covered | The phase-local manifest identifies the exact source/build, ROM, rights and notices, manifest-only profile label and independent expectation provenance. The run binding and reviewed build/rights ledger seal its exact digest. The root fixture manifest and oracle-request identity stay pinned. |
+| Project policy | Independent scratch-archive review before the next implementation wave and phase close | 16-06, 16-07, 16-08 | Covered | Each gate binds the complete committed change range and reviewed tree to an independently attributed durable verdict. The review pass gates the next dependent work. |
+
+Phase 16 has eight initial plans in six waves. Wave 1 runs 16-01, 16-02 and 16-05 in the configured serial mode. Independent review 16-06 in Wave 2 gates build 16-03 in Wave 3. Independent review 16-07 in Wave 4 gates the attempt 16-04 in Wave 5. Independent review 16-08 in Wave 6 gates phase verification and close. Plan 05 uses existing Phase 15 fixtures and can proceed independently if the audited SDK route stops. Each live plan declares an ASVS L1 trust boundary and a register with phase-unique threat IDs.
+
+Plan verification expressions were checked with shell parse-only validation, Python AST parsing for inline Python and compilation of embedded jq filters. Execution checks, qualification transfers, builds, the digest sweep and supervised cases remain pending. A concrete unresolved right or source-provenance question is an execution stop until evidence or an authorized owner decision resolves it.
