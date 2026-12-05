@@ -1,0 +1,174 @@
+{
+  "attempt_review": {
+    "child_created": false,
+    "duplicate_mode_flags": [
+      "--real",
+      "--real-run-v1"
+    ],
+    "first_reached_boundary": "supervisor argument parsing",
+    "guest_capture_present": false,
+    "guest_pass_claim": false,
+    "guest_progress": "not observed",
+    "guest_verdict": "not-observed",
+    "host_status": "invalid-report",
+    "invocation_count": 1,
+    "legacy_bound_tick_scope": "The v2 usage record bound_tick is not evidence that guest execution was bounded.",
+    "outcome": "prelaunch harness usage error",
+    "raw_result": {
+      "checker_exit_code": 0,
+      "detail": "usage",
+      "guest_stop": "not-started",
+      "guest_tick": "0",
+      "instruction_count": "0",
+      "log_bytes": "0",
+      "milestones": [],
+      "outcome": "harness-error",
+      "protocol": "t64.result v2",
+      "sha256": "98118598430f8be540597d6bc9072860eb15341a4dcdc634eb8027df08ceb8a3",
+      "valid": true
+    },
+    "retry_authorized": false,
+    "run_meta_present": false,
+    "source_explanation": "The planned argv contains both --real and --real-run-v1. The parser treats --real-run-v1 as a mode that sets real_mode, and rejects an already-set mode; the duplicate mode flags therefore fail before real_phase17_supervise starts. main writes a legacy t64.result v2 usage record and returns 2 before the child-launch path.",
+    "strict_v1_report_present": false,
+    "supervisor_exit_code": 2
+  },
+  "attempt_sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
+  "base_commit": "16890d0e58f9510805530f087ca8ad6cbf2622e5",
+  "binary_pins": [
+    {
+      "name": "t64-result-check",
+      "sha256": "474f92bd85ecfedf26fa7fb618d133bd9b54f2ed47f14733342e9ca5acd732f5"
+    },
+    {
+      "name": "t64-phase17-runner",
+      "sha256": "7bbe001d407b4ee2746b96c9bad3a6dd7141e23475188ac3ad7758632b463847"
+    },
+    {
+      "name": "t64-supervisor",
+      "sha256": "ea8eb321381d326ceab268474c881298c73affc1b4188ed623b5c6993f9066d9"
+    }
+  ],
+  "changed_paths": [
+    "docs/evidence/phase17-attempt.json",
+    "docs/evidence/phase17-run-status.md"
+  ],
+  "continuity_review": {
+    "actual_receipt_path": "build/phase16/sweep/run-plan09-20261205T163421Z/receipt.json",
+    "actual_receipt_sha256": "9f9f6b6cca9dedee4d7959bf3dded473ed1a26b1550943beb334c701f4af7ca5",
+    "added_profiles": [
+      "ntsc-cart-4m-libdragon-fontfree-v1"
+    ],
+    "changed_old_profiles": 0,
+    "comparison": {
+      "differences": 0,
+      "head_only": 0,
+      "shared": 2763
+    },
+    "head_registry_policy": "superset",
+    "registry_counts": {
+      "base": 29,
+      "head": 30
+    },
+    "removed_profiles": [],
+    "roster_count": 29,
+    "saved_sorted_outputs_byte_identical": true,
+    "unchanged_admitted_state_digests": 29,
+    "unchanged_profile_digests": 29
+  },
+  "continuity_sha256": "34b41ee6f803dabaa757bcbe626591110f95415e9fef5aa6ce794a6dec285726",
+  "final_tip_recheck": {
+    "changed_paths": [
+      "scripts/check-provisional-profiles.py"
+    ],
+    "commit": "0d926eb4153ffa6ceb9e25676a6ed0b54039a3df",
+    "continuity_artifacts_unchanged": true,
+    "diff_from": "32176488fbe2c68d7cd7ff893d4340d1a214c2bb",
+    "open_blockers": [],
+    "selftest": "pass",
+    "sweep_rerun": false,
+    "warning_resolved": true
+  },
+  "findings": [
+    {
+      "finding": "The one authorized invocation supplied duplicate --real and --real-run-v1 mode flags. Supervisor exited 2 before child launch; only a valid legacy t64.result v2 usage record exists; no v1 report, run.meta, guest capture, ticks, instructions, milestones or log bytes.",
+      "id": "attempt-prelaunch-usage",
+      "original_disposition": "Record as nonpassing prelaunch harness usage error; do not retry because the one-run budget is consumed.",
+      "severity": "phase-blocker"
+    },
+    {
+      "disposition": "Resolved by parsing quoted local-header string macros in the helper; selftest, real registry check and focused CTest pass. No machine behavior changed.",
+      "finding": "The initial repo.provisional-profiles check could not resolve .profile_id = T64_PHASE17_PROFILE_ID from its quoted local header.",
+      "id": "prior-profile-macro-parse",
+      "severity": "resolved"
+    },
+    {
+      "disposition": "Corrected to use the resolved profile_id at 0d926eb; selftest asserts the ID is retained and the independent final-tip recheck passed.",
+      "finding": "The first independent review noted that an unreadable descriptor version for a macro-backed ID printed None in its diagnostic.",
+      "id": "macro-diagnostic",
+      "severity": "resolved"
+    },
+    {
+      "disposition": "Owner scope exception preserved; history not rewritten.",
+      "finding": "Nine historical P-PRIVATE-PATH findings remain in old summaries; current tree scan is clean.",
+      "id": "historical-private-paths",
+      "severity": "preserved"
+    }
+  ],
+  "implementation_wave": 7,
+  "open_blockers": [],
+  "phase18_released": false,
+  "phase_blockers": [
+    "The sole supervisor invocation failed in argument parsing before child creation; no guest progress or boot result was observed.",
+    "The one-run authorization is consumed; no retry is authorized."
+  ],
+  "phase_status": "blocked",
+  "pii": {
+    "current_tree_findings": 0,
+    "historical_findings": 9,
+    "historical_scope": "Eight history-only P-PRIVATE-PATH findings in commit 4e17508 and one in 7cfefdd; workstation absolute paths in old summaries.",
+    "owner_scope_exception": "Preserved for the single local attempt; no history rewrite, push, publication, or further run."
+  },
+  "review_scope": "Independent review of the one-shot Plan08 attempt record and exact prior-profile continuity evidence.",
+  "reviewed_commit": "5a87818c909c5f10b75822dbd3a73c34070e3bed",
+  "reviewed_tree": "60f333190950fa50b3e761b63d544468751bf737",
+  "reviewer": "Independent gsd-code-reviewer (gpt-6-luna, xhigh)",
+  "root_identity": {
+    "manifest_git_blob_sha1": "75e8ac926739271ab46c1bc003bbcf295bb6219b",
+    "manifest_path": "fixtures/manifest.json",
+    "manifest_sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc",
+    "oracle_authority_path": "docs/evidence/phase07-oracle-authority.json",
+    "oracle_authority_sha256": "1dfee79c70c72b111971dcf890b80a8dd23d33d66d7a88b6b75975147b99b52e",
+    "oracle_request_sha256": "75f2b651394825ade3a2661950b889522a59b03e2fbc21c65c70f271adda2779",
+    "phase16_first_attempt_path": "docs/evidence/phase16-first-attempt.json",
+    "phase16_first_attempt_sha256": "114369b6b9bb853ae6b01fe988004a93e4ae05e767128fee7d6baabaad519d47",
+    "phase16_prior_sweep_actual_sha256": "8321e651ccb07beea2c8b8e63bc15bbe1bb7a7fe927190b9d22ab52f8a149a46",
+    "phase16_prior_sweep_path": "docs/evidence/phase16-prior-sweep.json",
+    "phase16_prior_sweep_sha256": "ac10c43824795c10a0ccca32a1dc2f7111819668c9ff6025449ee795ed882064"
+  },
+  "schema": "t64.phase17-review-wave.v1",
+  "source_preuse_seal": {
+    "base_commit": "059881404699702ff138d84fefc3127685807f41",
+    "changed_path_count": 19,
+    "implementation_wave": 5,
+    "production_source_revision": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+    "receipt_path": "docs/evidence/phase17-review-wave-5.json",
+    "reviewed_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+    "reviewed_tree": "6dcd9a87aa1d93204fae850e2847243c77034d00"
+  },
+  "source_verification": {
+    "actual_sweep_receipt_sha256": "9f9f6b6cca9dedee4d7959bf3dded473ed1a26b1550943beb334c701f4af7ca5",
+    "fixture_manifest_sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc",
+    "fixture_snapshot_sha256": "ef369b4d5fd52f785b6d22d3bce27927d27a97b475622442228e8c3a06f15bcf",
+    "head": {
+      "commit": "9571c8b5dfdff1f881351833b82cec18c9cd6d8f",
+      "tree": "37c2bae38b33df76801f4e5c1f3c93e5d1fec2a6"
+    },
+    "phase15_base": {
+      "commit": "00fd12eabc26a86b1166d5126ff9a836f43cbf53",
+      "tree": "55156179222858ff87ad83ee7ec1c975f954f97f"
+    },
+    "shared_sorted_output_sha256": "c464e28e2defe6d6312e74b4e21f9f78ca5d0a8ae189818a569bd7cace6f6e13"
+  },
+  "verdict": "pass"
+}
