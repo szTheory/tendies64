@@ -151,6 +151,15 @@ promotes it.
   projects (for example Schwaystation for PS1) exist. Their hardware
   assumptions, blockers, licenses, fixtures and approvals do not transfer.
 
+### Owner direction (2026-12-05)
+
+- Bootstrap by reusing as much as is useful from rights-cleared, pinned
+  components. Keep clean boundaries so Tendies64 can replace dependencies with
+  owned implementations over time when the capability and maintenance cost
+  justify it. This does not relax provenance or rights checks.
+- Keep the Phase 16 font-free IPL3 path. Do not adapt the stock boot font
+  without written permission; create an original font if the project needs one.
+
 ### Hardware facts (Nintendo manuals via archival mirrors; recheck before use as requirements)
 
 - The CPU is a VR4300-family MIPS III at 93.75 MHz. The RCP runs at 62.5 MHz

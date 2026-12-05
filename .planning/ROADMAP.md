@@ -126,7 +126,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: 10/11 plans executed
+**Plans**: 11/12 plans executed
 **Wave 1**
 - [x] 17-01-PLAN.md — Add the named prepared machine profile.
 
@@ -155,8 +155,11 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 **Wave 9** *(owner authorized one corrected local attempt after Wave 8 review)*
 - [x] 17-10-PLAN.md — Run one corrected, bounded local candidate invocation and preserve its result.
 
-**Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 17-11-PLAN.md — Independently review attempt 02 and decide whether Phase 17's guest criteria passed.
+**Wave 10** *(review complete; guest criteria remain blocked)*
+- [x] 17-11-PLAN.md — Independently review attempt 02 and decide whether Phase 17's guest criteria passed.
+
+**Wave 11** *(owner decision required before any candidate launch)*
+- [ ] 17-12-PLAN.md — Use the corrected v1 fixture identity and input bindings for one separately authorized local attempt 03.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
@@ -244,5 +247,5 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 16. Audited Guest Build and First Run | 8/8 | Complete    | 2026-12-05 |
-| 17. Exact ROM Boot and Bounded Result | 10/11 | In Progress | - |
+| 17. Exact ROM Boot and Bounded Result | 11/12 | Blocked on owner decision | - |
 | 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |

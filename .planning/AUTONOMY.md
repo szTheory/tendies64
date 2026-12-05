@@ -506,6 +506,16 @@ blocking unrelated authorized work.
   no credential, email or ROM payload findings. The current tree is clean;
   history remains untouched under the scanner's no-rewrite rule, as the owner
   directed us to keep moving if those old links cannot be safely removed.
+- Owner direction on 2026-12-05: bootstrap by maximizing useful reuse of
+  rights-cleared, pinned components, then reduce dependencies over time as
+  project-owned implementations become practical. Keep dependency boundaries
+  replaceable and preserve the existing provenance and rights gates. Continue
+  with the font-free IPL3 route; no permission to adapt the stock font was
+  recorded.
+- Plan 10 consumed the single `attempt-02` authorization and still refused
+  before guest launch. Plan 11 independently confirmed that result. Plan 12
+  documents the corrected argv, but a new owner decision is required before
+  any further candidate launch; Phase 18 remains gated.
 
 Never ask for a routine acknowledgment or approval already granted in this
 policy. Preserve hard stops and keep their concrete blocker, consequence, next
