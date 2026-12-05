@@ -9,8 +9,8 @@ Requirements for milestone v1.4, **Libdragon ROM Runner**. Scope and evidence ra
 
 ### Toolchain and Rights
 
-- [ ] **TOOL-01**: The authored guest is built with an exact stable libdragon source revision, matching toolchain identity and digest, recorded build recipe, and canonical standard N64 ROM output.
-- [ ] **RIGHTS-01**: Before acquiring or using build inputs or running/publishing the generated ROM, the project records provenance and rights for the selected SDK, toolchain package and executed tools, IPL3, linked library/runtime members, and generated assets; any unresolved rights stop that artifact's use.
+- [x] **TOOL-01**: The authored guest is built with an exact stable libdragon source revision, matching toolchain identity and digest, recorded build recipe, and canonical standard N64 ROM output.
+- [x] **RIGHTS-01**: Before acquiring or using build inputs or running/publishing the generated ROM, the project records provenance and rights for the selected SDK, toolchain package and executed tools, IPL3, linked library/runtime members, and generated assets; any unresolved rights stop that artifact's use.
 
 ### Boot and Runner
 
@@ -59,8 +59,8 @@ Each v1 requirement has one owning phase. The [roadmap](ROADMAP.md#phase-details
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| TOOL-01 | Phase 16 | Pending |
-| RIGHTS-01 | Phase 16 | Pending |
+| TOOL-01 | Phase 16 | Complete |
+| RIGHTS-01 | Phase 16 | Complete |
 | BOOT-05 | Phase 17 | Pending |
 | RUN-08 | Phase 17 | Pending |
 | RUN-09 | Phase 17 | Pending |
