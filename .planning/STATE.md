@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 16
 current_phase_name: Audited Guest Build and First Run
 status: executing
-stopped_at: Completed 16-07-PLAN.md
-last_updated: "2026-12-05T04:23:14Z"
-last_activity: 2026-12-04
-last_activity_desc: Phase 16 Plan 07 independent build review passed; Plan 04 attempt cleared
-state_head: 0f385112c51643d96ec26d8dd1e5eb6632f34d56
+stopped_at: Completed 16-04-PLAN.md
+last_updated: "2026-12-05T05:33:23Z"
+last_activity: 2026-12-05
+last_activity_desc: Phase 16 Plan 04 first refusal and exact rebuild sealed; Plan 08 review next
+state_head: c345f56cc75e89ff72fddd3a704266e815e5689e
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 16 (Audited Guest Build and First Run) — EXECUTING
-Plan: 7 of 8
-Status: Plan 16-07 review passed; Plan 16-04 first attempt cleared
-Last activity: 2026-12-04 — Phase 16 Plan 07 independent build review passed
+Plan: 8 of 8
+Status: Plan 16-04 refusal and exact rebuild sealed; Plan 16-08 final review next
+Last activity: 2026-12-05 — Phase 16 Plan 04 first refusal and exact rebuild sealed
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -50,6 +50,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 16 P05 | 32m | 2 tasks | 5 files |
 | Phase 16 P03 | 74m | 2 tasks | 3 files |
 | Phase 16 P07 | 33m | 2 tasks | 1 file |
+| Phase 16 P04 | 64m | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -90,8 +91,8 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-05T04:23:14Z
-Stopped at: Completed 16-07-PLAN.md
+Last session: 2026-12-05T05:33:23Z
+Stopped at: Completed 16-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
