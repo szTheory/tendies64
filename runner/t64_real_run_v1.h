@@ -1,0 +1,184 @@
+/* Closed, bounded host/guest report contracts for t64.real-run v1. */
+#ifndef T64_REAL_RUN_V1_H
+#define T64_REAL_RUN_V1_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define T64_REAL_RUN_V1_MAX_BYTES 8192u
+#define T64_REAL_RUN_V1_MAX_STAGES 8u
+#define T64_REAL_RUN_V1_DIGEST_SIZE 65u
+#define T64_REAL_RUN_V1_PROFILE_ID_SIZE 65u
+#define T64_REAL_RUN_V1_STAGE_NAME_SIZE 32u
+#define T64_REAL_RUN_V1_PC_SIZE 17u
+#define T64_REAL_RUN_V1_OPCODE_SIZE 9u
+#define T64_REAL_RUN_V1_MAX_LOG_BYTES 4096u
+#define T64_REAL_RUN_V1_MAX_DMA_BYTES (64u * 1024u * 1024u)
+#define T64_REAL_RUN_V1_GUEST_TICKS UINT64_C(600000)
+#define T64_REAL_RUN_V1_WALL_MS UINT64_C(30000)
+
+typedef struct {
+  char rom_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char profile_id[T64_REAL_RUN_V1_PROFILE_ID_SIZE];
+  char profile_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char boot_policy_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char binding_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char input_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char core_build_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char core_source_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char runner_build_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char runner_source_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+} t64_real_run_v1_identity;
+
+typedef enum {
+  T64_REAL_RUN_V1_STAGE_PREPARED_IPL3_ENTRY = 0,
+  T64_REAL_RUN_V1_STAGE_IPL3_FIRST_RETIRE,
+  T64_REAL_RUN_V1_STAGE_STAGE2_DMA,
+  T64_REAL_RUN_V1_STAGE_STAGE2_ENTRY,
+  T64_REAL_RUN_V1_STAGE_EMBEDDED_ELF_LOAD,
+  T64_REAL_RUN_V1_STAGE_STAGE3_ENTRY,
+  T64_REAL_RUN_V1_STAGE_ELF_ENTRY,
+  T64_REAL_RUN_V1_STAGE_COMPLETION_BREAK
+} t64_real_run_v1_stage_kind;
+
+/* The union member is selected by kind. All u64 values have decimal-string
+ * wire representations. Stage PCs are observed facts; only the final
+ * completion PC/opcode/code are pinned by the caller's expected contract. */
+typedef struct {
+  t64_real_run_v1_stage_kind kind;
+  uint64_t tick;
+  char pc[T64_REAL_RUN_V1_PC_SIZE];
+  union {
+    char instruction[T64_REAL_RUN_V1_OPCODE_SIZE];
+    struct {
+      uint64_t dram_address;
+      uint64_t cart_address;
+      uint64_t length;
+    } dma;
+    char elf_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+    struct {
+      char opcode[T64_REAL_RUN_V1_OPCODE_SIZE];
+      uint64_t break_code;
+    } completion;
+  } detail;
+} t64_real_run_v1_stage;
+
+typedef enum {
+  T64_REAL_RUN_V1_STOP_NONE = 0,
+  T64_REAL_RUN_V1_STOP_REFUSED,
+  T64_REAL_RUN_V1_STOP_GUEST_BOUND,
+  T64_REAL_RUN_V1_STOP_BREAK,
+  T64_REAL_RUN_V1_STOP_UNSUPPORTED,
+  T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW
+} t64_real_run_v1_stop_kind;
+
+typedef struct {
+  t64_real_run_v1_stop_kind stop_kind;
+  uint64_t log_bytes;
+  char log_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  bool has_completion;
+  uint64_t completion_tick;
+  uint64_t break_code;
+  char completion_pc[T64_REAL_RUN_V1_PC_SIZE];
+  char completion_opcode[T64_REAL_RUN_V1_OPCODE_SIZE];
+} t64_real_run_v1_guest_observation;
+
+typedef struct {
+  t64_real_run_v1_identity identity;
+  uint64_t guest_bound;
+  bool progress_known;
+  uint64_t guest_ticks;
+  uint64_t retired;
+  bool trace_lost;
+  size_t stage_count;
+  t64_real_run_v1_stage stages[T64_REAL_RUN_V1_MAX_STAGES];
+  t64_real_run_v1_guest_observation guest;
+} t64_real_run_v1_child;
+
+typedef enum {
+  T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED = 0,
+  T64_REAL_RUN_V1_VERDICT_PASS,
+  T64_REAL_RUN_V1_VERDICT_FAIL,
+  T64_REAL_RUN_V1_VERDICT_TIMEOUT
+} t64_real_run_v1_verdict;
+
+typedef enum {
+  T64_REAL_RUN_V1_HOST_OK = 0,
+  T64_REAL_RUN_V1_HOST_REFUSED,
+  T64_REAL_RUN_V1_HOST_WALL_TIMEOUT,
+  T64_REAL_RUN_V1_HOST_CHILD_EXIT,
+  T64_REAL_RUN_V1_HOST_INVALID_REPORT,
+  T64_REAL_RUN_V1_HOST_OUTPUT_OVERFLOW,
+  T64_REAL_RUN_V1_HOST_IO_ERROR
+} t64_real_run_v1_host_status;
+
+typedef struct {
+  t64_real_run_v1_identity identity;
+  bool qualifying;
+  bool allow_shorter_nonqualifying_bound;
+  uint64_t guest_bound;
+  uint64_t wall_ms;
+  /* Independent transcript literal supplied by the caller. The SHA-256 is
+   * recomputed by the library and compared with expected_log_sha256. */
+  const uint8_t *expected_log;
+  size_t expected_log_bytes;
+  char expected_log_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char completion_pc[T64_REAL_RUN_V1_PC_SIZE];
+  char completion_opcode[T64_REAL_RUN_V1_OPCODE_SIZE];
+  uint64_t completion_break_code;
+} t64_real_run_v1_expected;
+
+typedef struct {
+  t64_real_run_v1_identity identity;
+  bool qualifying;
+  uint64_t wall_ms;
+  uint64_t guest_bound;
+  bool progress_known;
+  uint64_t guest_ticks;
+  uint64_t retired;
+  bool trace_lost;
+  size_t stage_count;
+  t64_real_run_v1_stage stages[T64_REAL_RUN_V1_MAX_STAGES];
+  t64_real_run_v1_verdict verdict;
+  t64_real_run_v1_guest_observation guest;
+  t64_real_run_v1_host_status host_status;
+  bool report_valid;
+  bool has_child_exit;
+  uint64_t child_exit;
+  bool has_child_signal;
+  uint64_t child_signal;
+} t64_real_run_v1_report;
+
+/* Parse a normalized child report or supervisor report. Each report is
+ * refused above 8192 bytes. The outer parser requires the companion child
+ * report when host.report_valid is true, matches its guest observations, and
+ * binds outer log count/digest to the separately supplied supervisor capture.
+ */
+bool t64_real_run_v1_read_child(const uint8_t *bytes, size_t length,
+                                const t64_real_run_v1_expected *expected,
+                                t64_real_run_v1_child *out);
+bool t64_real_run_v1_read(const uint8_t *bytes, size_t length,
+                           const t64_real_run_v1_expected *expected,
+                           const uint8_t *child_bytes,
+                           size_t child_length,
+                           const uint8_t *capture, size_t capture_length,
+                           t64_real_run_v1_report *out);
+
+/* Write canonical UTF-8 JSON to a caller buffer, with one trailing LF. The
+ * outer writer applies the same child-report and capture checks as read. */
+bool t64_real_run_v1_write_child(const t64_real_run_v1_child *child,
+                                  const t64_real_run_v1_expected *expected,
+                                  char *bytes_out, size_t capacity,
+                                  size_t *length_out);
+bool t64_real_run_v1_write(const t64_real_run_v1_report *report,
+                            const t64_real_run_v1_expected *expected,
+                            const uint8_t *child_bytes,
+                            size_t child_length,
+                            const uint8_t *capture, size_t capture_length,
+                            char *bytes_out, size_t capacity,
+                            size_t *length_out);
+
+const char *t64_real_run_v1_stage_name(t64_real_run_v1_stage_kind kind);
+
+#endif /* T64_REAL_RUN_V1_H */

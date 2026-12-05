@@ -1,0 +1,591 @@
+#include "t64_real_run_v1.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "t64_sha256.h"
+
+#define DIGEST_A "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+#define DIGEST_B "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+#define DIGEST_C "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+#define DIGEST_D "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+#define DIGEST_E "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+#define DIGEST_F "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+#define DIGEST_0 "0000000000000000000000000000000000000000000000000000000000000000"
+#define DIGEST_1 "1111111111111111111111111111111111111111111111111111111111111111"
+#define DIGEST_2 "2222222222222222222222222222222222222222222222222222222222222222"
+#define LOG_SHA "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563"
+#define EMPTY_SHA "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+#define ID_JSON \
+  "{\"binding_sha256\":\"" DIGEST_D "\",\"boot_policy_sha256\":\"" DIGEST_C \
+  "\",\"core_build_sha256\":\"" DIGEST_F "\",\"core_source_sha256\":\"" DIGEST_0 \
+  "\",\"input_sha256\":\"" DIGEST_E "\",\"profile_id\":\"phase17-test-profile\",\"profile_sha256\":\"" DIGEST_B \
+  "\",\"rom_sha256\":\"" DIGEST_A "\",\"runner_build_sha256\":\"" DIGEST_1 \
+  "\",\"runner_source_sha256\":\"" DIGEST_2 "\"}"
+
+#define MILESTONES_JSON \
+  "[{\"name\":\"prepared-ipl3-entry\",\"pc\":\"ffffffffa4000040\",\"tick\":\"0\"}," \
+  "{\"instruction\":\"3c1a0000\",\"name\":\"ipl3-first-retire\",\"pc\":\"ffffffffa4000040\",\"tick\":\"1\"}," \
+  "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}," \
+  "{\"name\":\"stage2-entry\",\"pc\":\"ffffffffa4000100\",\"tick\":\"8\"}," \
+  "{\"elf_sha256\":\"" DIGEST_C "\",\"name\":\"embedded-elf-load\",\"pc\":\"ffffffffa4000200\",\"tick\":\"20\"}," \
+  "{\"name\":\"stage3-entry\",\"pc\":\"ffffffffa4000300\",\"tick\":\"30\"}," \
+  "{\"name\":\"elf-entry\",\"pc\":\"ffffffff80000400\",\"tick\":\"40\"}," \
+  "{\"break_code\":\"13\",\"name\":\"completion-break\",\"opcode\":\"0000034d\",\"pc\":\"ffffffff80001234\",\"tick\":\"53\"}]"
+
+#define PASS_PROGRESS \
+  "{\"guest_ticks\":\"53\",\"milestones\":" MILESTONES_JSON \
+  ",\"retired\":\"40\",\"trace_lost\":false}"
+#define PASS_COMPLETION \
+  "{\"break_code\":\"13\",\"opcode\":\"0000034d\",\"pc\":\"ffffffff80001234\",\"tick\":\"53\"}"
+#define PASS_CHILD_GUEST \
+  "{\"completion\":" PASS_COMPLETION ",\"log_bytes\":\"23\",\"log_sha256\":\"" LOG_SHA \
+  "\",\"stop_kind\":\"break\"}"
+#define PASS_GUEST \
+  "{\"completion\":" PASS_COMPLETION ",\"log_bytes\":\"23\",\"log_sha256\":\"" LOG_SHA \
+  "\",\"stop_kind\":\"break\",\"verdict\":\"pass\"}"
+
+static const char child_literal[] =
+    "{\"guest\":" PASS_CHILD_GUEST ",\"guest_bound\":\"600000\",\"identity\":"
+    ID_JSON ",\"progress\":" PASS_PROGRESS
+    ",\"schema\":\"t64.real-run-child\",\"schema_version\":1}\n";
+
+static const char positive_literal[] =
+    "{\"guest\":" PASS_GUEST
+    ",\"host\":{\"child_exit\":\"0\",\"child_signal\":null,\"report_valid\":true,\"status\":\"ok\"},\"identity\":"
+    ID_JSON ",\"limits\":{\"guest_ticks\":\"600000\",\"qualifying\":true,\"wall_ms\":\"30000\"},\"progress\":"
+    PASS_PROGRESS ",\"schema\":\"t64.real-run\",\"schema_version\":1}\n";
+
+static unsigned test_number;
+static unsigned failure_count;
+
+static void check(const char *name, bool condition) {
+  test_number++;
+  printf("%s %u - %s\n", condition ? "ok" : "not ok", test_number, name);
+  if (!condition) {
+    failure_count++;
+  }
+}
+
+static bool read_expected_log(const char *bytes, size_t length,
+                              const t64_real_run_v1_expected *expected,
+                              t64_real_run_v1_report *out) {
+  return t64_real_run_v1_read((const uint8_t *)bytes, length, expected,
+                               (const uint8_t *)child_literal,
+                               sizeof child_literal - 1u,
+                               expected->expected_log,
+                               expected->expected_log_bytes, out);
+}
+
+static void sha_text(const uint8_t *bytes, size_t length, char output[65]) {
+  uint8_t digest[T64_SHA256_DIGEST_SIZE];
+  t64_sha256_ctx hash;
+  static const uint8_t empty[1] = {0u};
+  if (bytes == NULL) {
+    bytes = empty;
+  }
+  t64_sha256_init(&hash);
+  t64_sha256_update(&hash, bytes, length);
+  t64_sha256_final(&hash, digest);
+  t64_sha256_hex(digest, output);
+}
+
+static void expected_init(t64_real_run_v1_expected *expected) {
+  static const uint8_t transcript[] = "tendies64 libdragon 21\n";
+  memset(expected, 0, sizeof *expected);
+  (void)strcpy(expected->identity.rom_sha256, DIGEST_A);
+  (void)strcpy(expected->identity.profile_id, "phase17-test-profile");
+  (void)strcpy(expected->identity.profile_sha256, DIGEST_B);
+  (void)strcpy(expected->identity.boot_policy_sha256, DIGEST_C);
+  (void)strcpy(expected->identity.binding_sha256, DIGEST_D);
+  (void)strcpy(expected->identity.input_sha256, DIGEST_E);
+  (void)strcpy(expected->identity.core_build_sha256, DIGEST_F);
+  (void)strcpy(expected->identity.core_source_sha256, DIGEST_0);
+  (void)strcpy(expected->identity.runner_build_sha256, DIGEST_1);
+  (void)strcpy(expected->identity.runner_source_sha256, DIGEST_2);
+  expected->qualifying = true;
+  expected->guest_bound = T64_REAL_RUN_V1_GUEST_TICKS;
+  expected->wall_ms = T64_REAL_RUN_V1_WALL_MS;
+  expected->expected_log = transcript;
+  expected->expected_log_bytes = sizeof transcript - 1u;
+  (void)strcpy(expected->expected_log_sha256, LOG_SHA);
+  (void)strcpy(expected->completion_pc, "ffffffff80001234");
+  (void)strcpy(expected->completion_opcode, "0000034d");
+  expected->completion_break_code = 13u;
+}
+
+static bool replace_once(const char *source, size_t source_length,
+                         const char *before, const char *after,
+                         char *destination, size_t destination_size,
+                         size_t *destination_length) {
+  const char *at = NULL;
+  size_t before_length = strlen(before);
+  size_t after_length = strlen(after);
+  size_t i;
+  for (i = 0u; i + before_length <= source_length; i++) {
+    if (memcmp(source + i, before, before_length) == 0) {
+      at = source + i;
+      break;
+    }
+  }
+  if (at == NULL || source_length - before_length > destination_size ||
+      after_length > destination_size - (source_length - before_length)) {
+    return false;
+  }
+  {
+    size_t prefix = (size_t)(at - source);
+    size_t suffix = source_length - prefix - before_length;
+    memcpy(destination, source, prefix);
+    memcpy(destination + prefix, after, after_length);
+    memcpy(destination + prefix + after_length, at + before_length, suffix);
+    *destination_length = prefix + after_length + suffix;
+  }
+  return true;
+}
+
+static bool make_valid_nonpass(const char *name,
+                               const t64_real_run_v1_expected *expected,
+                               t64_real_run_v1_report *report,
+                               const uint8_t **capture,
+                               size_t *capture_length,
+                               char *child_output, size_t child_capacity,
+                               size_t *child_output_length,
+                               char *bytes, size_t capacity,
+                               size_t *length) {
+  static const uint8_t empty_capture[1] = {0u};
+  static const uint8_t wrong_capture[] = "incorrect transcript\n";
+  static const uint8_t partial_capture[] = "partial output";
+  static uint8_t overflow_capture[T64_REAL_RUN_V1_MAX_LOG_BYTES];
+  t64_real_run_v1_child child;
+  const uint8_t *child_bytes = NULL;
+  size_t child_length = 0u;
+  *capture = expected->expected_log;
+  *capture_length = expected->expected_log_bytes;
+  if (!t64_real_run_v1_read_child((const uint8_t *)child_literal,
+                                  sizeof child_literal - 1u, expected, &child)) {
+    return false;
+  }
+  if (!read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                         expected, report)) {
+    return false;
+  }
+  if (strcmp(name, "guest-timeout") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_TIMEOUT;
+    report->guest.stop_kind = T64_REAL_RUN_V1_STOP_GUEST_BOUND;
+    report->guest.log_bytes = 0u;
+    (void)strcpy(report->guest.log_sha256, EMPTY_SHA);
+    *capture = empty_capture;
+    *capture_length = 0u;
+    report->guest.has_completion = false;
+    report->guest_ticks = report->guest_bound;
+    report->retired = 500u;
+    report->stage_count = T64_REAL_RUN_V1_MAX_STAGES - 1u;
+    child.guest.stop_kind = T64_REAL_RUN_V1_STOP_GUEST_BOUND;
+    child.guest.log_bytes = 0u;
+    (void)strcpy(child.guest.log_sha256, EMPTY_SHA);
+    child.guest.has_completion = false;
+    child.guest_ticks = child.guest_bound;
+    child.retired = 500u;
+    child.stage_count = T64_REAL_RUN_V1_MAX_STAGES - 1u;
+  } else if (strcmp(name, "wrong-transcript-fail") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+    report->guest.log_bytes = sizeof wrong_capture - 1u;
+    sha_text(wrong_capture, sizeof wrong_capture - 1u,
+             report->guest.log_sha256);
+    *capture = wrong_capture;
+    *capture_length = sizeof wrong_capture - 1u;
+  } else if (strcmp(name, "lost-trace-fail") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+    report->trace_lost = true;
+    child.trace_lost = true;
+  } else if (strcmp(name, "child-exit") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+    report->host_status = T64_REAL_RUN_V1_HOST_CHILD_EXIT;
+    report->child_exit = 7u;
+    report->has_child_exit = true;
+  } else if (strcmp(name, "child-signal") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+    report->host_status = T64_REAL_RUN_V1_HOST_CHILD_EXIT;
+    report->report_valid = false;
+    report->has_child_exit = false;
+    report->child_exit = 0u;
+    report->has_child_signal = true;
+    report->child_signal = 11u;
+    report->progress_known = false;
+    report->guest_ticks = 0u;
+    report->retired = 0u;
+    report->stage_count = 0u;
+    report->trace_lost = false;
+    report->guest.stop_kind = T64_REAL_RUN_V1_STOP_NONE;
+    report->guest.log_bytes = 0u;
+    (void)strcpy(report->guest.log_sha256, EMPTY_SHA);
+    *capture = empty_capture;
+    *capture_length = 0u;
+    report->guest.has_completion = false;
+  } else if (strcmp(name, "output-overflow") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+    report->host_status = T64_REAL_RUN_V1_HOST_OUTPUT_OVERFLOW;
+    report->guest.stop_kind = T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW;
+    report->guest.has_completion = false;
+    report->guest.log_bytes = T64_REAL_RUN_V1_MAX_LOG_BYTES;
+    memset(overflow_capture, 'x', sizeof overflow_capture);
+    sha_text(overflow_capture, sizeof overflow_capture,
+             report->guest.log_sha256);
+    *capture = overflow_capture;
+    *capture_length = sizeof overflow_capture;
+    report->guest_ticks = 52u;
+    report->retired = 39u;
+    report->stage_count = T64_REAL_RUN_V1_MAX_STAGES - 1u;
+    child.guest.stop_kind = T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW;
+    child.guest.has_completion = false;
+    child.guest.log_bytes = report->guest.log_bytes;
+    (void)strcpy(child.guest.log_sha256, report->guest.log_sha256);
+    child.guest_ticks = report->guest_ticks;
+    child.retired = report->retired;
+    child.stage_count = report->stage_count;
+  } else if (strcmp(name, "wall-timeout") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+    report->host_status = T64_REAL_RUN_V1_HOST_WALL_TIMEOUT;
+    report->report_valid = false;
+    report->has_child_exit = false;
+    report->child_exit = 0u;
+    report->has_child_signal = true;
+    report->child_signal = 15u;
+    report->progress_known = false;
+    report->guest_ticks = 0u;
+    report->retired = 0u;
+    report->stage_count = 0u;
+    report->trace_lost = false;
+    report->guest.stop_kind = T64_REAL_RUN_V1_STOP_NONE;
+    report->guest.log_bytes = sizeof partial_capture - 1u;
+    sha_text(partial_capture, sizeof partial_capture - 1u,
+             report->guest.log_sha256);
+    *capture = partial_capture;
+    *capture_length = sizeof partial_capture - 1u;
+    report->guest.has_completion = false;
+  } else if (strcmp(name, "prelaunch-refusal") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+    report->host_status = T64_REAL_RUN_V1_HOST_REFUSED;
+    report->report_valid = false;
+    report->has_child_exit = false;
+    report->has_child_signal = false;
+    report->progress_known = true;
+    report->guest_ticks = 0u;
+    report->retired = 0u;
+    report->stage_count = 0u;
+    report->trace_lost = false;
+    report->guest.stop_kind = T64_REAL_RUN_V1_STOP_REFUSED;
+    report->guest.log_bytes = 0u;
+    (void)strcpy(report->guest.log_sha256, EMPTY_SHA);
+    *capture = empty_capture;
+    *capture_length = 0u;
+    report->guest.has_completion = false;
+  } else if (strcmp(name, "invalid-report") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+    report->host_status = T64_REAL_RUN_V1_HOST_INVALID_REPORT;
+    report->report_valid = false;
+    report->progress_known = false;
+    report->guest_ticks = 0u;
+    report->retired = 0u;
+    report->stage_count = 0u;
+    report->trace_lost = false;
+    report->guest.stop_kind = T64_REAL_RUN_V1_STOP_NONE;
+    report->guest.log_bytes = 0u;
+    (void)strcpy(report->guest.log_sha256, EMPTY_SHA);
+    *capture = empty_capture;
+    *capture_length = 0u;
+    report->guest.has_completion = false;
+  } else if (strcmp(name, "io-error") == 0) {
+    report->verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+    report->host_status = T64_REAL_RUN_V1_HOST_IO_ERROR;
+    report->report_valid = false;
+    report->has_child_exit = false;
+    report->has_child_signal = false;
+    report->progress_known = false;
+    report->guest_ticks = 0u;
+    report->retired = 0u;
+    report->stage_count = 0u;
+    report->trace_lost = false;
+    report->guest.stop_kind = T64_REAL_RUN_V1_STOP_NONE;
+    report->guest.log_bytes = 0u;
+    (void)strcpy(report->guest.log_sha256, EMPTY_SHA);
+    *capture = empty_capture;
+    *capture_length = 0u;
+    report->guest.has_completion = false;
+  } else {
+    return false;
+  }
+  if (report->report_valid) {
+    if (!t64_real_run_v1_write_child(&child, expected, child_output,
+                                      child_capacity,
+                                      child_output_length)) {
+      return false;
+    }
+    child_bytes = (const uint8_t *)child_output;
+    child_length = *child_output_length;
+  } else {
+    *child_output_length = 0u;
+  }
+  if (!t64_real_run_v1_write(report, expected, child_bytes, child_length,
+                              *capture, *capture_length,
+                              bytes, capacity, length)) {
+    (void)fprintf(stderr, "cannot encode nonpass fixture: %s\n", name);
+    return false;
+  }
+  return true;
+}
+
+int main(void) {
+  t64_real_run_v1_expected expected;
+  t64_real_run_v1_child child;
+  t64_real_run_v1_report report;
+  char output[T64_REAL_RUN_V1_MAX_BYTES];
+  char changed[T64_REAL_RUN_V1_MAX_BYTES + 32u];
+  size_t output_length = 0u;
+  size_t changed_length = 0u;
+  size_t i;
+  expected_init(&expected);
+
+  check("independent child literal is accepted",
+        t64_real_run_v1_read_child((const uint8_t *)child_literal,
+                                    sizeof child_literal - 1u, &expected,
+                                    &child));
+  check("child writer emits accepted canonical round trip",
+        t64_real_run_v1_write_child(&child, &expected, output, sizeof output,
+                                     &output_length) &&
+            t64_real_run_v1_read_child((const uint8_t *)output, output_length,
+                                        &expected, &child));
+  check("independent supervisor literal is accepted",
+        read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                          &expected, &report));
+  check("supervisor writer emits accepted canonical round trip",
+        t64_real_run_v1_write(&report, &expected,
+                               (const uint8_t *)child_literal,
+                               sizeof child_literal - 1u, expected.expected_log,
+                               expected.expected_log_bytes, output,
+                               sizeof output, &output_length) &&
+            read_expected_log(output, output_length, &expected, &report));
+  {
+    static const uint8_t changed_capture[] = "tendies64 libdragon 20\n";
+    check("rejects a pass whose capture bytes differ from its report",
+          !t64_real_run_v1_read((const uint8_t *)positive_literal,
+                                 sizeof positive_literal - 1u, &expected,
+                                 (const uint8_t *)child_literal,
+                                 sizeof child_literal - 1u,
+                                 changed_capture,
+                                 sizeof changed_capture - 1u, &report));
+    check("writer rejects a forged report digest without matching capture",
+          !t64_real_run_v1_write(&report, &expected,
+                                  (const uint8_t *)child_literal,
+                                  sizeof child_literal - 1u, changed_capture,
+                                  sizeof changed_capture - 1u, output,
+                                  sizeof output, &output_length));
+  }
+  check("rejects a pass with no companion child report",
+        !t64_real_run_v1_read((const uint8_t *)positive_literal,
+                               sizeof positive_literal - 1u, &expected, NULL, 0u,
+                               expected.expected_log,
+                               expected.expected_log_bytes, &report));
+  {
+    size_t changed_child_length = 0u;
+    bool made = replace_once(child_literal, sizeof child_literal - 1u,
+                             "3c1a0000", "3c1a0001", changed,
+                             sizeof changed, &changed_child_length);
+    bool child_is_individually_valid = made &&
+        t64_real_run_v1_read_child((const uint8_t *)changed,
+                                    changed_child_length, &expected, &child);
+    check("rejects outer pass detached from valid child observations",
+          child_is_individually_valid &&
+              !t64_real_run_v1_read((const uint8_t *)positive_literal,
+                                     sizeof positive_literal - 1u, &expected,
+                                     (const uint8_t *)changed,
+                                     changed_child_length,
+                                     expected.expected_log,
+                                     expected.expected_log_bytes, &report));
+  }
+
+#define REJECT_REPLACEMENT(label, before, after)                                  \
+  do {                                                                            \
+    bool made = replace_once(positive_literal, sizeof positive_literal - 1u,     \
+                             (before), (after), changed, sizeof changed,         \
+                             &changed_length);                                    \
+    check((label), made && !read_expected_log(                                    \
+                              changed, changed_length, &expected, &report));       \
+  } while (0)
+
+  REJECT_REPLACEMENT("rejects wrong schema", "t64.real-run", "t64.real-rUn");
+  REJECT_REPLACEMENT("rejects wrong version", "schema_version\":1",
+                     "schema_version\":2");
+  REJECT_REPLACEMENT("rejects duplicate root key", "\"schema\":\"t64.real-run\"",
+                     "\"schema\":\"t64.real-run\",\"schema\":\"t64.real-run\"");
+  REJECT_REPLACEMENT("rejects an unknown root key", "\"schema_version\":1}",
+                     "\"schema_version\":1,\"z\":0}");
+  REJECT_REPLACEMENT("rejects wrong ROM identity", "\"rom_sha256\":\"" DIGEST_A,
+                     "\"rom_sha256\":\"" DIGEST_B);
+  REJECT_REPLACEMENT("rejects wrong input identity", "\"input_sha256\":\"" DIGEST_E,
+                     "\"input_sha256\":\"" DIGEST_F);
+  REJECT_REPLACEMENT("rejects reordered stage names",
+                     "\"name\":\"prepared-ipl3-entry\"",
+                     "\"name\":\"stage2-entry\"");
+  REJECT_REPLACEMENT("rejects a wrapped u64 counter", "\"guest_ticks\":\"53\"",
+                     "\"guest_ticks\":\"18446744073709551616\"");
+  REJECT_REPLACEMENT("rejects a noncanonical u64 counter",
+                     "\"guest_ticks\":\"53\"", "\"guest_ticks\":\"053\"");
+  REJECT_REPLACEMENT("rejects a mismatched guest bound",
+                     "\"guest_ticks\":\"600000\"",
+                     "\"guest_ticks\":\"599999\"");
+  REJECT_REPLACEMENT("rejects a bad completion PC",
+                     "\"pc\":\"ffffffff80001234\"",
+                     "\"pc\":\"ffffffff80001235\"");
+  REJECT_REPLACEMENT("rejects a bad completion opcode",
+                     "\"opcode\":\"0000034d\"",
+                     "\"opcode\":\"0000034c\"");
+  REJECT_REPLACEMENT("rejects a bad BREAK code", "\"break_code\":\"13\"",
+                     "\"break_code\":\"12\"");
+  REJECT_REPLACEMENT("rejects missing expected transcript bytes",
+                     "\"log_bytes\":\"23\"", "\"log_bytes\":\"0\"");
+  REJECT_REPLACEMENT("rejects mismatched transcript digest", LOG_SHA, DIGEST_C);
+  REJECT_REPLACEMENT("rejects trace loss on a proposed pass",
+                     "\"trace_lost\":false", "\"trace_lost\":true");
+  REJECT_REPLACEMENT("rejects output overflow status paired with pass",
+                     "\"status\":\"ok\"", "\"status\":\"output-overflow\"");
+  REJECT_REPLACEMENT("rejects host timeout contradicting a pass",
+                     "\"status\":\"ok\"", "\"status\":\"wall-timeout\"");
+  REJECT_REPLACEMENT("rejects report-valid contradiction",
+                     "\"report_valid\":true", "\"report_valid\":false");
+  REJECT_REPLACEMENT("rejects a nonzero child exit on pass",
+                     "\"child_exit\":\"0\"", "\"child_exit\":\"7\"");
+  REJECT_REPLACEMENT("rejects a child signal on pass",
+                     "\"child_exit\":\"0\",\"child_signal\":null",
+                     "\"child_exit\":null,\"child_signal\":\"11\"");
+  REJECT_REPLACEMENT("rejects an oversized counter", "\"retired\":\"40\"",
+                     "\"retired\":\"18446744073709551616\"");
+  {
+    bool made = replace_once(positive_literal, sizeof positive_literal - 1u,
+                             PASS_PROGRESS, "null", changed, sizeof changed,
+                             &changed_length);
+    check("rejects a pass with unobservable progress",
+          made && !read_expected_log(changed, changed_length, &expected, &report));
+  }
+  {
+    static const char first_stage[] =
+        "{\"name\":\"prepared-ipl3-entry\",\"pc\":\"ffffffffa4000040\",\"tick\":\"0\"},";
+    bool made = replace_once(positive_literal, sizeof positive_literal - 1u,
+                             first_stage, "", changed, sizeof changed,
+                             &changed_length);
+    check("rejects a pass missing a required stage",
+          made && !read_expected_log(changed, changed_length, &expected, &report));
+  }
+  {
+    bool made = replace_once(positive_literal, sizeof positive_literal - 1u,
+                             PASS_COMPLETION, "null", changed,
+                             sizeof changed, &changed_length);
+    check("rejects an absent completion record",
+          made && !read_expected_log(changed, changed_length, &expected, &report));
+  }
+
+  check("rejects truncated outer JSON",
+        !read_expected_log(positive_literal, sizeof positive_literal - 2u,
+                           &expected, &report));
+  {
+    uint8_t oversized[T64_REAL_RUN_V1_MAX_BYTES + 1u];
+    memset(oversized, ' ', sizeof oversized);
+    memcpy(oversized, positive_literal, sizeof positive_literal - 1u);
+    check("rejects overlong report before parsing",
+          !t64_real_run_v1_read(oversized, sizeof oversized, &expected,
+                                 (const uint8_t *)child_literal,
+                                 sizeof child_literal - 1u,
+                                 expected.expected_log,
+                                 expected.expected_log_bytes, &report));
+  }
+  check("rejects wrong expected transcript digest",
+        (expected.expected_log_sha256[0] = '0',
+         !read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                            &expected, &report)));
+  expected_init(&expected);
+
+  {
+    static const char *const nonpasses[] = {
+        "guest-timeout", "wrong-transcript-fail", "lost-trace-fail",
+        "child-exit", "child-signal", "output-overflow", "wall-timeout",
+        "prelaunch-refusal", "invalid-report", "io-error"};
+    for (i = 0u; i < sizeof nonpasses / sizeof nonpasses[0]; i++) {
+      char child_output[T64_REAL_RUN_V1_MAX_BYTES];
+      size_t child_output_length = 0u;
+      const uint8_t *capture = NULL;
+      size_t capture_length = 0u;
+      bool encoded = make_valid_nonpass(nonpasses[i], &expected, &report,
+                                        &capture, &capture_length,
+                                        child_output, sizeof child_output,
+                                        &child_output_length,
+                                        output, sizeof output, &output_length);
+      bool accepted = encoded && t64_real_run_v1_read(
+                                     (const uint8_t *)output, output_length,
+                                     &expected,
+                                     child_output_length > 0u
+                                         ? (const uint8_t *)child_output
+                                         : NULL,
+                                     child_output_length,
+                                     capture, capture_length, &report);
+      char label[96];
+      (void)snprintf(label, sizeof label, "accepts consistent %s nonpass",
+                     nonpasses[i]);
+      check(label, accepted && report.verdict != T64_REAL_RUN_V1_VERDICT_PASS);
+    }
+  }
+
+  {
+    t64_real_run_v1_expected local = expected;
+    t64_real_run_v1_report local_report;
+    t64_real_run_v1_child local_child;
+    char local_child_bytes[T64_REAL_RUN_V1_MAX_BYTES];
+    size_t local_child_length = 0u;
+    local.qualifying = false;
+    local.allow_shorter_nonqualifying_bound = true;
+    local.guest_bound = 500u;
+    if (read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                          &expected, &local_report) &&
+        t64_real_run_v1_read_child((const uint8_t *)child_literal,
+                                    sizeof child_literal - 1u, &expected,
+                                    &local_child)) {
+      local_report.qualifying = false;
+      local_report.guest_bound = 500u;
+      local_child.guest_bound = 500u;
+      if (!t64_real_run_v1_write_child(&local_child, &local,
+                                        local_child_bytes,
+                                        sizeof local_child_bytes,
+                                        &local_child_length)) {
+        check("shorter nonqualifying child fixture encodes", false);
+        return 1;
+      }
+      check("shorter nonqualifying control cannot pass",
+            !t64_real_run_v1_write(&local_report, &local,
+                                    (const uint8_t *)local_child_bytes,
+                                    local_child_length,
+                                    local.expected_log,
+                                    local.expected_log_bytes, output,
+                                    sizeof output, &output_length));
+      local_report.verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+      check("allows explicit shorter nonqualifying control as nonpass",
+            t64_real_run_v1_write(&local_report, &local,
+                                  (const uint8_t *)local_child_bytes,
+                                  local_child_length, local.expected_log,
+                                  local.expected_log_bytes, output, sizeof output,
+                                  &output_length) &&
+                t64_real_run_v1_read((const uint8_t *)output, output_length,
+                                      &local,
+                                      (const uint8_t *)local_child_bytes,
+                                      local_child_length, local.expected_log,
+                                      local.expected_log_bytes, &local_report) &&
+                local_report.verdict == T64_REAL_RUN_V1_VERDICT_FAIL);
+    } else {
+      check("shorter nonqualifying control cannot pass", false);
+      check("allows explicit shorter nonqualifying control as nonpass", false);
+    }
+  }
+
+  printf("1..%u\n", test_number);
+  return failure_count == 0u ? 0 : 1;
+}

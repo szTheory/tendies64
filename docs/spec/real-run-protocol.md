@@ -1,0 +1,172 @@
+# `t64.real-run` v1 protocol
+
+## Purpose and authority
+
+This protocol records one bounded local guest run. It is separate from
+[`t64.result` v1/v2](result-protocol.md): it does not change those schemas,
+their parser, or their meanings. The normalized child report records facts
+available to the runner. The supervisor report adds process and watchdog
+observations and a guest verdict. The child cannot assert a pass.
+
+The caller supplies a sealed expected contract to the parser and writer. It
+pins every identity value, the guest and wall limits, an independently authored
+transcript byte string and its SHA-256, and the completion PC, opcode and
+BREAK code. The library hashes the caller's expected transcript and checks the
+supplied digest before accepting any report. SHA-256 establishes byte identity;
+it does not establish rights or provenance.
+
+The supervisor must calculate `guest.log_bytes` and `guest.log_sha256` from its
+own capture, independently of the child report. A Plan 06 supervisor may report
+a guest pass only after its captured bytes match the sealed expected transcript
+exactly and the parsed child observations satisfy this protocol. A child-supplied
+digest alone is never pass evidence.
+
+## Encoding and bounds
+
+Both records are UTF-8 canonical JSON: object keys sort in unsigned byte order,
+there is no insignificant whitespace, and exactly one LF terminates the
+record. The parser rejects noncanonical encodings, malformed UTF-8, duplicate
+keys, unknown keys, missing keys, and any input longer than 8192 bytes before
+JSON parsing. Every unsigned 64-bit counter is a JSON string in canonical
+`0|[1-9][0-9]*` form and must fit u64. Schema versions are JSON integer `1`.
+Digests are exactly 64 lowercase hexadecimal characters. PCs are 16 lowercase
+hex characters; instruction words and opcodes are 8 lowercase hex characters.
+
+The pinned qualifying limits are `guest_ticks="600000"` and
+`wall_ms="30000"`. A local nonqualifying control may use a smaller positive
+guest bound only when the caller explicitly allows that bound. It always uses
+the independent 30,000 ms wall limit. A shorter control cannot pass.
+
+## Shared identity
+
+`identity` is a closed object with exactly these required fields:
+
+| Field | Meaning |
+|---|---|
+| `binding_sha256` | Phase 17 sealed ROM/build binding digest |
+| `boot_policy_sha256` | Exact boot-policy digest |
+| `core_build_sha256` | Core build identity digest |
+| `core_source_sha256` | Core source identity digest |
+| `input_sha256` | Exact input-schedule digest |
+| `profile_id` | Exact machine profile identifier, `[A-Za-z0-9._-]{1,64}` |
+| `profile_sha256` | Exact profile digest |
+| `rom_sha256` | Exact ROM content digest |
+| `runner_build_sha256` | Runner/supervisor build identity digest |
+| `runner_source_sha256` | Runner/supervisor source identity digest |
+
+Each field must equal the corresponding value in the caller's expected
+contract. None is nullable, including on a valid prelaunch refusal: the
+attempted identity comes from the sealed invocation, while progress remains
+zero.
+
+## Child report: `t64.real-run-child` version 1
+
+The child report has exactly the following top-level members:
+
+```json
+{"guest":{"completion":null,"log_bytes":"23","log_sha256":"…64 lowercase hex…","stop_kind":"break"},"guest_bound":"600000","identity":{},"progress":{},"schema":"t64.real-run-child","schema_version":1}
+```
+
+`guest` has exactly `completion`, `log_bytes`, `log_sha256`, and `stop_kind`.
+`completion` is null or `{ "break_code": "13", "opcode": "0000034d",
+"pc": "ffffffff80001234", "tick": "53" }` with the pinned values supplied
+by the caller. `stop_kind` is one of `none`, `guest-bound`, `break`,
+`unsupported`, or `output-overflow`. `refused` is reserved for the supervisor's
+valid prelaunch branch and is not a child observation.
+
+`progress` is null when the child cannot provide verified progress. Otherwise
+it is a closed object with `guest_ticks`, `milestones`, `retired`, and
+`trace_lost`. Milestone ticks are nondecreasing, no later than `guest_ticks`,
+and stage names are unique and ordered. There are at most eight milestones.
+`retired` cannot exceed `guest_ticks`.
+An incomplete sequence is valid nonpass evidence; only the supervisor parser
+requires all eight in order for pass.
+
+Each milestone has `name`, `pc`, and `tick`. Four discriminants require extra
+fields; all other discriminants reject them:
+
+| `name` | Additional required fields |
+|---|---|
+| `prepared-ipl3-entry` | none |
+| `ipl3-first-retire` | `instruction`, one 8-digit lowercase hex word |
+| `stage2-dma` | `cart_address`, `dram_address`, and positive `length`; canonical u64 strings, addresses at most 32 bits and length at most 64 MiB |
+| `stage2-entry` | none |
+| `embedded-elf-load` | `elf_sha256`, a lowercase SHA-256 digest |
+| `stage3-entry` | none |
+| `elf-entry` | none |
+| `completion-break` | `break_code`, `opcode`; the PC and tick are the shared event fields |
+
+When `completion` is present, exactly one final `completion-break` milestone
+must match its PC, tick, opcode, and BREAK code. A `break` stop requires that
+completion record; other stop kinds cannot claim one.
+
+## Supervisor report: `t64.real-run` version 1
+
+The supervisor report has exactly `guest`, `host`, `identity`, `limits`,
+`progress`, `schema`, and `schema_version`. `identity` has the shared form.
+`limits` is exactly `{ "guest_ticks": u64-string, "qualifying": boolean,
+"wall_ms": u64-string }` and must match the caller's expected contract.
+`progress` has the child's form and meaning. `guest` adds `verdict` to the
+child guest object; it is one of `not-observed`, `pass`, `fail`, or `timeout`.
+
+`host` has exactly `child_exit`, `child_signal`, `report_valid`, and `status`.
+Exit and signal are null when unobserved and otherwise canonical u64 strings;
+they cannot both be present. `report_valid` means the normalized child report
+was parsed and validated, independently of whether the child process exited
+successfully. When it is true, the C outer reader and writer require the
+companion child report bytes and compare its identity, progress, milestones,
+stop, and completion with the supervisor envelope. A pass also requires the
+child's log claim, supervisor capture, and expected transcript pin to agree.
+`status` is one of `ok`, `refused`, `wall-timeout`, `child-exit`,
+`invalid-report`, `output-overflow`, or `io-error`.
+
+| Host status | Required consistency |
+|---|---|
+| `ok` | A valid child report and observed exit 0; a guest timeout is allowed here and is distinct from the wall watchdog. |
+| `refused` | No child process observation or valid child report; `not-observed`/`refused`, known zero counters, no milestones, no output, no completion. |
+| `wall-timeout` | Invalid/unavailable child report, nonzero observed signal, unknown progress, and `not-observed`/`none`. |
+| `child-exit` | Nonzero exit or signal. A separately validated child report may retain progress, but its verdict must be `fail`; otherwise progress and guest observations are unknown. |
+| `invalid-report` | No valid report or progress; guest verdict is `not-observed`. An observed normal exit may be recorded. |
+| `output-overflow` | Valid report and exit 0 with known progress; guest verdict is `fail` and stop is `output-overflow`. |
+| `io-error` | No valid report or process observation; progress and guest observations are unknown. |
+
+Unknown progress is represented only as `progress: null`; its counters and
+milestones are not inferred. The supervisor can still retain partial bytes it
+captured before a timeout or child failure. The C outer `read` and `write`
+interfaces require both the captured byte span and, when `report_valid` is
+true, the companion child report. They compare the capture's length and
+SHA-256 with `guest`, so a report cannot validate by repeating its own digest.
+For an explicit valid refusal, progress is an object containing zero
+ticks, zero retired instructions, `trace_lost: false`, and an empty milestone
+list; the refusal also has empty captured output and the SHA-256 of zero bytes.
+
+## Guest verdict and pass rule
+
+`timeout` is a valid guest observation only when host status is `ok`, the child
+report is valid, progress is known, `stop_kind` is `guest-bound`, observed
+ticks equal the guest bound, and no completion is present. It is never a wall
+timeout.
+
+`pass` is accepted only when all of these hold:
+
+1. All ten identity fields and both limits exactly match the caller's sealed
+   expected contract. A nonqualifying short-bound control is never pass-eligible.
+2. Host status is `ok`, the child report is valid, and the observed child exit
+   is zero with no signal.
+3. Progress is known, has no lost trace, stays within the guest bound, and has
+   exactly these eight milestones in order: `prepared-ipl3-entry`,
+   `ipl3-first-retire`, `stage2-dma`, `stage2-entry`, `embedded-elf-load`,
+   `stage3-entry`, `elf-entry`, `completion-break`.
+4. Guest stop is `break`; its completion PC, opcode, BREAK code, and tick match
+   the expected contract and the final milestone. The completion and observed
+   guest ticks are within the bound.
+5. Supervisor-captured log byte count and SHA-256 match the independently
+   authored expected transcript. The expected transcript SHA is recomputed by
+   the library; the caller must recompute the observed digest from its capture.
+
+Thus a missing/reordered milestone, trace loss, wrong input or identity,
+wrong/missing completion, transcript mismatch, guest timeout, wall timeout,
+refusal, invalid child, abnormal exit, output overflow, or host I/O error cannot
+produce pass. The library provides bounded serialization and validation only;
+it does not launch a process, read a ROM, execute a guest, or advance machine
+state.

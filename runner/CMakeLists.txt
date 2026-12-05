@@ -1310,6 +1310,18 @@ add_test(NAME runner.result-v2
           ${CMAKE_SOURCE_DIR}/tests/seeded/results/good.json)
 set_tests_properties(runner.result-v2 PROPERTIES LABELS runner TIMEOUT 60)
 
+# The bounded Phase 17 run contract is separate from t64.result v2.
+add_library(t64_real_run_v1 STATIC t64_real_run_v1.c)
+target_include_directories(t64_real_run_v1 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(t64_real_run_v1 PUBLIC t64_common)
+t64_target_warnings(t64_real_run_v1)
+
+add_executable(test_real_run_v1 tests/test_real_run_v1.c)
+target_link_libraries(test_real_run_v1 PRIVATE t64_real_run_v1)
+t64_target_warnings(test_real_run_v1)
+add_test(NAME runner.real-run-v1 COMMAND test_real_run_v1)
+set_tests_properties(runner.real-run-v1 PROPERTIES LABELS runner TIMEOUT 60)
+
 # Native model observations use a distinct schema and never enter t64.result.
 add_executable(t64-model-result-check t64_model_result_check.c)
 target_compile_definitions(t64-model-result-check PRIVATE ${T64_HOST_DEFS})
