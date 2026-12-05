@@ -287,6 +287,18 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     observer->last_cpu_pc = pc;
     observer->last_cpu_opcode = opcode;
   }
+  if (record->device == T64_TRACE_DEVICE_MACHINE &&
+      record->kind == T64_TRACE_KIND_CPU_UNSUPPORTED) {
+    /* This terminal trace carries the attempted PC/opcode, which is more
+     * precise than the last successfully retired instruction. */
+    observer->has_last_cpu = true;
+    observer->last_cpu_pc = pc;
+    observer->last_cpu_opcode = opcode;
+    retain_first_failure(observer,
+                         T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION,
+                         record->tick);
+    return true;
+  }
   if (record->device == T64_TRACE_DEVICE_BUS &&
       (record->kind == T64_TRACE_KIND_BUS_READ32 ||
        record->kind == T64_TRACE_KIND_BUS_WRITE32)) {

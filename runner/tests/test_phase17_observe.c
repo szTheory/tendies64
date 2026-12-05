@@ -130,6 +130,32 @@ int main(void) {
                  retirement(T64_PHASE17_RUN_FIRST_RETIRE_PC,
                             T64_PHASE17_RUN_FIRST_RETIRE_OPCODE));
   (void)t64_phase17_observe_trace(&observer, machine, &trace);
+  trace = record(2u, T64_TRACE_DEVICE_MACHINE,
+                 T64_TRACE_KIND_CPU_UNSUPPORTED,
+                 retirement(UINT32_C(0x80001234), UINT32_C(0xdeadbeef)));
+  check("accepts a synthetic unsupported-instruction trace",
+        t64_phase17_observe_trace(&observer, machine, &trace));
+  check("retains the triggering unsupported PC, opcode and tick",
+        finish_failure(&observer, machine, 2u, 1u, &child) &&
+            child.guest.first_failure.present &&
+            child.guest.first_failure.kind ==
+                T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION &&
+            child.guest.first_failure.tick == 2u &&
+            child.guest.first_failure.has_pc &&
+            child.guest.first_failure.has_opcode &&
+            strcmp(child.guest.first_failure.pc, "ffffffff80001234") == 0 &&
+            strcmp(child.guest.first_failure.opcode, "deadbeef") == 0 &&
+            child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
+
+  t64_phase17_observer_init(&observer, &expected);
+  trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
+                 T64_PHASE17_RUN_PREPARED_PC);
+  (void)t64_phase17_observe_trace(&observer, machine, &trace);
+  trace = record(1u, T64_TRACE_DEVICE_MACHINE,
+                 T64_TRACE_KIND_CPU_RETIREMENT,
+                 retirement(T64_PHASE17_RUN_FIRST_RETIRE_PC,
+                            T64_PHASE17_RUN_FIRST_RETIRE_OPCODE));
+  (void)t64_phase17_observe_trace(&observer, machine, &trace);
   trace = record(2u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
                  bus_write(UINT32_C(0x04600000),
                            T64_PHASE17_RUN_STAGE2_DMA_DRAM));
