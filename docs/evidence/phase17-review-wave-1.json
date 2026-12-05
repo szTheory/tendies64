@@ -1,0 +1,84 @@
+{
+  "implementation_wave": 1,
+  "reviewed_at": "2026-12-05T09:02:17Z",
+  "base_commit": "88c3004d341073e0a2f059e4f5a84e04f5bc527f",
+  "reviewed_commit": "4267c1c4977f252d8929dc43a80a6ae60c9cc2f8",
+  "reviewed_tree": "4879f6cb71c25280898f85ff15386094a5be8757",
+  "changed_paths": [
+    "core/CMakeLists.txt",
+    "core/t64_isviewer.c",
+    "core/t64_machine.c",
+    "core/t64_phase17_boot_pins.h",
+    "core/tests/test_boot_entry.c",
+    "core/tests/test_phase17_admission.c",
+    "fixtures/phase17/boot-policy.json"
+  ],
+  "reviewer": "independent Codex core reviewer",
+  "verdict": "pass",
+  "findings": [],
+  "finding_dispositions": [],
+  "open_blockers": [],
+  "profile_sha256": "b5156d83b3132bc1e836ec0b15458b032e3ce22e4c062fa206e1337bf5143b86",
+  "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+  "source_sha256": {
+    "core/CMakeLists.txt": "310520012d798228aecf1442d9002a4a74d522477660cd8506efd708790c072a",
+    "core/t64_isviewer.c": "91f3222dacec8b367d902f90caad24eb37da21072b384ce55d4d54bf5fb8454f",
+    "core/t64_machine.c": "c4d5ae96a68f881e9cdab6622223257fd2eb6e1b0590195b8c31707c50efd1eb",
+    "core/t64_phase17_boot_pins.h": "8fe8d6c253b4f837a328347fb3329cf521c743ea0d5b806bc79abad721b71816",
+    "core/tests/test_boot_entry.c": "a3bc8db2227f774b4b456a6e2ad81eec07aba03d267a43ea308d30c67932afee",
+    "core/tests/test_phase17_admission.c": "bd5574999725a43c8dfbdfa4776cc45dec0615c46b055de9cb13e2f62e33820c",
+    "fixtures/phase17/boot-policy.json": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
+  },
+  "evidence_sha256": {
+    "candidate_rom": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+    "candidate_packaged_prefix_5584": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f",
+    "candidate_ipl3_payload_5520_at_rom_offset_64": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631",
+    "phase16_custom_header_input": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9",
+    "phase16_manifest_file": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "phase16_run_binding_file": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "phase16_guest_build_record": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "targeted_ctest_log": "bea612367417d6ff11d2d253595c7e1a92be9283b0d0b350a4201d7db19a238d",
+    "targeted_ctest_junit": "452403803d9207a30b332e698becb440212c3f26d1622790d3014d251834ae9f"
+  },
+  "checks": [
+    {
+      "check": "scope and source identity",
+      "result": "pass",
+      "evidence": "Both base and reviewed commits are ancestors of HEAD. Fresh git archive trees were extracted under a per-task temporary directory and removed after review; the reviewed tree is 4879f6cb71c25280898f85ff15386094a5be8757. git diff --name-status independently yielded exactly the seven changed_paths above; docs-only commit 7cfefdd was excluded."
+    },
+    {
+      "check": "candidate identity and boot spans",
+      "result": "pass",
+      "evidence": "With read-only inspection of the authorized local candidate path, confirmed 131072 bytes, full SHA-256 bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979, z64 magic 80 37 12 40, packaged ROM prefix [0,5584) hash c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f, and IPL3 payload [64,5584) hash 9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631. The sealed Phase 16 run-binding separately records the 5584-byte custom-header input hash 227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9."
+    },
+    {
+      "check": "prepared entry and cartridge boundary",
+      "result": "pass",
+      "evidence": "Reviewed source copies ROM bytes [0,4096) to SP DMEM [0,4096), then sets entry PC 0xa4000040 (canonical guest PC 0xffffffffa4000040). Existing cart mapping subtracts 0x10000000 from bus addresses; the candidate harness reads 0x10001000 and compares it with image offset 4096. Policy records physical PC 0x04000040 and 126976 cartridge bytes from offset 4096."
+    },
+    {
+      "check": "profile, policy, and prior profile invariants",
+      "result": "pass",
+      "evidence": "The existing compiled public API --profile-sha256 mode returned b5156d83b3132bc1e836ec0b15458b032e3ce22e4c062fa206e1337bf5143b86. SHA-256 of fixtures/phase17/boot-policy.json matches the profile policy pin. The retained focused CTests passed: unit.core.phase17-admission (103 checks), unit.core.boot-entry, and unit.core.profile.v27-predicate-matrix (321 checks); the retained source-aware preflight records the prior-profile sweep passing."
+    },
+    {
+      "check": "refusal, state preservation, and no pre-run execution",
+      "result": "pass",
+      "evidence": "Source review confirms the same-ID forged descriptor is rejected before allocation; clean and previously admitted machines check unchanged storage, digest, image-size, trace, and allocator observations on wrong, malformed, truncated, and oversized ROM refusals. No t64_machine_advance call exists in the candidate mode. Candidate mode was not invoked and no guest, runner, or supervisor was launched."
+    },
+    {
+      "check": "public compatibility and rights boundary",
+      "result": "pass",
+      "evidence": "No public API header or CPU/RSP implementation file changed. The profile is additive; old SI v3 macro arguments preserve their prior descriptor values. fixtures/manifest.json is unchanged. Phase 16 records binary distribution as local-only; this review read and hashed only the explicitly authorized ignored candidate and did not execute or publish it."
+    },
+    {
+      "check": "diff whitespace and broad preflight",
+      "result": "limited_out_of_scope",
+      "evidence": "git diff --check passed. The source-aware preflight passed static guards, plan lint, and prior-profile sweep, then stopped at unchanged runner/tests/test_state_runner.c:2531 with Ubuntu -Werror=format-truncation; no changed file is involved."
+    }
+  ],
+  "notes": [
+    "No speculative CPU or OS semantics were added; the new route reuses the existing RDRAM B/T1 prepared software seed.",
+    "The exact Phase 16 custom header input and ROM remain private local evidence; the committed phase-local manifest says local-only and carries no payload path."
+  ]
+}
