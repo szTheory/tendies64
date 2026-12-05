@@ -487,6 +487,14 @@ blocking unrelated authorized work.
   PII, credential, private-path and rights stops still apply to every push.
 - Any new action outside delegated scope that materially changes project goals,
   rights, authority, risk or cost.
+- Resolved by the owner on 2026-12-05 for Phase 17 Plan 08 only: if the
+  history-only private-path matches cannot be safely removed under the
+  no-history-rewrite rule, continue with the single bounded local candidate
+  attempt after the current-tree PII scan is clean and every exact pre-use,
+  rights and executable check passes. No history rewrite, push, hosted run,
+  publication, retry, or later candidate attempt is authorized by this
+  exception. The known matches are eight in commit `4e17508` and one in
+  `7cfefdd`; the current tree is clean.
 
 Never ask for a routine acknowledgment or approval already granted in this
 policy. Preserve hard stops and keep their concrete blocker, consequence, next

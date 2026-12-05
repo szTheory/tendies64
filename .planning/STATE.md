@@ -5,11 +5,11 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 08 pre-use PII stop
-last_updated: "2026-12-05T15:29:28Z"
+stopped_at: Phase 17 Plan 08 ready under scoped owner direction
+last_updated: "2026-12-05T15:38:40Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 17 Plan 08 stopped before admission by nine historical P-PRIVATE-PATH findings; invocation count remains zero
-state_head: 4eccda92a3acfb73d286bea6f23915d2e0df2dd7
+last_activity_desc: Owner authorized only the single local Plan 08 attempt after current-tree checks; no history rewrite or publication
+state_head: f1be0e9ab91ea9c7af6586216411c7591111aa76
 progress:
   total_phases: 3
   completed_phases: 1
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 8 of 9
-Status: Stopped before invocation by the explicit PII owner stop
-Last activity: 2026-12-05 — Plan 08 preflight found nine historical private-path matches; the current tree is clean and no candidate attempt ran
+Status: Ready to execute under the scoped 2026-12-05 owner direction
+Last activity: 2026-12-05 — Plan 08 may proceed with exactly one local attempt after all remaining pre-use checks pass
 
 Progress: [███░░░░░░░] 33%
 
@@ -84,8 +84,7 @@ Progress: [███░░░░░░░] 33%
 
 ### Pending Todos
 
-- Resolve the historical PII stop before any Plan 08 candidate operation. The post-fix current-tree scan is clean; history scanning finds eight matches in `4e17508` and one in `7cfefdd`. No history rewrite or waiver was performed. See `build/phase17/local/evidence/phase17-plan08-20261205/preflight-post-summary-link-fix.log`.
-- Continue Phase 17 Plan 08 only after the owner resolves this gate. `build/phase17/attempt-01` is absent and invocation count is zero.
+None. See the scoped owner direction in [AUTONOMY.md](AUTONOMY.md#4-explicit-owner-stops).
 
 ### Standing Gates
 
@@ -104,10 +103,10 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:29:28Z
-Stopped at: Phase 17 Plan 08 pre-use PII stop
+Last session: 2026-12-05T15:38:40Z
+Stopped at: Phase 17 Plan 08 ready under scoped owner direction
 Resume file: None
 
 ## Operator Next Steps
 
-Owner action required before Plan 08 can continue: resolve the explicit private-path history stop under [AUTONOMY.md §4](AUTONOMY.md#4-explicit-owner-stops). No candidate or guest operation was invoked; the attempt directory remains absent.
+Continue Plan 08 with the one reviewed local candidate attempt after exact pre-use checks. Keep history unchanged, make no push or hosted run, and never retry the candidate.
