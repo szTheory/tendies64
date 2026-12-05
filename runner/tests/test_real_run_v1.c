@@ -535,8 +535,8 @@ int main(void) {
                      "\"pc\":\"ffffffff80001234\"",
                      "\"pc\":\"ffffffff80001235\"");
   REJECT_REPLACEMENT("rejects a bad completion opcode",
-                     "\"opcode\":\"0000034d\"",
-                     "\"opcode\":\"0000034c\"");
+                     "\"opcode\":\"000d000d\"",
+                     "\"opcode\":\"000d000c\"");
   REJECT_REPLACEMENT("rejects a bad BREAK code", "\"break_code\":\"13\"",
                      "\"break_code\":\"12\"");
   REJECT_REPLACEMENT("rejects missing expected transcript bytes",

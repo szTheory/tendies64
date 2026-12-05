@@ -759,6 +759,62 @@ if(T64_ENABLE_PHASE17_LOCAL)
     T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_PROD_BUILD_FINGERPRINT}")
   target_compile_definitions(t64-result-check PRIVATE
     T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_PROD_BUILD_FINGERPRINT}")
+
+  # Test-only authored binding and inert child for exercising the Phase 17
+  # supervisor's production process/report lifecycle without guest execution.
+  add_library(t64_phase17_test_binding STATIC t64_phase17_test_binding.c)
+  target_compile_definitions(t64_phase17_test_binding PRIVATE
+    ${T64_HOST_DEFS}
+    T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_TEST_BUILD_FINGERPRINT}"
+    T64_RUNNER_SOURCE_SHA256="${T64_RUNNER_SOURCE_FINGERPRINT}")
+  target_include_directories(t64_phase17_test_binding PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/core)
+  target_link_libraries(t64_phase17_test_binding PUBLIC
+    t64_real_run_v1 t64_common t64_core)
+  t64_target_warnings(t64_phase17_test_binding)
+
+  add_executable(t64-supervisor-phase17-test t64_supervisor.c
+    t64_real_result.c t64_real_fixture.c t64_phase17_observe.c)
+  target_compile_definitions(t64-supervisor-phase17-test PRIVATE
+    ${T64_HOST_DEFS} T64_SUPERVISOR_TESTING T64_ENABLE_PHASE17_LOCAL=1
+    T64_PHASE17_TESTING T64_BUILD_ID="${PROJECT_VERSION}+synthetic"
+    T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_TEST_BUILD_FINGERPRINT}"
+    T64_RUNNER_SOURCE_SHA256="${T64_RUNNER_SOURCE_FINGERPRINT}")
+  target_include_directories(t64-supervisor-phase17-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR} ${T64_PHASE17_GENERATED_DIR}
+    ${CMAKE_SOURCE_DIR}/core)
+  target_link_libraries(t64-supervisor-phase17-test PRIVATE
+    t64_classify t64_input t64_common t64_core t64_verified_input
+    t64_real_run_v1 t64_phase17_test_binding)
+  t64_target_warnings(t64-supervisor-phase17-test)
+
+  add_executable(t64-result-check-phase17-test t64_result_check.c
+    t64_real_fixture.c t64_phase17_observe.c)
+  target_compile_definitions(t64-result-check-phase17-test PRIVATE
+    ${T64_HOST_DEFS} T64_ENABLE_PHASE17_LOCAL=1 T64_PHASE17_TESTING
+    T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_TEST_BUILD_FINGERPRINT}"
+    T64_RUNNER_SOURCE_SHA256="${T64_RUNNER_SOURCE_FINGERPRINT}")
+  target_include_directories(t64-result-check-phase17-test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR} ${T64_PHASE17_GENERATED_DIR}
+    ${CMAKE_SOURCE_DIR}/core)
+  target_link_libraries(t64-result-check-phase17-test PRIVATE
+    t64_classify t64_common t64_real_run_v1 t64_core
+    t64_phase17_test_binding)
+  t64_target_warnings(t64-result-check-phase17-test)
+
+  add_executable(t64-phase17-test-child t64_phase17_test_child.c)
+  target_compile_definitions(t64-phase17-test-child PRIVATE
+    ${T64_HOST_DEFS}
+    T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_TEST_BUILD_FINGERPRINT}"
+    T64_RUNNER_SOURCE_SHA256="${T64_RUNNER_SOURCE_FINGERPRINT}")
+  target_include_directories(t64-phase17-test-child PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/core)
+  target_link_libraries(t64-phase17-test-child PRIVATE
+    t64_real_run_v1 t64_phase17_test_binding t64_common t64_core)
+  t64_target_warnings(t64-phase17-test-child)
+  add_dependencies(t64-supervisor-phase17-test
+    t64-phase17-test-child t64-result-check-phase17-test
+    t64-phase17-local-fixture-check)
 endif()
 
 # Test-only supervisor exposes a barrier after both verified snapshots exist,
