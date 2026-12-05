@@ -96,7 +96,7 @@ def registry_ids(text: str, included_text: str = "") -> tuple[dict[str, int], li
         if number is None:
             errors.append(
                 "descriptor %s (%s): no readable descriptor version"
-                % (name, id_match.group(1))
+                % (name, profile_id)
             )
             continue
         if profile_id in ids:
@@ -271,6 +271,19 @@ def selftest() -> int:
         verdict = passed == expect_pass
         print("selftest: %s: %s" % (name, "ok" if verdict else "WRONG"))
         ok = ok and verdict
+    _, macro_version_errors = registry_ids(
+        'static const t64_profile_descriptor q = { .profile_id = SYNTHETIC_ID };',
+        _SYNTH_HEADER,
+    )
+    macro_version_diagnostic_ok = any(
+        "(synthetic-id): no readable descriptor version" in error
+        for error in macro_version_errors
+    )
+    print(
+        "selftest: macro profile ID retained in descriptor-version error: %s"
+        % ("ok" if macro_version_diagnostic_ok else "WRONG")
+    )
+    ok = ok and macro_version_diagnostic_ok
     ids, errors = registry_ids(_SYNTH_REGISTRY)
     macro_ok = (
         ids == {"synthetic-a": 13, "synthetic-b": 14, "synthetic-c": 14} and not errors
