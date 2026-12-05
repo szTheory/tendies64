@@ -20,7 +20,7 @@ provides:
 affects: [16-17, runner-evidence, rights]
 
 actuals:
-  tokens: 7289
+  tokens: 7301
   tasks: 2
   commits: 2
 
@@ -74,7 +74,7 @@ coverage:
         status: pass
     human_judgment: false
 
-duration: 53min
+duration: 64min
 completed: 2026-12-05
 status: complete
 ---
@@ -85,9 +85,9 @@ status: complete
 
 ## Performance
 
-- **Duration:** 53 minutes
+- **Duration:** 64 minutes
 - **Started:** 2026-12-05T04:27:01Z
-- **Completed:** 2026-12-05T05:20:28Z
+- **Completed:** 2026-12-05T05:30:58Z
 - **Tasks:** 2/2
 - **Files modified:** 3
 
@@ -106,7 +106,7 @@ status: complete
 1. **Task 1: Submit the exact standard ROM to the production supervisor and seal the earliest result** — `e921abf` (docs)
 2. **Task 2: Verify provenance, immutable custody and independent rebuild for handoff** — `c345f56` (docs)
 
-**Plan metadata:** final documentation commit includes this summary and the completed requirement records.
+**Plan metadata:** The summary and requirement records are in the final documentation commits.
 
 ## Files Created or Updated
 
@@ -139,7 +139,7 @@ All private ROM, ELF, map, process, and capture evidence remains ignored under `
 ## Issues Encountered
 
 - The old staging driver's dry-run assertion still expected one conditional packager command although the pinned Makefile emits three. Rather than modify that old driver further, the final package step used the already-corrected Plan 03 package driver, whose three-branch check passed.
-- The first detached build process ended with the tool call and left a partial stage. Its local evidence was retained; the complete build ran in managed tool sessions. No candidate guest or supervisor was launched during reproduction.
+- The first detached build process ended with the tool call and left a partial stage. It was discarded after the complete build ran in managed tool sessions. No candidate guest or supervisor was launched during reproduction.
 
 ## User Setup Required
 
