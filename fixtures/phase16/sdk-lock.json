@@ -3188,7 +3188,7 @@
           "FFC section 3 prohibits modifying/adapting/building on the typeface without written author permission.",
           "FFC section 5 prohibits publishing the font without written author permission."
         ],
-        "action_for_stock_binary": "Written Atom596 permission is required to adapt Simple 5x8. Local-only use does not remove that condition. Exclude the stock IPL3/default header unless exact font content is proven unmodified and embedding remains within the FFC; use the owner-selected source-derived fontless route."
+        "action_for_stock_binary": "Written Atom596 permission is required to adapt Simple 5x8; local-only use does not remove that condition. Although the FFC may permit embedding an exact unmodified font in an application, the stock IPL3/default header remains excluded from all Phase 16 use. Use the owner-selected source-derived fontless route."
       }
     },
     "metadata_only_exclusions": [
