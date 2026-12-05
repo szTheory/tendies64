@@ -8,9 +8,10 @@ header; a row would read:
     ID :: reason
 
 This check reads the profile descriptors of core/t64_machine.c (each
-`t64_profile_descriptor NAME = { ... }` block: the profile_id string and the
-descriptor version, which is either an explicit `.descriptor_version = N` or
-the one of the `#define` macro the block expands) and enforces:
+`t64_profile_descriptor NAME = { ... }` block: the profile_id string or a
+string macro from a quoted local header, and the descriptor version, which is
+either an explicit `.descriptor_version = N` or the one of the `#define` macro
+the block expands) and enforces:
 
   1. every row names a registered id, and no id is listed twice;
   2. the list has zero rows: the v1.3 ids (descriptor version 14) were
@@ -50,16 +51,24 @@ _BLOCK = re.compile(
 _MACRO = re.compile(
     r"^[ \t]*#define[ \t]+(\w+)((?:[^\n\\]|\\\n|\\.)*)", re.MULTILINE
 )
-_ID = re.compile(r'\.profile_id\s*=\s*"([^"]*)"')
+_ID = re.compile(r'\.profile_id\s*=\s*(?:"([^"]*)"|([A-Za-z_]\w*))')
 _VERSION = re.compile(r"\.descriptor_version\s*=\s*(\d+)u?\b")
+_STRING_MACRO = re.compile(
+    r'^[ \t]*#define[ \t]+(\w+)[ \t]+"([^"]*)"[ \t]*$', re.MULTILINE
+)
+_INCLUDE = re.compile(r'^[ \t]*#include[ \t]+"([^"]+)"', re.MULTILINE)
 _ROW = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*) :: (\S.*)$")
 
 
-def registry_ids(text: str) -> tuple[dict[str, int], list[str]]:
+def registry_ids(text: str, included_text: str = "") -> tuple[dict[str, int], list[str]]:
     """Map every registered id to its descriptor version; also the errors."""
 
+    macro_text = text + "\n" + included_text
     macro_versions: dict[str, int] = {}
-    for match in _MACRO.finditer(text):
+    macro_strings = {
+        match.group(1): match.group(2) for match in _STRING_MACRO.finditer(macro_text)
+    }
+    for match in _MACRO.finditer(macro_text):
         found = _VERSION.search(match.group(2))
         if found:
             macro_versions[match.group(1)] = int(found.group(1))
@@ -69,6 +78,12 @@ def registry_ids(text: str) -> tuple[dict[str, int], list[str]]:
         name, body = match.group(1), match.group(2)
         id_match = _ID.search(body)
         if not id_match:
+            errors.append("descriptor %s has no readable profile_id" % name)
+            continue
+        profile_id = id_match.group(1)
+        if profile_id is None:
+            profile_id = macro_strings.get(id_match.group(2))
+        if not profile_id:
             errors.append("descriptor %s has no readable profile_id" % name)
             continue
         version = _VERSION.search(body)
@@ -84,13 +99,35 @@ def registry_ids(text: str) -> tuple[dict[str, int], list[str]]:
                 % (name, id_match.group(1))
             )
             continue
-        if id_match.group(1) in ids:
-            errors.append("registered id listed twice in the registry: %s" % id_match.group(1))
+        if profile_id in ids:
+            errors.append("registered id listed twice in the registry: %s" % profile_id)
             continue
-        ids[id_match.group(1)] = number
+        ids[profile_id] = number
     if not ids and not errors:
         errors.append("no profile descriptor was read from %s" % REGISTRY)
     return ids, errors
+
+
+def registry_source() -> tuple[str, str]:
+    """Read the registry plus its quoted local headers for macro identities."""
+
+    root = ROOT.resolve()
+    path = (root / REGISTRY).resolve()
+    registry = path.read_text(encoding="utf-8")
+    pending = [path]
+    visited = {path}
+    included: list[str] = []
+    while pending:
+        current = pending.pop()
+        source = registry if current == path else current.read_text(encoding="utf-8")
+        for match in _INCLUDE.finditer(source):
+            candidate = (current.parent / match.group(1)).resolve()
+            if root not in candidate.parents or not candidate.is_file() or candidate in visited:
+                continue
+            visited.add(candidate)
+            pending.append(candidate)
+            included.append(candidate.read_text(encoding="utf-8"))
+    return registry, "\n".join(included)
 
 
 def list_rows(text: str) -> tuple[list[str], list[str]]:
@@ -108,8 +145,8 @@ def list_rows(text: str) -> tuple[list[str], list[str]]:
     return rows, errors
 
 
-def judge(registry_text: str, list_text: str) -> list[str]:
-    ids, problems = registry_ids(registry_text)
+def judge(registry_text: str, list_text: str, included_text: str = "") -> list[str]:
+    ids, problems = registry_ids(registry_text, included_text)
     rows, row_errors = list_rows(list_text)
     problems += row_errors
     seen: set[str] = set()
@@ -129,14 +166,14 @@ def judge(registry_text: str, list_text: str) -> list[str]:
 
 
 def check() -> int:
-    registry = (ROOT / REGISTRY).read_text(encoding="utf-8")
+    registry, included_text = registry_source()
     listing = (ROOT / LIST_FILE).read_text(encoding="utf-8")
-    problems = judge(registry, listing)
+    problems = judge(registry, listing, included_text)
     for problem in problems:
         print("provisional-profiles: FAIL: " + problem)
     if problems:
         return 1
-    ids, _ = registry_ids(registry)
+    ids, _ = registry_ids(registry, included_text)
     rows, _ = list_rows(listing)
     closed = sum(1 for version in ids.values() if version == PROVISIONAL_DESCRIPTOR)
     print(
@@ -161,6 +198,7 @@ static const t64_profile_descriptor c_profile = {
     .profile_id = "synthetic-c", .descriptor_version = 14u,
     .machine_model_version = 22u};
 """
+_SYNTH_HEADER = '#define SYNTHETIC_ID "synthetic-id"\n'
 _SYNTH_NO_14 = _SYNTH_REGISTRY.replace("14u", "13u")
 # One descriptor 14 id (synthetic-b): a list naming it satisfies the pre-close
 # rule, so the closed-list control below is decided by the zero-row rule alone.
@@ -174,6 +212,14 @@ def selftest() -> int:
     cases = [
         ("empty list, no descriptor 14 id", _SYNTH_NO_14, header, True),
         ("empty list, descriptor 14 ids registered", _SYNTH_REGISTRY, header, True),
+        (
+            "profile id defined in an included header",
+            'static const t64_profile_descriptor macro_profile = { '
+            '.profile_id = SYNTHETIC_ID, .descriptor_version = 13u };',
+            header,
+            True,
+            _SYNTH_HEADER,
+        ),
         (
             "one row in a closed list",
             _SYNTH_ONE_14,
@@ -220,8 +266,8 @@ def selftest() -> int:
         ),
     ]
     ok = True
-    for name, registry, listing, expect_pass in cases:
-        passed = not judge(registry, listing)
+    for name, registry, listing, expect_pass, *includes in cases:
+        passed = not judge(registry, listing, includes[0] if includes else "")
         verdict = passed == expect_pass
         print("selftest: %s: %s" % (name, "ok" if verdict else "WRONG"))
         ok = ok and verdict
@@ -231,7 +277,8 @@ def selftest() -> int:
     )
     print("selftest: macro and explicit descriptor versions read: %s" % ("ok" if macro_ok else "WRONG"))
     ok = ok and macro_ok
-    real, real_errors = registry_ids((ROOT / REGISTRY).read_text(encoding="utf-8"))
+    real_text, included_text = registry_source()
+    real, real_errors = registry_ids(real_text, included_text)
     real_ok = (
         not real_errors
         and len(real) >= 25

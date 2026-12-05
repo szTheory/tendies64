@@ -587,7 +587,25 @@ def registry_at(commit):
         raise SweepError("cannot load the registered profile parser")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    ids, problems = module.registry_ids(source_file_at(commit, PROFILE_REGISTRY))
+    registry = source_file_at(commit, PROFILE_REGISTRY)
+    pending = [PROFILE_REGISTRY]
+    visited = {PROFILE_REGISTRY}
+    included = []
+    while pending:
+        relative = pending.pop()
+        source = registry if relative == PROFILE_REGISTRY else source_file_at(commit, relative)
+        for match in module._INCLUDE.finditer(source):
+            header = os.path.normpath(os.path.join(
+                os.path.dirname(relative), match.group(1)))
+            if (header == ".." or header.startswith("../") or
+                    header.startswith("/") or header in visited):
+                continue
+            visited.add(header)
+            done = git(["show", commit + ":" + header])
+            if done.returncode == 0:
+                pending.append(header)
+                included.append(done.stdout)
+    ids, problems = module.registry_ids(registry, "\n".join(included))
     if problems:
         raise SweepError("profile registry at %s: %s" %
                          (commit[:12], "; ".join(problems[:4])))

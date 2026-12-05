@@ -1,0 +1,348 @@
+{
+  "actual_receipt_path": "build/phase16/sweep/run-plan09-20261205T163421Z/receipt.json",
+  "actual_receipt_sha256": "9f9f6b6cca9dedee4d7959bf3dded473ed1a26b1550943beb334c701f4af7ca5",
+  "added_profiles": [
+    "ntsc-cart-4m-libdragon-fontfree-v1"
+  ],
+  "build": {
+    "base_artifacts": {
+      "core_archive_sha256": "e2fb333fbb78e3203d7b3d2e0aa2ddc681a874ad79501690be7e766ab748a888",
+      "probe_sha256": "7b2435ea5be194a9edff9e9e4d0127d8d7a8b5151cccdfe71ebe8035237a0ff1",
+      "probe_source_sha256": "780e70344d56995b63e40fb6f9ae778e1ad97bd9b9dd25d51685af7ea9ca5991",
+      "raw_stdout_sha256": "4046aff850bb5f5acf46a9fa6bdbf9ab5eb5738b1117c4a116d83cd168620ffe",
+      "sorted_output_sha256": "c464e28e2defe6d6312e74b4e21f9f78ca5d0a8ae189818a569bd7cace6f6e13"
+    },
+    "head_artifacts": {
+      "core_archive_sha256": "95b3460e0bcf13b28fb6992979655495f5f93f65e5071e2b114e33ef69953034",
+      "probe_sha256": "818a0d89b038c3e2cf691a5ec400438e08d5837c38f35ddc061d297dede30bb5",
+      "probe_source_sha256": "780e70344d56995b63e40fb6f9ae778e1ad97bd9b9dd25d51685af7ea9ca5991",
+      "raw_stdout_sha256": "4046aff850bb5f5acf46a9fa6bdbf9ab5eb5738b1117c4a116d83cd168620ffe",
+      "sorted_output_sha256": "c464e28e2defe6d6312e74b4e21f9f78ca5d0a8ae189818a569bd7cace6f6e13"
+    },
+    "host_tools": [
+      {
+        "name": "cmake",
+        "sha256": "01bb5214684f5390e96e0d6aef7aafd7415b77ecbcfd59f6b55b018d8de0d9a2",
+        "version": "cmake version 4.4.3"
+      },
+      {
+        "name": "ninja",
+        "sha256": "48761628046784f59bd789f5a72b88da99205c5849e5d19ae4d317854ae09e83",
+        "version": "1.13.2"
+      },
+      {
+        "name": "cc",
+        "sha256": "b8763cf250e607a778bb4603cecb5b90338814d0a3dfcba0d57b1de242f610e9",
+        "version": "Apple clang version 21.0.0 (clang-2100.1.1.101)"
+      },
+      {
+        "name": "git",
+        "sha256": "8a685463cdb7b0bd80507a3978bd1720a97475c9326c186916b228d55242b450",
+        "version": "git version 2.41.0"
+      },
+      {
+        "name": "tar",
+        "sha256": "f96200d5be4a3f99cdbc88892a2e26f14d501d354c72b224472462cc67fa271d",
+        "version": "bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12 liblzma/5.4.3 bz2lib/1.0.8"
+      },
+      {
+        "name": "python3",
+        "sha256": "262b2f3f3e47ce4133a022c6b132495436ac777b5348619a18690edfb7a0cd8f",
+        "version": "Python 3.15.2"
+      }
+    ],
+    "policy": {
+      "build_type": "Release",
+      "generator": "Ninja",
+      "normalized_packet_build_id": "t64-build-v1-sweep",
+      "parallel_jobs": 4,
+      "probe_flags": [
+        "-O2",
+        "-std=c17",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-Wshadow",
+        "-Wconversion",
+        "-Wstrict-prototypes",
+        "-Wmissing-prototypes",
+        "-Wundef",
+        "-Wvla",
+        "-Wcast-qual",
+        "-Wformat=2",
+        "-Wwrite-strings",
+        "-Werror"
+      ],
+      "targets": [
+        "t64_core",
+        "t64_sha256"
+      ],
+      "werror": true
+    }
+  },
+  "changed_old_profiles": 0,
+  "claim_scope": "Phase 15 descriptor and admitted-state digest continuity for the frozen prior 29-profile roster at the exact committed Phase 17 source head; this is not guest execution, hardware accuracy, or broad compatibility evidence.",
+  "comparison": {
+    "differences": 0,
+    "head_only": 0,
+    "shared": 2763
+  },
+  "fixture_pins": {
+    "fixture_count": 10,
+    "manifest_sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc",
+    "snapshot_sha256": "ef369b4d5fd52f785b6d22d3bce27927d27a97b475622442228e8c3a06f15bcf"
+  },
+  "legacy_profiles": 29,
+  "phase15_base": {
+    "commit": "00fd12eabc26a86b1166d5126ff9a836f43cbf53",
+    "tree": "55156179222858ff87ad83ee7ec1c975f954f97f"
+  },
+  "phase16_baseline": {
+    "actual_receipt_path": "build/phase16/sweep/run-20261205T011634Z-9275/receipt.json",
+    "actual_receipt_sha256": "8321e651ccb07beea2c8b8e63bc15bbe1bb7a7fe927190b9d22ab52f8a149a46",
+    "comparison": {
+      "differences": 0,
+      "head_only": 0,
+      "shared": 2763
+    },
+    "head_registry_policy": "exact",
+    "legacy_profiles": 29,
+    "portable_path": "docs/evidence/phase16-prior-sweep.json",
+    "portable_sha256": "ac10c43824795c10a0ccca32a1dc2f7111819668c9ff6025449ee795ed882064",
+    "source_head": {
+      "commit": "dfdc46652dd6d8b554682712a0f6d07c569081cf",
+      "tree": "029abc3a990cd465691276af3894c3b0d958282c"
+    }
+  },
+  "profile_state_digests": [
+    {
+      "admitted_digest": "ce0c815730409df3a90beb0bf3083d4cd26fd8a8df88fa71f7bef540c334daa5",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-a-t1-v1",
+      "profile_sha256": "d59b5e9500acb56621f1995e2c816f73597dce9109b46a4008b12269e42c02a2"
+    },
+    {
+      "admitted_digest": "b8efd9202e6cbdbb90f225d3010bb5eaf554784500ea91732020f7c6be522d24",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-blender-v6",
+      "profile_sha256": "7f73b46e6c695fddb60d89d6351c1c099f56e76dbe109ab9f2cb9f372fc56d0e"
+    },
+    {
+      "admitted_digest": "0a67385f774f73cbec848afa71354933e208d023ab431e7bf65feeeef0d298ff",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-combiner-v5",
+      "profile_sha256": "0e9938d6b92159fe1f8c5dff0c03749979d5d10b11b458224f2dcca1a2345efa"
+    },
+    {
+      "admitted_digest": "fc9442a22e60b39ed5a10a3b8ca05398c34ec7efd124dfb2dc110ed4fc7c7580",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-depth-v7",
+      "profile_sha256": "56f25e100d3c92792f836b0664e81697919487b4fdae49404476a85135ae5969"
+    },
+    {
+      "admitted_digest": "f1452846df873099170df0c3bddb3d569c1569edac5bcec139cf79332f0fbd21",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-texture-v4",
+      "profile_sha256": "3ce5b6c75ba85a8b1d5ed333820d70736c26c003ec16c76a7cd9f8ee686f3e18"
+    },
+    {
+      "admitted_digest": "7cc89b8a979cdf4691663f175b689724f54d35463dd47bde2ffb923ee560927e",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-triangle-v3",
+      "profile_sha256": "794710f767fce5f1bd37d1116a6067bac10026aa4c7d77fc9cfe7c3636d5830f"
+    },
+    {
+      "admitted_digest": "f3eb421ab14eef81a5f52b39d5ca33f8643261371e272c69cd1bfefec2198346",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-filter-v9",
+      "profile_sha256": "ebc4370b89cf52d0b2125bac2ab6b40b0fc9f5bef44c8bf9c28647c073514015"
+    },
+    {
+      "admitted_digest": "c49ba6ea6ae59980c229952afd46a55e7f7c5e0ec31e76ee08dfe9b4b1bd5009",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-filter-v9-ai-v1",
+      "profile_sha256": "eaa400aa23bfa3d0c9ba6d475d8eba7a60302151e22b6278ff6a4991d08bb5bf"
+    },
+    {
+      "admitted_digest": "482152c1582dba0542bce709a771082508f3ab30e09cc20cef2518e5a4ae7006",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-v2",
+      "profile_sha256": "5612696247abb5dae1c2abb6c15d7fd6c5632136210be7b21a1085590af1c94e"
+    },
+    {
+      "admitted_digest": "5ba5d01cd638f558544aa8630c09d141712a8680cab43f3205e41b3a464b1b75",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-v8",
+      "profile_sha256": "4f929a757bc6c257729918ccd92e632256fc5ad991dab2317a272cba1d22dc1d"
+    },
+    {
+      "admitted_digest": "e04ffc7cd510f27112a9a0aa75d5fe6ccd3e8b89188b1ca788f2f863bd8875b9",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1",
+      "profile_sha256": "661b161dfee9a10857efe3f98d840c09f05cbf0492dfde59e8ec44190dabb6d5"
+    },
+    {
+      "admitted_digest": "cea8e9606cdec49253f9c6d435255cd9ca83ad5ea621ceea64a60389f27ecdca",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e16k",
+      "profile_sha256": "22837f619e9537c3c678fbb484747177cbaee93b0bdbfa80d72ac028fda74f3f"
+    },
+    {
+      "admitted_digest": "80a6c78db43330efd4d1717af3572ea42f9aa024681764e84109d1c3af416b9f",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e4k",
+      "profile_sha256": "e8dcb8dc80f2d1efabe83ac0fd8b98c8211622750b70ff142e667b0023f63ce1"
+    },
+    {
+      "admitted_digest": "5367b10d7a2e44374bc79050a2fa20bfe24a6545982ad27e59aa7a3df752d204",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-s32k",
+      "profile_sha256": "52c47d606e2a0b4dce7a743327082c505ea6f062648cf37349f6e50ca398e87a"
+    },
+    {
+      "admitted_digest": "adf90535b94269c6a5faac541f45fe2ea13a1a40e8cac40256770b99e4bf678e",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2",
+      "profile_sha256": "3bc028bdb4c6f9622e20ecfff828a26245adc04ea69ddeeefdbb08d5b27dbc47"
+    },
+    {
+      "admitted_digest": "74a00ae60a07455075b2caa89bd0438ef10e4e21e1b729ebd71cfc5d26e2f6cd",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-e16k",
+      "profile_sha256": "34f767b0a9495d604719288515951c2e2ae726ef661f6a7c5fc378397718536c"
+    },
+    {
+      "admitted_digest": "3a67c44be5ab86c036566c31da331e8fa5a7f6f4b293404f8f199e1106fb7cde",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-e4k",
+      "profile_sha256": "0a4bfc455adc8b66c4666087c71ff5c0ce3b2f46ab6c83784a37d862956c1fe8"
+    },
+    {
+      "admitted_digest": "570e9a119987dc2d0f647b3956189f64e1da46bd321197ea96ab62d586063e65",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k",
+      "profile_sha256": "9dfb90d8055b822a1767be1c5594d1b2d904f042ef6fe82f2e7a3243e5756578"
+    },
+    {
+      "admitted_digest": "60a5c27ac616d8977831d3144c4bbcb5731272b31b667e219fd5956bed5a3d7f",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3",
+      "profile_sha256": "6da4a4b5694e03f72d55b5b7496bc63bc6aa2c00e4d95f8c3e92015fba772f0c"
+    },
+    {
+      "admitted_digest": "2f050bee94d1347228f6b0cf63e22db4678966ee3ae4a68913cdb8d15fc92ece",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e16k",
+      "profile_sha256": "5b623123e844a9d38171cdb121d862ecda203d28d2c3f6311bfd0338e7273a0c"
+    },
+    {
+      "admitted_digest": "fa0238238931e0ee0bfa3bf1367ab89f40ea254ab89433b365ae3a28d003f544",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e4k",
+      "profile_sha256": "74f757eb600905f1e73c722ef2e189f4af53e79ed4e49ea34287331027d135d4"
+    },
+    {
+      "admitted_digest": "2a1d523a63fcb26a0e3f958cade5b742d696b1197150fd4edf59034497583dc4",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+      "profile_sha256": "a07875c0bf61a925fe16489c60e7dceada1d28f8e3ff2228184ea2f69375dff0"
+    },
+    {
+      "admitted_digest": "ae8c3e5ca0e5a5a60160003b28f1ecdf57b3efb9d1a60938a99f44d5eda2e40f",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rdram-b-t1-v1",
+      "profile_sha256": "4d807406f1e8ab897a8328cf9f205e8d8faf77dbf8892cb999156265403023fa"
+    },
+    {
+      "admitted_digest": "8007077c4701e5856535470cf389f67c54d69a96a2a2e356de1a9e609439e329",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-rsp-functional-v1",
+      "profile_sha256": "1ece9425c7cd13a7e183e6d42ed3be12ec28f33977c46713ea612aa38e1e22ec"
+    },
+    {
+      "admitted_digest": "2dc0ef274feadfd2c6c22fe1be4d1c1070f022aa9285ca2e75482501cd8d8a0e",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-vr4300-compat-v1",
+      "profile_sha256": "5955f3556c0653602c7c2da9faaee49dd2a647f0692d46f823ccb152011fa8d7"
+    },
+    {
+      "admitted_digest": "91efa9f91880200a8cc122ec579065476869800bbfe6196f115990c54660f357",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-vr4300-compat-v2",
+      "profile_sha256": "1086516cd466bf48133533a8edf33a12cc8fd9e27dcd2b493e92b2bcf21a7634"
+    },
+    {
+      "admitted_digest": "2c63fa4f17340343458e071712eecb639dcc51843d07a7bf268baadb850c1646",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-vr4300-v1",
+      "profile_sha256": "f37861d8911ad9d3c0e54b070514f79dffb9ecb3a52f3f345e3aaf0dfc0083c4"
+    },
+    {
+      "admitted_digest": "b5151687aaa89d83e0d87929cf48eba07507be3fc8ccd3ec06389cc2fa0ae788",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-openipl3-warm-v1",
+      "profile_sha256": "d8c12cb2a00410a2153ca62da318166f3ca029dea8e3d6b9c841262cb8203c71"
+    },
+    {
+      "admitted_digest": "cd3a00592066b32a660a4fbe3358bf57cd79719e3966c13961b237f14a107ded",
+      "admitted_fixture": "audio-pcm.z64",
+      "id": "ntsc-cart-4m-skeleton",
+      "profile_sha256": "b7d1600ad960b4e04fdc3ec372675edc47b26b15be8e9cd84cbab4fd75835647"
+    }
+  ],
+  "registry_delta": {
+    "added_profiles": [
+      "ntsc-cart-4m-libdragon-fontfree-v1"
+    ],
+    "base_commit": "00fd12eabc26a86b1166d5126ff9a836f43cbf53",
+    "base_registry_count": 29,
+    "head_commit": "9571c8b5dfdff1f881351833b82cec18c9cd6d8f",
+    "head_registry_count": 30,
+    "head_registry_policy": "superset",
+    "removed_profiles": []
+  },
+  "removed_profiles": [],
+  "reviewed_head": {
+    "commit": "9571c8b5dfdff1f881351833b82cec18c9cd6d8f",
+    "tree": "37c2bae38b33df76801f4e5c1f3c93e5d1fec2a6"
+  },
+  "roster": {
+    "ids": [
+      "ntsc-cart-4m-openipl3-rdram-a-t1-v1",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-blender-v6",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-combiner-v5",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-depth-v7",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-texture-v4",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-triangle-v3",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-filter-v9",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-filter-v9-ai-v1",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-v2",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-rdp-vi-v8",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e16k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e4k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-s32k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-e16k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-e4k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e16k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e4k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-v1",
+      "ntsc-cart-4m-openipl3-rsp-functional-v1",
+      "ntsc-cart-4m-openipl3-vr4300-compat-v1",
+      "ntsc-cart-4m-openipl3-vr4300-compat-v2",
+      "ntsc-cart-4m-openipl3-vr4300-v1",
+      "ntsc-cart-4m-openipl3-warm-v1",
+      "ntsc-cart-4m-skeleton"
+    ],
+    "path": "docs/evidence/phase16-prior-profile-roster.txt",
+    "sha256": "b9b64fec849403941d5572d00573a00b28cbe3d60c8733714da2a2fd204b1c6b"
+  },
+  "schema": "t64.phase17-prior-sweep.portable.v1",
+  "status": "pass",
+  "unchanged_admitted_state_digests": 29,
+  "unchanged_profile_digests": 29
+}
