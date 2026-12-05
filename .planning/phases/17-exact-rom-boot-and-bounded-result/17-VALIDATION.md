@@ -19,8 +19,8 @@ created: "2026-12-05"
 |----------|-------|
 | **Framework** | CTest with the project's native C test executables |
 | **Config file** | `CMakeLists.txt` |
-| **Quick run command** | `cmake --build build/phase16/native && ctest --test-dir build/phase16/native -R 'unit.core.boot-entry|unit.core.profile|runner.result-v2|controls.real|integration.open-ipl3-hello' --output-on-failure` |
-| **Full suite command** | `ctest --test-dir build/phase16/native --output-on-failure` after configuring/building the phase-local tree |
+| **Quick run command** | `ctest --test-dir build/phase17/native --no-tests=error -R '^(unit\.core\.phase17-admission|unit\.core\.boot-entry|runner\.result-v2|runner\.real-run-v1)$' --output-on-failure` after Plans 01 and 04 register their targets |
+| **Full suite command** | Use the default build and the candidate-free targeted commands in the plans. The opt-in build's single reviewed candidate invocation belongs to Plan 08. |
 | **Estimated runtime** | Measure during execution before assigning enclosing timeouts; do not infer sanitizer or hosted limits from native timing. |
 
 ---
@@ -39,12 +39,17 @@ created: "2026-12-05"
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 17-01-01 | 01 | 1 | BOOT-05 | T-17-01 | Fixed manifest/binding inputs emit only the exact local fixture identity; malformed or changed inputs refuse. | unit/control | `ctest --test-dir build/phase17/native -R 'runner.real-fixture|runner.real-controls' --output-on-failure` | New controls required | ⬜ pending |
-| 17-01-02 | 01 | 1 | RUN-08 | T-17-02 | Exact, malformed, truncated, oversized, changed and wrong-profile inputs refuse before progress; core state remains unchanged. | unit/control | `ctest --test-dir build/phase17/native -R 'unit.core.boot-entry|runner.real-controls' --output-on-failure` | Existing seams; cases required | ⬜ pending |
-| 17-02-01 | 02 | 2 | RUN-09 | T-17-03 | The strict v1 result binds expected guest output/completion to separate guest and host outcomes; v2 remains accepted unchanged. | parser/control | `ctest --test-dir build/phase17/native -R 'runner.result-v2|runner.real-run' --output-on-failure` | v2 exists; v1 required | ⬜ pending |
-| 17-03-01 | 03 | 3 | CORE-08 | T-17-04 | New boot behavior is profile-local and all 29 existing identities remain stable. | unit/profile | `ctest --test-dir build/phase17/native -R 'unit.core.profile|unit.core.boot-entry' --output-on-failure` | Existing matrix; new checks required | ⬜ pending |
+| 17-01-01/02 | 01 | 1 | BOOT-05, RUN-08, CORE-08 | T-17-01/02 | New exact profile refuses bad data without touching state, uses a bounded prepared entry and preserves the existing boot path. | API and unit | `unit.core.phase17-admission`, `unit.core.boot-entry`, `unit.core.profile.v27-predicate-matrix` | Existing tests and new case in 01 | ⬜ pending |
+| 17-02-01/02 | 02 | 2 | BOOT-05, RUN-08, CORE-08 | T-17-03 | Independent core review covers the exact source tree. | Review gate | Plan 02 checks `phase17-review-wave-1.json` | Receipt in 02 | ⬜ pending |
+| 17-03-01/02 | 03 | 3 | BOOT-05, RUN-08, CORE-08 | T-17-04/05 | The reviewed fixed records produce only the exact local row. | Generator controls | `python3 -B scripts/tests/test_phase17_fixture.py` and generator `--check` | Controls in 03 | ⬜ pending |
+| 17-04-01/02 | 04 | 3 | RUN-09 | T-17-06/07 | The strict parser distinguishes guest and host status, and preserves version 2. | Parser controls | `runner.real-run-v1`, `runner.result-v2` | v2 exists, v1 in 04 | ⬜ pending |
+| 17-05-01/02 | 05 | 4 | BOOT-05, RUN-08, RUN-09, CORE-08 | T-17-08 | Independent binding and protocol review covers verified source, inputs and verdict rules. | Review gate | Plan 05 checks `phase17-review-wave-3.json` | Receipt in 05 | ⬜ pending |
+| 17-06-01/02/03 | 06 | 5 | BOOT-05, RUN-08, RUN-09, CORE-08 | T-17-09/10/11 | The production route separates prelaunch refusal, verified guest events, and child/report failures. | Launcher and result controls | `python3 -B runner/tests/test_phase17_controls.py` and named CTest regressions in 06 | Existing v2, controls in 06 | ⬜ pending |
+| 17-07-01/02 | 07 | 6 | BOOT-05, RUN-08, RUN-09, CORE-08 | T-17-12 | The actual executable trio and data are independently reviewed before use. | Review gate | Plan 07 checks `phase17-review-wave-5.json` and actual executable hashes | Receipt in 07 | ⬜ pending |
+| 17-08-01/02 | 08 | 7 | BOOT-05, RUN-08, RUN-09, CORE-08 | T-17-13/14 | One exact reviewed attempt records the earliest supported outcome with independent limits. | Direct API with no advance, then one supervised attempt | Plan 08 checks `phase17-attempt.json` and `phase17-run-status.md` | Receipts in 08 | ⬜ pending |
+| 17-09-01/02 | 09 | 8 | BOOT-05, RUN-08, RUN-09, CORE-08 | T-17-15/16 | The exact attempt and unchanged old descriptor/state identities are verified independently. | All-roster comparison and review gate | Plan 09 checks `phase17-prior-sweep.json` and `phase17-review-wave-7.json` | Receipts in 09 | ⬜ pending |
 
-*The planner must confirm all CTest regexes against `ctest -N -R` before accepting the commands and add the exact task mapping after selecting plan boundaries.*
+Count existing CTest selectors at planning time. Check counts again after configuring the new test registrations. The task commands and observable failure directions are defined in the corresponding plans.
 
 ---
 
