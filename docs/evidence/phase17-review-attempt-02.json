@@ -1,0 +1,216 @@
+{
+  "schema": "t64.phase17-attempt-review",
+  "schema_version": 1,
+  "reviewed_at": "2026-12-05T18:11:14Z",
+  "reviewer": {
+    "agent_type": "gsd-code-reviewer",
+    "independent_of_plan10_executor": true,
+    "review_scope": "Plan 10 committed attempt record and ignored local evidence; no candidate action"
+  },
+  "reviewed_interval": {
+    "base_commit": "e2faa5b467cae7f34c01a1798a6738f288c30c54",
+    "base_tree": "a9c517f667af7a06ddd01f59044a469c52648fab",
+    "reviewed_commit": "115db2b4d4687689c3ece85941c3da3189ef2fa0",
+    "reviewed_tree": "efb82323a9e7b11c551c1863f95a75504c17028b",
+    "reviewed_commit_parent": "e2faa5b467cae7f34c01a1798a6738f288c30c54",
+    "base_is_ancestor": true,
+    "changed_path_count": 2,
+    "changed_paths": [
+      "docs/evidence/phase17-attempt-02-status.md",
+      "docs/evidence/phase17-attempt-02.json"
+    ],
+    "archive_reconstruction": {
+      "base_tree": "a9c517f667af7a06ddd01f59044a469c52648fab",
+      "reviewed_tree": "efb82323a9e7b11c551c1863f95a75504c17028b",
+      "matches_git_objects": true,
+      "task_owned_archive_directory_cleaned": true
+    },
+    "later_closeout": {
+      "commit": "b8f4df3f8d12d40de079f7d32b3d3608e798990b",
+      "parent": "115db2b4d4687689c3ece85941c3da3189ef2fa0",
+      "changed_paths": [
+        ".planning/ROADMAP.md",
+        ".planning/STATE.md",
+        ".planning/phases/17-exact-rom-boot-and-bounded-result/17-10-SUMMARY.md"
+      ],
+      "excluded_from_reviewed_interval": true
+    }
+  },
+  "reviewed_artifacts": {
+    "portable_attempt_receipt": {
+      "path": "docs/evidence/phase17-attempt-02.json",
+      "sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45"
+    },
+    "status": {
+      "path": "docs/evidence/phase17-attempt-02-status.md",
+      "sha256": "0d8edeb317facc80cd4cff91db135b0bb05b5a943fe9af020e64431c00e2d49a"
+    },
+    "supervisor_source": {
+      "path": "runner/t64_supervisor.c",
+      "sha256": "eb71160a5f41756f38c26415aee8384a6002683cdb3807f5e1c41978fa152aff",
+      "same_at_reviewed_commit_and_preuse_commit": true
+    }
+  },
+  "raw_attempt_artifacts": {
+    "directory": "build/phase17/attempt-02/",
+    "intent": {
+      "path": "build/phase17/attempt-02/intent.json",
+      "sha256": "45daa72e8c91f267dcbad5f368de216e4b4ec74b9a861a88cf8a3a82344564ee"
+    },
+    "input": {
+      "path": "build/phase17/attempt-02/input.json",
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "process_observation": {
+      "path": "build/phase17/attempt-02/supervisor-process.json",
+      "sha256": "f3baf9ed077d60a2890f52680228936a6894b20cf7585e44b421aff87f242e1b"
+    },
+    "result": {
+      "path": "build/phase17/attempt-02/result.json",
+      "sha256": "3833bc58a4c1e9f527dd000188dd267170172355439c44575014b98d1072fc90"
+    },
+    "checker_stdout": {
+      "path": "build/phase17/attempt-02/checker.stdout",
+      "sha256": "ae359dc7552f16e0d5f1fb507393f05fd0c1e409c109c4dd320ccc975ba7db93"
+    },
+    "checker_stderr": {
+      "path": "build/phase17/attempt-02/checker.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stdout": {
+      "path": "build/phase17/attempt-02/supervisor.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stderr": {
+      "path": "build/phase17/attempt-02/supervisor.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run_meta": {"path": "build/phase17/attempt-02/run.meta", "present": false},
+    "guest_capture": {"path": "build/phase17/attempt-02/guest.log", "present": false}
+  },
+  "preflight_logs": {
+    "admission": {"path": "build/phase17/preflight-plan10/admission.log", "sha256": "30e303d8fd702d2df4be81459b49ad555358cc49b59823c286c775370c45247c"},
+    "pii_tree": {"path": "build/phase17/preflight-plan10/pii-tree.log", "sha256": "14f075495dcc70eae6406227ebf493b693538b0e8426e398ced93574c6592fbf"},
+    "pins": {"path": "build/phase17/preflight-plan10/pins.log", "sha256": "c8dd6cb82e64619ea64f505edb88604ea41bbd1b8e8b26c54263f480801aeddb"},
+    "profile_hash": {"path": "build/phase17/preflight-plan10/profile-hash.log", "sha256": "10754086bb4a2cac1970f56585e16bb50d431ed0028ca970eff0a79e1d3a34e5"},
+    "provenance": {"path": "build/phase17/preflight-plan10/provenance.log", "sha256": "56edd4976d772829e61a396c0f47d15319a0bb97d6b0fc64ae10d9467d2f09f7"},
+    "rights_tree": {"path": "build/phase17/preflight-plan10/rights-tree.log", "sha256": "faef3f9d72f6d7037fcb3aaa3ddde9781dfa1f0f7e2d6c6171bee5867e611b2e"}
+  },
+  "observed_command_and_outcome": {
+    "invocation_count_for_attempt02": 1,
+    "mode_selectors": ["--real-run-v1"],
+    "fixture_id_argument_present": false,
+    "fixture_sha256_argument_present": false,
+    "capture_out_argument_present": true,
+    "source_checks": {
+      "required_fixture_options": "runner/t64_supervisor.c:740-742",
+      "v1_binding_rejects_missing_fixture_identity_and_capture_out": "runner/t64_supervisor.c:1077-1102",
+      "parse_refusal_returns_before_real_v1_supervisor": "runner/t64_supervisor.c:3118-3135"
+    },
+    "process_exit_code": 2,
+    "child_created": false,
+    "process_tree_reaped": true,
+    "checker_exit_code": 0,
+    "checker_output": "ok build/phase17/attempt-02/result.json",
+    "strict_report": {
+      "schema": "t64.real-run",
+      "schema_version": 1,
+      "accepted_by_checker": true,
+      "host_status": "refused",
+      "guest_verdict": "not-observed",
+      "guest_stop_kind": "refused",
+      "guest_ticks": "0",
+      "retired": "0",
+      "milestones": [],
+      "first_failure": null,
+      "captured_output_bytes": "0"
+    },
+    "guest_qualification": "not-qualified; no guest progress observed"
+  },
+  "identity_pins": {
+    "preuse_review": {
+      "path": "docs/evidence/phase17-review-wave-5.json",
+      "sha256": "72178fb6776d83b76a16b9694f93061eb84c25f3972261f313f658837bb9d3a5",
+      "reviewed_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+      "reviewed_tree": "6dcd9a87aa1d93204fae850e2847243c77034d00",
+      "verdict": "pass"
+    },
+    "preuse_attempt_review": {
+      "path": "docs/evidence/phase17-review-wave-7.json",
+      "sha256": "d021548a4317e2b34ab6f985661f26835bf881df96e43004a4b7a77666987a5f",
+      "verdict": "pass"
+    },
+    "binaries": {
+      "checker": {"path": "build/phase17/local/runner/t64-result-check", "sha256": "474f92bd85ecfedf26fa7fb618d133bd9b54f2ed47f14733342e9ca5acd732f5"},
+      "runner": {"path": "build/phase17/local/runner/t64-runner-real", "sha256": "7bbe001d407b4ee2746b96c9bad3a6dd7141e23475188ac3ad7758632b463847"},
+      "supervisor": {"path": "build/phase17/local/runner/t64-supervisor", "sha256": "ea8eb321381d326ceab268474c881298c73affc1b4188ed623b5c6993f9066d9"}
+    },
+    "rom": {"path": "build/phase16/guest/libdragon-guest.z64", "bytes": 131072, "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979", "rights_scope": "private local use only; font-free; not distributed"},
+    "input": {"path": "build/phase17/attempt-02/input.json", "bytes": 54, "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"},
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "phase16_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+    "phase17_run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "phase17_boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+    "root_manifest": {"path": "fixtures/manifest.json", "sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc", "unchanged_from_base": true},
+    "oracle_authority": {"path": "docs/evidence/phase07-oracle-authority.json", "sha256": "1dfee79c70c72b111971dcf890b80a8dd23d33d66d7a88b6b75975147b99b52e", "oracle_request_sha256": "75f2b651394825ade3a2661950b889522a59b03e2fbc21c65c70f271adda2779", "unchanged_from_base": true},
+    "rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "linked_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+    "linked_member_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc",
+    "attempt01": {"path": "docs/evidence/phase17-attempt.json", "sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1", "unchanged": true}
+  },
+  "prior_profile_continuity": {
+    "path": "docs/evidence/phase17-prior-sweep.json",
+    "sha256": "34b41ee6f803dabaa757bcbe626591110f95415e9fef5aa6ce794a6dec285726",
+    "legacy_profiles": 29,
+    "unchanged_profile_digests": 29,
+    "unchanged_admitted_state_digests": 29,
+    "changed_old_profiles": 0,
+    "added_profiles": ["ntsc-cart-4m-libdragon-fontfree-v1"],
+    "removed_profiles": [],
+    "verdict": "pass"
+  },
+  "pii": {
+    "current_tree_findings": 0,
+    "reviewed_and_local_attempt_evidence_absolute_path_matches": 0,
+    "historical_findings": 9,
+    "historical_scope": "Eight old workstation-absolute-path strings in commit 4e17508 and one in 7cfefdd; no credentials, email, or ROM payload. No history rewrite was performed."
+  },
+  "checks": [
+    {"check": "Reviewed interval and changed-path denominator", "result": "pass", "evidence": "Base is the reviewed commit's direct parent; fresh git archives reconstructed the exact base tree a9c517f667af7a06ddd01f59044a469c52648fab and reviewed tree efb82323a9e7b11c551c1863f95a75504c17028b; diff has exactly the two listed evidence files."},
+    {"check": "Attempt command and refusal cause", "result": "pass", "evidence": "The sole attempt02 argv has one mode selector, omits both required fixture identity values, and supplies capture-out, which v1 rejects. The parse failure writes a refusal and returns 2 before real_phase17_supervise and child creation."},
+    {"check": "Raw result and checker", "result": "pass", "evidence": "The pinned checker accepted the existing v1 refusal report. It records host refused, guest not-observed, zero ticks and retirements, no milestones, null first_failure, and no output capture."},
+    {"check": "No guest artifacts", "result": "pass", "evidence": "No run.meta or guest.log exists; process observation reports no child and a reaped process tree."},
+    {"check": "Prior attempt, pre-use pins, and root identities", "result": "pass", "evidence": "Attempt01 and pre-use receipt hashes still match. All recorded binary, ROM, input, manifest, binding, contract, boot policy, rights, linked-member, and review receipt pins match; root manifest and oracle authority hashes are identical at base and reviewed commit."},
+    {"check": "29-profile continuity", "result": "pass", "evidence": "Receipt reports 29 unchanged profile digests, 29 unchanged admitted-state digests, zero changed old profiles, and one additive profile descriptor."},
+    {"check": "PII and temporary archive cleanup", "result": "pass", "evidence": "No workstation absolute paths occur in the reviewed files or local attempt record; current-tree scan reports zero. Fresh task-owned archives were removed and absence verified. Nine history-only workstation path strings remain outside this reviewed tree."},
+    {"check": "Candidate boundary", "result": "pass", "evidence": "No candidate launch, replay, rebuild, machine advance, or later candidate was performed. The only executable check was the existing result checker on the saved report."}
+  ],
+  "findings": [
+    {
+      "id": "CR-01",
+      "severity": "BLOCKER",
+      "category": "guest qualification",
+      "file": "docs/evidence/phase17-attempt-02.json",
+      "line": "33-64",
+      "issue": "The only authorized attempt02 invocation is invalid for the v1 path: it omits --fixture-id and --fixture-sha256 and includes --capture-out. The supervisor refuses before child launch, so no guest result was produced.",
+      "fix": "Keep this attempt classified as non-passing. Any future invocation needs a new owner decision and a corrected argument vector that supplies the pinned fixture identity and omits --capture-out. No command fix plan or retry was created in this review."
+    }
+  ],
+  "review_integrity": {
+    "verdict": "pass",
+    "open_blockers": []
+  },
+  "verdict": "pass",
+  "guest_qualification": "blocked; guest execution and boot remain unobserved",
+  "phase_status": "blocked",
+  "phase18_released": false,
+  "candidate_action": {
+    "launch": false,
+    "replay": false,
+    "rebuild": false,
+    "machine_advance": false,
+    "another_attempt": false
+  }
+}
