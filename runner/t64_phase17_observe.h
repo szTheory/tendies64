@@ -13,6 +13,10 @@ typedef struct {
   t64_real_run_v1_child child;
   uint32_t pi_dram;
   uint32_t pi_cart;
+  uint32_t pi_length_register;
+  bool pi_has_dram;
+  bool pi_has_cart;
+  bool pi_has_length_register;
   uint8_t pi_write_step;
   bool pi_issued;
   bool pi_completed;
@@ -21,6 +25,13 @@ typedef struct {
   uint64_t pi_token;
   uint64_t pi_issue_tick;
   uint64_t pi_dma_pc_tick;
+  bool has_last_cpu;
+  uint32_t last_cpu_pc;
+  uint32_t last_cpu_opcode;
+  bool has_last_bus;
+  uint32_t last_bus_kind;
+  uint32_t last_bus_address;
+  uint32_t last_bus_value;
   bool saw_elf_magic;
   bool saw_decompress_call;
   uint64_t decompress_tick;

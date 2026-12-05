@@ -91,6 +91,10 @@ int main(int argc, char **argv) {
   child.guest_ticks = 1u;
   child.retired = 1u;
   child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+  child.guest.first_failure.present = true;
+  child.guest.first_failure.kind =
+      T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION;
+  child.guest.first_failure.tick = 1u;
   if (strcmp(mode, "output-overflow") == 0) {
     memset(large_capture, 'O', sizeof large_capture);
     capture = large_capture;

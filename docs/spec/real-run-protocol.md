@@ -65,10 +65,41 @@ zero.
 The child report has exactly the following top-level members:
 
 ```json
-{"guest":{"completion":null,"log_bytes":"23","log_sha256":"…64 lowercase hex…","stop_kind":"break"},"guest_bound":"600000","identity":{},"progress":{},"schema":"t64.real-run-child","schema_version":1}
+{"guest":{"completion":null,"first_failure":null,"log_bytes":"23","log_sha256":"…64 lowercase hex…","stop_kind":"break"},"guest_bound":"600000","identity":{},"progress":{},"schema":"t64.real-run-child","schema_version":1}
 ```
 
-`guest` has exactly `completion`, `log_bytes`, `log_sha256`, and `stop_kind`.
+`guest` has exactly `completion`, `first_failure`, `log_bytes`, `log_sha256`,
+and `stop_kind`. `first_failure` is required and is `null` when no observer
+failure was recorded, including a successful pass and host outcomes where guest
+progress is unavailable. Otherwise it is a bounded object with exactly these
+members:
+
+```json
+{"bus":{"address":"73400332","kind":"write32","value":"1159"},"cause":"36","dma":{"cart_address":"1048576","dram_address":"0","length_register":"1159"},"epc":"ffffffff80001230","kind":"completion-exception-mismatch","opcode":"0000000d","pc":"ffffffff80001230","tick":"5"}
+```
+
+The `kind` is one of `first-retirement-mismatch`, `stage2-dma-mismatch`,
+`completion-exception-mismatch`, `completion-instruction-mismatch`,
+`trace-lost`, `guest-bound`, `unsupported-execution`, or
+`observer-invariant`. `tick` is a canonical u64 string. The `pc`, `opcode`,
+and `epc` fields are null or fixed-width lowercase hex strings. `cause` is null
+or a u32 represented as a canonical decimal string. `bus` is null or an object
+with a `read32` or `write32` `kind` and the observed u32 `address` and `value`.
+`dma` is null or an object whose
+`cart_address`, `dram_address`, and `length_register` are independently nullable
+u32 decimal strings; `length_register` preserves the raw PI register word, not
+an inferred transfer size. Null means that the observer had no value for that
+field. Objects reject unknown or missing keys. The record is bounded by the
+same 8192-byte report limit.
+
+The observer records the earliest known mismatch and never replaces it with a
+later event. It includes CPU retirement, Cause/EPC, bus read/write, and PI
+register values when those facts were available. These details explain a nonpass result;
+they do not change `stop_kind`, host status, or guest verdict. Only this local
+Phase 17 result protocol is extended. The separate `t64.result` v1/v2 records
+and the core v2 ABI are unchanged. The local strict reader requires
+`first_failure`, so pre-extension local v1 reports are not accepted.
+
 `completion` is null or `{ "break_code": "13", "opcode": "000d000d",
 "pc": "ffffffff80001234", "tick": "53" }` with the pinned values supplied
 by the caller. `stop_kind` is one of `none`, `guest-bound`, `break`,
@@ -133,7 +164,8 @@ The supervisor report has exactly `guest`, `host`, `identity`, `limits`,
 `limits` is exactly `{ "guest_ticks": u64-string, "qualifying": boolean,
 "wall_ms": u64-string }` and must match the caller's expected contract.
 `progress` has the child's form and meaning. `guest` adds `verdict` to the
-child guest object; it is one of `not-observed`, `pass`, `fail`, or `timeout`.
+child guest object, including the same `first_failure`; it is one of
+`not-observed`, `pass`, `fail`, or `timeout`.
 
 `host` has exactly `child_exit`, `child_signal`, `report_valid`, and `status`.
 Exit and signal are null when unobserved and otherwise canonical u64 strings;
@@ -141,8 +173,9 @@ they cannot both be present. `report_valid` means the normalized child report
 was parsed and validated, independently of whether the child process exited
 successfully. When it is true, the C outer reader and writer require the
 companion child report bytes and compare its identity, progress, milestones,
-stop, and completion with the supervisor envelope. A pass also requires the
-child's log claim, supervisor capture, and expected transcript pin to agree.
+stop, completion, and first-failure details with the supervisor envelope. A
+pass also requires the child's log claim, supervisor capture, and expected
+transcript pin to agree.
 `status` is one of `ok`, `refused`, `wall-timeout`, `child-exit`,
 `invalid-report`, `output-overflow`, or `io-error`.
 
@@ -186,8 +219,8 @@ timeout.
 4. The first seven milestone PCs and their route-specific instruction, DMA,
    and embedded ELF values match the caller's sealed expectations. Guest stop
    is `break`; its completion PC, opcode, BREAK code, and tick match the
-   expected contract and the final milestone. The completion and observed guest
-   ticks are within the bound.
+   expected contract and the final milestone. `first_failure` is `null`. The
+   completion and observed guest ticks are within the bound.
 5. Supervisor-captured log byte count and SHA-256 match the independently
    authored expected transcript. The expected transcript SHA is recomputed by
    the library; the caller must recompute the observed digest from its capture.

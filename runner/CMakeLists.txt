@@ -815,6 +815,21 @@ if(T64_ENABLE_PHASE17_LOCAL)
   add_dependencies(t64-supervisor-phase17-test
     t64-phase17-test-child t64-result-check-phase17-test
     t64-phase17-local-fixture-check)
+
+  # Synthetic trace controls exercise first-failure retention without loading
+  # an artifact, creating an admitted machine, or advancing guest state.
+  add_executable(test_phase17_observe tests/test_phase17_observe.c
+    t64_phase17_observe.c)
+  target_compile_definitions(test_phase17_observe PRIVATE ${T64_HOST_DEFS}
+    T64_ENABLE_PHASE17_LOCAL=1)
+  target_include_directories(test_phase17_observe PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR} ${T64_PHASE17_GENERATED_DIR}
+    ${CMAKE_SOURCE_DIR}/core)
+  target_link_libraries(test_phase17_observe PRIVATE
+    t64_real_run_v1 t64_core)
+  t64_target_warnings(test_phase17_observe)
+  add_dependencies(test_phase17_observe t64-phase17-local-fixture-check)
+  add_test(NAME runner.phase17-observe COMMAND test_phase17_observe)
 endif()
 
 # Test-only supervisor exposes a barrier after both verified snapshots exist,

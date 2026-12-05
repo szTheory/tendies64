@@ -20,11 +20,17 @@ static const char *const limit_keys[] = {"guest_ticks", "qualifying", "wall_ms"}
 static const char *const progress_keys[] = {
     "guest_ticks", "milestones", "retired", "trace_lost"};
 static const char *const guest_keys[] = {
-    "completion", "log_bytes", "log_sha256", "stop_kind"};
+    "completion", "first_failure", "log_bytes", "log_sha256", "stop_kind"};
 static const char *const outer_guest_keys[] = {
-    "completion", "log_bytes", "log_sha256", "stop_kind", "verdict"};
+    "completion", "first_failure", "log_bytes", "log_sha256", "stop_kind",
+    "verdict"};
 static const char *const completion_keys[] = {
     "break_code", "opcode", "pc", "tick"};
+static const char *const first_failure_keys[] = {
+    "bus", "cause", "dma", "epc", "kind", "opcode", "pc", "tick"};
+static const char *const failure_bus_keys[] = {"address", "kind", "value"};
+static const char *const failure_dma_keys[] = {
+    "cart_address", "dram_address", "length_register"};
 static const char *const host_keys[] = {
     "child_exit", "child_signal", "report_valid", "status"};
 static const char *const child_keys[] = {
@@ -50,6 +56,12 @@ static const char *const stage_names[] = {
 static const char *const stop_names[] = {
     "none", "refused", "guest-bound", "break", "unsupported",
     "output-overflow"};
+static const char *const failure_names[] = {
+    "none", "first-retirement-mismatch", "stage2-dma-mismatch",
+    "completion-exception-mismatch", "completion-instruction-mismatch",
+    "trace-lost", "guest-bound", "unsupported-execution",
+    "observer-invariant"};
+static const char *const failure_bus_names[] = {"none", "read32", "write32"};
 static const char *const verdict_names[] = {
     "not-observed", "pass", "fail", "timeout"};
 static const char *const host_names[] = {
@@ -332,6 +344,128 @@ static bool parse_completion(const t64_json_node *node,
   return true;
 }
 
+static bool parse_optional_u64_node(const t64_json_node *node, bool *present,
+                                    uint64_t *value) {
+  if (node == NULL || present == NULL || value == NULL) {
+    return false;
+  }
+  if (node->type == T64_JSON_NULL) {
+    *present = false;
+    *value = 0u;
+    return true;
+  }
+  *present = true;
+  return t64_json_u64_string(node, value) != 0;
+}
+
+static bool parse_optional_string_node(const t64_json_node *node,
+                                       bool *present, char *output,
+                                       size_t capacity) {
+  if (node == NULL || present == NULL || output == NULL || capacity == 0u) {
+    return false;
+  }
+  if (node->type == T64_JSON_NULL) {
+    *present = false;
+    output[0] = '\0';
+    return true;
+  }
+  *present = true;
+  return node_string(node, output, capacity);
+}
+
+static bool parse_first_failure(const t64_json_node *node,
+                                t64_real_run_v1_first_failure *failure) {
+  const t64_json_node *bus;
+  const t64_json_node *dma;
+  uint64_t value;
+  int index;
+  if (node == NULL || failure == NULL) {
+    return false;
+  }
+  memset(failure, 0, sizeof *failure);
+  if (node->type == T64_JSON_NULL) {
+    return true;
+  }
+  if (!check_exact_keys(node, first_failure_keys,
+                        ARRAY_LEN(first_failure_keys))) {
+    return false;
+  }
+  index = string_index(t64_json_get(node, "kind"), failure_names,
+                       ARRAY_LEN(failure_names));
+  if (index <= T64_REAL_RUN_V1_FAILURE_NONE ||
+      !node_u64(node, "tick", &failure->tick) ||
+      !parse_optional_string_node(t64_json_get(node, "pc"),
+                                  &failure->has_pc, failure->pc,
+                                  sizeof failure->pc) ||
+      !parse_optional_string_node(t64_json_get(node, "opcode"),
+                                  &failure->has_opcode, failure->opcode,
+                                  sizeof failure->opcode) ||
+      !parse_optional_u64_node(t64_json_get(node, "cause"),
+                               &failure->has_cause, &value) ||
+      value > UINT32_MAX ||
+      !parse_optional_string_node(t64_json_get(node, "epc"),
+                                  &failure->has_epc, failure->epc,
+                                  sizeof failure->epc)) {
+    return false;
+  }
+  failure->present = true;
+  failure->kind = (t64_real_run_v1_failure_kind)index;
+  failure->cause = (uint32_t)value;
+
+  bus = t64_json_get(node, "bus");
+  if (bus == NULL) return false;
+  if (bus->type != T64_JSON_NULL) {
+    int bus_index = string_index(t64_json_get(bus, "kind"),
+                                 failure_bus_names,
+                                 ARRAY_LEN(failure_bus_names));
+    if (!check_exact_keys(bus, failure_bus_keys,
+                          ARRAY_LEN(failure_bus_keys)) ||
+        bus_index <= T64_REAL_RUN_V1_BUS_NONE ||
+        !node_u64(bus, "address", &value) || value > UINT32_MAX) {
+      return false;
+    }
+    failure->bus_kind = (t64_real_run_v1_bus_kind)bus_index;
+    failure->bus_address = (uint32_t)value;
+    if (!node_u64(bus, "value", &value) || value > UINT32_MAX) {
+      return false;
+    }
+    failure->bus_value = (uint32_t)value;
+    failure->has_bus = true;
+  }
+
+  dma = t64_json_get(node, "dma");
+  if (dma == NULL) return false;
+  if (dma->type != T64_JSON_NULL) {
+    if (!check_exact_keys(dma, failure_dma_keys,
+                          ARRAY_LEN(failure_dma_keys))) {
+      return false;
+    }
+    if (!parse_optional_u64_node(t64_json_get(dma, "dram_address"),
+                                 &failure->has_dma_dram_address, &value) ||
+        (failure->has_dma_dram_address && value > UINT32_MAX)) {
+      return false;
+    }
+    failure->dma_dram_address = (uint32_t)value;
+    if (!parse_optional_u64_node(t64_json_get(dma, "cart_address"),
+                                 &failure->has_dma_cart_address, &value) ||
+        (failure->has_dma_cart_address && value > UINT32_MAX)) {
+      return false;
+    }
+    failure->dma_cart_address = (uint32_t)value;
+    if (!parse_optional_u64_node(t64_json_get(dma, "length_register"),
+                                 &failure->has_dma_length_register, &value) ||
+        (failure->has_dma_length_register && value > UINT32_MAX)) {
+      return false;
+    }
+    failure->dma_length_register = (uint32_t)value;
+    if (!failure->has_dma_dram_address && !failure->has_dma_cart_address &&
+        !failure->has_dma_length_register) {
+      return false;
+    }
+  }
+  return true;
+}
+
 static bool parse_guest(const t64_json_node *node, bool with_verdict,
                         t64_real_run_v1_guest_observation *guest,
                         t64_real_run_v1_verdict *verdict) {
@@ -339,8 +473,11 @@ static bool parse_guest(const t64_json_node *node, bool with_verdict,
   size_t key_count = with_verdict ? ARRAY_LEN(outer_guest_keys)
                                   : ARRAY_LEN(guest_keys);
   int index;
+  memset(guest, 0, sizeof *guest);
   if (!check_exact_keys(node, keys, key_count) ||
       !parse_completion(t64_json_get(node, "completion"), guest) ||
+      !parse_first_failure(t64_json_get(node, "first_failure"),
+                           &guest->first_failure) ||
       !node_u64(node, "log_bytes", &guest->log_bytes) ||
       !node_string(t64_json_get(node, "log_sha256"), guest->log_sha256,
                    sizeof guest->log_sha256) ||
@@ -534,6 +671,68 @@ static bool progress_and_guest_valid(
       stage_count > T64_REAL_RUN_V1_MAX_STAGES) {
     return false;
   }
+  {
+    const t64_real_run_v1_first_failure *failure = &guest->first_failure;
+    if (!failure->present) {
+      if (failure->kind != T64_REAL_RUN_V1_FAILURE_NONE || failure->tick != 0u ||
+          failure->has_pc || failure->pc[0] != '\0' || failure->has_opcode ||
+          failure->opcode[0] != '\0' || failure->has_cause ||
+          failure->cause != 0u || failure->has_epc || failure->epc[0] != '\0' ||
+          failure->has_bus || failure->bus_address != 0u ||
+          failure->bus_kind != T64_REAL_RUN_V1_BUS_NONE ||
+          failure->bus_value != 0u || failure->has_dma_dram_address ||
+          failure->has_dma_cart_address || failure->has_dma_length_register ||
+          failure->dma_dram_address != 0u || failure->dma_cart_address != 0u ||
+          failure->dma_length_register != 0u) {
+        return false;
+      }
+    } else {
+      if (!progress_known ||
+          failure->kind <= T64_REAL_RUN_V1_FAILURE_NONE ||
+          (unsigned)failure->kind >= ARRAY_LEN(failure_names) ||
+          failure->tick > guest_ticks || guest->has_completion ||
+          guest->stop_kind == T64_REAL_RUN_V1_STOP_NONE ||
+          guest->stop_kind == T64_REAL_RUN_V1_STOP_REFUSED ||
+          guest->stop_kind == T64_REAL_RUN_V1_STOP_BREAK ||
+          (failure->has_pc &&
+           !hex_cstr(failure->pc, sizeof failure->pc, 16u)) ||
+          (!failure->has_pc && failure->pc[0] != '\0') ||
+          (failure->has_opcode &&
+           !hex_cstr(failure->opcode, sizeof failure->opcode, 8u)) ||
+          (!failure->has_opcode && failure->opcode[0] != '\0') ||
+          (failure->has_epc &&
+           !hex_cstr(failure->epc, sizeof failure->epc, 16u)) ||
+          (!failure->has_epc && failure->epc[0] != '\0') ||
+          (!failure->has_cause && failure->cause != 0u) ||
+          (!failure->has_bus &&
+           (failure->bus_kind != T64_REAL_RUN_V1_BUS_NONE ||
+            failure->bus_address != 0u || failure->bus_value != 0u)) ||
+          (failure->has_bus &&
+           (failure->bus_kind <= T64_REAL_RUN_V1_BUS_NONE ||
+            (unsigned)failure->bus_kind >= ARRAY_LEN(failure_bus_names))) ||
+          (!failure->has_dma_dram_address &&
+           failure->dma_dram_address != 0u) ||
+          (!failure->has_dma_cart_address &&
+           failure->dma_cart_address != 0u) ||
+          (!failure->has_dma_length_register &&
+           failure->dma_length_register != 0u) ||
+          (failure->kind == T64_REAL_RUN_V1_FAILURE_GUEST_BOUND &&
+           (guest->stop_kind != T64_REAL_RUN_V1_STOP_GUEST_BOUND ||
+            guest_ticks != guest_bound)) ||
+          (failure->kind == T64_REAL_RUN_V1_FAILURE_TRACE_LOST &&
+           !trace_lost) ||
+          (failure->kind != T64_REAL_RUN_V1_FAILURE_GUEST_BOUND &&
+           guest->stop_kind == T64_REAL_RUN_V1_STOP_GUEST_BOUND) ||
+          (failure->kind == T64_REAL_RUN_V1_FAILURE_FIRST_RETIREMENT &&
+           (!failure->has_pc || !failure->has_opcode)) ||
+          (failure->kind == T64_REAL_RUN_V1_FAILURE_COMPLETION_EXCEPTION &&
+           (!failure->has_epc && !failure->has_cause)) ||
+          (failure->kind == T64_REAL_RUN_V1_FAILURE_COMPLETION_INSTRUCTION &&
+           (!failure->has_pc || !failure->has_opcode))) {
+        return false;
+      }
+    }
+  }
   if (!progress_known) {
     return guest_ticks == 0u && retired == 0u && !trace_lost &&
            stage_count == 0u && guest->stop_kind == T64_REAL_RUN_V1_STOP_NONE &&
@@ -541,6 +740,13 @@ static bool progress_and_guest_valid(
   }
   if (guest_ticks > guest_bound || retired > guest_ticks ||
       (stage_count > 0u && stages == NULL)) {
+    return false;
+  }
+  if ((guest->stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED &&
+       !guest->first_failure.present) ||
+      (guest->stop_kind == T64_REAL_RUN_V1_STOP_GUEST_BOUND &&
+       (!guest->first_failure.present ||
+        guest->first_failure.kind != T64_REAL_RUN_V1_FAILURE_GUEST_BOUND))) {
     return false;
   }
   for (i = 0u; i < stage_count; i++) {
@@ -628,6 +834,7 @@ static bool full_pass_evidence(const t64_real_run_v1_expected *expected,
   if (!progress_known || trace_lost || stage_count != T64_REAL_RUN_V1_MAX_STAGES ||
       guest_ticks == 0u || guest_ticks > expected->guest_bound || retired == 0u ||
       guest->stop_kind != T64_REAL_RUN_V1_STOP_BREAK ||
+      guest->first_failure.present ||
       guest->log_bytes != expected->expected_log_bytes ||
       strcmp(guest->log_sha256, expected->expected_log_sha256) != 0 ||
       !guest->has_completion ||
@@ -867,11 +1074,31 @@ static bool stage_equal(const t64_real_run_v1_stage *a,
   return false;
 }
 
+static bool first_failure_equal(const t64_real_run_v1_first_failure *a,
+                                const t64_real_run_v1_first_failure *b) {
+  return a->present == b->present && a->kind == b->kind &&
+         a->tick == b->tick && a->has_pc == b->has_pc &&
+         strcmp(a->pc, b->pc) == 0 && a->has_opcode == b->has_opcode &&
+         strcmp(a->opcode, b->opcode) == 0 &&
+         a->has_cause == b->has_cause && a->cause == b->cause &&
+         a->has_epc == b->has_epc && strcmp(a->epc, b->epc) == 0 &&
+         a->has_bus == b->has_bus && a->bus_kind == b->bus_kind &&
+         a->bus_address == b->bus_address &&
+         a->bus_value == b->bus_value &&
+         a->has_dma_dram_address == b->has_dma_dram_address &&
+         a->dma_dram_address == b->dma_dram_address &&
+         a->has_dma_cart_address == b->has_dma_cart_address &&
+         a->dma_cart_address == b->dma_cart_address &&
+         a->has_dma_length_register == b->has_dma_length_register &&
+         a->dma_length_register == b->dma_length_register;
+}
+
 static bool guest_child_equal(const t64_real_run_v1_guest_observation *child,
                               const t64_real_run_v1_guest_observation *outer,
                               bool require_log_match) {
   if (child->stop_kind != outer->stop_kind ||
-      child->has_completion != outer->has_completion) {
+      child->has_completion != outer->has_completion ||
+      !first_failure_equal(&child->first_failure, &outer->first_failure)) {
     return false;
   }
   if (require_log_match &&
@@ -1101,12 +1328,85 @@ static bool write_completion(t64_jsonw *writer,
          t64_jsonw_end_object(writer) == T64_JSONW_OK;
 }
 
+static bool write_optional_u64(t64_jsonw *writer, bool present,
+                               uint64_t value) {
+  return present ? write_u64(writer, value)
+                 : t64_jsonw_null(writer) == T64_JSONW_OK;
+}
+
+static bool write_optional_string(t64_jsonw *writer, bool present,
+                                  const char *value) {
+  return present ? write_string(writer, value)
+                 : t64_jsonw_null(writer) == T64_JSONW_OK;
+}
+
+static bool write_first_failure(
+    t64_jsonw *writer, const t64_real_run_v1_first_failure *failure) {
+  const bool has_dma = failure->has_dma_dram_address ||
+                       failure->has_dma_cart_address ||
+                       failure->has_dma_length_register;
+  if (!failure->present) {
+    return t64_jsonw_null(writer) == T64_JSONW_OK;
+  }
+  if (t64_jsonw_begin_object(writer) != T64_JSONW_OK ||
+      !write_key(writer, "bus")) {
+    return false;
+  }
+  if (failure->has_bus) {
+    if (t64_jsonw_begin_object(writer) != T64_JSONW_OK ||
+        !write_key(writer, "address") ||
+        !write_u64(writer, failure->bus_address) ||
+        !write_key(writer, "kind") ||
+        !write_string(writer, failure_bus_names[(unsigned)failure->bus_kind]) ||
+        !write_key(writer, "value") || !write_u64(writer, failure->bus_value) ||
+        t64_jsonw_end_object(writer) != T64_JSONW_OK) {
+      return false;
+    }
+  } else if (t64_jsonw_null(writer) != T64_JSONW_OK) {
+    return false;
+  }
+  if (!write_key(writer, "cause") ||
+      !write_optional_u64(writer, failure->has_cause, failure->cause) ||
+      !write_key(writer, "dma")) {
+    return false;
+  }
+  if (has_dma) {
+    if (t64_jsonw_begin_object(writer) != T64_JSONW_OK ||
+        !write_key(writer, "cart_address") ||
+        !write_optional_u64(writer, failure->has_dma_cart_address,
+                            failure->dma_cart_address) ||
+        !write_key(writer, "dram_address") ||
+        !write_optional_u64(writer, failure->has_dma_dram_address,
+                            failure->dma_dram_address) ||
+        !write_key(writer, "length_register") ||
+        !write_optional_u64(writer, failure->has_dma_length_register,
+                            failure->dma_length_register) ||
+        t64_jsonw_end_object(writer) != T64_JSONW_OK) {
+      return false;
+    }
+  } else if (t64_jsonw_null(writer) != T64_JSONW_OK) {
+    return false;
+  }
+  return write_key(writer, "epc") &&
+         write_optional_string(writer, failure->has_epc, failure->epc) &&
+         write_key(writer, "kind") &&
+         write_string(writer, failure_names[(unsigned)failure->kind]) &&
+         write_key(writer, "opcode") &&
+         write_optional_string(writer, failure->has_opcode, failure->opcode) &&
+         write_key(writer, "pc") &&
+         write_optional_string(writer, failure->has_pc, failure->pc) &&
+         write_key(writer, "tick") && write_u64(writer, failure->tick) &&
+         t64_jsonw_end_object(writer) == T64_JSONW_OK;
+}
+
 static bool write_guest(t64_jsonw *writer,
                         const t64_real_run_v1_guest_observation *guest,
                         bool with_verdict,
                         t64_real_run_v1_verdict verdict) {
   return t64_jsonw_begin_object(writer) == T64_JSONW_OK &&
          write_key(writer, "completion") && write_completion(writer, guest) &&
+         write_key(writer, "first_failure") &&
+         write_first_failure(writer, &guest->first_failure) &&
          write_key(writer, "log_bytes") && write_u64(writer, guest->log_bytes) &&
          write_key(writer, "log_sha256") && write_string(writer, guest->log_sha256) &&
          write_key(writer, "stop_kind") &&
@@ -1218,8 +1518,10 @@ bool t64_real_run_v1_write_child(const t64_real_run_v1_child *child,
   t64_real_run_v1_child roundtrip;
   if (!expected_valid(expected) || !child_valid_model(child, expected) ||
       length_out == NULL ||
-      !writer_capacity(&writer, bytes_out, capacity) ||
-      t64_jsonw_begin_object(&writer) != T64_JSONW_OK ||
+      !writer_capacity(&writer, bytes_out, capacity)) {
+    return false;
+  }
+  if (t64_jsonw_begin_object(&writer) != T64_JSONW_OK ||
       !write_key(&writer, "guest") ||
       !write_guest(&writer, &child->guest, false,
                    T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED) ||

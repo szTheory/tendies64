@@ -45,6 +45,61 @@ static bool canonical_pc(char output[T64_REAL_RUN_V1_PC_SIZE], uint32_t pc) {
   return n == 16;
 }
 
+static bool canonical_epc(char output[T64_REAL_RUN_V1_PC_SIZE], uint64_t epc) {
+  int n = snprintf(output, T64_REAL_RUN_V1_PC_SIZE, "%016" PRIx64, epc);
+  return n == 16;
+}
+
+static void retain_first_failure(t64_phase17_observer *observer,
+                                 t64_real_run_v1_failure_kind kind,
+                                 uint64_t tick) {
+  t64_real_run_v1_first_failure *failure;
+  if (observer == NULL) return;
+  failure = &observer->child.guest.first_failure;
+  if (failure->present) return;
+  memset(failure, 0, sizeof *failure);
+  failure->present = true;
+  failure->kind = kind;
+  failure->tick = tick;
+  if (observer->has_last_cpu &&
+      canonical_pc(failure->pc, observer->last_cpu_pc)) {
+    failure->has_pc = true;
+    (void)snprintf(failure->opcode, sizeof failure->opcode, "%08" PRIx32,
+                   observer->last_cpu_opcode);
+    failure->has_opcode = true;
+  }
+  if (observer->saw_exception &&
+      canonical_epc(failure->epc, observer->exception_epc)) {
+    failure->has_epc = true;
+  }
+  if (observer->saw_exception_state) {
+    failure->has_cause = true;
+    failure->cause = observer->exception_cause;
+  }
+  if (observer->has_last_bus) {
+    failure->has_bus = true;
+    failure->bus_kind = observer->last_bus_kind == T64_TRACE_KIND_BUS_READ32
+                            ? T64_REAL_RUN_V1_BUS_READ32
+                            : T64_REAL_RUN_V1_BUS_WRITE32;
+    failure->bus_address = observer->last_bus_address;
+    failure->bus_value = observer->last_bus_value;
+  }
+  failure->has_dma_dram_address = observer->pi_has_dram;
+  failure->dma_dram_address = observer->pi_dram;
+  failure->has_dma_cart_address = observer->pi_has_cart;
+  failure->dma_cart_address = observer->pi_cart;
+  failure->has_dma_length_register = observer->pi_has_length_register;
+  failure->dma_length_register = observer->pi_length_register;
+}
+
+static void fail_observation(t64_phase17_observer *observer,
+                             t64_real_run_v1_failure_kind kind,
+                             uint64_t tick) {
+  if (observer == NULL) return;
+  retain_first_failure(observer, kind, tick);
+  observer->invalid = true;
+}
+
 static bool append_stage(t64_phase17_observer *observer,
                          t64_real_run_v1_stage_kind kind, uint64_t tick,
                          uint32_t pc) {
@@ -52,7 +107,8 @@ static bool append_stage(t64_phase17_observer *observer,
   if (observer->child.stage_count >= T64_REAL_RUN_V1_MAX_STAGES ||
       (observer->child.stage_count > 0u &&
        kind <= observer->child.stages[observer->child.stage_count - 1u].kind)) {
-    observer->invalid = true;
+    fail_observation(observer, T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT,
+                     tick);
     return false;
   }
   stage = &observer->child.stages[observer->child.stage_count++];
@@ -60,7 +116,8 @@ static bool append_stage(t64_phase17_observer *observer,
   stage->kind = kind;
   stage->tick = tick;
   if (!canonical_pc(stage->pc, pc)) {
-    observer->invalid = true;
+    fail_observation(observer, T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT,
+                     tick);
     return false;
   }
   return true;
@@ -224,6 +281,20 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
   if (observer->saw_completion) return true;
   pc = (uint32_t)(record->value >> 32);
   opcode = (uint32_t)record->value;
+  if (record->device == T64_TRACE_DEVICE_MACHINE &&
+      record->kind == T64_TRACE_KIND_CPU_RETIREMENT) {
+    observer->has_last_cpu = true;
+    observer->last_cpu_pc = pc;
+    observer->last_cpu_opcode = opcode;
+  }
+  if (record->device == T64_TRACE_DEVICE_BUS &&
+      (record->kind == T64_TRACE_KIND_BUS_READ32 ||
+       record->kind == T64_TRACE_KIND_BUS_WRITE32)) {
+    observer->has_last_bus = true;
+    observer->last_bus_kind = record->kind;
+    observer->last_bus_address = (uint32_t)(record->value >> 32);
+    observer->last_bus_value = (uint32_t)record->value;
+  }
 
   if (record->device == T64_TRACE_DEVICE_MACHINE &&
       record->kind == T64_TRACE_KIND_CPU_ENTRY &&
@@ -235,21 +306,24 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
   if (record->device == T64_TRACE_DEVICE_MACHINE &&
       record->kind == T64_TRACE_KIND_CPU_RETIREMENT) {
     observer->child.retired++;
-    if (observer->child.stage_count == 1u &&
-        pc == T64_PHASE17_RUN_FIRST_RETIRE_PC) {
-      if (opcode != T64_PHASE17_RUN_FIRST_RETIRE_OPCODE ||
-          !append_stage(observer, T64_REAL_RUN_V1_STAGE_IPL3_FIRST_RETIRE,
-                        record->tick, pc)) {
-        observer->invalid = true;
+    if (observer->child.stage_count == 1u) {
+      if (pc != T64_PHASE17_RUN_FIRST_RETIRE_PC ||
+          opcode != T64_PHASE17_RUN_FIRST_RETIRE_OPCODE) {
+        fail_observation(observer,
+                         T64_REAL_RUN_V1_FAILURE_FIRST_RETIREMENT,
+                         record->tick);
         return false;
       }
+      if (!append_stage(observer, T64_REAL_RUN_V1_STAGE_IPL3_FIRST_RETIRE,
+                        record->tick, pc)) return false;
       (void)snprintf(observer->child.stages[1].detail.instruction,
                      sizeof observer->child.stages[1].detail.instruction,
                      "%08" PRIx32, opcode);
     } else if (observer->pi_issue_matched && !observer->pi_dma_pc_retired &&
                pc == T64_PHASE17_RUN_STAGE2_DMA_PC) {
       if (record->tick != observer->pi_issue_tick) {
-        observer->invalid = true;
+        fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
+                         record->tick);
         return false;
       }
       observer->pi_dma_pc_retired = true;
@@ -267,7 +341,8 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
           strcmp(loaded_sha, T64_PHASE17_RUN_DECODED_ELF_SHA256) != 0 ||
           !append_stage(observer, T64_REAL_RUN_V1_STAGE_EMBEDDED_ELF_LOAD,
                         record->tick, T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC)) {
-        observer->invalid = true;
+        fail_observation(observer, T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION,
+                         record->tick);
         return false;
       }
       (void)snprintf(observer->child.stages[4].detail.elf_sha256,
@@ -292,15 +367,25 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     const uint32_t value = (uint32_t)record->value;
     if (address == UINT32_C(0x04600000)) {
       observer->pi_dram = value;
+      observer->pi_has_dram = true;
       observer->pi_write_step = value == T64_PHASE17_RUN_STAGE2_DMA_DRAM ? 1u : 0u;
     } else if (address == UINT32_C(0x04600004) &&
                observer->pi_write_step == 1u) {
       observer->pi_cart = value;
+      observer->pi_has_cart = true;
       observer->pi_write_step = value == T64_PHASE17_RUN_STAGE2_DMA_CART ? 2u : 0u;
-    } else if (address == UINT32_C(0x0460000c) &&
-               observer->pi_write_step == 2u &&
-               value == T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u) {
-      observer->pi_write_step = 3u;
+    } else if (address == UINT32_C(0x04600004)) {
+      observer->pi_cart = value;
+      observer->pi_has_cart = true;
+      observer->pi_write_step = 0u;
+    } else if (address == UINT32_C(0x0460000c)) {
+      observer->pi_length_register = value;
+      observer->pi_has_length_register = true;
+      observer->pi_write_step =
+          observer->pi_write_step == 2u &&
+                  value == T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u
+              ? 3u
+              : 0u;
     } else if (address >= UINT32_C(0x04600000) &&
                address <= UINT32_C(0x04600030)) {
       observer->pi_write_step = 0u;
@@ -317,6 +402,11 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       observer->pi_issued = true;
       observer->pi_issue_matched = true;
     } else {
+      if (observer->child.stage_count == 2u && !observer->pi_issued) {
+        fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
+                         record->tick);
+        return false;
+      }
       observer->pi_write_step = 0u;
     }
   }
@@ -328,7 +418,8 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     if (!hash_rdram_range(machine, T64_PHASE17_RUN_STAGE2_DMA_DRAM,
                           T64_PHASE17_RUN_STAGE2_DMA_BYTES, transfer_sha) ||
         strcmp(transfer_sha, T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0) {
-      observer->invalid = true;
+      fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
+                       record->tick);
       return false;
     }
     observer->pi_completed = true;
@@ -365,17 +456,18 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
         observer->exception_epc == expected_epc;
     observer->saw_exception_state = true;
     observer->exception_cause = (uint32_t)record->value;
-    if (matches_expected_epc) {
-      if ((observer->exception_cause & T64_PHASE17_EXCCODE_MASK) !=
+    if (!matches_expected_epc ||
+        (observer->exception_cause & T64_PHASE17_EXCCODE_MASK) !=
               T64_PHASE17_EXCCODE_BREAK ||
-          (observer->exception_cause & T64_PHASE17_CAUSE_BD) != 0u) {
-        observer->invalid = true;
-        return false;
-      }
-      observer->saw_completion = true;
-      observer->completion_tick = record->tick;
-      observer->completion_pc = T64_PHASE17_RUN_COMPLETION_PC;
+        (observer->exception_cause & T64_PHASE17_CAUSE_BD) != 0u) {
+      fail_observation(observer,
+                       T64_REAL_RUN_V1_FAILURE_COMPLETION_EXCEPTION,
+                       record->tick);
+      return false;
     }
+    observer->saw_completion = true;
+    observer->completion_tick = record->tick;
+    observer->completion_pc = T64_PHASE17_RUN_COMPLETION_PC;
   }
   return true;
 }
@@ -401,6 +493,12 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
   (void)snprintf(observer->child.guest.log_sha256,
                  sizeof observer->child.guest.log_sha256, "%s", output_sha);
   if (trace_lost || observer->invalid) {
+    if (!observer->child.guest.first_failure.present) {
+      retain_first_failure(observer,
+                           trace_lost ? T64_REAL_RUN_V1_FAILURE_TRACE_LOST
+                                      : T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT,
+                           guest_ticks);
+    }
     observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
     observer->child.guest.has_completion = false;
     *child_out = observer->child;
@@ -419,17 +517,36 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
         observer->child.stage_count != T64_REAL_RUN_V1_EXPECTED_BOOT_STAGES ||
         !observer->saw_elf_magic || !observer->saw_decompress_call ||
         strcmp(observer->child.stages[4].detail.elf_sha256,
-               T64_PHASE17_RUN_DECODED_ELF_SHA256) != 0 ||
-        t64_machine_trace_set_enabled(machine, false) != T64_STATUS_OK ||
+               T64_PHASE17_RUN_DECODED_ELF_SHA256) != 0) {
+      fail_observation(observer, T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT,
+                       observer->completion_tick);
+      observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+      observer->child.guest.has_completion = false;
+      *child_out = observer->child;
+      return true;
+    }
+    if (t64_machine_trace_set_enabled(machine, false) != T64_STATUS_OK ||
         t64_machine_bus_read(machine, T64_PHASE17_RUN_COMPLETION_PC &
                                           UINT32_C(0x1fffffff),
                              4u, &fetched) != T64_STATUS_OK) {
-      return false;
+      fail_observation(observer,
+                       T64_REAL_RUN_V1_FAILURE_COMPLETION_INSTRUCTION,
+                       observer->completion_tick);
+      observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+      observer->child.guest.has_completion = false;
+      *child_out = observer->child;
+      return true;
     }
     observer->completion_opcode = fetched;
     if (observer->completion_opcode != UINT32_C(0x000d000d) ||
         observer->child.stage_count != T64_REAL_RUN_V1_MAX_STAGES - 1u) {
-      return false;
+      fail_observation(observer,
+                       T64_REAL_RUN_V1_FAILURE_COMPLETION_INSTRUCTION,
+                       observer->completion_tick);
+      observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+      observer->child.guest.has_completion = false;
+      *child_out = observer->child;
+      return true;
     }
     observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_BREAK;
     observer->child.guest.has_completion = true;
@@ -455,6 +572,15 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
         guest_ticks >= observer->child.guest_bound
             ? T64_REAL_RUN_V1_STOP_GUEST_BOUND
             : T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+    if (!observer->child.guest.first_failure.present) {
+      const t64_real_run_v1_failure_kind kind =
+          guest_ticks >= observer->child.guest_bound
+              ? T64_REAL_RUN_V1_FAILURE_GUEST_BOUND
+              : observer->saw_exception
+                    ? T64_REAL_RUN_V1_FAILURE_COMPLETION_EXCEPTION
+                    : T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION;
+      retain_first_failure(observer, kind, guest_ticks);
+    }
   }
   *child_out = observer->child;
   return true;

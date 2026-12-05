@@ -41,10 +41,10 @@
 #define PASS_COMPLETION \
   "{\"break_code\":\"13\",\"opcode\":\"000d000d\",\"pc\":\"ffffffff80001234\",\"tick\":\"53\"}"
 #define PASS_CHILD_GUEST \
-  "{\"completion\":" PASS_COMPLETION ",\"log_bytes\":\"23\",\"log_sha256\":\"" LOG_SHA \
+  "{\"completion\":" PASS_COMPLETION ",\"first_failure\":null,\"log_bytes\":\"23\",\"log_sha256\":\"" LOG_SHA \
   "\",\"stop_kind\":\"break\"}"
 #define PASS_GUEST \
-  "{\"completion\":" PASS_COMPLETION ",\"log_bytes\":\"23\",\"log_sha256\":\"" LOG_SHA \
+  "{\"completion\":" PASS_COMPLETION ",\"first_failure\":null,\"log_bytes\":\"23\",\"log_sha256\":\"" LOG_SHA \
   "\",\"stop_kind\":\"break\",\"verdict\":\"pass\"}"
 
 static const char child_literal[] =
@@ -229,6 +229,12 @@ static bool make_valid_nonpass(const char *name,
     child.guest.log_bytes = 0u;
     (void)strcpy(child.guest.log_sha256, EMPTY_SHA);
     child.guest.has_completion = false;
+    memset(&report->guest.first_failure, 0,
+           sizeof report->guest.first_failure);
+    report->guest.first_failure.present = true;
+    report->guest.first_failure.kind = T64_REAL_RUN_V1_FAILURE_GUEST_BOUND;
+    report->guest.first_failure.tick = report->guest_bound;
+    child.guest.first_failure = report->guest.first_failure;
     child.guest_ticks = child.guest_bound;
     child.retired = 500u;
     child.stage_count = T64_REAL_RUN_V1_MAX_STAGES - 1u;
@@ -411,6 +417,133 @@ int main(void) {
                                sizeof output, &output_length) &&
             read_expected_log(output, output_length, &expected, &report));
   {
+    static const uint8_t empty_capture[1] = {0u};
+    t64_real_run_v1_child failed_child = child;
+    t64_real_run_v1_report failed_report;
+    t64_real_run_v1_report pass_report;
+    char failed_child_bytes[T64_REAL_RUN_V1_MAX_BYTES];
+    char failed_outer_bytes[T64_REAL_RUN_V1_MAX_BYTES];
+    char mutated[T64_REAL_RUN_V1_MAX_BYTES];
+    size_t failed_child_length = 0u;
+    size_t failed_outer_length = 0u;
+    size_t mutated_length = 0u;
+    t64_real_run_v1_first_failure *failure;
+
+    check("failure fixture starts from a valid supervisor pass",
+          read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                            &expected, &pass_report));
+    failed_child.progress_known = true;
+    failed_child.guest_ticks = 5u;
+    failed_child.retired = 3u;
+    failed_child.trace_lost = false;
+    failed_child.stage_count = 0u;
+    failed_child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+    failed_child.guest.has_completion = false;
+    failed_child.guest.log_bytes = 0u;
+    (void)strcpy(failed_child.guest.log_sha256, EMPTY_SHA);
+    failure = &failed_child.guest.first_failure;
+    memset(failure, 0, sizeof *failure);
+    failure->present = true;
+    failure->kind = T64_REAL_RUN_V1_FAILURE_COMPLETION_EXCEPTION;
+    failure->tick = 5u;
+    failure->has_pc = true;
+    (void)strcpy(failure->pc, "ffffffff80001230");
+    failure->has_opcode = true;
+    (void)strcpy(failure->opcode, "0000000d");
+    failure->has_cause = true;
+    failure->cause = 36u;
+    failure->has_epc = true;
+    (void)strcpy(failure->epc, "ffffffff80001230");
+    failure->has_bus = true;
+    failure->bus_kind = T64_REAL_RUN_V1_BUS_WRITE32;
+    failure->bus_address = UINT32_C(0x0460000c);
+    failure->bus_value = UINT32_C(0x00000487);
+    failure->has_dma_dram_address = true;
+    failure->dma_dram_address = 0u;
+    failure->has_dma_cart_address = true;
+    failure->dma_cart_address = UINT32_C(0x00100000);
+    failure->has_dma_length_register = true;
+    failure->dma_length_register = UINT32_C(0x00000487);
+
+    failed_report = pass_report;
+    failed_report.progress_known = true;
+    failed_report.guest_ticks = 5u;
+    failed_report.retired = 3u;
+    failed_report.trace_lost = false;
+    failed_report.stage_count = 0u;
+    failed_report.verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+    failed_report.guest = failed_child.guest;
+    failed_report.guest_ticks = failed_child.guest_ticks;
+    failed_report.retired = failed_child.retired;
+    failed_report.has_child_exit = true;
+    failed_report.child_exit = 0u;
+
+    {
+      const bool wrote_child = t64_real_run_v1_write_child(
+          &failed_child, &expected, failed_child_bytes,
+          sizeof failed_child_bytes, &failed_child_length);
+      const bool read_child = wrote_child && t64_real_run_v1_read_child(
+          (const uint8_t *)failed_child_bytes, failed_child_length,
+          &expected, &child);
+      check("bounded first failure serializes and reads with guest status",
+            read_child && child.guest.first_failure.present &&
+                child.guest.first_failure.cause == 36u &&
+                child.guest.first_failure.has_epc &&
+                child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
+    }
+    check("supervisor binds first failure to the companion child",
+          t64_real_run_v1_write(
+              &failed_report, &expected,
+              (const uint8_t *)failed_child_bytes, failed_child_length,
+              empty_capture, 0u, failed_outer_bytes,
+              sizeof failed_outer_bytes, &failed_outer_length) &&
+              t64_real_run_v1_read(
+                  (const uint8_t *)failed_outer_bytes, failed_outer_length,
+                  &expected, (const uint8_t *)failed_child_bytes,
+                  failed_child_length, empty_capture, 0u, &report) &&
+              report.guest.first_failure.has_dma_length_register &&
+              report.host_status == T64_REAL_RUN_V1_HOST_OK &&
+              report.verdict == T64_REAL_RUN_V1_VERDICT_FAIL);
+    check("pass cannot carry a first-failure record",
+          (pass_report.guest.first_failure = failed_child.guest.first_failure,
+           !t64_real_run_v1_write(
+               &pass_report, &expected, (const uint8_t *)child_literal,
+               sizeof child_literal - 1u, expected.expected_log,
+               expected.expected_log_bytes, output, sizeof output,
+               &output_length)));
+    check("child reader requires the explicit null first-failure member",
+          replace_once(child_literal, sizeof child_literal - 1u,
+                       "\"first_failure\":null,", "", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+
+    check("rejects child whose first-failure details disagree with outer",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "ffffffff80001230", "ffffffff80001231", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read(
+                  (const uint8_t *)failed_outer_bytes, failed_outer_length,
+                  &expected, (const uint8_t *)mutated, mutated_length,
+                  empty_capture, 0u, &report));
+    check("rejects oversized first-failure Cause value",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "\"cause\":\"36\"",
+                       "\"cause\":\"4294967296\"", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+    check("rejects unknown first-failure kind",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "completion-exception-mismatch", "mystery-exception",
+                       mutated, sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+  }
+  {
     static const uint8_t changed_capture[] = "tendies64 libdragon 20\n";
     check("rejects a pass whose capture bytes differ from its report",
           !t64_real_run_v1_read((const uint8_t *)positive_literal,
@@ -469,6 +602,8 @@ int main(void) {
                      "\"schema\":\"t64.real-run\",\"schema\":\"t64.real-run\"");
   REJECT_REPLACEMENT("rejects an unknown root key", "\"schema_version\":1}",
                      "\"schema_version\":1,\"z\":0}");
+  REJECT_REPLACEMENT("rejects missing first-failure member",
+                     "\"first_failure\":null,", "");
   REJECT_REPLACEMENT("rejects wrong ROM identity", "\"rom_sha256\":\"" DIGEST_A,
                      "\"rom_sha256\":\"" DIGEST_B);
   REJECT_REPLACEMENT("rejects wrong input identity", "\"input_sha256\":\"" DIGEST_E,

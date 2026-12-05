@@ -90,8 +90,53 @@ typedef enum {
   T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW
 } t64_real_run_v1_stop_kind;
 
+typedef enum {
+  T64_REAL_RUN_V1_FAILURE_NONE = 0,
+  T64_REAL_RUN_V1_FAILURE_FIRST_RETIREMENT,
+  T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
+  T64_REAL_RUN_V1_FAILURE_COMPLETION_EXCEPTION,
+  T64_REAL_RUN_V1_FAILURE_COMPLETION_INSTRUCTION,
+  T64_REAL_RUN_V1_FAILURE_TRACE_LOST,
+  T64_REAL_RUN_V1_FAILURE_GUEST_BOUND,
+  T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION,
+  T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT
+} t64_real_run_v1_failure_kind;
+
+typedef enum {
+  T64_REAL_RUN_V1_BUS_NONE = 0,
+  T64_REAL_RUN_V1_BUS_READ32,
+  T64_REAL_RUN_V1_BUS_WRITE32
+} t64_real_run_v1_bus_kind;
+
+/* First known guest divergence, retained without replacing earlier evidence.
+ * Fields are optional because different trace records expose different facts. */
+typedef struct {
+  bool present;
+  t64_real_run_v1_failure_kind kind;
+  uint64_t tick;
+  bool has_pc;
+  char pc[T64_REAL_RUN_V1_PC_SIZE];
+  bool has_opcode;
+  char opcode[T64_REAL_RUN_V1_OPCODE_SIZE];
+  bool has_cause;
+  uint32_t cause;
+  bool has_epc;
+  char epc[T64_REAL_RUN_V1_PC_SIZE];
+  bool has_bus;
+  t64_real_run_v1_bus_kind bus_kind;
+  uint32_t bus_address;
+  uint32_t bus_value;
+  bool has_dma_dram_address;
+  bool has_dma_cart_address;
+  bool has_dma_length_register;
+  uint32_t dma_dram_address;
+  uint32_t dma_cart_address;
+  uint32_t dma_length_register;
+} t64_real_run_v1_first_failure;
+
 typedef struct {
   t64_real_run_v1_stop_kind stop_kind;
+  t64_real_run_v1_first_failure first_failure;
   uint64_t log_bytes;
   char log_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
   bool has_completion;
