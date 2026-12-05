@@ -127,15 +127,29 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
 **Plans**: 9 plans
-
+**Wave 1**
 - [ ] 17-01-PLAN.md — Add the named prepared machine profile.
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 17-02-PLAN.md — Review the prepared core independently.
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 17-03-PLAN.md — Generate an opt-in fixture row from sealed local records.
 - [ ] 17-04-PLAN.md — Define and test a separate bounded run contract.
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 17-05-PLAN.md — Review the binding and result contract independently.
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 17-06-PLAN.md — Connect the opt-in production supervisor and runner.
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 17-07-PLAN.md — Review the exact production launch conditions.
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 17-08-PLAN.md — Observe the sole reviewed exact candidate attempt.
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 17-09-PLAN.md — Independently review the attempt and all prior profile identities.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
