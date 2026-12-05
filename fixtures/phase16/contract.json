@@ -1,0 +1,52 @@
+{
+  "schema": "t64.phase16-first-run-contract",
+  "schema_version": 1,
+  "expected": {
+    "assertion": {
+      "lhs": 3,
+      "operator": "multiply",
+      "rhs": 7,
+      "result": 21,
+      "derivation": "Independent hand arithmetic: 3 groups of 7 equal 21."
+    },
+    "transcript": "tendies64 libdragon 21\n",
+    "bytes": 23,
+    "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "source": "Independent literal and hand arithmetic authored before guest execution; not derived from a runner observation."
+  },
+  "completion": {
+    "symbol": "t64_phase16_completion_break",
+    "break_code": 13,
+    "instruction": "A reachable, four-byte-aligned MIPS BREAK instruction at the symbol address.",
+    "failure_break_codes": {
+      "debug_initialization": 11,
+      "assertion": 12
+    },
+    "success_order": [
+      "ISViewer debug initialization succeeds.",
+      "The volatile integer assertion evaluates 3 multiplied by 7 as 21.",
+      "The guest emits exactly the expected ASCII transcript including its one LF.",
+      "Execution reaches the symbol's BREAK instruction with code 13."
+    ],
+    "candidate_pass_requires": [
+      "The build-bound symbol address and instruction bytes identify the code-13 BREAK in the exact guest ELF.",
+      "The declared source-derived-fontfree custom IPL3 entry reaches the guest loader's compressed-ELF handoff.",
+      "Observed guest progress follows the declared boot path and reaches the completion event.",
+      "The independently captured guest transcript exactly matches expected.transcript, expected.bytes, and expected.sha256.",
+      "The validated supervisor result reports a guest pass; process success alone is insufficient."
+    ]
+  },
+  "boot": {
+    "route": "source-derived-fontfree",
+    "header_variable": "N64_ROM_HEADER",
+    "required_path": [
+      "prepared custom font-free IPL3 entry",
+      "guest loader locates, decompresses, and hands off to the compressed ELF"
+    ],
+    "excluded_inputs": [
+      "stock production IPL3",
+      "stock generated ipl3.h bytes",
+      "restricted boot font and derived glyph content"
+    ]
+  }
+}
