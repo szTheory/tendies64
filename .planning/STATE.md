@@ -6,15 +6,15 @@ current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-05T08:08:40.215Z"
+last_updated: "2026-12-05T09:12:05.148Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 16 complete, transitioned to Phase 17
-state_head: 165d1c9ea1a1597effa865321d77ce0edfe7ffef
+last_activity_desc: Phase 17 Plans 01-02 complete; independent core review passed; Wave 3 next
+state_head: e2ee9771ecac081e79039506c6f001155612e84b
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 17
-  completed_plans: 8
+  completed_plans: 10
   percent: 33
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Every Tendies64 support claim is backed by evidence: a named profile, a pinned build and a reproducible, rights-cleared guest result.
-**Current focus:** Phase 16 — Audited Guest Build and First Run
+**Current focus:** Phase 17 — Exact ROM Boot and Bounded Result
 
 ## Current Position
 
-Phase: 17 (Exact ROM Boot and Bounded Result) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-05 — Phase 16 complete, transitioned to Phase 17
+Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
+Plan: 3 of 9
+Status: Executing Phase 17
+Last activity: 2026-12-05 — Phase 17 Plans 01-02 complete; independent core review passed; Wave 3 next
 
 Progress: [███░░░░░░░] 33%
 
@@ -51,6 +51,8 @@ Progress: [███░░░░░░░] 33%
 | Phase 16 P03 | 74m | 2 tasks | 3 files |
 | Phase 16 P07 | 33m | 2 tasks | 1 file |
 | Phase 16 P04 | 64m | 2 tasks | 3 files |
+| Phase 17 P01 | 38m | 2 tasks | 7 files |
+| Phase 17 P02 | 20m | 2 tasks | 1 file |
 
 ## Accumulated Context
 

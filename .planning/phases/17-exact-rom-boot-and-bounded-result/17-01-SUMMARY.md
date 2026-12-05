@@ -109,7 +109,7 @@ The code and consumer harness share one commit because the profile implementatio
 - The shared source-aware preflight passed its static guards, plan lint, and prior-profile sweep, then failed at the existing Ubuntu `-Werror=format-truncation` in `runner/tests/test_state_runner.c:2531`. That file is unchanged by this plan. The scoped native build and three required CTests passed.
 - The non-CTest `--candidate PATH` mode was not invoked. No production candidate run or guest execution occurred.
 
-JUnit and CTest logs are retained in `<local-temp>/tendies64-p17-01.8E8hLs/`; the final JUnit SHA-256 is `452403803d9207a30b332e698becb440212c3f26d1622790d3014d251834ae9f`, and the final `LastTest.log` SHA-256 is `bea612367417d6ff11d2d253595c7e1a92be9283b0d0b350a4201d7db19a238d`.
+JUnit and CTest logs are retained under `$TMPDIR/tendies64-p17-01.8E8hLs/`; the final JUnit SHA-256 is `452403803d9207a30b332e698becb440212c3f26d1622790d3014d251834ae9f`, and the final `LastTest.log` SHA-256 is `bea612367417d6ff11d2d253595c7e1a92be9283b0d0b350a4201d7db19a238d`.
 
 ## Files Created or Modified
 
