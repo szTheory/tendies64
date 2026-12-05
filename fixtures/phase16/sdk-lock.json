@@ -65,7 +65,7 @@
         "sha256": "905119ff7621d58b8b7dd3856aa5f510f590641df93405776a8e516d30e77d9d",
         "bytes": 487,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -74,7 +74,7 @@
         "sha256": "a1a88ca359593e849b04fc497b9affd83c18846f428ea2238fa53284c9be9543",
         "bytes": 1547,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -83,7 +83,7 @@
         "sha256": "6211b3cb223478c7feab7f0f2e4e60e92391b531bbc49cb78dd603cbe2f0377a",
         "bytes": 468,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -92,7 +92,7 @@
         "sha256": "3e3222951a096130c2628fa80110612c1ae5e4ee3b612c5b59e83aa37537f4dc",
         "bytes": 14226,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -101,7 +101,7 @@
         "sha256": "a32fdce1343d6826a0a0552b075cc5486b972f4e66e18c01774b6363e93f7ad2",
         "bytes": 1457,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -110,7 +110,7 @@
         "sha256": "c858ba2c84336b0a6b2c830a4adb112cc797f677afc793fe36e6e42a9c9273aa",
         "bytes": 1748,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -128,7 +128,7 @@
         "sha256": "47edbfcdeba0d4c52eb6b2031c1b55318eac3619eff40b516d79e75a30cbf25e",
         "bytes": 907,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -137,7 +137,7 @@
         "sha256": "568c20e530b8f32157aa589f7cfb491bf8228a6aa73a0959eab040d6db899aeb",
         "bytes": 325,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -146,7 +146,7 @@
         "sha256": "9a27ff5d8596ecc82d4763462958eb48fa3872cb3cfed49181c78fb03bb2577d",
         "bytes": 12026,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -155,7 +155,7 @@
         "sha256": "434e29377c6444f1128841d54ccba0ef6a6e663567546720cbd12fa3e62883a1",
         "bytes": 19168,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -164,7 +164,7 @@
         "sha256": "9ba328b932100b73035240c86c5520af82d398b94a6a39d5a4eb39558f4e435a",
         "bytes": 186,
         "staged": true,
-        "rights_basis": "root-unlicense-boot-source-candidate",
+        "rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
         "role": "pinned-non-ipl3-source-or-tool-input"
       },
       {
@@ -3233,7 +3233,12 @@
         "source_sha256": "305f3708fad6aec4da5b1c81a57d800fc30b91383d2983531e51721df16f1b75",
         "bytes": 15885,
         "acquired_then_removed": true,
-        "reason": "Mixed upstream source contains the restricted glyph/fatal-rendering section. The raw file was removed; only its identity/hash metadata and a sanitized derived source remain."
+        "reason": "Raw mixed upstream source identity only. The staged source bytes were removed; inline glyph table and fatal text-rendering path are excluded from approved bytes. A separately hashed sanitized derivative is retained in ignored intake.",
+        "approved_bytes": false,
+        "excluded_content": [
+          "inline 5x8 glyph table",
+          "fatal text-rendering path"
+        ]
       }
     ],
     "blocked_route": {
@@ -3250,7 +3255,7 @@
       "owner_selected_followup": "Use the pinned Unlicense boot source with a sanitized no-font loader and a project-owned custom 4 KiB header/image through N64_ROM_HEADER; keep output generation and exact composition gated to Plan03."
     },
     "font_free_boot_candidate": {
-      "status": "pinned code inputs staged; a fontless loader copy is derived in ignored intake; no code compiled and no custom IPL3 generated",
+      "status": "Owner-selected fontless source route is specified for Plan 03 implementation and composition review; no code has been compiled and no custom IPL3 generated.",
       "makefile": "boot/Makefile",
       "makefile_blob": "57680fcdc3514127b2a8c7b9a48c81d908aae02b",
       "prod_object_sources": [
@@ -3316,8 +3321,8 @@
         "tool_blob": "ae8ac1a6e3a731c8fa8cf03f332e82869451d83c",
         "tool_sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
         "observed_behavior": "N64_ROM_HEADER maps to n64tool --header; when a header input is provided, n64tool copies that file. Without it, n64tool embeds default_ipl3 from ipl3.h.",
-        "proposed_route": "Compile n64tool with a project-owned build-tree placeholder ipl3.h and pass a reviewed custom 4 KiB header/image via N64_ROM_HEADER so default_ipl3 is not used.",
-        "status": "proposed only; no stub/header is created, n64tool is not compiled or executed, and custom output composition remains Plan03 gate."
+        "proposed_route": "Plan 03 route: compile n64tool with a project-owned build-tree placeholder ipl3.h and pass a reviewed custom 4 KiB header/image via N64_ROM_HEADER so default_ipl3 is not used.",
+        "status": "selected for Plan 03 implementation and exact composition gate; no stub/header is created yet, n64tool is not compiled or executed, and generated custom bytes remain gated pending Plan 03 review."
       }
     }
   },
