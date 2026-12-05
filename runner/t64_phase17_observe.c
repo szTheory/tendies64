@@ -1,0 +1,446 @@
+#include "t64_phase17_observe.h"
+
+#include <inttypes.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "t64_sha256.h"
+#include "t64_phase17_run_v1_pins.h"
+
+#ifndef T64_RUNNER_BUILD_ID
+#define T64_RUNNER_BUILD_ID "t64-runner-v1-unavailable"
+#endif
+#ifndef T64_RUNNER_SOURCE_SHA256
+#define T64_RUNNER_SOURCE_SHA256 "unavailable"
+#endif
+
+#define T64_PHASE17_RDRAM_ELF_ADDRESS UINT32_C(0x00000400)
+#define T64_PHASE17_EXCCODE_MASK UINT32_C(0x0000007c)
+#define T64_PHASE17_EXCCODE_BREAK UINT32_C(0x00000024)
+#define T64_PHASE17_CAUSE_BD UINT32_C(0x80000000)
+#define T64_PHASE17_ELF_MAGIC UINT32_C(0x7f454c46)
+
+static const uint8_t expected_log[] = "tendies64 libdragon 21\n";
+
+static void digest_bytes(const uint8_t *bytes, size_t length,
+                         char output[T64_SHA256_HEX_SIZE]) {
+  uint8_t digest[T64_SHA256_DIGEST_SIZE];
+  t64_sha256_ctx hash;
+  t64_sha256_init(&hash);
+  t64_sha256_update(&hash, bytes, length);
+  t64_sha256_final(&hash, digest);
+  t64_sha256_hex(digest, output);
+}
+
+static bool digest_text(const uint8_t *bytes, size_t length,
+                        char output[T64_SHA256_HEX_SIZE]) {
+  if (bytes == NULL || output == NULL) return false;
+  digest_bytes(bytes, length, output);
+  return true;
+}
+
+static bool canonical_pc(char output[T64_REAL_RUN_V1_PC_SIZE], uint32_t pc) {
+  int n = snprintf(output, T64_REAL_RUN_V1_PC_SIZE, "%016" PRIx64,
+                   (uint64_t)(int64_t)(int32_t)pc);
+  return n == 16;
+}
+
+static bool append_stage(t64_phase17_observer *observer,
+                         t64_real_run_v1_stage_kind kind, uint64_t tick,
+                         uint32_t pc) {
+  t64_real_run_v1_stage *stage;
+  if (observer->child.stage_count >= T64_REAL_RUN_V1_MAX_STAGES ||
+      (observer->child.stage_count > 0u &&
+       kind <= observer->child.stages[observer->child.stage_count - 1u].kind)) {
+    observer->invalid = true;
+    return false;
+  }
+  stage = &observer->child.stages[observer->child.stage_count++];
+  memset(stage, 0, sizeof *stage);
+  stage->kind = kind;
+  stage->tick = tick;
+  if (!canonical_pc(stage->pc, pc)) {
+    observer->invalid = true;
+    return false;
+  }
+  return true;
+}
+
+static bool hash_rdram_range(t64_machine *machine, uint32_t address,
+                             size_t length, char output[65]) {
+  uint8_t block[4];
+  t64_sha256_ctx hash;
+  uint8_t digest[T64_SHA256_DIGEST_SIZE];
+  uint32_t value;
+  size_t offset;
+  if (machine == NULL || output == NULL || length == 0u ||
+      (length & 3u) != 0u || (address & 3u) != 0u) return false;
+  if (t64_machine_trace_set_enabled(machine, false) != T64_STATUS_OK) {
+    return false;
+  }
+  t64_sha256_init(&hash);
+  for (offset = 0u; offset < length; offset += 4u) {
+    if (t64_machine_bus_read(machine, address + (uint32_t)offset,
+                             4u, &value) != T64_STATUS_OK) {
+      (void)t64_machine_trace_set_enabled(machine, true);
+      return false;
+    }
+    block[0] = (uint8_t)(value >> 24);
+    block[1] = (uint8_t)(value >> 16);
+    block[2] = (uint8_t)(value >> 8);
+    block[3] = (uint8_t)value;
+    t64_sha256_update(&hash, block, sizeof block);
+  }
+  t64_sha256_final(&hash, digest);
+  t64_sha256_hex(digest, output);
+  if (t64_machine_trace_set_enabled(machine, true) != T64_STATUS_OK) {
+    return false;
+  }
+  return true;
+}
+
+bool t64_phase17_expected_init(t64_real_run_v1_expected *expected) {
+  const char *core_build;
+  const char *revision;
+  const char *runner_build_prefix = "t64-runner-v1-";
+  const size_t prefix_length = sizeof "t64-runner-v1-" - 1u;
+  size_t i;
+  if (expected == NULL) return false;
+  memset(expected, 0, sizeof *expected);
+  core_build = t64_build_identity();
+  revision = t64_source_revision();
+  if (core_build == NULL || strlen(core_build) != 13u + 64u ||
+      strncmp(core_build, "t64-build-v1-", 13u) != 0 || revision == NULL ||
+      strlen(revision) != 40u ||
+      strncmp(T64_RUNNER_BUILD_ID, runner_build_prefix, prefix_length) != 0 ||
+      strlen(T64_RUNNER_BUILD_ID) != prefix_length + 64u ||
+      strlen(T64_RUNNER_SOURCE_SHA256) != 64u) {
+    return false;
+  }
+  for (i = 0u; i < 64u; i++) {
+    const char a = T64_RUNNER_BUILD_ID[prefix_length + i];
+    const char b = T64_RUNNER_SOURCE_SHA256[i];
+    if (!((a >= '0' && a <= '9') || (a >= 'a' && a <= 'f')) ||
+        !((b >= '0' && b <= '9') || (b >= 'a' && b <= 'f'))) {
+      return false;
+    }
+  }
+  (void)snprintf(expected->identity.rom_sha256,
+                 sizeof expected->identity.rom_sha256, "%s",
+                 T64_PHASE17_RUN_ROM_SHA256);
+  (void)snprintf(expected->identity.profile_id,
+                 sizeof expected->identity.profile_id, "%s",
+                 T64_PHASE17_RUN_PROFILE_ID);
+  (void)snprintf(expected->identity.profile_sha256,
+                 sizeof expected->identity.profile_sha256, "%s",
+                 T64_PHASE17_RUN_PROFILE_SHA256);
+  (void)snprintf(expected->identity.boot_policy_sha256,
+                 sizeof expected->identity.boot_policy_sha256, "%s",
+                 T64_PHASE17_RUN_BOOT_POLICY_SHA256);
+  (void)snprintf(expected->identity.binding_sha256,
+                 sizeof expected->identity.binding_sha256, "%s",
+                 T64_PHASE17_RUN_BINDING_SHA256);
+  (void)snprintf(expected->identity.input_sha256,
+                 sizeof expected->identity.input_sha256, "%s",
+                 T64_PHASE17_RUN_INPUT_SHA256);
+  (void)snprintf(expected->identity.core_build_sha256,
+                 sizeof expected->identity.core_build_sha256, "%s",
+                 core_build + 13u);
+  if (!digest_text((const uint8_t *)revision, strlen(revision),
+                   expected->identity.core_source_sha256)) {
+    return false;
+  }
+  (void)snprintf(expected->identity.runner_build_sha256,
+                 sizeof expected->identity.runner_build_sha256, "%s",
+                 &T64_RUNNER_BUILD_ID[prefix_length]);
+  (void)snprintf(expected->identity.runner_source_sha256,
+                 sizeof expected->identity.runner_source_sha256, "%s",
+                 T64_RUNNER_SOURCE_SHA256);
+  expected->qualifying = true;
+  expected->guest_bound = T64_REAL_RUN_V1_GUEST_TICKS;
+  expected->wall_ms = T64_REAL_RUN_V1_WALL_MS;
+  expected->expected_log = expected_log;
+  expected->expected_log_bytes = T64_PHASE17_RUN_EXPECTED_LOG_BYTES;
+  (void)snprintf(expected->expected_log_sha256,
+                 sizeof expected->expected_log_sha256, "%s",
+                 T64_PHASE17_RUN_EXPECTED_LOG_SHA256);
+
+  canonical_pc(expected->expected_boot_stages[0].pc,
+               T64_PHASE17_RUN_PREPARED_PC);
+  canonical_pc(expected->expected_boot_stages[1].pc,
+               T64_PHASE17_RUN_FIRST_RETIRE_PC);
+  (void)snprintf(expected->expected_boot_stages[1].detail.instruction,
+                 sizeof expected->expected_boot_stages[1].detail.instruction,
+                 "%08" PRIx32, T64_PHASE17_RUN_FIRST_RETIRE_OPCODE);
+  canonical_pc(expected->expected_boot_stages[2].pc,
+               T64_PHASE17_RUN_STAGE2_DMA_PC);
+  expected->expected_boot_stages[2].detail.dma.dram_address =
+      T64_PHASE17_RUN_STAGE2_DMA_DRAM;
+  expected->expected_boot_stages[2].detail.dma.cart_address =
+      T64_PHASE17_RUN_STAGE2_DMA_CART;
+  expected->expected_boot_stages[2].detail.dma.length =
+      T64_PHASE17_RUN_STAGE2_DMA_BYTES;
+  canonical_pc(expected->expected_boot_stages[3].pc,
+               T64_PHASE17_RUN_STAGE2_ENTRY_PC);
+  canonical_pc(expected->expected_boot_stages[4].pc,
+               T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC);
+  (void)snprintf(expected->expected_boot_stages[4].detail.elf_sha256,
+                 sizeof expected->expected_boot_stages[4].detail.elf_sha256,
+                 "%s", T64_PHASE17_RUN_DECODED_ELF_SHA256);
+  canonical_pc(expected->expected_boot_stages[5].pc,
+               T64_PHASE17_RUN_STAGE3_ENTRY_PC);
+  canonical_pc(expected->expected_boot_stages[6].pc,
+               T64_PHASE17_RUN_ELF_ENTRY_PC);
+  canonical_pc(expected->completion_pc, T64_PHASE17_RUN_COMPLETION_PC);
+  (void)snprintf(expected->completion_opcode,
+                 sizeof expected->completion_opcode, "%s",
+                 T64_PHASE17_RUN_COMPLETION_OPCODE);
+  expected->completion_break_code = T64_PHASE17_RUN_COMPLETION_BREAK_CODE;
+  return true;
+}
+
+void t64_phase17_observer_init(t64_phase17_observer *observer,
+                               const t64_real_run_v1_expected *expected) {
+  if (observer == NULL) return;
+  memset(observer, 0, sizeof *observer);
+  if (expected == NULL) {
+    observer->invalid = true;
+    return;
+  }
+  observer->expected = *expected;
+  observer->child.identity = expected->identity;
+  observer->child.guest_bound = expected->guest_bound;
+}
+
+bool t64_phase17_observe_trace(t64_phase17_observer *observer,
+                               t64_machine *machine,
+                               const t64_trace_record *record) {
+  uint32_t pc;
+  uint32_t opcode;
+  if (observer == NULL || machine == NULL || record == NULL ||
+      observer->invalid) return false;
+  pc = (uint32_t)(record->value >> 32);
+  opcode = (uint32_t)record->value;
+
+  if (record->device == T64_TRACE_DEVICE_MACHINE &&
+      record->kind == T64_TRACE_KIND_CPU_ENTRY &&
+      (uint32_t)record->value == T64_PHASE17_RUN_PREPARED_PC &&
+      observer->child.stage_count == 0u) {
+    if (!append_stage(observer, T64_REAL_RUN_V1_STAGE_PREPARED_IPL3_ENTRY,
+                      record->tick, T64_PHASE17_RUN_PREPARED_PC)) return false;
+  }
+  if (record->device == T64_TRACE_DEVICE_MACHINE &&
+      record->kind == T64_TRACE_KIND_CPU_RETIREMENT) {
+    observer->child.retired++;
+    if (observer->child.stage_count == 1u &&
+        pc == T64_PHASE17_RUN_FIRST_RETIRE_PC) {
+      if (opcode != T64_PHASE17_RUN_FIRST_RETIRE_OPCODE ||
+          !append_stage(observer, T64_REAL_RUN_V1_STAGE_IPL3_FIRST_RETIRE,
+                        record->tick, pc)) {
+        observer->invalid = true;
+        return false;
+      }
+      (void)snprintf(observer->child.stages[1].detail.instruction,
+                     sizeof observer->child.stages[1].detail.instruction,
+                     "%08" PRIx32, opcode);
+    } else if (observer->pi_issue_matched && !observer->pi_dma_pc_retired &&
+               pc == T64_PHASE17_RUN_STAGE2_DMA_PC) {
+      if (record->tick != observer->pi_issue_tick) {
+        observer->invalid = true;
+        return false;
+      }
+      observer->pi_dma_pc_retired = true;
+      observer->pi_dma_pc_tick = record->tick;
+    } else if (observer->child.stage_count == 3u && observer->pi_completed &&
+               pc == T64_PHASE17_RUN_STAGE2_ENTRY_PC) {
+      if (!append_stage(observer, T64_REAL_RUN_V1_STAGE_STAGE2_ENTRY,
+                        record->tick, pc)) return false;
+    } else if (observer->child.stage_count == 4u &&
+               pc == T64_PHASE17_RUN_STAGE3_ENTRY_PC) {
+      char loaded_sha[T64_SHA256_HEX_SIZE];
+      if (!observer->saw_elf_magic || !observer->saw_decompress_call ||
+          !hash_rdram_range(machine, T64_PHASE17_RDRAM_ELF_ADDRESS,
+                            T64_PHASE17_RUN_DECODED_ELF_BYTES, loaded_sha) ||
+          strcmp(loaded_sha, T64_PHASE17_RUN_DECODED_ELF_SHA256) != 0 ||
+          !append_stage(observer, T64_REAL_RUN_V1_STAGE_EMBEDDED_ELF_LOAD,
+                        record->tick, T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC)) {
+        observer->invalid = true;
+        return false;
+      }
+      (void)snprintf(observer->child.stages[4].detail.elf_sha256,
+                     sizeof observer->child.stages[4].detail.elf_sha256,
+                     "%s", loaded_sha);
+      if (!append_stage(observer, T64_REAL_RUN_V1_STAGE_STAGE3_ENTRY,
+                        record->tick, pc)) return false;
+    } else if (observer->child.stage_count == 6u &&
+               pc == T64_PHASE17_RUN_ELF_ENTRY_PC) {
+      if (!append_stage(observer, T64_REAL_RUN_V1_STAGE_ELF_ENTRY,
+                        record->tick, pc)) return false;
+    }
+    if (pc == T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC &&
+        observer->child.stage_count >= 4u) {
+      observer->saw_decompress_call = true;
+      observer->decompress_tick = record->tick;
+    }
+  }
+  if (record->device == T64_TRACE_DEVICE_BUS &&
+      record->kind == T64_TRACE_KIND_BUS_WRITE32) {
+    const uint32_t address = (uint32_t)(record->value >> 32);
+    const uint32_t value = (uint32_t)record->value;
+    if (address == UINT32_C(0x04600000)) {
+      observer->pi_dram = value;
+      observer->pi_write_step = value == T64_PHASE17_RUN_STAGE2_DMA_DRAM ? 1u : 0u;
+    } else if (address == UINT32_C(0x04600004) &&
+               observer->pi_write_step == 1u) {
+      observer->pi_cart = value;
+      observer->pi_write_step = value == T64_PHASE17_RUN_STAGE2_DMA_CART ? 2u : 0u;
+    } else if (address == UINT32_C(0x0460000c) &&
+               observer->pi_write_step == 2u &&
+               value == T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u) {
+      observer->pi_write_step = 3u;
+    } else if (address >= UINT32_C(0x04600000) &&
+               address <= UINT32_C(0x04600030)) {
+      observer->pi_write_step = 0u;
+    }
+  }
+  if (record->device == T64_TRACE_DEVICE_PI &&
+      record->kind == T64_TRACE_KIND_PI_ISSUE) {
+    if (observer->pi_write_step == 3u &&
+        observer->pi_dram == T64_PHASE17_RUN_STAGE2_DMA_DRAM &&
+        observer->pi_cart == T64_PHASE17_RUN_STAGE2_DMA_CART &&
+        observer->child.stage_count == 2u && !observer->pi_issued) {
+      observer->pi_token = record->value;
+      observer->pi_issue_tick = record->tick;
+      observer->pi_issued = true;
+      observer->pi_issue_matched = true;
+    } else {
+      observer->pi_write_step = 0u;
+    }
+  }
+  if (record->device == T64_TRACE_DEVICE_PI &&
+      record->kind == T64_TRACE_KIND_PI_COMPLETE && observer->pi_issued &&
+      record->value == observer->pi_token && !observer->pi_completed &&
+      observer->pi_dma_pc_retired) {
+    char transfer_sha[T64_SHA256_HEX_SIZE];
+    if (!hash_rdram_range(machine, T64_PHASE17_RUN_STAGE2_DMA_DRAM,
+                          T64_PHASE17_RUN_STAGE2_DMA_BYTES, transfer_sha) ||
+        strcmp(transfer_sha, T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0) {
+      observer->invalid = true;
+      return false;
+    }
+    observer->pi_completed = true;
+    if (!append_stage(observer, T64_REAL_RUN_V1_STAGE_STAGE2_DMA,
+                      observer->pi_dma_pc_tick,
+                      T64_PHASE17_RUN_STAGE2_DMA_PC)) return false;
+    observer->child.stages[2].detail.dma.dram_address =
+        T64_PHASE17_RUN_STAGE2_DMA_DRAM;
+    observer->child.stages[2].detail.dma.cart_address =
+        T64_PHASE17_RUN_STAGE2_DMA_CART;
+    observer->child.stages[2].detail.dma.length =
+        T64_PHASE17_RUN_STAGE2_DMA_BYTES;
+  }
+  if (record->device == T64_TRACE_DEVICE_BUS &&
+      record->kind == T64_TRACE_KIND_BUS_READ32 &&
+      (uint32_t)(record->value >> 32) == T64_PHASE17_RUN_ELF_MAGIC_CART &&
+      (uint32_t)record->value == T64_PHASE17_ELF_MAGIC &&
+      observer->child.stage_count >= 4u) {
+    observer->saw_elf_magic = true;
+  }
+  if (record->device == T64_TRACE_DEVICE_MACHINE &&
+      record->kind == T64_TRACE_KIND_CPU_EXCEPTION) {
+    observer->saw_exception = true;
+    observer->exception_tick = record->tick;
+    observer->exception_epc = record->value;
+  } else if (record->device == T64_TRACE_DEVICE_MACHINE &&
+             record->kind == T64_TRACE_KIND_CPU_EXCEPTION_STATE &&
+             observer->saw_exception &&
+             record->tick == observer->exception_tick) {
+    observer->saw_exception_state = true;
+    observer->exception_cause = (uint32_t)record->value;
+  }
+  if (record->device == T64_TRACE_DEVICE_MACHINE &&
+      record->kind == T64_TRACE_KIND_CPU_COMPLETION) {
+    observer->saw_completion = true;
+    observer->completion_tick = record->tick;
+    observer->completion_pc = pc;
+    observer->completion_opcode = opcode;
+  }
+  return true;
+}
+
+bool t64_phase17_observer_finish(t64_phase17_observer *observer,
+                                 t64_machine *machine,
+                                 const uint8_t *output, size_t output_length,
+                                 uint64_t guest_ticks, uint64_t retired,
+                                 bool trace_lost,
+                                 t64_real_run_v1_child *child_out) {
+  uint32_t fetched = 0u;
+  char output_sha[T64_SHA256_HEX_SIZE];
+  t64_real_run_v1_stage *completion;
+  if (observer == NULL || machine == NULL || child_out == NULL ||
+      output_length > T64_REAL_RUN_V1_MAX_LOG_BYTES ||
+      (output_length > 0u && output == NULL)) return false;
+  observer->child.progress_known = true;
+  observer->child.guest_ticks = guest_ticks;
+  observer->child.retired = retired;
+  observer->child.trace_lost = trace_lost;
+  observer->child.guest.log_bytes = output_length;
+  digest_bytes(output, output_length, output_sha);
+  (void)snprintf(observer->child.guest.log_sha256,
+                 sizeof observer->child.guest.log_sha256, "%s", output_sha);
+  if (trace_lost || observer->invalid) {
+    observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+    observer->child.guest.has_completion = false;
+    *child_out = observer->child;
+    return true;
+  }
+  if (observer->saw_completion) {
+    if (!observer->saw_exception || !observer->saw_exception_state ||
+        observer->exception_tick != observer->completion_tick ||
+        observer->exception_epc != UINT64_C(0xffffffff8000e9a8) ||
+        (observer->exception_cause & T64_PHASE17_EXCCODE_MASK) !=
+            T64_PHASE17_EXCCODE_BREAK ||
+        (observer->exception_cause & T64_PHASE17_CAUSE_BD) != 0u ||
+        observer->completion_pc != T64_PHASE17_RUN_COMPLETION_PC ||
+        observer->completion_opcode != UINT32_C(0x000d000d) ||
+        observer->completion_tick != guest_ticks ||
+        observer->child.stage_count != T64_REAL_RUN_V1_EXPECTED_BOOT_STAGES ||
+        !observer->saw_elf_magic || !observer->saw_decompress_call ||
+        strcmp(observer->child.stages[4].detail.elf_sha256,
+               T64_PHASE17_RUN_DECODED_ELF_SHA256) != 0 ||
+        t64_machine_trace_set_enabled(machine, false) != T64_STATUS_OK ||
+        t64_machine_bus_read(machine, T64_PHASE17_RUN_COMPLETION_PC &
+                                          UINT32_C(0x1fffffff),
+                             4u, &fetched) != T64_STATUS_OK ||
+        fetched != UINT32_C(0x000d000d) ||
+        observer->child.stage_count != T64_REAL_RUN_V1_MAX_STAGES - 1u) {
+      return false;
+    }
+    observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_BREAK;
+    observer->child.guest.has_completion = true;
+    observer->child.guest.completion_tick = observer->completion_tick;
+    observer->child.guest.break_code = T64_PHASE17_RUN_COMPLETION_BREAK_CODE;
+    canonical_pc(observer->child.guest.completion_pc,
+                 observer->completion_pc);
+    (void)snprintf(observer->child.guest.completion_opcode,
+                   sizeof observer->child.guest.completion_opcode,
+                   "%08" PRIx32, observer->completion_opcode);
+    completion = &observer->child.stages[observer->child.stage_count++];
+    memset(completion, 0, sizeof *completion);
+    completion->kind = T64_REAL_RUN_V1_STAGE_COMPLETION_BREAK;
+    completion->tick = observer->completion_tick;
+    canonical_pc(completion->pc, observer->completion_pc);
+    (void)snprintf(completion->detail.completion.opcode,
+                   sizeof completion->detail.completion.opcode,
+                   "%08" PRIx32, observer->completion_opcode);
+    completion->detail.completion.break_code =
+        T64_PHASE17_RUN_COMPLETION_BREAK_CODE;
+  } else {
+    observer->child.guest.stop_kind =
+        guest_ticks >= observer->child.guest_bound
+            ? T64_REAL_RUN_V1_STOP_GUEST_BOUND
+            : T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+  }
+  *child_out = observer->child;
+  return true;
+}

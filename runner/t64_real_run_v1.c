@@ -224,7 +224,9 @@ static bool expected_valid(const t64_real_run_v1_expected *expected) {
       strcmp(digest, expected->expected_log_sha256) != 0) {
     return false;
   }
-  encoded = (expected->completion_break_code << 6) | UINT64_C(0x0d);
+  /* MIPS BREAK places its code in bits 25:16 and funct 0x0d in bits 5:0.
+   * Check the opcode pin against the independently sealed source code. */
+  encoded = (expected->completion_break_code << 16) | UINT64_C(0x0d);
   count = snprintf(opcode, sizeof opcode, "%08" PRIx64, encoded);
   return count == 8 && strcmp(opcode, expected->completion_opcode) == 0;
 }

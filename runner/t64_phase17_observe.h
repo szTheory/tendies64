@@ -1,0 +1,52 @@
+#ifndef T64_PHASE17_OBSERVE_H
+#define T64_PHASE17_OBSERVE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "t64_real_run_v1.h"
+#include "tendies64/t64_machine.h"
+
+typedef struct {
+  t64_real_run_v1_expected expected;
+  t64_real_run_v1_child child;
+  uint32_t pi_dram;
+  uint32_t pi_cart;
+  uint8_t pi_write_step;
+  bool pi_issued;
+  bool pi_completed;
+  bool pi_issue_matched;
+  bool pi_dma_pc_retired;
+  uint64_t pi_token;
+  uint64_t pi_issue_tick;
+  uint64_t pi_dma_pc_tick;
+  bool saw_elf_magic;
+  bool saw_decompress_call;
+  uint64_t decompress_tick;
+  bool saw_exception;
+  bool saw_exception_state;
+  uint64_t exception_tick;
+  uint64_t exception_epc;
+  uint32_t exception_cause;
+  uint32_t completion_pc;
+  uint32_t completion_opcode;
+  uint64_t completion_tick;
+  bool saw_completion;
+  bool invalid;
+} t64_phase17_observer;
+
+bool t64_phase17_expected_init(t64_real_run_v1_expected *expected);
+void t64_phase17_observer_init(t64_phase17_observer *observer,
+                               const t64_real_run_v1_expected *expected);
+bool t64_phase17_observe_trace(t64_phase17_observer *observer,
+                               t64_machine *machine,
+                               const t64_trace_record *record);
+bool t64_phase17_observer_finish(t64_phase17_observer *observer,
+                                 t64_machine *machine,
+                                 const uint8_t *output, size_t output_length,
+                                 uint64_t guest_ticks, uint64_t retired,
+                                 bool trace_lost,
+                                 t64_real_run_v1_child *child_out);
+
+#endif

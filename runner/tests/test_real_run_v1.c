@@ -33,13 +33,13 @@
   "{\"elf_sha256\":\"" DIGEST_C "\",\"name\":\"embedded-elf-load\",\"pc\":\"ffffffffa4000200\",\"tick\":\"20\"}," \
   "{\"name\":\"stage3-entry\",\"pc\":\"ffffffffa4000300\",\"tick\":\"30\"}," \
   "{\"name\":\"elf-entry\",\"pc\":\"ffffffff80000400\",\"tick\":\"40\"}," \
-  "{\"break_code\":\"13\",\"name\":\"completion-break\",\"opcode\":\"0000034d\",\"pc\":\"ffffffff80001234\",\"tick\":\"53\"}]"
+  "{\"break_code\":\"13\",\"name\":\"completion-break\",\"opcode\":\"000d000d\",\"pc\":\"ffffffff80001234\",\"tick\":\"53\"}]"
 
 #define PASS_PROGRESS \
   "{\"guest_ticks\":\"53\",\"milestones\":" MILESTONES_JSON \
   ",\"retired\":\"40\",\"trace_lost\":false}"
 #define PASS_COMPLETION \
-  "{\"break_code\":\"13\",\"opcode\":\"0000034d\",\"pc\":\"ffffffff80001234\",\"tick\":\"53\"}"
+  "{\"break_code\":\"13\",\"opcode\":\"000d000d\",\"pc\":\"ffffffff80001234\",\"tick\":\"53\"}"
 #define PASS_CHILD_GUEST \
   "{\"completion\":" PASS_COMPLETION ",\"log_bytes\":\"23\",\"log_sha256\":\"" LOG_SHA \
   "\",\"stop_kind\":\"break\"}"
@@ -133,7 +133,7 @@ static void expected_init(t64_real_run_v1_expected *expected) {
   (void)strcpy(expected->expected_boot_stages[6].pc,
                "ffffffff80000400");
   (void)strcpy(expected->completion_pc, "ffffffff80001234");
-  (void)strcpy(expected->completion_opcode, "0000034d");
+  (void)strcpy(expected->completion_opcode, "000d000d");
   expected->completion_break_code = 13u;
 }
 

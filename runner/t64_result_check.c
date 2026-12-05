@@ -30,6 +30,9 @@
 #include "t64_real_fixture.h"
 #include "t64_jsonw.h"
 #include "t64_sha256.h"
+#ifdef T64_ENABLE_PHASE17_LOCAL
+#include "t64_phase17_observe.h"
+#endif
 
 #define RECORD_MAX_BYTES 65536u              /* one result record or file */
 #define SUITE_MAX_BYTES (16u * 1024u * 1024u) /* one suite file */
@@ -2057,9 +2060,61 @@ static int usage(void) {
           "       t64-result-check suite --inventory INV FILE\n"
           "       t64-result-check seal --inventory INV --out FILE RESULT...\n"
           "       t64-result-check identity FILE\n"
-          "       t64-result-check boot-evidence --sha SHA --run RUN --attempt ATTEMPT --job JOB FILE\n");
+          "       t64-result-check boot-evidence --sha SHA --run RUN --attempt ATTEMPT --job JOB FILE\n"
+#ifdef T64_ENABLE_PHASE17_LOCAL
+          "       t64-result-check real-run REPORT [CHILD CAPTURE]\n"
+#endif
+          );
   return EXIT_USAGE;
 }
+
+#ifdef T64_ENABLE_PHASE17_LOCAL
+static int cmd_real_run_v1(const char *report_path, const char *child_path,
+                           const char *capture_path) {
+  t64_real_run_v1_expected expected;
+  t64_real_run_v1_report parsed;
+  uint8_t *report = NULL;
+  uint8_t *child = NULL;
+  uint8_t *capture = NULL;
+  size_t report_length = 0u;
+  size_t child_length = 0u;
+  size_t capture_length = 0u;
+  int valid;
+  if (!t64_phase17_expected_init(&expected) ||
+      !load_input(report_path, T64_REAL_RUN_V1_MAX_BYTES, &report,
+                  &report_length)) {
+    fprintf(stderr, "R-V1-INVALID %s: unreadable report or build identity\n",
+            report_path);
+    goto invalid;
+  }
+  if (child_path != NULL &&
+      (!load_input(child_path, T64_REAL_RUN_V1_MAX_BYTES, &child,
+                   &child_length) ||
+       !load_input(capture_path, T64_REAL_RUN_V1_MAX_LOG_BYTES, &capture,
+                   &capture_length))) {
+    fprintf(stderr, "R-V1-INVALID %s: unreadable child or capture\n",
+            child_path);
+    goto invalid;
+  }
+  valid = t64_real_run_v1_read(report, report_length, &expected, child,
+                               child_length, capture, capture_length, &parsed);
+  if (!valid) {
+    fprintf(stderr, "R-V1-INVALID %s: report, child, identity, or capture mismatch\n",
+            report_path);
+    goto invalid;
+  }
+  printf("ok %s\n", report_path);
+  free(report);
+  free(child);
+  free(capture);
+  return EXIT_OK;
+invalid:
+  free(report);
+  free(child);
+  free(capture);
+  return EXIT_INVALID;
+}
+#endif
 
 int main(int argc, char **argv) {
   if (argc < 2) {
@@ -2071,6 +2126,15 @@ int main(int argc, char **argv) {
   if (strcmp(argv[1], "identity") == 0 && argc == 3 && argv[2][0] != '-') {
     return cmd_identity(argv[2]);
   }
+#ifdef T64_ENABLE_PHASE17_LOCAL
+  if (strcmp(argv[1], "real-run") == 0 && argc == 3 && argv[2][0] != '-') {
+    return cmd_real_run_v1(argv[2], NULL, NULL);
+  }
+  if (strcmp(argv[1], "real-run") == 0 && argc == 5 && argv[2][0] != '-' &&
+      argv[3][0] != '-' && argv[4][0] != '-') {
+    return cmd_real_run_v1(argv[2], argv[3], argv[4]);
+  }
+#endif
   if (strcmp(argv[1], "boot-evidence") == 0 && argc == 11 &&
       strcmp(argv[2], "--sha") == 0 && strcmp(argv[4], "--run") == 0 &&
       strcmp(argv[6], "--attempt") == 0 && strcmp(argv[8], "--job") == 0 &&

@@ -36,6 +36,10 @@
 #include "t64_verified_input.h"
 #include "tendies64/t64_facade.h"
 #include "tendies64/t64_machine.h"
+#ifdef T64_ENABLE_PHASE17_LOCAL
+#include "t64_phase17_observe.h"
+#include "t64_phase17_run_v1_pins.h"
+#endif
 
 #ifndef T64_BUILD_ID
 #define T64_BUILD_ID "0.0.0+synthetic"
@@ -491,6 +495,7 @@ typedef struct {
   const char *fixture_id;
   const char *fixture;
   const char *fixture_sha;
+  const char *profile;
   const char *input;
   const char *input_sha256;
   const char *capture_out;
@@ -526,6 +531,7 @@ typedef struct {
   uint64_t video_observation_fd;
   uint64_t audio_observation_fd;
   int real_mode;
+  int real_run_v1;
   int input_options_seen;
   int raw_capture_dir_seen;
   int raw_capture_max_bytes_seen;
@@ -726,6 +732,7 @@ static int parse_args(int argc, char **argv, sup_args *a) {
       {"--fixture-id", &a->fixture_id, NULL, 1, 0},
       {"--fixture", &a->fixture, NULL, 1, 0},
       {"--fixture-sha256", &a->fixture_sha, NULL, 1, 0},
+      {"--profile", &a->profile, NULL, 0, 0},
       {"--input", &a->input, NULL, 0, 0},
       {"--input-size", NULL, &a->input_size, 0, 0},
       {"--input-sha256", &a->input_sha256, NULL, 0, 0},
@@ -769,6 +776,18 @@ static int parse_args(int argc, char **argv, sup_args *a) {
   size_t k;
   int bad = 0;
   while (i < argc && strcmp(argv[i], "--") != 0) {
+#ifdef T64_ENABLE_PHASE17_LOCAL
+    if (strcmp(argv[i], "--real-run-v1") == 0) {
+      if (a->real_mode || a->real_run_v1) {
+        bad = 1;
+        break;
+      }
+      a->real_mode = 1;
+      a->real_run_v1 = 1;
+      i++;
+      continue;
+    }
+#endif
     if (strcmp(argv[i], "--real") == 0) {
       if (a->real_mode) {
         bad = 1;
@@ -930,8 +949,16 @@ static int parse_args(int argc, char **argv, sup_args *a) {
         bad = 1;
       }
     } else if (!bad) {
+#ifdef T64_ENABLE_PHASE17_LOCAL
+      if (a->real_run_v1) {
+        a->input_size = T64_PHASE17_RUN_INPUT_BYTES;
+        a->input_sha256 = T64_PHASE17_RUN_INPUT_SHA256;
+      } else
+#endif
+      {
       a->input_size = REAL_INPUT_SIZE;
       a->input_sha256 = REAL_INPUT_SHA256;
+      }
     }
     if (!bad && a->raw_capture_dir_seen) {
       if (a->raw_capture_dir == NULL || a->raw_capture_dir[0] == '\0' ||
@@ -966,7 +993,12 @@ static int parse_args(int argc, char **argv, sup_args *a) {
       bad = 1;
     }
     if (!bad && a->bound == 0u) {
+#ifdef T64_ENABLE_PHASE17_LOCAL
+      a->bound = a->real_run_v1 ? T64_REAL_RUN_V1_GUEST_TICKS
+                                : REAL_GUEST_TICKS;
+#else
       a->bound = REAL_GUEST_TICKS;
+#endif
     } else if (!bad && a->bound > T64_REAL_GUEST_TICKS_CEILING) {
       bad = 1;
     }
@@ -982,6 +1014,35 @@ static int parse_args(int argc, char **argv, sup_args *a) {
     if (!bad && !state_import_flags_valid(a)) {
       bad = 1;
     }
+#ifdef T64_ENABLE_PHASE17_LOCAL
+    if (!bad && a->real_run_v1 &&
+        (a->profile == NULL ||
+         strcmp(a->profile, T64_PHASE17_RUN_PROFILE_ID) != 0 ||
+         a->bound != T64_REAL_RUN_V1_GUEST_TICKS ||
+         a->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
+         a->fixture_id == NULL ||
+         strcmp(a->fixture_id, "phase16-libdragon-guest") != 0 ||
+         a->fixture_sha == NULL ||
+         strcmp(a->fixture_sha, T64_PHASE17_RUN_ROM_SHA256) != 0 ||
+         a->input_size != T64_PHASE17_RUN_INPUT_BYTES ||
+         a->input_sha256 == NULL ||
+         strcmp(a->input_sha256, T64_PHASE17_RUN_INPUT_SHA256) != 0 ||
+         a->video_observation_fd != 0u || a->audio_observation_fd != 0u ||
+         a->raw_capture_dir_seen || a->raw_capture_max_bytes_seen ||
+         a->artifact_dir_seen || a->artifact_max_bytes_seen ||
+         a->save_import_seen || a->save_import_size_seen ||
+         a->save_import_sha256_seen || a->save_kind_seen ||
+         a->save_format_seen || a->save_export_leaf_seen ||
+         a->replay_record_seen || a->replay_interval_seen ||
+         a->replay_play_seen || a->replay_play_size_seen ||
+         a->replay_play_sha256_seen || a->replay_report_seen ||
+         a->state_export_seen || a->state_export_format_seen ||
+         a->state_import_seen || a->state_import_size_seen ||
+         a->state_import_sha256_seen)) {
+      bad = 1;
+    }
+    if (!bad && !a->real_run_v1 && a->profile != NULL) bad = 1;
+#endif
 #ifdef T64_SUPERVISOR_TESTING
     if (!bad && a->advance_step_seen &&
         (a->advance_step == 0u || a->advance_step > UINT64_C(32))) {
@@ -1233,6 +1294,19 @@ static int real_checker_accepts(char *checker, char *report) {
   }
   return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
+
+#ifdef T64_ENABLE_PHASE17_LOCAL
+static int real_phase17_input_path_ok(const char *path) {
+  struct stat st;
+  char digest[T64_SHA256_HEX_SIZE];
+  int have_digest = 0;
+  return path != NULL && lstat(path, &st) == 0 && S_ISREG(st.st_mode) &&
+         st.st_size == (off_t)T64_PHASE17_RUN_INPUT_BYTES &&
+         check_fixture(path, T64_PHASE17_RUN_INPUT_SHA256, digest,
+                       &have_digest) == T64_FIX_OK &&
+         have_digest != 0;
+}
+#endif
 
 static int real_profile_identity(const t64_real_fixture *fixture,
                                  char profile_hex[T64_SHA256_HEX_SIZE],
@@ -1639,6 +1713,42 @@ static int real_write_prelaunch(const char *path, const char *outcome,
   return real_result_write_atomic(path, &result);
 }
 
+#ifdef T64_ENABLE_PHASE17_LOCAL
+static int real_v1_write_refusal(const char *path) {
+  static const char empty_sha[] =
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  t64_real_run_v1_expected expected;
+  t64_real_run_v1_report report;
+  char bytes[T64_REAL_RUN_V1_MAX_BYTES + 1u];
+  size_t length = 0u;
+  memset(&report, 0, sizeof report);
+  if (path == NULL || !t64_phase17_expected_init(&expected)) {
+    fprintf(stderr, "phase17 refusal: unavailable expected build identity\n");
+    return -1;
+  }
+  report.identity = expected.identity;
+  report.qualifying = expected.qualifying;
+  report.wall_ms = expected.wall_ms;
+  report.guest_bound = expected.guest_bound;
+  report.progress_known = true;
+  report.guest.stop_kind = T64_REAL_RUN_V1_STOP_REFUSED;
+  (void)snprintf(report.guest.log_sha256,
+                 sizeof report.guest.log_sha256, "%s", empty_sha);
+  report.verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+  report.host_status = T64_REAL_RUN_V1_HOST_REFUSED;
+  if (!t64_real_run_v1_write(&report, &expected, NULL, 0u, NULL, 0u,
+                             bytes, sizeof bytes, &length)) {
+    fprintf(stderr, "phase17 refusal: report failed canonical validation\n");
+    return -1;
+  }
+  if (atomic_write(path, bytes, length) != 0) {
+    fprintf(stderr, "phase17 refusal: cannot atomically write result\n");
+    return -1;
+  }
+  return 0;
+}
+#endif
+
 static int real_write_postlaunch_error(const char *path,
                                        const t64_real_result *identities,
                                        const char *stop_kind,
@@ -1870,15 +1980,51 @@ static int real_run_mode(const sup_args *args, const char *self_path) {
                                              &fixture_missing);
   if (fixture_known != 1 || fixture_identity == NULL) {
     if (fixture_missing) {
+#ifdef T64_ENABLE_PHASE17_LOCAL
+      if (args->real_run_v1) {
+        (void)real_v1_write_refusal(args->result);
+        goto cleanup;
+      }
+#endif
       (void)real_write_prelaunch(args->result, "missing-fixture",
                                  "fixture-absent", "not-started",
                                  args->bound);
     } else {
+#ifdef T64_ENABLE_PHASE17_LOCAL
+      if (args->real_run_v1) {
+        (void)real_v1_write_refusal(args->result);
+        goto cleanup;
+      }
+#endif
       (void)real_write_prelaunch(args->result, "harness-error", "refusal",
                                  "refused", args->bound);
     }
     goto cleanup;
   }
+#ifdef T64_ENABLE_PHASE17_LOCAL
+  if (args->real_run_v1) {
+    if (strcmp(fixture_identity->id, "phase16-libdragon-guest") != 0 ||
+        strcmp(fixture_identity->sha256,
+               T64_PHASE17_RUN_ROM_SHA256) != 0 ||
+        fixture_identity->size != 131072u || args->profile == NULL ||
+        strcmp(args->profile, T64_PHASE17_RUN_PROFILE_ID) != 0 ||
+        args->fixture_id == NULL ||
+        strcmp(args->fixture_id, fixture_identity->id) != 0 ||
+        args->fixture_sha == NULL ||
+        strcmp(args->fixture_sha, T64_PHASE17_RUN_ROM_SHA256) != 0 ||
+        args->input_size != T64_PHASE17_RUN_INPUT_BYTES ||
+        args->input_sha256 == NULL ||
+        strcmp(args->input_sha256, T64_PHASE17_RUN_INPUT_SHA256) != 0 ||
+        !real_phase17_input_path_ok(args->input)) {
+      (void)real_v1_write_refusal(args->result);
+      goto cleanup;
+    }
+  } else if (strcmp(fixture_identity->id, "phase16-libdragon-guest") == 0) {
+    (void)real_write_prelaunch(args->result, "harness-error", "refusal",
+                               "refused", args->bound);
+    goto cleanup;
+  }
+#endif
   if (args->bound > t64_real_fixture_tick_cap(fixture_identity)) {
     /* The per-row cap is checked only after the fixture is identified: the
      * parse-time bound is the ceiling, and only a named long row may use it. */
@@ -2435,8 +2581,15 @@ int main(int argc, char **argv) {
   if (a.real_mode) {
     if (parse_rc != 0) {
       if (result_path != NULL) {
+#ifdef T64_ENABLE_PHASE17_LOCAL
+        if (a.real_run_v1) {
+          (void)real_v1_write_refusal(result_path);
+        } else
+#endif
+        {
         (void)real_write_prelaunch(result_path, "harness-error", "usage",
                                    "not-started", REAL_GUEST_TICKS);
+        }
       }
       return 2;
     }

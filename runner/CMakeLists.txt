@@ -6,6 +6,61 @@ if(APPLE)
   list(APPEND T64_HOST_DEFS _DARWIN_C_SOURCE)
 endif()
 
+option(T64_ENABLE_PHASE17_LOCAL
+  "Enable the fixed, local-only Phase 17 candidate row" OFF)
+if(T64_ENABLE_PHASE17_LOCAL)
+  set(T64_PHASE17_GENERATED_DIR "${CMAKE_SOURCE_DIR}/build/phase17")
+  set(T64_PHASE17_FIXTURE_ROW
+    "${T64_PHASE17_GENERATED_DIR}/t64_phase17_fixture.inc")
+  set(T64_PHASE17_RUN_PINS
+    "${T64_PHASE17_GENERATED_DIR}/t64_phase17_run_v1_pins.h")
+  set(T64_PHASE17_GENERATOR_INPUTS
+    ${CMAKE_SOURCE_DIR}/scripts/build-phase17-fixture.py
+    ${CMAKE_SOURCE_DIR}/fixtures/phase16/manifest.json
+    ${CMAKE_SOURCE_DIR}/fixtures/phase16/run-binding.json
+    ${CMAKE_SOURCE_DIR}/fixtures/phase16/contract.json
+    ${CMAKE_SOURCE_DIR}/fixtures/phase16/guest.c
+    ${CMAKE_SOURCE_DIR}/fixtures/phase17/boot-policy.json
+    ${CMAKE_SOURCE_DIR}/fixtures/phase17/run-binding.json
+    ${CMAKE_SOURCE_DIR}/fixtures/phase17/run-binding.sha256
+    ${CMAKE_SOURCE_DIR}/docs/evidence/phase17-review-wave-1.json
+    ${CMAKE_SOURCE_DIR}/docs/evidence/phase17-review-pin-correction.json
+    ${CMAKE_SOURCE_DIR}/docs/evidence/phase17-review-wave-3.json
+    ${CMAKE_SOURCE_DIR}/core/t64_phase17_boot_pins.h
+    ${CMAKE_SOURCE_DIR}/core/tests/test_phase17_admission.c
+    ${CMAKE_SOURCE_DIR}/fixtures/manifest.json
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/libdragon-guest.z64
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/fontfree-ipl3.z64
+    ${CMAKE_SOURCE_DIR}/build/phase16/reproduction/fontfree-ipl3.z64
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/logs/rom-composition-audit.json
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/logs/boot-elf-nm.txt
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/logs/boot-elf-disassembly.txt
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/logs/guest-elf-readelf.txt
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/logs/compressed-completion-audit.json
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/logs/linked-member-ledger.json
+    ${CMAKE_SOURCE_DIR}/build/phase16/guest/logs/linked-members.md
+  )
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    ${T64_PHASE17_GENERATOR_INPUTS})
+  execute_process(
+    COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/build-phase17-fixture.py
+      --output build/phase17/t64_phase17_fixture.inc
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    RESULT_VARIABLE T64_PHASE17_GENERATOR_RESULT
+    OUTPUT_VARIABLE T64_PHASE17_GENERATOR_STDOUT
+    ERROR_VARIABLE T64_PHASE17_GENERATOR_STDERR
+  )
+  if(NOT T64_PHASE17_GENERATOR_RESULT EQUAL 0)
+    message(FATAL_ERROR
+      "Phase 17 local fixture validation failed: ${T64_PHASE17_GENERATOR_STDOUT}${T64_PHASE17_GENERATOR_STDERR}")
+  endif()
+  add_custom_target(t64-phase17-local-fixture-check
+    COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/build-phase17-fixture.py --check
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    COMMENT "Checking fixed local Phase 17 fixture and sealed run pins"
+    VERBATIM)
+endif()
+
 # Bind each real runner binary to its actual local source/build inputs. The
 # manifest is generated at configure time and refreshed whenever an input
 # changes; no absolute path or timestamp enters the identity.
@@ -28,6 +83,18 @@ set(T64_RUNNER_BUILD_INPUTS
   ${CMAKE_CURRENT_SOURCE_DIR}/t64_replay.h
   ${CMAKE_CURRENT_SOURCE_DIR}/t64_save_flags.h
   ${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt)
+if(T64_ENABLE_PHASE17_LOCAL)
+  list(APPEND T64_RUNNER_BUILD_INPUTS
+    ${CMAKE_CURRENT_SOURCE_DIR}/t64_supervisor.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/t64_result_check.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/t64_real_run_v1.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/t64_real_run_v1.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/t64_phase17_observe.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/t64_phase17_observe.h
+    ${T64_PHASE17_FIXTURE_ROW}
+    ${T64_PHASE17_RUN_PINS}
+    ${CMAKE_SOURCE_DIR}/scripts/build-phase17-fixture.py)
+endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
   ${T64_RUNNER_BUILD_INPUTS})
 string(CONCAT T64_RUNNER_BUILD_MANIFEST
@@ -38,14 +105,19 @@ string(CONCAT T64_RUNNER_BUILD_MANIFEST
   "build_type=${CMAKE_BUILD_TYPE}\n"
   "c_standard=${CMAKE_C_STANDARD}:${CMAKE_C_STANDARD_REQUIRED}:${CMAKE_C_EXTENSIONS}\n"
   "c_flags=${CMAKE_C_FLAGS}\n"
-  "warnings_as_errors=${T64_WERROR}\n")
+  "warnings_as_errors=${T64_WERROR}\n"
+  "phase17_local=${T64_ENABLE_PHASE17_LOCAL}\n")
+set(T64_RUNNER_SOURCE_MANIFEST "")
 foreach(T64_RUNNER_INPUT IN LISTS T64_RUNNER_BUILD_INPUTS)
   file(SHA256 "${T64_RUNNER_INPUT}" T64_RUNNER_INPUT_SHA256)
   file(RELATIVE_PATH T64_RUNNER_INPUT_RELATIVE "${CMAKE_SOURCE_DIR}"
     "${T64_RUNNER_INPUT}")
   string(APPEND T64_RUNNER_BUILD_MANIFEST
     "${T64_RUNNER_INPUT_RELATIVE}=${T64_RUNNER_INPUT_SHA256}\n")
+  string(APPEND T64_RUNNER_SOURCE_MANIFEST
+    "${T64_RUNNER_INPUT_RELATIVE}=${T64_RUNNER_INPUT_SHA256}\n")
 endforeach()
+string(SHA256 T64_RUNNER_SOURCE_FINGERPRINT "${T64_RUNNER_SOURCE_MANIFEST}")
 string(SHA256 T64_RUNNER_PROD_BUILD_FINGERPRINT
   "${T64_RUNNER_BUILD_MANIFEST}testing=0\n")
 string(SHA256 T64_RUNNER_TEST_BUILD_FINGERPRINT
@@ -600,6 +672,11 @@ set_tests_properties(integration.rsp-rom-smoke PROPERTIES
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+add_library(t64_real_run_v1 STATIC t64_real_run_v1.c)
+target_include_directories(t64_real_run_v1 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(t64_real_run_v1 PUBLIC t64_common)
+t64_target_warnings(t64_real_run_v1)
+
 # Test-only fault injection stays out of the supervisor's production library.
 add_library(t64_verified_input_test STATIC t64_verified_input.c)
 target_compile_definitions(t64_verified_input_test PRIVATE
@@ -664,6 +741,25 @@ target_compile_definitions(t64-result-check PRIVATE ${T64_HOST_DEFS})
 target_link_libraries(t64-result-check PRIVATE t64_classify t64_common)
 t64_target_warnings(t64-result-check)
 add_dependencies(t64-supervisor t64-result-check)
+
+if(T64_ENABLE_PHASE17_LOCAL)
+  foreach(T64_PHASE17_TARGET IN ITEMS
+      t64-supervisor t64-runner-real t64-result-check)
+    target_sources(${T64_PHASE17_TARGET} PRIVATE t64_phase17_observe.c)
+    target_include_directories(${T64_PHASE17_TARGET} PRIVATE
+      ${T64_PHASE17_GENERATED_DIR} ${CMAKE_SOURCE_DIR}/core)
+    target_compile_definitions(${T64_PHASE17_TARGET} PRIVATE
+      T64_ENABLE_PHASE17_LOCAL=1
+      T64_RUNNER_SOURCE_SHA256="${T64_RUNNER_SOURCE_FINGERPRINT}")
+    target_link_libraries(${T64_PHASE17_TARGET} PRIVATE
+      t64_real_run_v1 t64_core)
+    add_dependencies(${T64_PHASE17_TARGET} t64-phase17-local-fixture-check)
+  endforeach()
+  target_compile_definitions(t64-supervisor PRIVATE
+    T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_PROD_BUILD_FINGERPRINT}")
+  target_compile_definitions(t64-result-check PRIVATE
+    T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_PROD_BUILD_FINGERPRINT}")
+endif()
 
 # Test-only supervisor exposes a barrier after both verified snapshots exist,
 # before launching the real producer, for synchronized replacement coverage.
@@ -1311,11 +1407,6 @@ add_test(NAME runner.result-v2
 set_tests_properties(runner.result-v2 PROPERTIES LABELS runner TIMEOUT 60)
 
 # The bounded Phase 17 run contract is separate from t64.result v2.
-add_library(t64_real_run_v1 STATIC t64_real_run_v1.c)
-target_include_directories(t64_real_run_v1 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(t64_real_run_v1 PUBLIC t64_common)
-t64_target_warnings(t64_real_run_v1)
-
 add_executable(test_real_run_v1 tests/test_real_run_v1.c)
 target_link_libraries(test_real_run_v1 PRIVATE t64_real_run_v1)
 t64_target_warnings(test_real_run_v1)

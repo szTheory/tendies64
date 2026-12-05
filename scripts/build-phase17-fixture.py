@@ -23,6 +23,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_REL = "build/phase17/t64_phase17_fixture.inc"
+PINS_OUTPUT_REL = "build/phase17/t64_phase17_run_v1_pins.h"
 PHASE16_MANIFEST_SHA256 = "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8"
 PHASE16_BINDING_SHA256 = "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96"
 PHASE16_CONTRACT_SHA256 = "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a"
@@ -59,6 +60,7 @@ FIXED_LIMITS = {
     "fixtures/phase17/run-binding.sha256": 65,
     "docs/evidence/phase17-review-wave-1.json": 32_768,
     "docs/evidence/phase17-review-pin-correction.json": 16_384,
+    "docs/evidence/phase17-review-wave-3.json": 32_768,
     "core/t64_phase17_boot_pins.h": 16_384,
     "core/tests/test_phase17_admission.c": 65_536,
     "fixtures/manifest.json": 256_000,
@@ -708,6 +710,115 @@ def _initializer(binding: dict[str, Any]) -> bytes:
     return row.encode("ascii")
 
 
+def _run_v1_pins_header(root: Path, inputs: dict[str, bytes], binding: dict[str, Any]) -> bytes:
+    """Emit compile-time pins from the sealed binding and Wave 3 review.
+
+    The header is generated only after validate_tree has checked the fixed
+    source, ROM, rights, profile and review chain. It carries metadata only.
+    """
+    review = _json(inputs["docs/evidence/phase17-review-wave-3.json"],
+                   "Phase 17 Wave 3 review receipt")
+    repair = review.get("repair_review")
+    _require(review.get("implementation_wave") == 3 and
+             review.get("verdict") == "pass" and
+             review.get("open_blockers") == [] and
+             isinstance(repair, dict) and
+             repair.get("reviewed_commit") == "f4d3daf8a95a61045c50499b204fa5bc0c936649" and
+             repair.get("reviewed_tree") == "29783430f3313594df115f17a3cf4d1ea39ab5ed" and
+             repair.get("completion_remains_pinned") is True,
+             "Wave 3 review receipt is not the independently reviewed Plan 05 result")
+    _require(review.get("evidence_hashes", {}).get("run_binding_sha256") ==
+             _sha(inputs["fixtures/phase17/run-binding.json"]),
+             "Wave 3 review receipt does not pin the current Phase 17 binding")
+
+    profile = binding["profile"]
+    policy = binding["boot_policy"]
+    stage2 = binding["boot"]["stage2"]
+    compressed = binding["boot"]["compressed_elf"]
+    completion = binding["completion"]
+    expected = binding["expected"]
+    audit = _json(inputs["build/phase16/guest/logs/compressed-completion-audit.json"],
+                  "compressed completion audit")
+    decoded_bytes = audit.get("decoded_segment_bytes")
+    _require(audit.get("decoded_segment_sha256") == compressed["decoded_load_sha256"] and
+             isinstance(decoded_bytes, int) and 0 < decoded_bytes <= 4 * 1024 * 1024,
+             "decoded ELF evidence does not match the sealed load digest")
+
+    disassembly = _read_text(inputs, "build/phase16/guest/logs/boot-elf-disassembly.txt")
+    required_instructions = (
+        "a4000144:\taca2000c",
+        "b00011b8:\t8ca50000",
+        "b00014ec:\t0220f809",
+        "b0001040 <stage3>",
+    )
+    _require(all(instruction in disassembly for instruction in required_instructions),
+             "reviewed boot disassembly no longer contains the pinned boot observations")
+
+    rom = inputs["build/phase16/guest/libdragon-guest.z64"]
+    first_instruction = int.from_bytes(rom[64:68], "big")
+    _require(first_instruction == 0x3044D236,
+             "the reviewed prepared IPL3 entry instruction changed")
+    _require(stage2.get("descriptor_offset") == 0x1148 and
+             stage2.get("descriptor_bytes") == 8 and
+             stage2.get("data_offset") == 0x1150 and
+             stage2.get("data_bytes") == 0x488 and
+             stage2.get("entry_pc") == "0x803ffb78" and
+             compressed.get("rom_offset") == 0x1a00 and
+             completion.get("pc") == "0x8000e9a8" and
+             completion.get("instruction_bytes") == "000d000d" and
+             completion.get("break_code") == 13,
+             "the sealed route differs from the independently reviewed boot evidence")
+
+    binding_sha = _sha(inputs["fixtures/phase17/run-binding.json"])
+    values = {
+        "ROM_SHA256": binding["rom"]["sha256"],
+        "PROFILE_ID": profile["id"],
+        "PROFILE_SHA256": profile["sha256"],
+        "BOOT_POLICY_SHA256": policy["sha256"],
+        "BINDING_SHA256": binding_sha,
+        "INPUT_SHA256": binding["input_schedule"]["sha256"],
+        "EXPECTED_LOG_SHA256": expected["sha256"],
+        "DECODED_ELF_SHA256": compressed["decoded_load_sha256"],
+        "STAGE2_TRANSFER_SHA256": stage2["sha256"],
+    }
+    _require(re.fullmatch(r"[a-z0-9-]+", values["PROFILE_ID"]) is not None and
+             all(re.fullmatch(r"[0-9a-f]{64}", value)
+                 for name, value in values.items() if name != "PROFILE_ID"),
+             "a generated Phase 17 digest pin is malformed")
+    lines = [
+        "/* Generated from the sealed Phase 17 binding and independent Wave 3 review. */",
+        "#ifndef T64_PHASE17_RUN_V1_PINS_H",
+        "#define T64_PHASE17_RUN_V1_PINS_H",
+    ]
+    for name, value in values.items():
+        macro = "T64_PHASE17_RUN_" + name
+        lines.append(f"#define {macro} \"{value}\"")
+    lines.extend([
+        f"#define T64_PHASE17_RUN_EXPECTED_LOG_BYTES {expected['bytes']}u",
+        f"#define T64_PHASE17_RUN_INPUT_BYTES {binding['input_schedule']['bytes']}u",
+        f"#define T64_PHASE17_RUN_DECODED_ELF_BYTES {decoded_bytes}u",
+        f"#define T64_PHASE17_RUN_COMPLETION_PC UINT32_C(0x{int(completion['pc'], 16):08x})",
+        f"#define T64_PHASE17_RUN_COMPLETION_OPCODE \"{completion['instruction_bytes']}\"",
+        f"#define T64_PHASE17_RUN_COMPLETION_BREAK_CODE UINT64_C({completion['break_code']})",
+        "#define T64_PHASE17_RUN_PREPARED_PC UINT32_C(0xa4000040)",
+        "#define T64_PHASE17_RUN_FIRST_RETIRE_PC UINT32_C(0xa4000040)",
+        f"#define T64_PHASE17_RUN_FIRST_RETIRE_OPCODE UINT32_C(0x{first_instruction:08x})",
+        "#define T64_PHASE17_RUN_STAGE2_DMA_PC UINT32_C(0xa4000144)",
+        "#define T64_PHASE17_RUN_STAGE2_DMA_DRAM UINT32_C(0x003ffb78)",
+        "#define T64_PHASE17_RUN_STAGE2_DMA_CART UINT32_C(0x10001150)",
+        f"#define T64_PHASE17_RUN_STAGE2_DMA_BYTES UINT32_C(0x{stage2['data_bytes']:x})",
+        "#define T64_PHASE17_RUN_STAGE2_ENTRY_PC UINT32_C(0x803ffb78)",
+        "#define T64_PHASE17_RUN_ELF_MAGIC_PC UINT32_C(0xb00011b8)",
+        "#define T64_PHASE17_RUN_ELF_MAGIC_CART UINT32_C(0x10001a00)",
+        "#define T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC UINT32_C(0xb00014ec)",
+        "#define T64_PHASE17_RUN_STAGE3_ENTRY_PC UINT32_C(0xb0001040)",
+        "#define T64_PHASE17_RUN_ELF_ENTRY_PC UINT32_C(0x80000400)",
+        "#endif",
+        "",
+    ])
+    return "\n".join(lines).encode("ascii")
+
+
 def validate_tree(
     root: Path,
     *,
@@ -766,18 +877,19 @@ def _open_output_parent(root: Path) -> tuple[int, Path]:
 def _remove_generated(root: Path) -> None:
     parent_fd, parent_path = _open_output_parent(root)
     try:
-        try:
-            info = os.stat("t64_phase17_fixture.inc", dir_fd=parent_fd, follow_symlinks=False)
-        except FileNotFoundError:
-            return
-        if stat.S_ISDIR(info.st_mode):
-            _fail("generated include path unexpectedly names a directory")
-        os.unlink("t64_phase17_fixture.inc", dir_fd=parent_fd)
+        for name in ("t64_phase17_fixture.inc", "t64_phase17_run_v1_pins.h"):
+            try:
+                info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                continue
+            if stat.S_ISDIR(info.st_mode):
+                _fail("generated include path unexpectedly names a directory")
+            os.unlink(name, dir_fd=parent_fd)
     finally:
         os.close(parent_fd)
 
 
-def _write_generated(root: Path, content: bytes) -> None:
+def _write_generated(root: Path, filename: str, content: bytes) -> None:
     parent_fd, parent_path = _open_output_parent(root)
     temporary_name = ""
     try:
@@ -791,7 +903,7 @@ def _write_generated(root: Path, content: bytes) -> None:
             os.fsync(file_fd)
         finally:
             os.close(file_fd)
-        os.replace(temporary_name, "t64_phase17_fixture.inc",
+        os.replace(temporary_name, filename,
                    src_dir_fd=parent_fd, dst_dir_fd=parent_fd)
         os.fsync(parent_fd)
     except Exception:
@@ -805,8 +917,8 @@ def _write_generated(root: Path, content: bytes) -> None:
         os.close(parent_fd)
 
 
-def _check_existing_output(root: Path, expected: bytes) -> None:
-    output = Path(root).resolve(strict=True) / OUTPUT_REL
+def _check_existing_output(root: Path, relative: str, expected: bytes) -> None:
+    output = Path(root).resolve(strict=True) / relative
     try:
         info = output.lstat()
     except FileNotFoundError:
@@ -841,8 +953,17 @@ def generate_output(
         _remove_generated(root)
         raise
     try:
-        _write_generated(root, row)
-    except OSError:
+        inputs = {name: _read_fixed(root, name) for name in FIXED_LIMITS}
+        profile = _json(inputs["fixtures/phase17/run-binding.json"],
+                        "Phase 17 run-binding").get("profile")
+        if not isinstance(profile, dict):
+            _fail("Phase 17 run-binding profile is missing")
+        binding = _expected_binding(root, inputs, profile["sha256"],
+                                    verify_review_git=verify_review_git)
+        pins_header = _run_v1_pins_header(root, inputs, binding)
+        _write_generated(root, "t64_phase17_fixture.inc", row)
+        _write_generated(root, "t64_phase17_run_v1_pins.h", pins_header)
+    except (OSError, Refusal):
         _remove_generated(root)
         raise
 
@@ -863,11 +984,20 @@ def main(argv: list[str] | None = None) -> int:
             except Refusal:
                 _remove_generated(ROOT)
                 raise
-            _check_existing_output(ROOT, row)
+            inputs = {name: _read_fixed(ROOT, name) for name in FIXED_LIMITS}
+            profile = _json(inputs["fixtures/phase17/run-binding.json"],
+                            "Phase 17 run-binding").get("profile")
+            if not isinstance(profile, dict):
+                _fail("Phase 17 run-binding profile is missing")
+            binding = _expected_binding(ROOT, inputs, profile["sha256"],
+                                        verify_review_git=True)
+            pins_header = _run_v1_pins_header(ROOT, inputs, binding)
+            _check_existing_output(ROOT, OUTPUT_REL, row)
+            _check_existing_output(ROOT, PINS_OUTPUT_REL, pins_header)
             print("phase17 fixture: fixed records, local ROM, rights, and metadata parity verified")
         else:
             generate_output(ROOT, args.output, verify_profile=True, verify_review_git=True)
-            print(f"phase17 fixture: wrote metadata-only row to {OUTPUT_REL}")
+            print(f"phase17 fixture: wrote metadata-only row and run-v1 pins under build/phase17")
         return 0
     except Refusal as error:
         print(f"phase17 fixture: refused: {error}", file=sys.stderr)
