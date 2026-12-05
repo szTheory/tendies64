@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 16
 current_phase_name: Audited Guest Build and First Run
 status: executing
-stopped_at: Completed 16-01-PLAN.md
-last_updated: "2026-12-05T00:10:34.302Z"
+stopped_at: Completed 16-02-PLAN.md
+last_updated: "2026-12-05T00:55:03.261Z"
 last_activity: 2026-12-04
 last_activity_desc: Phase 16 execution started
-state_head: b77f7d17addff12b51be95a3562dbc2221938ebd
+state_head: 723f040be95bb8b7d512eab99a7e89f9c4aa391b
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 8
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 16 (Audited Guest Build and First Run) — EXECUTING
-Plan: 2 of 8
+Plan: 3 of 8
 Status: Ready to execute
 Last activity: 2026-12-04 — Phase 16 execution started
 
@@ -46,6 +46,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 16 P01 | 69m | 2 tasks | 2 files |
+| Phase 16 P02 | 20m | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -59,6 +60,9 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase 16]: Use the official GPLv3 toolchain package only for private local host-tool qualification and the approved Phase 16 local lane.
 - [Phase 16]: Use pinned root-Unlicense boot sources with a sanitized fontless loader; exclude the mixed glyph content and stock generated IPL3/header.
 - [Phase 16]: Implement the project-owned N64_ROM_HEADER route in Plan 03 and review exact generated IPL3/ROM composition before use.
+- [Phase 16]: Use the independent hand calculation 3 multiplied by 7 and its exact ASCII transcript as the guest expectation.
+- [Phase 16]: Require the code-13 linked completion BREAK after the declared custom font-free IPL3 and ELF handoff, with distinct initialization and assertion failure codes.
+- [Phase 16]: Require a nonempty N64_ROM_HEADER while retaining the pinned n64.mk compressed-ELF recipe.
 
 ### Pending Todos
 
@@ -81,8 +85,8 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-05T00:10:34.286Z
-Stopped at: Completed 16-01-PLAN.md
+Last session: 2026-12-05T00:55:03.243Z
+Stopped at: Completed 16-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
