@@ -1,0 +1,163 @@
+{
+  "schema": "t64.phase16-wave-review.v1",
+  "implementation_wave": 1,
+  "base_commit": "58c5b74806c2a721d02736db04f5244f062185b9",
+  "reviewed_commit": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+  "reviewed_tree": "16b7f3d61517f89efea600a3563f314c8c13b082",
+  "reviewer": {
+    "identity": "Codex independent reviewer (Phase 16 Wave 1)",
+    "independence": "Did not implement Plans 16-01, 16-02, or 16-05."
+  },
+  "reviewed_at_utc": "2026-12-05T02:08:19Z",
+  "range": {
+    "from_exclusive": "58c5b74806c2a721d02736db04f5244f062185b9",
+    "through_inclusive": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+    "ancestry_confirmed": true,
+    "commit_count": 18,
+    "implementation_commits": {
+      "16-01": [
+        "6c2520cfcc8c8ddb9c3acaab8a55b3366be13083",
+        "41764d362d1ad63de333cea32a56438ed4ec29b0",
+        "b77f7d17addff12b51be95a3562dbc2221938ebd"
+      ],
+      "16-02": [
+        "3f24c2589c1d8efad957cafd5b67974ab63f965d",
+        "723f040be95bb8b7d512eab99a7e89f9c4aa391b"
+      ],
+      "16-05": [
+        "42729dc70a17e1f4d4aac9e853b8b456b96058a8",
+        "dfdc46652dd6d8b554682712a0f6d07c569081cf",
+        "4c8004fe2e73282d660b8eaa427e23fdc0bdce2a",
+        "cabc181a5ddd0cccd9d30aaa7a007b2453233781"
+      ]
+    },
+    "scratch_archive": {
+      "method": "git archive for both commits, extracted with tar into separate task-owned directories",
+      "patch_sha256": "ffd539755f6fe28ff68cc34ccf5cf59d02e44044c56b5c46f7bc8763f70eb1d1",
+      "name_status_sha256": "82a28ff52f678532bd49714ee1fe69b7931b58261390856cc3c41f16b37031a8",
+      "filesystem_diff_matches_git_inventory": true
+    }
+  },
+  "changed_paths": [
+    ".planning/ROADMAP.md",
+    ".planning/STATE.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-01-SUMMARY.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-02-PLAN.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-02-SUMMARY.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-03-PLAN.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-04-PLAN.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-05-SUMMARY.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-06-PLAN.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-07-PLAN.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-08-PLAN.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-CONTEXT.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-DISCUSSION-LOG.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-SOURCE-AUDIT.md",
+    "docs/evidence/phase16-prior-profile-roster.txt",
+    "docs/evidence/phase16-prior-sweep.json",
+    "docs/evidence/phase16-sdk-intake.md",
+    "fixtures/phase16/Makefile",
+    "fixtures/phase16/contract.json",
+    "fixtures/phase16/guest.c",
+    "fixtures/phase16/sdk-lock.json",
+    "scripts/digest-sweep.py",
+    "tools/digest-sweep/t64_digest_sweep.c"
+  ],
+  "boot_route": "source-derived-fontfree",
+  "fontfree_loader_sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552",
+  "findings": [
+    {
+      "id": "W1-001",
+      "severity": "blocking",
+      "detected_at_commit": "f1d9179cbcc9c4d9bc26b2134943d488bc451af7",
+      "summary": "The intake lock marked pinned n64tool.c as source-audit-only/not approved for execution, while Plan 16-03 required building and running it as the ROM packager. The source is GPL-2.0-or-later; GNU GPLv2 section 0 permits running the program, but the recorded project scope had not resolved the tool-use mismatch.",
+      "evidence": [
+        "fixtures/phase16/sdk-lock.json: tools/n64tool.c role and rights exception",
+        "docs/evidence/phase16-sdk-intake.md: n64tool source and header route",
+        ".planning/phases/16-audited-guest-build-and-first-run/16-03-PLAN.md: packager build/run requirement",
+        "https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html"
+      ],
+      "disposition": "resolved",
+      "resolved_by_commit": "5cf4bde585ff91594dbf8cbed2a8943d0b4a1be5",
+      "resolution": "The lock, intake evidence, project decision record, and Plan 03 now allow only private local build/run in ignored storage, with a project-owned no-payload ipl3.h placeholder as the sole such include and exactly one verified custom N64_ROM_HEADER. Tool/source conveyance and stock/default IPL3 use remain excluded. The verifier must still check the actual command, header identity and generated composition before guest use."
+    },
+    {
+      "id": "W1-002",
+      "severity": "blocking",
+      "detected_at_commit": "5cf4bde585ff91594dbf8cbed2a8943d0b4a1be5",
+      "summary": "The first lock correction described an unmodified-font condition that could be read as reopening the stock IPL3/default-header route, contrary to the accepted Phase 16 decision to exclude stock/default IPL3 and font material from all use in this phase.",
+      "evidence": [
+        ".planning/phases/16-audited-guest-build-and-first-run/16-CONTEXT.md: owner decision excludes stock/default IPL3 from local use",
+        "fixtures/phase16/sdk-lock.json: action_for_stock_binary"
+      ],
+      "disposition": "resolved",
+      "resolved_by_commit": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+      "resolution": "The lock records unmodified-font embedding only as an FFC license fact and explicitly keeps stock IPL3/default header excluded from all Phase 16 use. The owner-selected source-derived font-free path remains the only Phase 16 route."
+    }
+  ],
+  "open_blockers": [],
+  "checks": [
+    {
+      "id": "range-and-inventory",
+      "status": "pass",
+      "detail": "The base is an ancestor of the reviewed commit; the interval contains all recorded 16-01, 16-02 and 16-05 implementation commits. Both commits were extracted from git archive in distinct scratch directories. The archive filesystem diff matches all 23 git name-status paths."
+    },
+    {
+      "id": "sdk-package-and-source-identities",
+      "status": "pass",
+      "detail": "The retained package hash is fac8e6572493a66468b7d45df41b042f90b1a630ec96aa218bd5fb1f320a0a4d and the compiler hash is 69b0982faffa31a1ec38a881048427cd9b011cd23f3356050a393d588419dfff. The intake receipt records hash-before-extraction, data-only extraction, reviewed path/link bounds and no maintainer scripts. Independently rehashed all 341 staged SDK files against the lock, all 336 approved inputs against ready.json, the source-fetch receipt hash ff4f1b7b65a820efca32856093550cafb47630521647820932dcaf891812a3e1, and the private sanitized loader candidate."
+    },
+    {
+      "id": "fontfree-source-route-and-packager",
+      "status": "pass",
+      "detail": "The private sanitized loader matches the locked SHA-256 above; the 336 approved source inputs exclude the raw mixed loader. Stock boot IPL3, generated stock ipl3.h and external font assets are absent from the staged tree. The PROD=1 source object list and linker path are recorded, and the pinned n64.mk hook maps N64_ROM_HEADER to n64tool --header; the packager copies that file when supplied. The committed lock and Plan 03 now authorize only private guarded tool use with a no-payload placeholder and exactly one verified custom header. The stock/default IPL3 route remains explicitly blocked."
+    },
+    {
+      "id": "guest-contract",
+      "status": "pass",
+      "detail": "The authored contract pins tendies64 libdragon 21 plus LF as 23 bytes with SHA-256 96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563. The guest asserts volatile 3 multiplied by 7, emits output only after debug initialization and assertion, and exposes distinct failure codes 11/12 and success BREAK 13. The Makefile requires one existing nonempty N64_ROM_HEADER. No guest was compiled."
+    },
+    {
+      "id": "strict-29-profile-sweep",
+      "status": "pass",
+      "detail": "The retained receipt binds Phase 15 base 00fd12eabc26a86b1166d5126ff9a836f43cbf53 and implementation head dfdc46652dd6d8b554682712a0f6d07c569081cf. Both trees contain matching 29-ID rosters, 29 per-ID profile digests and 29 admitted tick-zero witnesses; all private receipt/raw/sorted hashes match the portable evidence. The comparison has 2,763 shared observations, zero differences and zero head-only rows. The current strict-roster mutation selftest passed."
+    },
+    {
+      "id": "manifest-and-frozen-surfaces",
+      "status": "pass",
+      "detail": "The root fixtures/manifest.json has identical Git blob 75e8ac926739271ab46c1bc003bbcf295bb6219b at base and tip. No interval path changes the public include/ABI, result-v2 protocol, profile registry or oracle-authority checker. The phase-local manifest route remains local-only and outside registration/CI; no CTest oracle-authority gate was needed because the root manifest is unchanged."
+    },
+    {
+      "id": "rights-provenance-and-pii",
+      "status": "pass",
+      "detail": "Before commit, the tree rights/provenance scan examined 1,786 files, including this review receipt, with zero findings; the exact Wave 1 range scan examined 47 history objects with zero findings. The tree PII scan examined 1,786 files with zero findings; the exact Wave 1 range scan examined 18 commits with zero findings."
+    },
+    {
+      "id": "generated-output-and-publication-scope",
+      "status": "pass",
+      "detail": "No Phase 16 guest build directory, custom boot header, ROM, or guest output exists. No ROM bytes or font payload are committed; the candidate and generated build remain local and gated."
+    }
+  ],
+  "review_iterations": [
+    {
+      "reviewed_commit": "f1d9179cbcc9c4d9bc26b2134943d488bc451af7",
+      "reviewed_tree": "9e4cad6a0f1377b416255b489b9da820c95b99a3",
+      "verdict": "blocked",
+      "finding_ids": ["W1-001"]
+    },
+    {
+      "reviewed_commit": "5cf4bde585ff91594dbf8cbed2a8943d0b4a1be5",
+      "reviewed_tree": "02e9ed1b77befe3f38da0f82551c6cdb1a60a3d7",
+      "verdict": "blocked",
+      "finding_ids": ["W1-002"]
+    },
+    {
+      "reviewed_commit": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+      "reviewed_tree": "16b7f3d61517f89efea600a3563f314c8c13b082",
+      "verdict": "pass",
+      "finding_ids": []
+    }
+  ],
+  "verdict": "pass",
+  "next_gate": "Plan 16-03 may begin its private local build under the explicit input, exact-header, and byte-composition gates. This review does not authorize supervisor use or clear generated boot/ROM rights; the downstream composition review must pass first."
+}
