@@ -36,6 +36,12 @@ reopen the choice without materially new evidence.
   assets and archive parsers as rights-bearing or untrusted inputs. Do not
   commit, use in public CI, or redistribute protected material without
   documented permission. A hash proves identity, not rights.
+- Owner direction (2026-12-05): within an already approved local-only guest
+  scope, make as many bounded candidate runs as needed without per-run
+  authorization. If repeated prelaunch failures show the approach is stuck,
+  stop, sanity-check the evidence, fan out a game plan, and continue with the
+  recommended correction. This applies to local candidate runs, not rights,
+  publication, physical-test, cost, destructive-action, or out-of-scope stops.
 - Tie support statements to exact machine/region/boot/expansion/peripheral
   profiles, build identity and evidence tier. A boot, screenshot, test score,
   output hash, or agreement with another emulator alone does not establish

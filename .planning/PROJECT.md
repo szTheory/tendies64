@@ -159,6 +159,10 @@ promotes it.
   justify it. This does not relax provenance or rights checks.
 - Keep the Phase 16 font-free IPL3 path. Do not adapt the stock boot font
   without written permission; create an original font if the project needs one.
+- Local candidate runs within the approved local-only rights and bounds may be
+  repeated as needed without per-run approval. If repeated prelaunch errors
+  show the approach is stuck, pause and independently sanity-check the plan
+  before continuing.
 
 ### Hardware facts (Nintendo manuals via archival mirrors; recheck before use as requirements)
 

@@ -158,8 +158,8 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 **Wave 10** *(review complete; guest criteria remain blocked)*
 - [x] 17-11-PLAN.md — Independently review attempt 02 and decide whether Phase 17's guest criteria passed.
 
-**Wave 11** *(owner decision required before any candidate launch)*
-- [ ] 17-12-PLAN.md — Use the corrected v1 fixture identity and input bindings for one separately authorized local attempt 03.
+**Wave 11** *(local attempts authorized within the reviewed scope)*
+- [ ] 17-12-PLAN.md — Use the corrected v1 fixture identity and input bindings for local attempt 03; continue with evidence-based corrections if needed.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
@@ -247,5 +247,5 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 16. Audited Guest Build and First Run | 8/8 | Complete    | 2026-12-05 |
-| 17. Exact ROM Boot and Bounded Result | 11/12 | Blocked on owner decision | - |
+| 17. Exact ROM Boot and Bounded Result | 11/12 | In Progress | - |
 | 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |

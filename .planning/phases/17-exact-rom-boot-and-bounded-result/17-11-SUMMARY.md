@@ -68,7 +68,7 @@ status: complete
 
 The guest never launched, so the required prepared IPL3 entry, font-free IPL3 execution, ELF handoff, expected output, completion event, and guest-tick bound have no observation. All four Phase 17 requirements remain partial/open, and Phase 18 stays gated.
 
-The exact command defect is now known. A valid v1 invocation must supply the pinned fixture ID `phase16-libdragon-guest`, ROM digest `bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979`, and the bound input size/hash; it must omit `--capture-out`. The previously authorized invocation is consumed. A separate plan is prepared for review, but launching another candidate still needs a new owner decision.
+The exact command defect is now known. A valid v1 invocation must supply the pinned fixture ID `phase16-libdragon-guest`, ROM digest `bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979`, and the bound input size/hash; it must omit `--capture-out`. At the time Plan 11 closed, attempt 02's one-run authorization was consumed. The owner has since authorized repeated local runs within this same approved scope; Plan 12 carries out the corrected argv without another approval step.
 
 ---
 *Phase: 17-exact-rom-boot-and-bounded-result*
