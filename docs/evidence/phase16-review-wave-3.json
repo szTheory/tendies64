@@ -681,6 +681,17 @@
       "detail": "Task-owned archive root was removed and absence verified before receipt creation."
     }
   ],
+  "seal_confirmation": {
+    "task_1_receipt_commit": "a05707ef1abc3d98d5f8221976cc9a294927a40d",
+    "post_commit_verification": "pass",
+    "reviewed_commit": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+    "reviewed_tree": "1939adcb32a2f5a019ddc7d42dfc74ba6adafe2b",
+    "run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "local_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "scratch_root_removed": true,
+    "next_plan": "16-04 may proceed after this committed receipt; no guest or supervisor was run during review.",
+    "confirmed_at_utc": "2026-12-05 04:16:37 UTC"
+  },
   "findings": [],
   "open_blockers": [],
   "verdict": "pass"
