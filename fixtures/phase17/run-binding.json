@@ -1,0 +1,140 @@
+{
+  "schema": "t64.phase17-run-binding",
+  "schema_version": 1,
+  "artifact_id": "phase16-libdragon-guest",
+  "profile": {
+    "id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1"
+  },
+  "phase16": {
+    "manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+    "rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9"
+  },
+  "boot_policy": {
+    "path": "fixtures/phase17/boot-policy.json",
+    "sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
+  },
+  "source": {
+    "bytes": 1263,
+    "path": "fixtures/phase16/guest.c",
+    "repo": "https://github.com/szTheory/tendies64",
+    "revision": "3f24c2589c1d8efad957cafd5b67974ab63f965d",
+    "sha256": "72519becb9a37a70c8a8e9cdfe7d111e14d843d267f03ea852b571bb4140d726",
+    "rights": "authored-here"
+  },
+  "rom": {
+    "bytes": 131072,
+    "format": "z64",
+    "magic": "80371240",
+    "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+    "order": "canonical-z64-big-endian"
+  },
+  "boot": {
+    "route": "prepared-libdragon-fontfree-ipl3",
+    "phase16_route": "source-derived-fontfree",
+    "header_input": {
+      "bytes": 5584,
+      "sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9"
+    },
+    "packaged_header": {
+      "bytes": 5584,
+      "sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f"
+    },
+    "ipl3_payload": {
+      "bytes": 5520,
+      "offset": 64,
+      "sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631"
+    },
+    "boot_ranges": [
+      {
+        "bytes": 2700,
+        "name": "IPL3 DMEM stage including cartridge header",
+        "offset": 0,
+        "sha256": "f492f8a48164f2dba7bd3f6357534fd2a92f2d9dfd9aba42fae943ebdc36c8f5"
+      },
+      {
+        "bytes": 8,
+        "name": "IPL3 signature",
+        "offset": 4088,
+        "sha256": "72a42df47baa33ba70d61f0bdc6cff6d4044fd1327961376b2053207e2f68d2d"
+      },
+      {
+        "bytes": 64,
+        "name": "iQue trampoline",
+        "offset": 4096,
+        "sha256": "78bb63e497adbaeb45eb6a0e20b34ff77c9671333a8db149918803ab83f9c016"
+      },
+      {
+        "bytes": 1424,
+        "name": "loader stage 2/3",
+        "offset": 4160,
+        "sha256": "22272476012555f62d16c8caa9c54549d030b3edd1ab059070df10941bcff418"
+      }
+    ],
+    "stage2": {
+      "descriptor_offset": 4424,
+      "descriptor_bytes": 8,
+      "data_offset": 4432,
+      "data_bytes": 1160,
+      "sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+      "entry_pc": "0x803ffb78"
+    },
+    "loader_stage3_entry": "0xb0001040",
+    "elf_entry": "0x80000400",
+    "compressed_elf": {
+      "rom_offset": 6656,
+      "bytes": 79416,
+      "sha256": "2e3e989912ece003292b2829c2758a7fba6b253f6d7d65a6b17464d876e542c1",
+      "decoded_load_sha256": "786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f"
+    }
+  },
+  "completion": {
+    "symbol": "t64_phase16_completion_break",
+    "pc": "0x8000e9a8",
+    "instruction_bytes": "000d000d",
+    "break_code": 13,
+    "file_offset": 63912,
+    "compressed_content_verified": true
+  },
+  "expected": {
+    "assertion": {
+      "lhs": 3,
+      "operator": "multiply",
+      "rhs": 7,
+      "result": 21,
+      "derivation": "Independent hand arithmetic: 3 groups of 7 equal 21."
+    },
+    "transcript": "tendies64 libdragon 21\n",
+    "bytes": 23,
+    "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "source": "Independent literal and hand arithmetic authored before guest execution; not derived from a runner observation."
+  },
+  "input_schedule": {
+    "id": "phase16-empty-t64-input-v1",
+    "schema": "t64.input",
+    "schema_version": 1,
+    "events": [],
+    "utf8": "{\"events\":[],\"schema\":\"t64.input\",\"schema_version\":1}\n",
+    "bytes": 54,
+    "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+    "source": "Exact empty schedule form authored by scripts/build-boot-fixtures.sh for hello.input.json, including the final LF."
+  },
+  "limits": {
+    "guest_tick_cap": 600000,
+    "watchdog_ms": 30000
+  },
+  "rights": {
+    "source_status": "authored-here",
+    "binary_status": "cleared",
+    "ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "member_ledger_json_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+    "member_ledger_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc",
+    "distribution": [
+      "local-only"
+    ],
+    "toolchain_and_tool_binaries_conveyed": false
+  },
+  "correction_review_sha256": "8c4e9a086b8694b4925a478f8e212cfd8e01e3856a880aed32a68ec8afb19761"
+}

@@ -178,6 +178,9 @@ static const t64_real_fixture fixtures[] = {
      7568u, "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k",
      "9dfb90d8055b822a1767be1c5594d1b2d904f042ef6fe82f2e7a3243e5756578",
      UINT32_C(0x80000820), false, T64_REAL_GUEST_TICKS_LONG_CAP, 0u, NULL},
+#ifdef T64_ENABLE_PHASE17_LOCAL
+#include <t64_phase17_fixture.inc>
+#endif
 };
 
 const t64_real_fixture *t64_real_fixture_find_bytes(

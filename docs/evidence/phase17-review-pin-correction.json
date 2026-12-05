@@ -1,0 +1,43 @@
+{
+  "schema": "t64.phase17-pin-correction-review",
+  "schema_version": 1,
+  "prior_review": {
+    "path": "docs/evidence/phase17-review-wave-1.json",
+    "sha256": "f9afd7f19e1c1ffb16edc03837e65d42c1bbb559132e8691149516c4e71e321b",
+    "profile_sha256": "b5156d83b3132bc1e836ec0b15458b032e3ce22e4c062fa206e1337bf5143b86"
+  },
+  "pin_mismatches": [
+    {
+      "file": "core/t64_phase17_boot_pins.h",
+      "macro": "T64_PHASE17_PAYLOAD_SHA256_BYTES",
+      "prior_sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c1f59900a173631",
+      "expected_sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631"
+    },
+    {
+      "file": "core/t64_phase17_boot_pins.h",
+      "macro": "T64_PHASE17_ROM_SHA256_BYTES",
+      "prior_sha256": "bdc26cf055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "expected_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979"
+    }
+  ],
+  "correction": {
+    "disposition": "corrected-mismatched-profile-pins",
+    "source_sha256": "dcacdb9f71744e3b82fa4a0b6501c3c5443167aa4a04a6fcb6949489031cdbef",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1"
+  },
+  "reviewed_commit": "f2a1d8cb25e91b2582d657e1bf490ef394ae284a",
+  "reviewed_tree": "85a455ac7b1e3ce6cd3ed401a9999e8cc308b255",
+  "reviewer": "independent Codex core reviewer",
+  "verdict": "pass",
+  "findings": [],
+  "open_blockers": [],
+  "changed_paths": [
+    "core/t64_phase17_boot_pins.h",
+    "core/tests/test_phase17_admission.c"
+  ],
+  "source_sha256": {
+    "core/t64_phase17_boot_pins.h": "dcacdb9f71744e3b82fa4a0b6501c3c5443167aa4a04a6fcb6949489031cdbef",
+    "core/tests/test_phase17_admission.c": "cccac903d9436af67707ec416f44803d0016101c2777ab2359c9ed200b0b904a"
+  },
+  "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1"
+}
