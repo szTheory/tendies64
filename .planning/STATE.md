@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 10 ready; one corrected local attempt authorized
-last_updated: "2026-12-05T17:31:14Z"
+stopped_at: Phase 17 Plan 11 independent review in progress
+last_updated: "2026-12-05T18:01:44Z"
 last_activity: 2026-12-05
-last_activity_desc: Plan 09 independently reviewed the prelaunch usage failure and 29-profile continuity; the owner authorized one separately planned corrected local attempt
-state_head: 8ac1da2b4f0cb3f517c82515200c5f53dc0a61c0
+last_activity_desc: Plan 10's one corrected invocation exited 2 before child launch due argument validation; no guest progressed and the additional attempt authorization is consumed
+state_head: 115db2b4d4687689c3ece85941c3da3189ef2fa0
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 19
-  completed_plans: 17
+  completed_plans: 18
   percent: 33
 ---
 
@@ -30,15 +30,15 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 10 of 11
-Status: Ready for one corrected local candidate invocation
-Last activity: 2026-12-05 — Plan 09 review passed; the owner authorized exactly one corrected invocation after the prior usage error
+Plan: 11 of 11
+Status: Ready for independent review of attempt 02
+Last activity: 2026-12-05 — Plan 10 exited 2 before child launch due argument validation; no guest progress occurred
 
 Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
-- v1.4 has three phases and no completed plans. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
+- v1.4 has three phases and 18 executed plans. Phase 16 is complete, Phase 17 is in progress, and Phase 18 has not started. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
 - v1.3 closed with 38 plans. Its 17-plan Phase 13 exception does not carry forward. The final v1.3 cold macOS gate ran in 689 of the 750 allowed seconds. See the [v1.3 audit](milestones/v1.3-MILESTONE-AUDIT.md) and [retrospective](RETROSPECTIVE.md).
 
 **Per-Plan Metrics:**
@@ -60,6 +60,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P07 | 72m | 2 tasks | 10 files |
 | Phase 17 P08 | 16m | 2 tasks | 3 files |
 | Phase 17 P09 | 52m | 2 tasks | 5 files |
+| Phase 17 P10 | 32m | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -84,11 +85,11 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Keep first_failure additive and local to the unreleased Phase 17 v1 protocol; preserve existing v1 verdict/status meanings and the t64.result v1/v2 and core v2 ABI.
 - [Phase 17]: Preserve the documented historical P-PRIVATE-PATH findings without rewriting history. Current-tree scan is clean; nine old absolute workspace links remain in history. No credentials, email, or ROM payload was found.
 - [Phase 17]: Use the exact local executable paths and corrected hashes in the additive binary rebind section of the Plan 07 receipt; the original mismatched values remain recorded there.
-- [Phase 17]: Plan 08's invocation rejected duplicate `--real` and `--real-run-v1` mode flags before child launch. Plan 09 passed its independent review and retained 29-profile continuity. The owner then authorized exactly one separately planned corrected local invocation in Plan 10 (`attempt-02`), removing the redundant `--real`; no further candidate invocation is authorized after it.
+- [Phase 17]: Plan 08's invocation rejected duplicate `--real` and `--real-run-v1` mode flags before child launch. Plan 09 passed its independent review and retained 29-profile continuity. The owner then authorized exactly one separately planned corrected local invocation in Plan 10 (`attempt-02`), removing the redundant `--real`; this invocation was refused during argument validation before child launch, and the authorization is consumed. No further candidate invocation is authorized.
 
 ### Pending Todos
 
-- Execute Plan 10's one corrected local candidate invocation, then Plan 11 independently reviews the raw result. If the Phase 17 guest criteria do not pass, keep Phase 18 gated and request an owner decision before any further candidate work.
+- Plan 11 independently reviews attempt 02 and its source-backed argument-validation failure. Phase 18 remains gated. Any further candidate invocation requires a new owner decision and a separate plan.
 
 ### Standing Gates
 
@@ -107,10 +108,10 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-05T17:31:14Z
-Stopped at: Phase 17 Plan 10 ready
+Last session: 2026-12-05T18:01:44Z
+Stopped at: Phase 17 Plan 11 independent review in progress
 Resume file: None
 
 ## Operator Next Steps
 
-Run Plan 10's single corrected local attempt (`attempt-02`), then independently review it under Plan 11. Keep Phase 18 gated unless guest boot, output, completion and bounded-result criteria genuinely pass.
+Complete Plan 11's independent review of attempt 02. Keep Phase 18 gated because neither attempt reached guest execution; any additional run needs a new owner decision.
