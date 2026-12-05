@@ -1,0 +1,471 @@
+{
+  "artifact": {
+    "bytes": 131072,
+    "distribution": [
+      "local-only"
+    ],
+    "format": "z64",
+    "path": "build/phase16/guest/libdragon-guest.z64",
+    "profile_id": null,
+    "registered": false,
+    "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979"
+  },
+  "attempt_number": 1,
+  "boot": {
+    "boot_elf": {
+      "bytes": 11176,
+      "map_sha256": "991cfa9aeb033d83d526637aceb67cbf9bf7e151faee456706c9897996d0d483",
+      "sha256": "80a94e273ea5561309cbee6c0554dd57fdb42517857cb32c8791f7259dc68f15"
+    },
+    "boot_ranges": [
+      {
+        "bytes": 2700,
+        "name": "IPL3 DMEM stage including cartridge header",
+        "offset": 0,
+        "sha256": "f492f8a48164f2dba7bd3f6357534fd2a92f2d9dfd9aba42fae943ebdc36c8f5"
+      },
+      {
+        "bytes": 8,
+        "name": "IPL3 signature",
+        "offset": 4088,
+        "sha256": "72a42df47baa33ba70d61f0bdc6cff6d4044fd1327961376b2053207e2f68d2d"
+      },
+      {
+        "bytes": 64,
+        "name": "iQue trampoline",
+        "offset": 4096,
+        "sha256": "78bb63e497adbaeb45eb6a0e20b34ff77c9671333a8db149918803ab83f9c016"
+      },
+      {
+        "bytes": 1424,
+        "name": "loader stage 2/3",
+        "offset": 4160,
+        "sha256": "22272476012555f62d16c8caa9c54549d030b3edd1ab059070df10941bcff418"
+      }
+    ],
+    "header_input": {
+      "bytes": 5584,
+      "sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9"
+    },
+    "header_variable": "N64_ROM_HEADER",
+    "ipl3_payload": {
+      "bytes": 5520,
+      "offset": 64,
+      "sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631"
+    },
+    "loader_path": "build/phase16/intake/sdk-fontfree/boot/loader.c",
+    "loader_sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552",
+    "objects": [
+      {
+        "object": "sdk/boot/build/entropy.o",
+        "object_bytes": 1524,
+        "object_sha256": "6a678a4a4a91ecd55980763c2a0dbc31fa6b5d438b6a1a027451039dc0b2a5a2",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/entropy.c",
+        "source_bytes": 1547,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "a1a88ca359593e849b04fc497b9affd83c18846f428ea2238fa53284c9be9543"
+      },
+      {
+        "object": "sdk/boot/build/ipl3.o",
+        "object_bytes": 3092,
+        "object_sha256": "ba33ff06da9b3e8cbd516bacc972aaeb50ae2140ef9e0d4cb1b02b6a5fc7562b",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/ipl3.c",
+        "source_bytes": 14226,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "3e3222951a096130c2628fa80110612c1ae5e4ee3b612c5b59e83aa37537f4dc"
+      },
+      {
+        "object": "sdk/boot/build/ique_trampoline.o",
+        "object_bytes": 1032,
+        "object_sha256": "d83aedadcd62191bb3ef6a5bb57c8434c4df88e10ca3e5289a4c52d90efdc86c",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/ique_trampoline.S",
+        "source_bytes": 1748,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "c858ba2c84336b0a6b2c830a4adb112cc797f677afc793fe36e6e42a9c9273aa"
+      },
+      {
+        "object": "sdk/boot/build/loader.o",
+        "object_bytes": 3396,
+        "object_sha256": "bc648d98def34cd8cee1a4964f13b1622228ed85c2e47a799d6b6d1262147612",
+        "rights": "pinned libdragon root Unlicense; font-free derived loader used",
+        "source": "build/phase16/intake/sdk-fontfree/boot/loader.c (staged at sdk/boot/loader.c)",
+        "source_bytes": 11217,
+        "source_rights_basis": "derived from pinned boot source under The Unlicense; glyph table/text removed",
+        "source_sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552"
+      },
+      {
+        "object": "sdk/boot/build/minidragon.o",
+        "object_bytes": 1264,
+        "object_sha256": "83735e82fcccdb05f6bc26d27a6cece763db49d0b21a7d3e6b6c9db2dcd41914",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/minidragon.c",
+        "source_bytes": 325,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "568c20e530b8f32157aa589f7cfb491bf8228a6aa73a0959eab040d6db899aeb"
+      },
+      {
+        "object": "sdk/boot/build/rdram.o",
+        "object_bytes": 3936,
+        "object_sha256": "2cd5f36c5d6fd7e7d4521b8d50b23292e1045f009fbc89ae3249031e3b7e34bb",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/rdram.c",
+        "source_bytes": 19168,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "434e29377c6444f1128841d54ccba0ef6a6e663567546720cbd12fa3e62883a1"
+      }
+    ],
+    "packaged_header": {
+      "bytes": 5584,
+      "sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f"
+    },
+    "route": "source-derived-fontfree",
+    "stock_default_inputs": "excluded"
+  },
+  "case_id": "standard-libdragon-first-attempt",
+  "case_inventory": [
+    {
+      "artifact": {
+        "bytes": 4280,
+        "manifest": "fixtures/manifest.json",
+        "manifest_entry_id": "hello-openipl3",
+        "path": "build/fixtures/hello.z64",
+        "registered_profile_id": "ntsc-cart-4m-openipl3-warm-v1",
+        "sha256": "fa276cc175a4e764b6fd5413193c44b51f38fd8135e33e400032827e02f27c7c"
+      },
+      "expected": {
+        "bytes": 30,
+        "sha256": "86594505bea53c9843f9eaf07e4cf0121cbe0055670324674fd8385c88ffd18e",
+        "source": "Independent literal in scripts/build-boot-fixtures.sh; not read from runner output.",
+        "transcript": "Tendies64 hello via open IPL3\n"
+      },
+      "guest_tick_cap": 530500,
+      "id": "registered-hello-entry-control",
+      "input_schedule_id": "phase16-empty-t64-input-v1",
+      "pass_interpretation": "A pass requires the registered profile's existing build-bound completion check and this exact control transcript. It checks the existing harness entry only and does not establish that the candidate boot route ran.",
+      "role": "harness-entry-check",
+      "wall_ms": 30000
+    },
+    {
+      "artifact": {
+        "distribution": [
+          "local-only"
+        ],
+        "id": "phase16-libdragon-guest",
+        "identity": {
+          "fields": [
+            "rom.sha256",
+            "rom.bytes"
+          ],
+          "source": "fixtures/phase16/run-binding.json and fixtures/phase16/manifest.json, sealed after the Plan 03 build checks and before any supervisor launch"
+        },
+        "registered": false,
+        "runtime_profile_id": null
+      },
+      "boot_ref": "#/boot",
+      "completion_ref": "#/completion",
+      "expected_ref": "#/expected",
+      "guest_tick_cap": 600000,
+      "id": "standard-libdragon-first-attempt",
+      "input_schedule_id": "phase16-empty-t64-input-v1",
+      "pass_interpretation": "Only a validated guest pass satisfying the independent output, build-bound completion, and declared font-free boot-path contract counts. Admission or boot refusal is retained as the first-attempt result, not a guest pass.",
+      "role": "single-local-candidate-attempt",
+      "wall_ms": 30000
+    }
+  ],
+  "case_role": "single-local-candidate-attempt",
+  "classification": {
+    "candidate_sha256_in_compiled_fixture_table": false,
+    "class": "prelaunch-exact-fixture-identity-refusal",
+    "exact_candidate_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+    "file_bytes": 131072,
+    "file_type": "regular",
+    "first_reached_gate": "The supervisor accepted a regular file within its size limit, read and hashed it, then found no exact size-and-SHA-256 row in the compiled t64_real_fixture table.",
+    "guest_capture": "not-produced",
+    "guest_progress": "none",
+    "guest_result": "not-produced",
+    "guest_tick": 0,
+    "input_snapshot": "not-reached",
+    "maximum_fixture_bytes": 67108864,
+    "meta_report": "not-produced",
+    "runner_launch": "not-started",
+    "within_size_limit": true
+  },
+  "command": {
+    "argv": [
+      "build/phase16/native/runner/t64-supervisor",
+      "--real",
+      "--result",
+      "build/phase16/first-attempt/result.json",
+      "--meta",
+      "build/phase16/first-attempt/run.meta",
+      "--work-dir",
+      "build/phase16/first-attempt",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "600000",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--input",
+      "build/phase16/empty.input.json",
+      "--capture-out",
+      "build/phase16/first-attempt/guest.log"
+    ],
+    "cwd": "repository-root"
+  },
+  "completion": {
+    "break_code": 13,
+    "compressed_content_verified": true,
+    "disassembly": "break 0xd",
+    "file_offset": 63912,
+    "instruction_bytes": "000d000d",
+    "pc": "0x8000e9a8",
+    "segment": {
+      "align": 4096,
+      "filesz": 119160,
+      "flags": "RWE",
+      "memsz": 121136,
+      "offset": 5120,
+      "paddr": 2147484672,
+      "vaddr": 2147484672
+    },
+    "symbol": "t64_phase16_completion_break"
+  },
+  "contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+  "evidence_limits": [
+    "This refusal is not a guest boot failure or guest pass.",
+    "No IPL3 entry, loader handoff, guest output, or completion event was observed.",
+    "The result is software evidence for this exact local artifact and supervisor build only; it makes no broad compatibility or hardware-accuracy claim."
+  ],
+  "expected": {
+    "assertion": {
+      "derivation": "Independent hand arithmetic: 3 groups of 7 equal 21.",
+      "lhs": 3,
+      "operator": "multiply",
+      "result": 21,
+      "rhs": 7
+    },
+    "bytes": 23,
+    "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "source": "Independent literal and hand arithmetic authored before guest execution; not derived from a runner observation.",
+    "transcript": "tendies64 libdragon 21\n"
+  },
+  "guest_tick_cap": 600000,
+  "input_schedule": {
+    "bytes": 54,
+    "events": [],
+    "id": "phase16-empty-t64-input-v1",
+    "schema": "t64.input",
+    "schema_version": 1,
+    "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+    "source": "Exact empty schedule form authored by scripts/build-boot-fixtures.sh for hello.input.json, including the final LF.",
+    "utf8": "{\"events\":[],\"schema\":\"t64.input\",\"schema_version\":1}\n"
+  },
+  "intent_created_utc": "2026-12-05T04:55:44.877870Z",
+  "native_build": {
+    "build_ids": {
+      "runner": "t64-runner-v1-7342174a48457715f7ecd34396001f72e5e19397cd23de5e756e24a3aeffce64",
+      "supervisor": "0.0.0+synthetic"
+    },
+    "configuration": {
+      "CMAKE_C_COMPILER": "AppleClang 21.0.0.21000101",
+      "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+      "T64_WERROR": true,
+      "build_type": "Release",
+      "compile_commands_sha256": "78d69a6f45504600304aa547d7df9f7064eda737b4e64b3dd494b4c492427d2a",
+      "generator": "Ninja"
+    },
+    "executables": {
+      "result_checker": {
+        "bytes": 88880,
+        "path": "build/phase16/native/runner/t64-result-check",
+        "sha256": "042d6a29d34a8f203bc4192e791a7e38d460a18db3148d2783742f9d14df4b36"
+      },
+      "runner": {
+        "bytes": 655056,
+        "path": "build/phase16/native/runner/t64-runner-real",
+        "sha256": "a8d1cdfe5ca110fe989c22889e612717aff3d1f7429e45317325d3add70a8f3c"
+      },
+      "supervisor": {
+        "bytes": 434320,
+        "path": "build/phase16/native/runner/t64-supervisor",
+        "sha256": "b999ba696351e4845b5b63b09c02cd2f227633c85a80e6f2e6a5921f8c8bdbf9"
+      }
+    },
+    "receipt_sha256": "f07abc5af6e3fbb84e57bd2aefefec053c211578ffdb4ef2bfabdaa13c6b6989",
+    "source_revision": "b31c45d9dacababf54892f83ae75c4e7e60a1c4d"
+  },
+  "phase17_handoff": {
+    "first_boundary": "exact fixture table identity",
+    "guest_boot_path_observed": false,
+    "required_next_evidence": "Resolve candidate admission under the next approved plan, then retain the original attempt and use the saved ROM, custom header, ELF, supervisor/runner binaries, and sealed result without repeating this candidate run."
+  },
+  "phase_local_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+  "pre_run_load_averages": [
+    3.12,
+    5.18,
+    7.08
+  ],
+  "raw_output_hashes": {
+    "capture_hash_manifest_sha256": "09367b057b5afce105b31639fc5e17184b0a2e2300ae19bfaf76fcb90765e583",
+    "guest_capture": {
+      "bytes": null,
+      "present": false,
+      "sha256": null
+    },
+    "intent_sha256": "68f55069e5d204769855d4d75e007d480812a7200f8506b8788ffd9c3591ed69",
+    "meta": {
+      "bytes": null,
+      "present": false,
+      "sha256": null
+    },
+    "process_status": {
+      "bytes": 30,
+      "present": true,
+      "sha256": "146b74cc2d03a930fa9693d40e0b78fee3297005dc90a34b081960e225bdd47b"
+    },
+    "result": {
+      "bytes": 529,
+      "present": true,
+      "sha256": "cfd99ff6440e0ada3b6772da350fdbeed561a20ec77f36fa78830bb6b8763e74"
+    },
+    "supervisor_stderr": {
+      "bytes": 0,
+      "present": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stdout": {
+      "bytes": 0,
+      "present": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "raw_result": {
+    "counts": {
+      "log_bytes": "0",
+      "log_bytes_total": "0"
+    },
+    "detail": "refusal",
+    "guest_stop": {
+      "bound_tick": "600000",
+      "kind": "refused"
+    },
+    "guest_tick": "0",
+    "instruction_count": "0",
+    "milestones": [],
+    "null_prelaunch_fields": [
+      "build_id",
+      "fixture_id",
+      "fixture_sha256",
+      "input_digest",
+      "ipl3_payload_sha256",
+      "ipl3_sha256",
+      "log_sha256",
+      "profile_digest",
+      "profile_id",
+      "source_revision",
+      "state_digest"
+    ],
+    "outcome": "harness-error",
+    "schema": "t64.result",
+    "schema_version": 2
+  },
+  "recipe": {
+    "build_driver_sha256": "79830732acf2a4ddb3c1973944599f8de1b41eea2266b65940518e28dd0ad45d",
+    "bytes": 758,
+    "command": "N64_INST=/work/prefix N64_GCCPREFIX=/opt/libdragon make -j1 V=1 -f /work/guest-source/Makefile BUILD_DIR=. SOURCE_DIR=/work/guest-source N64_ROM_HEADER=/work/fontfree-ipl3.z64 N64_TOOL=/work/prefix/bin/n64tool N64_BACKTRACE_FILE_PREFIX=phase16 libdragon-guest.z64",
+    "makefile_path": "build/phase16/guest/guest-source/Makefile",
+    "package_driver_sha256": "7805e8092cb5387f0a96b3440849803267497c040f35fff6782d89df157991de",
+    "pinned_n64_mk_sha256": "7a3aa19e4d2f4aa145b503bf757d59eadb908c6b984c99a4d729f909cf8b7a43",
+    "sha256": "ee8c7d2d41327a19d34b2a1c80f056da2a50aace767a8c6cbf0c5886be8e4a31",
+    "target": "libdragon-guest.z64"
+  },
+  "result_bytes": 529,
+  "result_sha256": "cfd99ff6440e0ada3b6772da350fdbeed561a20ec77f36fa78830bb6b8763e74",
+  "result_validation": {
+    "accepted": true,
+    "checker_sha256": "042d6a29d34a8f203bc4192e791a7e38d460a18db3148d2783742f9d14df4b36",
+    "command": "build/phase16/native/runner/t64-result-check result build/phase16/first-attempt/result.json",
+    "exit_code": 0
+  },
+  "review": {
+    "open_blockers": [],
+    "receipt_path": "docs/evidence/phase16-review-wave-3.json",
+    "receipt_sha256": "d65f735c6db9eb47a989aff82a1ab9b6cb9e0092ce09454e6e6a74d5073146ec",
+    "reviewed_commit": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+    "reviewed_tree": "1939adcb32a2f5a019ddc7d42dfc74ba6adafe2b",
+    "verdict": "pass"
+  },
+  "rights_and_custody": {
+    "binary_status": "cleared",
+    "distribution": [
+      "local-only"
+    ],
+    "payload_path_present": false,
+    "raw_local_evidence_path": "build/phase16/first-attempt",
+    "rights_evidence_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "rom_and_elf_committed": false,
+    "source_status": "authored-here"
+  },
+  "run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+  "schema": "t64.phase16-first-attempt.v1",
+  "sdk": {
+    "lock_sha256": "287026069f3b29ce229285b88b70de1f2749169439c6ccaefea7579f3a6de4ee",
+    "repository": "https://github.com/n64brew/libdragon",
+    "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+    "source_fetch_receipt_sha256": "ff4f1b7b65a820efca32856093550cafb47630521647820932dcaf891812a3e1"
+  },
+  "setup_control": {
+    "case_id": "registered-hello-entry-control",
+    "detail": "positive-match",
+    "expected_transcript_bytes": 30,
+    "expected_transcript_sha256": "86594505bea53c9843f9eaf07e4cf0121cbe0055670324674fd8385c88ffd18e",
+    "guest_capture_sha256": "86594505bea53c9843f9eaf07e4cf0121cbe0055670324674fd8385c88ffd18e",
+    "guest_tick": "530438",
+    "outcome": "pass",
+    "result_checker_exit_code": 0,
+    "result_sha256": "2b74a982328836856c04e4da9dfabaaf6944673de07193efdbee17ac2b0de105",
+    "supervisor_exit_code": 0
+  },
+  "single_attempt": true,
+  "source": {
+    "bytes": 1263,
+    "path": "fixtures/phase16/guest.c",
+    "repo": "https://github.com/szTheory/tendies64",
+    "revision": "3f24c2589c1d8efad957cafd5b67974ab63f965d",
+    "sha256": "72519becb9a37a70c8a8e9cdfe7d111e14d843d267f03ea852b571bb4140d726"
+  },
+  "supervisor_process": {
+    "exit_code": 1,
+    "signal": null
+  },
+  "toolchain": {
+    "components": {
+      "binutils": "2.45",
+      "gcc": "16.2.0",
+      "gdb": "16.2",
+      "gmp": "6.3.0",
+      "mpc": "1.3.1",
+      "mpfr": "4.2.1",
+      "newlib": "4.4.0.20231231"
+    },
+    "gcc_sha256": "69b0982faffa31a1ec38a881048427cd9b011cd23f3356050a393d588419dfff",
+    "gcc_version": "mips64-elf-gcc (GCC) 16.2.0",
+    "host_gcc": "13.3.0",
+    "host_image_id": "sha256:7d95db24dde3481619581f7e0b06b1aaa57d1aab2cf0e1da0521c5309a308212",
+    "host_image_platform": "linux/amd64",
+    "host_image_repository_digest": "catthehacker/ubuntu@sha256:51fdb5d2f9f4c747cf3966512cd691a090792517d77a22b33b928fad231ff790",
+    "host_make": "GNU Make 4.3",
+    "network": "none",
+    "package_asset_id": 564528692,
+    "package_bytes": 105106762,
+    "package_license": "GPLv3",
+    "package_release_id": 90302202,
+    "package_sha256": "fac8e6572493a66468b7d45df41b042f90b1a630ec96aa218bd5fb1f320a0a4d",
+    "pull": "never"
+  },
+  "wall_ms": 30000
+}
