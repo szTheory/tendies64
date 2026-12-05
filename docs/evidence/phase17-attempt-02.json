@@ -1,0 +1,205 @@
+{
+  "artifacts": {
+    "guest_capture": {
+      "path": "build/phase17/attempt-02/guest.log",
+      "present": false
+    },
+    "run_meta": {
+      "path": "build/phase17/attempt-02/run.meta",
+      "present": false
+    },
+    "supervisor_stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "attempt_id": "attempt-02",
+  "authorization": "One corrected local invocation after the independent Plan09 review; no further candidate invocation authorized.",
+  "classification": {
+    "guest_boot_or_completion_claim": false,
+    "next_action": "Plan 11 independently reviews the exact command, source-based cause and raw record; no candidate replay.",
+    "phase17_pass_claim": false,
+    "result": "non-passing prelaunch argument refusal; no guest progress observed",
+    "retry_authorized": false
+  },
+  "guest_progress": null,
+  "guest_tick_cap": 600000,
+  "guest_verdict": "not-observed",
+  "host_status": "refused",
+  "invocation": {
+    "argv": [
+      "build/phase17/local/runner/t64-supervisor",
+      "--real-run-v1",
+      "--profile",
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "--result",
+      "build/phase17/attempt-02/result.json",
+      "--meta",
+      "build/phase17/attempt-02/run.meta",
+      "--work-dir",
+      "build/phase17/attempt-02",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "600000",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--input",
+      "build/phase17/attempt-02/input.json",
+      "--capture-out",
+      "build/phase17/attempt-02/guest.log"
+    ],
+    "child_created": false,
+    "intent_path": "build/phase17/attempt-02/intent.json",
+    "intent_sha256": "45daa72e8c91f267dcbad5f368de216e4b4ec74b9a861a88cf8a3a82344564ee",
+    "process_exit_code": 2,
+    "process_observation_path": "build/phase17/attempt-02/supervisor-process.json",
+    "process_observation_sha256": "f3baf9ed077d60a2890f52680228936a6894b20cf7585e44b421aff87f242e1b",
+    "process_signal": null,
+    "process_tree_reaped": true
+  },
+  "invocation_count": 1,
+  "preflight": {
+    "candidate_free_admission": {
+      "checks": 208,
+      "failures": 0,
+      "machine_advance": false
+    },
+    "current_tree_pii_findings": 0,
+    "history_findings": 9,
+    "host_load_1m_at_launch_precheck": 7.88,
+    "host_load_limit": 8.0,
+    "logs": {
+      "admission.log": {
+        "path": "build/phase17/preflight-plan10/admission.log",
+        "sha256": "30e303d8fd702d2df4be81459b49ad555358cc49b59823c286c775370c45247c"
+      },
+      "pii-tree.log": {
+        "path": "build/phase17/preflight-plan10/pii-tree.log",
+        "sha256": "14f075495dcc70eae6406227ebf493b693538b0e8426e398ced93574c6592fbf"
+      },
+      "pins.log": {
+        "path": "build/phase17/preflight-plan10/pins.log",
+        "sha256": "c8dd6cb82e64619ea64f505edb88604ea41bbd1b8e8b26c54263f480801aeddb"
+      },
+      "profile-hash.log": {
+        "path": "build/phase17/preflight-plan10/profile-hash.log",
+        "sha256": "10754086bb4a2cac1970f56585e16bb50d431ed0028ca970eff0a79e1d3a34e5"
+      },
+      "provenance.log": {
+        "path": "build/phase17/preflight-plan10/provenance.log",
+        "sha256": "56edd4976d772829e61a396c0f47d15319a0bb97d6b0fc64ae10d9467d2f09f7"
+      },
+      "rights-tree.log": {
+        "path": "build/phase17/preflight-plan10/rights-tree.log",
+        "sha256": "faef3f9d72f6d7037fcb3aaa3ddde9781dfa1f0f7e2d6c6171bee5867e611b2e"
+      }
+    },
+    "provenance_errors": 0,
+    "rights_findings": 0
+  },
+  "raw_result": {
+    "capture_bytes": "0",
+    "checker_exit_code": 0,
+    "checker_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "checker_stdout_sha256": "ae359dc7552f16e0d5f1fb507393f05fd0c1e409c109c4dd320ccc975ba7db93",
+    "first_failure": null,
+    "guest_stop_kind": "refused",
+    "guest_ticks": "0",
+    "guest_verdict": "not-observed",
+    "host_report_valid_field": false,
+    "host_status": "refused",
+    "milestones": [],
+    "path": "build/phase17/attempt-02/result.json",
+    "protocol": "t64.real-run v1",
+    "report_valid": true,
+    "retired": "0",
+    "sha256": "3833bc58a4c1e9f527dd000188dd267170172355439c44575014b98d1072fc90"
+  },
+  "reviewed_inputs": {
+    "attempt_01_receipt": {
+      "guest_progress": null,
+      "host_status": "invalid-report",
+      "path": "docs/evidence/phase17-attempt.json",
+      "sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1"
+    },
+    "attempt_review_receipt": {
+      "path": "docs/evidence/phase17-review-wave-7.json",
+      "phase_status": "blocked",
+      "sha256": "d021548a4317e2b34ab6f985661f26835bf881df96e43004a4b7a77666987a5f",
+      "verdict": "pass"
+    },
+    "binary_sha256": {
+      "checker": "474f92bd85ecfedf26fa7fb618d133bd9b54f2ed47f14733342e9ca5acd732f5",
+      "runner": "7bbe001d407b4ee2746b96c9bad3a6dd7141e23475188ac3ad7758632b463847",
+      "supervisor": "ea8eb321381d326ceab268474c881298c73affc1b4188ed623b5c6993f9066d9"
+    },
+    "expected_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+    "expected_output": {
+      "bytes": 23,
+      "observed": false,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "transcript": "tendies64 libdragon 21\n"
+    },
+    "input": {
+      "bytes": 54,
+      "id": "phase16-empty-t64-input-v1",
+      "path": "build/phase17/attempt-02/input.json",
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "linked_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+    "linked_member_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc",
+    "oracle_authority_sha256": "1dfee79c70c72b111971dcf890b80a8dd23d33d66d7a88b6b75975147b99b52e",
+    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "prior_sweep_receipt": {
+      "added_profiles": [
+        "ntsc-cart-4m-libdragon-fontfree-v1"
+      ],
+      "changed_old_profiles": 0,
+      "path": "docs/evidence/phase17-prior-sweep.json",
+      "roster_count": 29,
+      "sha256": "34b41ee6f803dabaa757bcbe626591110f95415e9fef5aa6ce794a6dec285726"
+    },
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "rom": {
+      "bytes": 131072,
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "rights_scope": "private local use only; font-free; not distributed",
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979"
+    },
+    "root_manifest_sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc",
+    "run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "source_preuse_receipt": {
+      "path": "docs/evidence/phase17-review-wave-5.json",
+      "reviewed_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+      "reviewed_tree": "6dcd9a87aa1d93204fae850e2847243c77034d00",
+      "sha256": "72178fb6776d83b76a16b9694f93061eb84c25f3972261f313f658837bb9d3a5",
+      "verdict": "pass"
+    }
+  },
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "source_analysis": {
+    "cause_confidence": "source-backed; independent review pending",
+    "causes": [
+      "Required --fixture-id and --fixture-sha256 were absent from argv.",
+      "--capture-out was present even though Phase17 v1 argument validation rejects a non-null capture_out."
+    ],
+    "classification": "prelaunch supervisor argument-validation refusal; no child or guest launched",
+    "evidence_lines": [
+      "731-742",
+      "1077-1102",
+      "3120-3135"
+    ],
+    "source_path": "runner/t64_supervisor.c"
+  },
+  "status": "non-passing",
+  "total_candidate_invocations": 2,
+  "wall_ms": 30000
+}
