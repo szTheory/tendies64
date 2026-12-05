@@ -1,0 +1,60 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-05T19:30:42.626Z",
+  "session_id": "01a242ff-4f0c-78c1-935e-510cefd7a02a",
+  "role": null,
+  "role_id": null,
+  "phase": "17",
+  "phase_name": "Exact ROM Boot and Bounded Result",
+  "phase_dir": ".planning/phases/17-exact-rom-boot-and-bounded-result",
+  "plan": 12,
+  "task": 2,
+  "total_tasks": 2,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Revalidate the exact local inputs and command binding",
+      "status": "done",
+      "commit": null,
+      "progress": "Pinned source, binaries, ROM, profile, input, rights, provenance, and current-tree scans were rechecked; the corrected argv passed independent source and plan review."
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 2,
+      "name": "Make a corrected invocation and preserve the outcome",
+      "status": "not_started",
+      "progress": "No attempt-03 directory or candidate process was created. The 30-minute host-load wait expired above the limit."
+    }
+  ],
+  "blockers": [
+    {
+      "description": "The one-minute host-load average remained above 8 after the allowed 30-minute wait: 8.52 at the cutoff and 8.02 on the latest reading before pause.",
+      "type": "external",
+      "workaround": "Resume the candidate only after a fresh one-minute host-load reading is at or below 8. Keep the reviewed ROM, profile, input, 30-second wall cap, 600000-tick guest bound, and local-only rights scope unchanged. The owner has authorized repeated local attempts; no per-run approval is needed."
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [],
+  "decisions": [
+    {
+      "decision": "Use the custom font-free IPL3/header route and keep the Phase 17 ROM and raw run evidence local.",
+      "rationale": "The reviewed source-derived route avoids adapting the restricted font data and stays within the approved local-only rights scope.",
+      "phase": "16-17"
+    },
+    {
+      "decision": "The owner authorized repeated bounded local candidate attempts within the same reviewed artifact, profile, input, bounds, and rights scope, without per-run approval.",
+      "rationale": "The earlier one-run ceiling was explicitly superseded; preserve the existing safety and publication gates.",
+      "phase": "17"
+    },
+    {
+      "decision": "Do not rewrite history to remove the nine historical absolute workstation-path findings.",
+      "rationale": "The current-tree PII scan is clean; the history-only findings contain no credentials, email, or ROM payload, and the project record preserves history.",
+      "phase": "17"
+    }
+  ],
+  "uncommitted_files": [],
+  "next_action": "Resume with $gsd-resume-work. Read STATE.md and 17-12-PLAN.md, check current one-minute host load, then complete the existing pre-use checks and run the exact reviewed attempt-03 argv when load is at or below 8. Do not ask for per-run authorization.",
+  "context_notes": "Phase 16 was closed this session after stale verification was regenerated and passed 12/12; required Phase 16 contract/sweep checks and the read-only saved-result checker passed. Phase 17 remains open because prior attempts 01 and 02 were refused before guest launch and attempt 03 has not been launched. Phase 18 remains gated until guest boot, ELF handoff, expected output, and completion are observed and independently verified. The only PII findings are nine historical workstation paths; current-tree scans are clean."
+}
