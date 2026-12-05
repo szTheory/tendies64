@@ -160,11 +160,40 @@ static bool sha_for_bytes(const uint8_t *bytes, size_t length, char output[65]) 
   return true;
 }
 
+static bool expected_boot_stage_valid(
+    const t64_real_run_v1_stage_expectation *stage, size_t index) {
+  if (stage == NULL ||
+      !hex_cstr(stage->pc, sizeof stage->pc, 16u)) {
+    return false;
+  }
+  switch (index) {
+  case T64_REAL_RUN_V1_STAGE_IPL3_FIRST_RETIRE:
+    return hex_cstr(stage->detail.instruction,
+                    sizeof stage->detail.instruction, 8u);
+  case T64_REAL_RUN_V1_STAGE_STAGE2_DMA:
+    return stage->detail.dma.dram_address <= UINT32_MAX &&
+           stage->detail.dma.cart_address <= UINT32_MAX &&
+           stage->detail.dma.length > 0u &&
+           stage->detail.dma.length <= T64_REAL_RUN_V1_MAX_DMA_BYTES;
+  case T64_REAL_RUN_V1_STAGE_EMBEDDED_ELF_LOAD:
+    return digest_cstr(stage->detail.elf_sha256);
+  case T64_REAL_RUN_V1_STAGE_PREPARED_IPL3_ENTRY:
+  case T64_REAL_RUN_V1_STAGE_STAGE2_ENTRY:
+  case T64_REAL_RUN_V1_STAGE_STAGE3_ENTRY:
+  case T64_REAL_RUN_V1_STAGE_ELF_ENTRY:
+    return true;
+  case T64_REAL_RUN_V1_STAGE_COMPLETION_BREAK:
+    break;
+  }
+  return false;
+}
+
 static bool expected_valid(const t64_real_run_v1_expected *expected) {
   char digest[65];
   char opcode[9];
   uint64_t encoded;
   int count;
+  size_t i;
   if (expected == NULL || !identity_valid(&expected->identity) ||
       expected->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
       expected->guest_bound == 0u ||
@@ -184,6 +213,11 @@ static bool expected_valid(const t64_real_run_v1_expected *expected) {
                 sizeof expected->completion_opcode, 8u) ||
       expected->completion_break_code != 13u) {
     return false;
+  }
+  for (i = 0u; i < T64_REAL_RUN_V1_EXPECTED_BOOT_STAGES; i++) {
+    if (!expected_boot_stage_valid(&expected->expected_boot_stages[i], i)) {
+      return false;
+    }
   }
   if (!sha_for_bytes(expected->expected_log, expected->expected_log_bytes,
                      digest) ||
@@ -601,6 +635,45 @@ static bool full_pass_evidence(const t64_real_run_v1_expected *expected,
       guest->completion_tick > expected->guest_bound ||
       guest_ticks != guest->completion_tick) {
     return false;
+  }
+  for (i = 0u; i < T64_REAL_RUN_V1_EXPECTED_BOOT_STAGES; i++) {
+    const t64_real_run_v1_stage *observed = &stages[i];
+    const t64_real_run_v1_stage_expectation *pinned =
+        &expected->expected_boot_stages[i];
+    if ((size_t)observed->kind != i ||
+        strcmp(observed->pc, pinned->pc) != 0) {
+      return false;
+    }
+    switch (i) {
+    case T64_REAL_RUN_V1_STAGE_IPL3_FIRST_RETIRE:
+      if (strcmp(observed->detail.instruction,
+                 pinned->detail.instruction) != 0) {
+        return false;
+      }
+      break;
+    case T64_REAL_RUN_V1_STAGE_STAGE2_DMA:
+      if (observed->detail.dma.dram_address !=
+              pinned->detail.dma.dram_address ||
+          observed->detail.dma.cart_address !=
+              pinned->detail.dma.cart_address ||
+          observed->detail.dma.length != pinned->detail.dma.length) {
+        return false;
+      }
+      break;
+    case T64_REAL_RUN_V1_STAGE_EMBEDDED_ELF_LOAD:
+      if (strcmp(observed->detail.elf_sha256,
+                 pinned->detail.elf_sha256) != 0) {
+        return false;
+      }
+      break;
+    case T64_REAL_RUN_V1_STAGE_PREPARED_IPL3_ENTRY:
+    case T64_REAL_RUN_V1_STAGE_STAGE2_ENTRY:
+    case T64_REAL_RUN_V1_STAGE_STAGE3_ENTRY:
+    case T64_REAL_RUN_V1_STAGE_ELF_ENTRY:
+      break;
+    case T64_REAL_RUN_V1_STAGE_COMPLETION_BREAK:
+      return false;
+    }
   }
   for (i = 0u; i < T64_REAL_RUN_V1_MAX_STAGES; i++) {
     if ((unsigned)stages[i].kind != i) {

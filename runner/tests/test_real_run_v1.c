@@ -27,7 +27,7 @@
 
 #define MILESTONES_JSON \
   "[{\"name\":\"prepared-ipl3-entry\",\"pc\":\"ffffffffa4000040\",\"tick\":\"0\"}," \
-  "{\"instruction\":\"3c1a0000\",\"name\":\"ipl3-first-retire\",\"pc\":\"ffffffffa4000040\",\"tick\":\"1\"}," \
+  "{\"instruction\":\"3044d236\",\"name\":\"ipl3-first-retire\",\"pc\":\"ffffffffa4000040\",\"tick\":\"1\"}," \
   "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}," \
   "{\"name\":\"stage2-entry\",\"pc\":\"ffffffffa4000100\",\"tick\":\"8\"}," \
   "{\"elf_sha256\":\"" DIGEST_C "\",\"name\":\"embedded-elf-load\",\"pc\":\"ffffffffa4000200\",\"tick\":\"20\"}," \
@@ -111,6 +111,27 @@ static void expected_init(t64_real_run_v1_expected *expected) {
   expected->expected_log = transcript;
   expected->expected_log_bytes = sizeof transcript - 1u;
   (void)strcpy(expected->expected_log_sha256, LOG_SHA);
+  (void)strcpy(expected->expected_boot_stages[0].pc,
+               "ffffffffa4000040");
+  (void)strcpy(expected->expected_boot_stages[1].pc,
+               "ffffffffa4000040");
+  (void)strcpy(expected->expected_boot_stages[1].detail.instruction,
+               "3044d236");
+  (void)strcpy(expected->expected_boot_stages[2].pc,
+               "ffffffffa4000080");
+  expected->expected_boot_stages[2].detail.dma.cart_address = 1048576u;
+  expected->expected_boot_stages[2].detail.dma.dram_address = 0u;
+  expected->expected_boot_stages[2].detail.dma.length = 4096u;
+  (void)strcpy(expected->expected_boot_stages[3].pc,
+               "ffffffffa4000100");
+  (void)strcpy(expected->expected_boot_stages[4].pc,
+               "ffffffffa4000200");
+  (void)strcpy(expected->expected_boot_stages[4].detail.elf_sha256,
+               DIGEST_C);
+  (void)strcpy(expected->expected_boot_stages[5].pc,
+               "ffffffffa4000300");
+  (void)strcpy(expected->expected_boot_stages[6].pc,
+               "ffffffff80000400");
   (void)strcpy(expected->completion_pc, "ffffffff80001234");
   (void)strcpy(expected->completion_opcode, "0000034d");
   expected->completion_break_code = 13u;
@@ -143,6 +164,28 @@ static bool replace_once(const char *source, size_t source_length,
     *destination_length = prefix + after_length + suffix;
   }
   return true;
+}
+
+static bool rejects_matching_boot_stage_change(
+    const t64_real_run_v1_expected *expected, const char *before,
+    const char *after) {
+  char changed_child[T64_REAL_RUN_V1_MAX_BYTES];
+  char changed_outer[T64_REAL_RUN_V1_MAX_BYTES];
+  size_t changed_child_length = 0u;
+  size_t changed_outer_length = 0u;
+  t64_real_run_v1_report report;
+  if (!replace_once(child_literal, sizeof child_literal - 1u, before, after,
+                    changed_child, sizeof changed_child,
+                    &changed_child_length) ||
+      !replace_once(positive_literal, sizeof positive_literal - 1u, before,
+                    after, changed_outer, sizeof changed_outer,
+                    &changed_outer_length)) {
+    return false;
+  }
+  return !t64_real_run_v1_read(
+      (const uint8_t *)changed_outer, changed_outer_length, expected,
+      (const uint8_t *)changed_child, changed_child_length,
+      expected->expected_log, expected->expected_log_bytes, &report);
 }
 
 static bool make_valid_nonpass(const char *name,
@@ -391,7 +434,7 @@ int main(void) {
   {
     size_t changed_child_length = 0u;
     bool made = replace_once(child_literal, sizeof child_literal - 1u,
-                             "3c1a0000", "3c1a0001", changed,
+                             "3044d236", "3044d237", changed,
                              sizeof changed, &changed_child_length);
     bool child_is_individually_valid = made &&
         t64_real_run_v1_read_child((const uint8_t *)changed,
@@ -415,6 +458,10 @@ int main(void) {
                               changed, changed_length, &expected, &report));       \
   } while (0)
 
+#define REJECT_BOOT_STAGE_CHANGE(label, before, after)                           \
+  check((label), rejects_matching_boot_stage_change(&expected, (before),         \
+                                                     (after)))
+
   REJECT_REPLACEMENT("rejects wrong schema", "t64.real-run", "t64.real-rUn");
   REJECT_REPLACEMENT("rejects wrong version", "schema_version\":1",
                      "schema_version\":2");
@@ -429,6 +476,54 @@ int main(void) {
   REJECT_REPLACEMENT("rejects reordered stage names",
                      "\"name\":\"prepared-ipl3-entry\"",
                      "\"name\":\"stage2-entry\"");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong prepared-entry PC",
+      "{\"name\":\"prepared-ipl3-entry\",\"pc\":\"ffffffffa4000040\",\"tick\":\"0\"}",
+      "{\"name\":\"prepared-ipl3-entry\",\"pc\":\"ffffffffa4000041\",\"tick\":\"0\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong first-retire PC",
+      "{\"instruction\":\"3044d236\",\"name\":\"ipl3-first-retire\",\"pc\":\"ffffffffa4000040\",\"tick\":\"1\"}",
+      "{\"instruction\":\"3044d236\",\"name\":\"ipl3-first-retire\",\"pc\":\"ffffffffa4000041\",\"tick\":\"1\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong first-retire instruction",
+      "{\"instruction\":\"3044d236\",\"name\":\"ipl3-first-retire\",\"pc\":\"ffffffffa4000040\",\"tick\":\"1\"}",
+      "{\"instruction\":\"3044d237\",\"name\":\"ipl3-first-retire\",\"pc\":\"ffffffffa4000040\",\"tick\":\"1\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong DMA observation PC",
+      "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}",
+      "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000081\",\"tick\":\"4\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong DMA cart address",
+      "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}",
+      "{\"cart_address\":\"1048577\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong DMA DRAM address",
+      "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}",
+      "{\"cart_address\":\"1048576\",\"dram_address\":\"1\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong DMA length",
+      "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4096\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}",
+      "{\"cart_address\":\"1048576\",\"dram_address\":\"0\",\"length\":\"4097\",\"name\":\"stage2-dma\",\"pc\":\"ffffffffa4000080\",\"tick\":\"4\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong stage2-entry PC",
+      "{\"name\":\"stage2-entry\",\"pc\":\"ffffffffa4000100\",\"tick\":\"8\"}",
+      "{\"name\":\"stage2-entry\",\"pc\":\"ffffffffa4000101\",\"tick\":\"8\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong embedded-ELF PC",
+      "{\"elf_sha256\":\"" DIGEST_C "\",\"name\":\"embedded-elf-load\",\"pc\":\"ffffffffa4000200\",\"tick\":\"20\"}",
+      "{\"elf_sha256\":\"" DIGEST_C "\",\"name\":\"embedded-elf-load\",\"pc\":\"ffffffffa4000201\",\"tick\":\"20\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong embedded-ELF digest",
+      "{\"elf_sha256\":\"" DIGEST_C "\",\"name\":\"embedded-elf-load\",\"pc\":\"ffffffffa4000200\",\"tick\":\"20\"}",
+      "{\"elf_sha256\":\"" DIGEST_D "\",\"name\":\"embedded-elf-load\",\"pc\":\"ffffffffa4000200\",\"tick\":\"20\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong stage3-entry PC",
+      "{\"name\":\"stage3-entry\",\"pc\":\"ffffffffa4000300\",\"tick\":\"30\"}",
+      "{\"name\":\"stage3-entry\",\"pc\":\"ffffffffa4000301\",\"tick\":\"30\"}");
+  REJECT_BOOT_STAGE_CHANGE(
+      "rejects matching child and outer with wrong ELF-entry PC",
+      "{\"name\":\"elf-entry\",\"pc\":\"ffffffff80000400\",\"tick\":\"40\"}",
+      "{\"name\":\"elf-entry\",\"pc\":\"ffffffff80000401\",\"tick\":\"40\"}");
   REJECT_REPLACEMENT("rejects a wrapped u64 counter", "\"guest_ticks\":\"53\"",
                      "\"guest_ticks\":\"18446744073709551616\"");
   REJECT_REPLACEMENT("rejects a noncanonical u64 counter",

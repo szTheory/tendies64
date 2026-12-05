@@ -8,6 +8,7 @@
 
 #define T64_REAL_RUN_V1_MAX_BYTES 8192u
 #define T64_REAL_RUN_V1_MAX_STAGES 8u
+#define T64_REAL_RUN_V1_EXPECTED_BOOT_STAGES 7u
 #define T64_REAL_RUN_V1_DIGEST_SIZE 65u
 #define T64_REAL_RUN_V1_PROFILE_ID_SIZE 65u
 #define T64_REAL_RUN_V1_STAGE_NAME_SIZE 32u
@@ -63,6 +64,22 @@ typedef struct {
     } completion;
   } detail;
 } t64_real_run_v1_stage;
+
+/* The first seven boot observations have caller-sealed expectations. Their
+ * ticks remain observations because execution timing is not part of the ROM
+ * identity. The completion milestone is pinned by completion_* below. */
+typedef struct {
+  char pc[T64_REAL_RUN_V1_PC_SIZE];
+  union {
+    char instruction[T64_REAL_RUN_V1_OPCODE_SIZE];
+    struct {
+      uint64_t dram_address;
+      uint64_t cart_address;
+      uint64_t length;
+    } dma;
+    char elf_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  } detail;
+} t64_real_run_v1_stage_expectation;
 
 typedef enum {
   T64_REAL_RUN_V1_STOP_NONE = 0,
@@ -124,6 +141,8 @@ typedef struct {
   const uint8_t *expected_log;
   size_t expected_log_bytes;
   char expected_log_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
+  t64_real_run_v1_stage_expectation
+      expected_boot_stages[T64_REAL_RUN_V1_EXPECTED_BOOT_STAGES];
   char completion_pc[T64_REAL_RUN_V1_PC_SIZE];
   char completion_opcode[T64_REAL_RUN_V1_OPCODE_SIZE];
   uint64_t completion_break_code;

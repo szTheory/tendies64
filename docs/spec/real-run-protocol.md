@@ -10,10 +10,11 @@ observations and a guest verdict. The child cannot assert a pass.
 
 The caller supplies a sealed expected contract to the parser and writer. It
 pins every identity value, the guest and wall limits, an independently authored
-transcript byte string and its SHA-256, and the completion PC, opcode and
-BREAK code. The library hashes the caller's expected transcript and checks the
-supplied digest before accepting any report. SHA-256 establishes byte identity;
-it does not establish rights or provenance.
+transcript byte string and its SHA-256, the first seven boot-stage values, and
+the completion PC, opcode and BREAK code. The library hashes the caller's
+expected transcript and checks the supplied digest before accepting any
+report. SHA-256 establishes byte identity; it does not establish rights or
+provenance.
 
 The supervisor must calculate `guest.log_bytes` and `guest.log_sha256` from its
 own capture, independently of the child report. A Plan 06 supervisor may report
@@ -96,6 +97,15 @@ fields; all other discriminants reject them:
 | `elf-entry` | none |
 | `completion-break` | `break_code`, `opcode`; the PC and tick are the shared event fields |
 
+For a qualifying pass, the caller's expected contract also pins the `pc` of
+each of the first seven milestones, the first-retired instruction, all three
+stage 2 DMA values, and the embedded ELF load digest. These values come from
+the exact sealed boot binding and independently reviewed boot evidence. The
+observed ticks remain run facts. A child and supervisor that repeat the same
+syntactically valid but unexpected milestone values cannot produce pass.
+Partial nonpass reports may retain reached observations without matching all
+the expected milestones.
+
 When `completion` is present, exactly one final `completion-break` milestone
 must match its PC, tick, opcode, and BREAK code. A `break` stop requires that
 completion record; other stop kinds cannot claim one.
@@ -157,9 +167,11 @@ timeout.
    exactly these eight milestones in order: `prepared-ipl3-entry`,
    `ipl3-first-retire`, `stage2-dma`, `stage2-entry`, `embedded-elf-load`,
    `stage3-entry`, `elf-entry`, `completion-break`.
-4. Guest stop is `break`; its completion PC, opcode, BREAK code, and tick match
-   the expected contract and the final milestone. The completion and observed
-   guest ticks are within the bound.
+4. The first seven milestone PCs and their route-specific instruction, DMA,
+   and embedded ELF values match the caller's sealed expectations. Guest stop
+   is `break`; its completion PC, opcode, BREAK code, and tick match the
+   expected contract and the final milestone. The completion and observed guest
+   ticks are within the bound.
 5. Supervisor-captured log byte count and SHA-256 match the independently
    authored expected transcript. The expected transcript SHA is recomputed by
    the library; the caller must recompute the observed digest from its capture.
