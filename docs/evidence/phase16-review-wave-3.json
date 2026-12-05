@@ -1,0 +1,687 @@
+{
+  "schema": "t64.phase16-wave-review.v1",
+  "implementation_wave": 3,
+  "base_commit": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+  "reviewed_commit": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+  "reviewed_tree": "1939adcb32a2f5a019ddc7d42dfc74ba6adafe2b",
+  "reviewer": {
+    "identity": "Codex independent reviewer (Phase 16 Wave 3)",
+    "independence": "Did not implement Plan 03 or author its build/evidence artifacts."
+  },
+  "reviewed_at_utc": "2026-12-05 04:09:20 UTC",
+  "range": {
+    "from_exclusive": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+    "through_inclusive": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+    "ancestry_confirmed": true,
+    "commit_count": 4,
+    "commits": [
+      {
+        "hash": "bebe8c49a1abcd62f782ac0ee55f9782aefe4c86",
+        "message": "docs(16-06): add independent Wave 1 review"
+      },
+      {
+        "hash": "f188edda32bc41602a4238958e10ccd1f637bc",
+        "message": "docs(16): close Wave 1 independent review"
+      },
+      {
+        "hash": "d2e22c39655796687d0a2fbaff020da29aa139b2",
+        "message": "docs(16-03): record private guest build evidence"
+      },
+      {
+        "hash": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+        "message": "feat(16-03): seal phase16 guest build identity"
+      }
+    ],
+    "implementation_commits": {
+      "16-03": [
+        "d2e22c39655796687d0a2fbaff020da29aa139b2",
+        "d3ef69e2a39dbce9e9b7278194e11047c1191457"
+      ]
+    },
+    "scratch_archive": {
+      "method": "git archive of both commits, extracted by tar into separate task-owned directories",
+      "patch_sha256": "4d2aff13281c8796fa081821865f1cf58cef10146a468dfed274ff16fd0b6463",
+      "name_status_sha256": "a17041235e741c8775efbb0ca18119d5ed3fabfa4dd6bbd7f01be6ada1f36dad",
+      "filesystem_diff_matches_git_inventory": true,
+      "changed_path_count": 7,
+      "cleanup_verified": true
+    }
+  },
+  "changed_paths": [
+    ".planning/ROADMAP.md",
+    ".planning/STATE.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-06-SUMMARY.md",
+    "docs/evidence/phase16-guest-build.md",
+    "docs/evidence/phase16-review-wave-1.json",
+    "fixtures/phase16/manifest.json",
+    "fixtures/phase16/run-binding.json"
+  ],
+  "tracked_source_paths_modified": [],
+  "run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+  "local_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+  "phase16_build_evidence_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+  "build_identity": {
+    "source": {
+      "path": "fixtures/phase16/guest.c",
+      "revision": "3f24c2589c1d8efad957cafd5b67974ab63f965d",
+      "bytes": 1263,
+      "sha256": "72519becb9a37a70c8a8e9cdfe7d111e14d843d267f03ea852b571bb4140d726"
+    },
+    "sdk": {
+      "repository": "https://github.com/n64brew/libdragon",
+      "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+      "lock_sha256": "287026069f3b29ce229285b88b70de1f2749169439c6ccaefea7579f3a6de4ee",
+      "source_fetch_receipt_sha256": "ff4f1b7b65a820efca32856093550cafb47630521647820932dcaf891812a3e1"
+    },
+    "toolchain": {
+      "package_sha256": "fac8e6572493a66468b7d45df41b042f90b1a630ec96aa218bd5fb1f320a0a4d",
+      "package_bytes": 105106762,
+      "package_license": "GPLv3",
+      "compiler_sha256": "69b0982faffa31a1ec38a881048427cd9b011cd23f3356050a393d588419dfff",
+      "host_image_id": "sha256:7d95db24dde3481619581f7e0b06b1aaa57d1aab2cf0e1da0521c5309a308212",
+      "network": "none",
+      "pull": "never"
+    },
+    "recipe": {
+      "makefile_sha256": "ee8c7d2d41327a19d34b2a1c80f056da2a50aace767a8c6cbf0c5886be8e4a31",
+      "build_driver_sha256": "79830732acf2a4ddb3c1973944599f8de1b41eea2266b65940518e28dd0ad45d",
+      "package_driver_sha256": "7805e8092cb5387f0a96b3440849803267497c040f35fff6782d89df157991de",
+      "pinned_n64_mk_sha256": "7a3aa19e4d2f4aa145b503bf757d59eadb908c6b984c99a4d729f909cf8b7a43",
+      "command": "N64_INST=/work/prefix N64_GCCPREFIX=/opt/libdragon make -j1 V=1 -f /work/guest-source/Makefile BUILD_DIR=. SOURCE_DIR=/work/guest-source N64_ROM_HEADER=/work/fontfree-ipl3.z64 N64_TOOL=/work/prefix/bin/n64tool N64_BACKTRACE_FILE_PREFIX=phase16 libdragon-guest.z64"
+    },
+    "tool_hashes_rechecked_read_only": {
+      "n64tool_source_sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
+      "n64tool_binary_sha256": "e7fb4cbaedea1373cb92510cf8fa86d9b6094086d438c48633e4ad8aabf4f7b4",
+      "n64elfcompress_sha256": "dd5449e39e123aa994d4d3ff812d8cec7001ce1b1d448536cf86745f218a9d70",
+      "n64sym_sha256": "45d692518aa7e59bb16d8809720c489032d45f1f50222efa035fc78759a6b3ab",
+      "compressed_completion_audit_sha256": "66284cced05ac70af055a59d11b309018a50a17a7f047399afbdfc558a0db563",
+      "linked_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+      "seal_refusal_report_sha256": "63387ec33b49c7350f8e85dc9b7f52e3150b86727b569943eb588021ac6777e2"
+    }
+  },
+  "boot": {
+    "boot_elf": {
+      "bytes": 11176,
+      "map_sha256": "991cfa9aeb033d83d526637aceb67cbf9bf7e151faee456706c9897996d0d483",
+      "sha256": "80a94e273ea5561309cbee6c0554dd57fdb42517857cb32c8791f7259dc68f15"
+    },
+    "boot_ranges": [
+      {
+        "bytes": 2700,
+        "name": "IPL3 DMEM stage including cartridge header",
+        "offset": 0,
+        "sha256": "f492f8a48164f2dba7bd3f6357534fd2a92f2d9dfd9aba42fae943ebdc36c8f5"
+      },
+      {
+        "bytes": 8,
+        "name": "IPL3 signature",
+        "offset": 4088,
+        "sha256": "72a42df47baa33ba70d61f0bdc6cff6d4044fd1327961376b2053207e2f68d2d"
+      },
+      {
+        "bytes": 64,
+        "name": "iQue trampoline",
+        "offset": 4096,
+        "sha256": "78bb63e497adbaeb45eb6a0e20b34ff77c9671333a8db149918803ab83f9c016"
+      },
+      {
+        "bytes": 1424,
+        "name": "loader stage 2/3",
+        "offset": 4160,
+        "sha256": "22272476012555f62d16c8caa9c54549d030b3edd1ab059070df10941bcff418"
+      }
+    ],
+    "header_input": {
+      "bytes": 5584,
+      "sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9"
+    },
+    "header_variable": "N64_ROM_HEADER",
+    "ipl3_payload": {
+      "bytes": 5520,
+      "offset": 64,
+      "sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631"
+    },
+    "loader_path": "build/phase16/intake/sdk-fontfree/boot/loader.c",
+    "loader_sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552",
+    "objects": [
+      {
+        "object": "sdk/boot/build/entropy.o",
+        "object_bytes": 1524,
+        "object_sha256": "6a678a4a4a91ecd55980763c2a0dbc31fa6b5d438b6a1a027451039dc0b2a5a2",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/entropy.c",
+        "source_bytes": 1547,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "a1a88ca359593e849b04fc497b9affd83c18846f428ea2238fa53284c9be9543"
+      },
+      {
+        "object": "sdk/boot/build/ipl3.o",
+        "object_bytes": 3092,
+        "object_sha256": "ba33ff06da9b3e8cbd516bacc972aaeb50ae2140ef9e0d4cb1b02b6a5fc7562b",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/ipl3.c",
+        "source_bytes": 14226,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "3e3222951a096130c2628fa80110612c1ae5e4ee3b612c5b59e83aa37537f4dc"
+      },
+      {
+        "object": "sdk/boot/build/ique_trampoline.o",
+        "object_bytes": 1032,
+        "object_sha256": "d83aedadcd62191bb3ef6a5bb57c8434c4df88e10ca3e5289a4c52d90efdc86c",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/ique_trampoline.S",
+        "source_bytes": 1748,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "c858ba2c84336b0a6b2c830a4adb112cc797f677afc793fe36e6e42a9c9273aa"
+      },
+      {
+        "object": "sdk/boot/build/loader.o",
+        "object_bytes": 3396,
+        "object_sha256": "bc648d98def34cd8cee1a4964f13b1622228ed85c2e47a799d6b6d1262147612",
+        "rights": "pinned libdragon root Unlicense; font-free derived loader used",
+        "source": "build/phase16/intake/sdk-fontfree/boot/loader.c (staged at sdk/boot/loader.c)",
+        "source_bytes": 11217,
+        "source_rights_basis": "derived from pinned boot source under The Unlicense; glyph table/text removed",
+        "source_sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552"
+      },
+      {
+        "object": "sdk/boot/build/minidragon.o",
+        "object_bytes": 1264,
+        "object_sha256": "83735e82fcccdb05f6bc26d27a6cece763db49d0b21a7d3e6b6c9db2dcd41914",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/minidragon.c",
+        "source_bytes": 325,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "568c20e530b8f32157aa589f7cfb491bf8228a6aa73a0959eab040d6db899aeb"
+      },
+      {
+        "object": "sdk/boot/build/rdram.o",
+        "object_bytes": 3936,
+        "object_sha256": "2cd5f36c5d6fd7e7d4521b8d50b23292e1045f009fbc89ae3249031e3b7e34bb",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/rdram.c",
+        "source_bytes": 19168,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "434e29377c6444f1128841d54ccba0ef6a6e663567546720cbd12fa3e62883a1"
+      }
+    ],
+    "packaged_header": {
+      "bytes": 5584,
+      "sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f"
+    },
+    "route": "source-derived-fontfree",
+    "stock_default_inputs": "excluded"
+  },
+  "artifact": {
+    "rom_path": "build/phase16/guest/libdragon-guest.z64",
+    "rom_bytes": 131072,
+    "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+    "format": "z64",
+    "magic": "80371240",
+    "local_only": true,
+    "ignored_local_build_storage": true,
+    "guest_executed": false,
+    "supervisor_executed": false
+  },
+  "phase_local_manifest": {
+    "sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "entry": {
+      "id": "phase16-libdragon-guest",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "3f24c2589c1d8efad957cafd5b67974ab63f965d",
+        "path": "fixtures/phase16/guest.c"
+      },
+      "build": {
+        "recipe": "Pinned libdragon n64.mk libdragon-guest.z64 target; N64_ROM_HEADER=fontfree-ipl3.z64; compressed ELF and symbol table only; see docs/evidence/phase16-guest-build.md",
+        "toolchain": [
+          "libdragon 98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+          "gcc-toolchain-mips64 16.2.0.34909605681",
+          "GCC 16.2.0",
+          "Binutils 2.45",
+          "Newlib 4.4.0.20231231",
+          "offline image 7d95db24dde3481619581f7e0b06b1aaa57d1aab2cf0e1da0521c5309a308212",
+          "n64tool 98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+          "n64sym 98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+          "n64elfcompress 98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "size": 131072,
+      "profile": "phase16-unassigned",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": [
+        "local-only"
+      ],
+      "rights_evidence": "Private local build only. Exact input, custom font-free boot composition, actual linked archive-member identities and applicable notices are recorded in docs/evidence/phase16-guest-build.md and ignored build/phase16/guest/logs/linked-member-ledger.json; the GPLv3 toolchain and GPL-2.0-or-later n64tool are not conveyed.",
+      "notices": [
+        "The guest source is authored here under the repository Apache-2.0 license.",
+        "libdragon source and the source-derived font-free boot loader are covered by The Unlicense at the pinned SDK revision; the loader's original IPL3 glyph table and error display were removed.",
+        "Linked Newlib/startup objects come from the exact GPLv3 toolchain package and remain private local output; no package or tool binary is conveyed.",
+        "Two linked FatFs archive members are covered by src/fatfs/License.md; retain that notice if any later redistribution is approved.",
+        "n64tool source is GPL-2.0-or-later; local execution is permitted, and the source/tool binary remain private and uncommitted.",
+        "Stock/default IPL3 bytes, generated stock ipl3.h bytes, and the restricted boot font asset are excluded from this build."
+      ],
+      "expected": {
+        "kind": "self-checking",
+        "source": "fixtures/phase16/contract.json",
+        "revision": "723f040be95bb8b7d512eab99a7e89f9c4aa391b"
+      }
+    },
+    "profile_label_only": true,
+    "registered": false,
+    "payload_path_present": false,
+    "validation": {
+      "command": "build/gate/tools/manifest/t64-manifest-check --schema fixtures/manifest.schema.json fixtures/phase16/manifest.json",
+      "tool_sha256": "977592bfdd046834a4e2467d9bf56e2c38b84ba7776b24c7148ff5446f12459c",
+      "exit_status": 0,
+      "actual_output": [
+        "manifest: entries=1 permitted=0 present=0 skipped=0 errors=0",
+        "ok fixtures/phase16/manifest.json"
+      ]
+    }
+  },
+  "packager": {
+    "tool_source_sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
+    "tool_binary_sha256": "e7fb4cbaedea1373cb92510cf8fa86d9b6094086d438c48633e4ad8aabf4f7b4",
+    "header_variable": "N64_ROM_HEADER",
+    "actual_argv": [
+      "--title",
+      "Made with libdragon",
+      "--header",
+      "/work/fontfree-ipl3.z64",
+      "--toc",
+      "--output",
+      "libdragon-guest.z64",
+      "--align",
+      "256",
+      "libdragon-guest.elf.stripped",
+      "--align",
+      "8",
+      "libdragon-guest.elf.sym",
+      "--align",
+      "8"
+    ],
+    "header_argument_count": 1,
+    "header_argument": "/work/fontfree-ipl3.z64",
+    "compile_time_include": "/work/placeholder/ipl3.h",
+    "compile_time_placeholder": {
+      "path": "build/phase16/guest/placeholder/ipl3.h",
+      "bytes": 52,
+      "sha256": "f033a708c96ee6d2c08e6f15323006b771baf7c10f4e72a8597c6997c47bda09",
+      "content": "static const unsigned char default_ipl3[1] = { 0 };"
+    },
+    "source_selects_supplied_header_when_present": true,
+    "rom_prefix_matches_packaged_header_sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f",
+    "metadata_differential": {
+      "changed_byte_count": 20,
+      "changed_offsets": [
+        "0x20",
+        "0x21",
+        "0x22",
+        "0x23",
+        "0x24",
+        "0x25",
+        "0x26",
+        "0x27",
+        "0x28",
+        "0x2a",
+        "0x2b",
+        "0x2c",
+        "0x2d",
+        "0x2e",
+        "0x2f",
+        "0x30",
+        "0x31",
+        "0x32",
+        "0x33",
+        "0x3b"
+      ],
+      "title_changed_bytes": 19,
+      "category_changed": true,
+      "region_changed": false,
+      "outside_known_metadata_matches": true,
+      "recorded_changed_byte_count": 20,
+      "recorded_other_header_bytes_match": true,
+      "title_field_width_bytes": 20,
+      "category_field_offset": "0x3b",
+      "region_field_offset": "0x3e",
+      "interpretation": "19 title bytes differ from input, one category byte differs, and region is unchanged; all bytes outside the documented metadata fields match."
+    }
+  },
+  "rom_partition": {
+    "alignment_padding": {
+      "all_zero": true,
+      "bytes": 48,
+      "from": 6608,
+      "to": 6656
+    },
+    "compressed_elf": {
+      "bytes": 79416,
+      "offset": 6656,
+      "sha256": "2e3e989912ece003292b2829c2758a7fba6b253f6d7d65a6b17464d876e542c1"
+    },
+    "symbols": {
+      "bytes": 32014,
+      "offset": 86072,
+      "sha256": "c43a2accf42f38fb19fa453caacedf75ba2bf39be540d106a6c6eeab884694da"
+    },
+    "toc": {
+      "bytes": 1024,
+      "entries": [
+        {
+          "name": "libdragon-guest.elf.stripped",
+          "offset": 6656
+        },
+        {
+          "name": "libdragon-guest.elf.sym",
+          "offset": 86072
+        }
+      ],
+      "entry_count": 2,
+      "offset": 5584,
+      "sha256": "9d1da385b09ae2a8bafdb64571e5e956430a4c2d1a0e942e376fbb198bf83313"
+    },
+    "trailing_padding": {
+      "all_zero": true,
+      "bytes": 12986,
+      "from": 118086,
+      "to": 131072
+    }
+  },
+  "rights": {
+    "archive_member_count": 168,
+    "archive_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+    "archive_member_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc",
+    "portable_build_evidence_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "member_rights_counts": {
+      "newlib_gplv3_local_only": 121,
+      "libdragon_root_unlicense": 45,
+      "fatfs_notice_scoped": 2
+    },
+    "loaded_toolchain_startup_objects": 4,
+    "authored_guest_object": true,
+    "toolchain_and_tool_binaries_conveyed": false,
+    "distribution": [
+      "local-only"
+    ],
+    "graphics_fallback": {
+      "present_in_linked_graphics_object": true,
+      "source": "Pinned SDK include/font.h under root Unlicense",
+      "distinct_from_excluded_ipl3_error_glyphs": true,
+      "blocks_review": false
+    }
+  },
+  "completion": {
+    "contract_identity": {
+      "revision": "723f040be95bb8b7d512eab99a7e89f9c4aa391b",
+      "sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a"
+    },
+    "compressed_audit_sha256": "66284cced05ac70af055a59d11b309018a50a17a7f047399afbdfc558a0db563",
+    "expected": {
+      "symbol": "t64_phase16_completion_break",
+      "break_code": 13,
+      "instruction": "A reachable, four-byte-aligned MIPS BREAK instruction at the symbol address.",
+      "failure_break_codes": {
+        "debug_initialization": 11,
+        "assertion": 12
+      },
+      "success_order": [
+        "ISViewer debug initialization succeeds.",
+        "The volatile integer assertion evaluates 3 multiplied by 7 as 21.",
+        "The guest emits exactly the expected ASCII transcript including its one LF.",
+        "Execution reaches the symbol's BREAK instruction with code 13."
+      ],
+      "candidate_pass_requires": [
+        "The build-bound symbol address and instruction bytes identify the code-13 BREAK in the exact guest ELF.",
+        "The declared source-derived-fontfree custom IPL3 entry reaches the guest loader's compressed-ELF handoff.",
+        "Observed guest progress follows the declared boot path and reaches the completion event.",
+        "The independently captured guest transcript exactly matches expected.transcript, expected.bytes, and expected.sha256.",
+        "The validated supervisor result reports a guest pass; process success alone is insufficient."
+      ]
+    },
+    "expected_output": {
+      "assertion": {
+        "lhs": 3,
+        "operator": "multiply",
+        "rhs": 7,
+        "result": 21,
+        "derivation": "Independent hand arithmetic: 3 groups of 7 equal 21."
+      },
+      "transcript": "tendies64 libdragon 21\n",
+      "bytes": 23,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "source": "Independent literal and hand arithmetic authored before guest execution; not derived from a runner observation."
+    },
+    "binding_completion": {
+      "break_code": 13,
+      "compressed_content_verified": true,
+      "disassembly": "break 0xd",
+      "file_offset": 63912,
+      "instruction_bytes": "000d000d",
+      "pc": "0x8000e9a8",
+      "segment": {
+        "align": 4096,
+        "filesz": 119160,
+        "flags": "RWE",
+        "memsz": 121136,
+        "offset": 5120,
+        "paddr": 2147484672,
+        "vaddr": 2147484672
+      },
+      "symbol": "t64_phase16_completion_break"
+    },
+    "compressed_bytes_match_original_segment": true,
+    "case_count": 2,
+    "cases": [
+      {
+        "id": "registered-hello-entry-control",
+        "role": "harness-entry-check",
+        "guest_tick_cap": 530500,
+        "wall_ms": 30000
+      },
+      {
+        "id": "standard-libdragon-first-attempt",
+        "role": "single-local-candidate-attempt",
+        "guest_tick_cap": 600000,
+        "wall_ms": 30000
+      }
+    ],
+    "case_ids_match_contract": true
+  },
+  "refusal_controls": {
+    "header_presence_and_substitution": {
+      "absent_header_status": 2,
+      "empty_header_status": 2,
+      "substituted_header_guard_status": 86,
+      "changed_header_guard_status": 86,
+      "duplicate_header_guard_status": 86
+    },
+    "seal_controls_report_sha256": "63387ec33b49c7350f8e85dc9b7f52e3150b86727b569943eb588021ac6777e2",
+    "seal_controls_count": 9,
+    "all_refused_as_expected": true,
+    "disposable_tree_removed": true,
+    "cases": [
+      {
+        "case": "changed-custom-header",
+        "expected_refusal": "custom-header-input",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "changed-embedded-boot",
+        "expected_refusal": "embedded-boot-span",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "changed-rom-payload",
+        "expected_refusal": "rom-compressed-elf-bytes",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "removed-linked-member",
+        "expected_refusal": "linked-member-count",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "unresolved-member-right",
+        "expected_refusal": "linked-member-rights",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "wider-manifest-lane",
+        "expected_refusal": "distribution-lane",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "entry-payload-path",
+        "expected_refusal": "manifest-payload-path",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "changed-manifest-after-seal",
+        "expected_refusal": "sealed-manifest-digest",
+        "exit_status": 1,
+        "passed": true
+      },
+      {
+        "case": "shifted-completion-pc",
+        "expected_refusal": "completion-pc",
+        "exit_status": 1,
+        "passed": true
+      }
+    ]
+  },
+  "root_identity": {
+    "root_manifest_git_blob_base": "75e8ac926739271ab46c1bc003bbcf295bb6219b",
+    "root_manifest_git_blob_tip": "75e8ac926739271ab46c1bc003bbcf295bb6219b",
+    "root_manifest_file_sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc",
+    "oracle_authority_record_id": "phase07-vid04-local-oracle-request-v1",
+    "oracle_authority_file_sha256": "1dfee79c70c72b111971dcf890b80a8dd23d33d66d7a88b6b75975147b99b52e",
+    "oracle_request_sha256": "75f2b651394825ade3a2661950b889522a59b03e2fbc21c65c70f271adda2779",
+    "stable_across_review_interval": true,
+    "phase16_ci_references_found": false
+  },
+  "preserved_prior_findings": {
+    "source_review": "docs/evidence/phase16-review-wave-1.json",
+    "reviewed_commit": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+    "findings": [
+      {
+        "id": "W1-001",
+        "severity": "blocking",
+        "detected_at_commit": "f1d9179cbcc9c4d9bc26b2134943d488bc451af7",
+        "summary": "The intake lock marked pinned n64tool.c as source-audit-only/not approved for execution, while Plan 16-03 required building and running it as the ROM packager. The source is GPL-2.0-or-later; GNU GPLv2 section 0 permits running the program, but the recorded project scope had not resolved the tool-use mismatch.",
+        "evidence": [
+          "fixtures/phase16/sdk-lock.json: tools/n64tool.c role and rights exception",
+          "docs/evidence/phase16-sdk-intake.md: n64tool source and header route",
+          ".planning/phases/16-audited-guest-build-and-first-run/16-03-PLAN.md: packager build/run requirement",
+          "https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html"
+        ],
+        "disposition": "resolved",
+        "resolved_by_commit": "5cf4bde585ff91594dbf8cbed2a8943d0b4a1be5",
+        "resolution": "The lock, intake evidence, project decision record, and Plan 03 now allow only private local build/run in ignored storage, with a project-owned no-payload ipl3.h placeholder as the sole such include and exactly one verified custom N64_ROM_HEADER. Tool/source conveyance and stock/default IPL3 use remain excluded. The verifier must still check the actual command, header identity and generated composition before guest use."
+      },
+      {
+        "id": "W1-002",
+        "severity": "blocking",
+        "detected_at_commit": "5cf4bde585ff91594dbf8cbed2a8943d0b4a1be5",
+        "summary": "The first lock correction described an unmodified-font condition that could be read as reopening the stock IPL3/default-header route, contrary to the accepted Phase 16 decision to exclude stock/default IPL3 and font material from all use in this phase.",
+        "evidence": [
+          ".planning/phases/16-audited-guest-build-and-first-run/16-CONTEXT.md: owner decision excludes stock/default IPL3 from local use",
+          "fixtures/phase16/sdk-lock.json: action_for_stock_binary"
+        ],
+        "disposition": "resolved",
+        "resolved_by_commit": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+        "resolution": "The lock records unmodified-font embedding only as an FFC license fact and explicitly keeps stock IPL3/default header excluded from all Phase 16 use. The owner-selected source-derived font-free path remains the only Phase 16 route."
+      }
+    ],
+    "accepted_fixes_re_reviewed_from_fresh_archives": {
+      "status": "pass",
+      "findings_resolved": [
+        "W1-001",
+        "W1-002"
+      ],
+      "checks": [
+        "Private n64tool execution is now narrowly permitted only with the sole project-owned no-payload ipl3.h placeholder and one verified custom N64_ROM_HEADER; actual argv and resulting ROM prefix confirm that route.",
+        "Stock/default IPL3 and its generated header remain excluded; the source-derived font-free loader and actual boot object hashes match the prior review's approved loader hash."
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "range-and-inventory",
+      "status": "pass",
+      "detail": "Both exact commits were extracted with git archive; ancestry is confirmed; four commits and all seven tracked changes were inspected; filesystem diff equals Git inventory; no tracked source files changed."
+    },
+    {
+      "id": "binding-and-local-manifest",
+      "status": "pass",
+      "detail": "Actual run-binding SHA-256 matches the archived d3ef69e tip and is recorded here; actual phase-local manifest SHA-256 matches the bound digest, sole local-only entry, null runtime profile, no payload path, and actual schema checker pass."
+    },
+    {
+      "id": "build-recipe-toolchain-tools",
+      "status": "pass",
+      "detail": "The actual SDK lock, toolchain package, compiler, source-fetch receipt, n64tool source/binary, n64elfcompress, n64sym, build/package drivers, and n64.mk hashes match their sealed tool receipts; the recorded build command is offline with pulls disabled."
+    },
+    {
+      "id": "custom-boot-header-and-ipl3",
+      "status": "pass",
+      "detail": "The actual 5,584-byte header and its 5,520-byte embedded IPL3 span at offset 64 match their bound hashes; the header is source-derived and font-free."
+    },
+    {
+      "id": "rom-composition",
+      "status": "pass",
+      "detail": "The 131,072-byte ROM hash, 5,584-byte packaged prefix, TOC, 48-byte alignment pad, 79,416-byte compressed ELF, 32,014-byte symbol table and 12,986-byte zero tail match the binding and exactly partition the ROM. The 20 changed prefix bytes are explained by n64tool metadata: 19 changed title bytes and category byte 0x3b; region 0x3e and all bytes outside metadata match."
+    },
+    {
+      "id": "n64tool-header-route",
+      "status": "pass",
+      "detail": "The actual argv contains one --header /work/fontfree-ipl3.z64; guest-build log binds it through N64_ROM_HEADER; the sole compile-time ipl3.h include is the 52-byte one-zero placeholder, while ROM prefix and IPL3 payload match the supplied custom header."
+    },
+    {
+      "id": "boot-source-object-map",
+      "status": "pass",
+      "detail": "The actual boot ELF, map, six boot source/object pairs, and font-free loader/staged copy all match the binding and previously reviewed loader hash; retained PROD=1 log shows the exact six-object link."
+    },
+    {
+      "id": "linked-rights-closure",
+      "status": "pass",
+      "detail": "The sealed 168-member ledger hash matches local bytes; every archive member has source and rights; Newlib, libdragon and FatFs entries remain local-only; four toolchain startup objects and the authored guest object are separately identified; no toolchain/tool binaries are conveyed."
+    },
+    {
+      "id": "contract-completion-and-case-set",
+      "status": "pass",
+      "detail": "Independent contract revision 723f040be95bb8b7d512eab99a7e89f9c4aa391b and SHA-256 ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a match; hand-derived 3×7=21 and literal 23-byte transcript match; BREAK 13 bytes match uncompressed and compressed records; both case IDs and denominator match the contract."
+    },
+    {
+      "id": "required-refusal-controls",
+      "status": "pass",
+      "detail": "All five missing/empty/substituted/mutated/duplicate header controls and all nine seal controls have their expected refusal codes; the tamper-control scratch trees were removed."
+    },
+    {
+      "id": "root-manifest-oracle-and-ci",
+      "status": "pass",
+      "detail": "Root manifest Git blob, oracle-authority file blob and request digest are stable across the interval; no Phase 16 artifact or workflow reference entered CI/public distribution."
+    },
+    {
+      "id": "custody-and-execution-scope",
+      "status": "pass",
+      "detail": "Build/header/ROM outputs are ignored under build/, local-only and absent from the public manifest; binding records guest_executed=false and supervisor_executed=false. This review ran no guest, supervisor, build, install, network request, or acquisition."
+    },
+    {
+      "id": "scratch-cleanup",
+      "status": "pass",
+      "detail": "Task-owned archive root was removed and absence verified before receipt creation."
+    }
+  ],
+  "findings": [],
+  "open_blockers": [],
+  "verdict": "pass"
+}
