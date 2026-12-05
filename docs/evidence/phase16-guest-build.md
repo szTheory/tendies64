@@ -81,7 +81,37 @@ One separate SDK graphics fallback is present in the guest executable: `graphics
 
 ## Completion boundary and retained warnings
 
-The independently authored contract is `fixtures/phase16/contract.json`; its authoring revision is `723f040be95bb8b7d512eab99a7e89f9c4aa391b`. Its expected transcript is exactly `tendies64 libdragon 21\n` (23 bytes, SHA-256 `96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563`). The linked ELF has one global function symbol `t64_phase16_completion_break` at `0x8000e9a8`, file offset `0xf9a8`; its four bytes are `000d000d`, disassembled as `break 0xd` (contract success code 13). It is 4-byte aligned and inside the executable `PT_LOAD` at file offset `0x1400`, virtual/physical address `0x80000400`, file size `0x1d178`, memory size `0x1d930`. `logs/rom-composition-audit.json` reconciles the symbol, segment and exact bytes against the ELF. This seals an expected completion event only; it is not evidence that execution reached it.
+The independently authored contract is `fixtures/phase16/contract.json`; its authoring revision is `723f040be95bb8b7d512eab99a7e89f9c4aa391b`. Its expected transcript is exactly `tendies64 libdragon 21\n` (23 bytes, SHA-256 `96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563`). The linked ELF has one global function symbol `t64_phase16_completion_break` at `0x8000e9a8`, file offset `0xf9a8`; its four bytes are `000d000d`, disassembled as `break 0xd` (contract success code 13). It is 4-byte aligned and inside the executable `PT_LOAD` at file offset `0x1400`, virtual/physical address `0x80000400`, file size `0x1d178`, memory size `0x1d930`.
+
+The normal target's compressed ELF is also bound to that exact instruction. Its `PT_N64_DECOMP` helper and compressed load are recorded by `guest-compressed-elf-readelf.txt`. The load at file offset `0x270`, length `0x133c6` (78,790 bytes), has guest virtual address `0x8000a310`, physical destination `0x80000400`, and memory size `0x1d930`. The private audit helper `audit-compressed-completion.py` (SHA-256 `9d5b926a8cdf28494eb65521f3a705967973e61dfd5af08d00539a14211258d7`) decodes that raw LZ4 block with a small standard-library parser and compares all 119,160 decoded bytes with the original executable `PT_LOAD` (SHA-256 `786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f`). It confirms the same BREAK bytes at segment offset `0xe5a8` and ELF offset `0xf9a8`; the full result is `logs/compressed-completion-audit.json`, SHA-256 `66284cced05ac70af055a59d11b309018a50a17a7f047399afbdfc558a0db563`. This seals an expected completion event only; it is not evidence that execution reached it.
+
+## Phase-local manifest and pre-run binding
+
+[`fixtures/phase16/manifest.json`](../../fixtures/phase16/manifest.json) contains exactly one `phase16-libdragon-guest` entry, with no payload path, `phase16-unassigned` label, null runtime profile ID in the binding, and `distribution: ["local-only"]`. Its exact SHA-256 is `7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8`. The existing checker command passed with status 0:
+
+```sh
+build/gate/tools/manifest/t64-manifest-check --schema fixtures/manifest.schema.json fixtures/phase16/manifest.json
+```
+
+The checker binary SHA-256 is `977592bfdd046834a4e2467d9bf56e2c38b84ba7776b24c7148ff5446f12459c`; output was `manifest: entries=1 permitted=0 present=0 skipped=0 errors=0` followed by `ok fixtures/phase16/manifest.json`. The repository-root `fixtures/manifest.json` is unchanged from its reviewed base, and the existing oracle pin/registered inputs were not modified.
+
+[`fixtures/phase16/run-binding.json`](../../fixtures/phase16/run-binding.json) binds this manifest and contract to the exact source commit/content, pinned SDK and local image, private tool identities, authored font-free loader, custom header and embedded IPL3 span, generated ROM/ELF/symbol bytes, TOC offsets, full member-rights ledger, the independent transcript, empty input schedule, exact two-case inventory and completion instruction. `rights.ledger_sha256` binds this complete portable evidence file. `generate-phase16-binding.py` writes that one-way digest after the evidence text is final; the ignored generation helper SHA-256 is `2d5c8af950df78ea354df421412b725d1a351e6c81086106f00be36371ef524a`.
+
+The fail-closed private verifier is `verify-phase16-seal.py`, SHA-256 `44e469503021204ecaf3a9be026c4b9048173e936893379dc5fc1afd4f265f0c`. It reconciles the local manifest, contract, source, boot and ROM bytes, packaged ELF and symbols, per-member rights, and unique executable completion instruction. The control driver `exercise-seal-refusals.py` (SHA-256 `33a5b0d920ab0fe4cb19328880f9f155e9033ce878ba95f91260630540507261`) built nine isolated disposable trees under a task-temporary directory, confirmed each failed at its intended guard, then removed the trees. Baseline verification passed. The individual outcomes are retained in `logs/seal-refusal-results.json` (1,965 bytes, SHA-256 `63387ec33b49c7350f8e85dc9b7f52e3150b86727b569943eb588021ac6777e2`):
+
+| Mutation | Refusal reported |
+| --- | --- |
+| Changed custom header bytes | `custom-header-input` |
+| Changed embedded boot bytes | `embedded-boot-span` |
+| Changed ROM payload bytes | `rom-compressed-elf-bytes` |
+| Removed a linked member | `linked-member-count` |
+| Marked a member right unresolved | `linked-member-rights` |
+| Widened manifest distribution | `distribution-lane` |
+| Added an entry payload path | `manifest-payload-path` |
+| Changed manifest bytes after sealing | `sealed-manifest-digest` |
+| Shifted completion PC | `completion-pc` |
+
+All nine were refused with nonzero status; the report records each result. The source-derived header, ROM, ELF and all other generated payloads remain ignored and local-only. No guest or supervisor was launched for these controls.
 
 Raw commands and warnings remain under ignored `build/phase16/guest/logs/`. Two corrected build attempts are documented there: a first host-only `-Werror` build of the upstream packager failed on its existing ignored-result warnings; the pinned SDK `tools` Makefile flags fixed that without source edits. A first guest link passed `LDFLAGS=-t`, which overrode `n64.mk` target flags and caused unresolved references; the normal pinned target without that override completed. One initial dry-run assertion expected only the active make branch, although GNU make prints all conditional branches; it was corrected to assert that each branch carries the same single custom header. The final normal recipe completed and produced the hashes above.
 

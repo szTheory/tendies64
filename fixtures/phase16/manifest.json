@@ -1,0 +1,50 @@
+{
+  "schema": "t64.manifest",
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "phase16-libdragon-guest",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "3f24c2589c1d8efad957cafd5b67974ab63f965d",
+        "path": "fixtures/phase16/guest.c"
+      },
+      "build": {
+        "recipe": "Pinned libdragon n64.mk libdragon-guest.z64 target; N64_ROM_HEADER=fontfree-ipl3.z64; compressed ELF and symbol table only; see docs/evidence/phase16-guest-build.md",
+        "toolchain": [
+          "libdragon 98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+          "gcc-toolchain-mips64 16.2.0.34909605681",
+          "GCC 16.2.0",
+          "Binutils 2.45",
+          "Newlib 4.4.0.20231231",
+          "offline image 7d95db24dde3481619581f7e0b06b1aaa57d1aab2cf0e1da0521c5309a308212",
+          "n64tool 98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+          "n64sym 98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+          "n64elfcompress 98154dafd5ac50e74ee09a5de1035d24a53f54f0"
+        ]
+      },
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "size": 131072,
+      "profile": "phase16-unassigned",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": [
+        "local-only"
+      ],
+      "rights_evidence": "Private local build only. Exact input, custom font-free boot composition, actual linked archive-member identities and applicable notices are recorded in docs/evidence/phase16-guest-build.md and ignored build/phase16/guest/logs/linked-member-ledger.json; the GPLv3 toolchain and GPL-2.0-or-later n64tool are not conveyed.",
+      "notices": [
+        "The guest source is authored here under the repository Apache-2.0 license.",
+        "libdragon source and the source-derived font-free boot loader are covered by The Unlicense at the pinned SDK revision; the loader's original IPL3 glyph table and error display were removed.",
+        "Linked Newlib/startup objects come from the exact GPLv3 toolchain package and remain private local output; no package or tool binary is conveyed.",
+        "Two linked FatFs archive members are covered by src/fatfs/License.md; retain that notice if any later redistribution is approved.",
+        "n64tool source is GPL-2.0-or-later; local execution is permitted, and the source/tool binary remain private and uncommitted.",
+        "Stock/default IPL3 bytes, generated stock ipl3.h bytes, and the restricted boot font asset are excluded from this build."
+      ],
+      "expected": {
+        "kind": "self-checking",
+        "source": "fixtures/phase16/contract.json",
+        "revision": "723f040be95bb8b7d512eab99a7e89f9c4aa391b"
+      }
+    }
+  ]
+}
