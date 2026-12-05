@@ -40,6 +40,9 @@
 #include "t64_phase17_observe.h"
 #include "t64_phase17_run_v1_pins.h"
 #endif
+#ifdef T64_PHASE17_TESTING
+#include "t64_phase17_test_binding.h"
+#endif
 
 #ifndef T64_BUILD_ID
 #define T64_BUILD_ID "0.0.0+synthetic"
@@ -59,6 +62,7 @@
 #define T64_SUP_ARGS_FIXTURE 2u
 #define T64_SUP_ARGS_INPUT 2u
 #define T64_SUP_ARGS_PROFILE 2u
+#define T64_SUP_ARGS_RUN_V1 2u
 #define T64_SUP_ARGS_TICKS 2u
 #define T64_SUP_ARGS_ADVANCE_STEP 2u
 #define T64_SUP_ARGS_VIDEO 2u
@@ -81,6 +85,7 @@
 #define T64_SUP_CHILD_ARGS_SLOT_SUM                                          \
   (T64_SUP_ARGS_RUNNER_PATH + T64_SUP_ARGS_FIXTURE + T64_SUP_ARGS_INPUT +    \
    T64_SUP_ARGS_PROFILE + T64_SUP_ARGS_TICKS + T64_SUP_ARGS_ADVANCE_STEP +   \
+   T64_SUP_ARGS_RUN_V1 +                                                     \
    T64_SUP_ARGS_VIDEO + T64_SUP_ARGS_AUDIO + T64_SUP_ARGS_RAW_CAPTURE +      \
    T64_SUP_ARGS_ARTIFACT + T64_SUP_ARGS_SAVE + T64_SUP_ARGS_REPLAY +         \
    T64_SUP_ARGS_STATE + T64_SUP_ARGS_STATE_IMPORT)
@@ -532,6 +537,9 @@ typedef struct {
   uint64_t audio_observation_fd;
   int real_mode;
   int real_run_v1;
+#ifdef T64_PHASE17_TESTING
+  int real_run_v1_test;
+#endif
   int input_options_seen;
   int raw_capture_dir_seen;
   int raw_capture_max_bytes_seen;
@@ -778,12 +786,30 @@ static int parse_args(int argc, char **argv, sup_args *a) {
   while (i < argc && strcmp(argv[i], "--") != 0) {
 #ifdef T64_ENABLE_PHASE17_LOCAL
     if (strcmp(argv[i], "--real-run-v1") == 0) {
+#ifdef T64_PHASE17_TESTING
+      bad = 1;
+      break;
+#else
       if (a->real_mode || a->real_run_v1) {
         bad = 1;
         break;
       }
       a->real_mode = 1;
       a->real_run_v1 = 1;
+      i++;
+      continue;
+#endif
+    }
+#endif
+#ifdef T64_PHASE17_TESTING
+    if (strcmp(argv[i], "--real-run-v1-test") == 0) {
+      if (a->real_mode || a->real_run_v1) {
+        bad = 1;
+        break;
+      }
+      a->real_mode = 1;
+      a->real_run_v1 = 1;
+      a->real_run_v1_test = 1;
       i++;
       continue;
     }
@@ -951,8 +977,16 @@ static int parse_args(int argc, char **argv, sup_args *a) {
     } else if (!bad) {
 #ifdef T64_ENABLE_PHASE17_LOCAL
       if (a->real_run_v1) {
+#ifdef T64_PHASE17_TESTING
+        if (a->real_run_v1_test) {
+          a->input_size = T64_PHASE17_TEST_INPUT_BYTES;
+          a->input_sha256 = T64_PHASE17_TEST_INPUT_SHA256;
+        } else
+#endif
+        {
         a->input_size = T64_PHASE17_RUN_INPUT_BYTES;
         a->input_sha256 = T64_PHASE17_RUN_INPUT_SHA256;
+        }
       } else
 #endif
       {
@@ -994,8 +1028,15 @@ static int parse_args(int argc, char **argv, sup_args *a) {
     }
     if (!bad && a->bound == 0u) {
 #ifdef T64_ENABLE_PHASE17_LOCAL
+#ifdef T64_PHASE17_TESTING
+      a->bound = a->real_run_v1_test ? T64_PHASE17_TEST_GUEST_BOUND
+                                     : (a->real_run_v1
+                                            ? T64_REAL_RUN_V1_GUEST_TICKS
+                                            : REAL_GUEST_TICKS);
+#else
       a->bound = a->real_run_v1 ? T64_REAL_RUN_V1_GUEST_TICKS
                                 : REAL_GUEST_TICKS;
+#endif
 #else
       a->bound = REAL_GUEST_TICKS;
 #endif
@@ -1015,31 +1056,51 @@ static int parse_args(int argc, char **argv, sup_args *a) {
       bad = 1;
     }
 #ifdef T64_ENABLE_PHASE17_LOCAL
-    if (!bad && a->real_run_v1 &&
-        (a->profile == NULL ||
-         strcmp(a->profile, T64_PHASE17_RUN_PROFILE_ID) != 0 ||
-         a->bound != T64_REAL_RUN_V1_GUEST_TICKS ||
-         a->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
-         a->fixture_id == NULL ||
-         strcmp(a->fixture_id, "phase16-libdragon-guest") != 0 ||
-         a->fixture_sha == NULL ||
-         strcmp(a->fixture_sha, T64_PHASE17_RUN_ROM_SHA256) != 0 ||
-         a->input_size != T64_PHASE17_RUN_INPUT_BYTES ||
-         a->input_sha256 == NULL ||
-         strcmp(a->input_sha256, T64_PHASE17_RUN_INPUT_SHA256) != 0 ||
-         a->video_observation_fd != 0u || a->audio_observation_fd != 0u ||
-         a->raw_capture_dir_seen || a->raw_capture_max_bytes_seen ||
-         a->artifact_dir_seen || a->artifact_max_bytes_seen ||
-         a->save_import_seen || a->save_import_size_seen ||
-         a->save_import_sha256_seen || a->save_kind_seen ||
-         a->save_format_seen || a->save_export_leaf_seen ||
-         a->replay_record_seen || a->replay_interval_seen ||
-         a->replay_play_seen || a->replay_play_size_seen ||
-         a->replay_play_sha256_seen || a->replay_report_seen ||
-         a->state_export_seen || a->state_export_format_seen ||
-         a->state_import_seen || a->state_import_size_seen ||
-         a->state_import_sha256_seen)) {
-      bad = 1;
+    if (!bad && a->real_run_v1) {
+      int bad_binding = 0;
+#ifdef T64_PHASE17_TESTING
+      if (a->real_run_v1_test) {
+        bad_binding = a->profile == NULL ||
+            strcmp(a->profile, T64_PHASE17_TEST_PROFILE_ID) != 0 ||
+            a->bound != T64_PHASE17_TEST_GUEST_BOUND ||
+            a->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
+            a->fixture_id == NULL ||
+            strcmp(a->fixture_id, T64_PHASE17_TEST_FIXTURE_ID) != 0 ||
+            a->fixture_sha == NULL ||
+            strcmp(a->fixture_sha, T64_PHASE17_TEST_ROM_SHA256) != 0 ||
+            a->input_size != T64_PHASE17_TEST_INPUT_BYTES ||
+            a->input_sha256 == NULL ||
+            strcmp(a->input_sha256, T64_PHASE17_TEST_INPUT_SHA256) != 0;
+      } else
+#endif
+      {
+        bad_binding = a->profile == NULL ||
+            strcmp(a->profile, T64_PHASE17_RUN_PROFILE_ID) != 0 ||
+            a->bound != T64_REAL_RUN_V1_GUEST_TICKS ||
+            a->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
+            a->fixture_id == NULL ||
+            strcmp(a->fixture_id, "phase16-libdragon-guest") != 0 ||
+            a->fixture_sha == NULL ||
+            strcmp(a->fixture_sha, T64_PHASE17_RUN_ROM_SHA256) != 0 ||
+            a->input_size != T64_PHASE17_RUN_INPUT_BYTES ||
+            a->input_sha256 == NULL ||
+            strcmp(a->input_sha256, T64_PHASE17_RUN_INPUT_SHA256) != 0;
+      }
+      if (bad_binding || a->capture_out != NULL ||
+          a->video_observation_fd != 0u || a->audio_observation_fd != 0u ||
+          a->raw_capture_dir_seen || a->raw_capture_max_bytes_seen ||
+          a->artifact_dir_seen || a->artifact_max_bytes_seen ||
+          a->save_import_seen || a->save_import_size_seen ||
+          a->save_import_sha256_seen || a->save_kind_seen ||
+          a->save_format_seen || a->save_export_leaf_seen ||
+          a->replay_record_seen || a->replay_interval_seen ||
+          a->replay_play_seen || a->replay_play_size_seen ||
+          a->replay_play_sha256_seen || a->replay_report_seen ||
+          a->state_export_seen || a->state_export_format_seen ||
+          a->state_import_seen || a->state_import_size_seen ||
+          a->state_import_sha256_seen) {
+        bad = 1;
+      }
     }
     if (!bad && !a->real_run_v1 && a->profile != NULL) bad = 1;
 #endif
@@ -1296,15 +1357,31 @@ static int real_checker_accepts(char *checker, char *report) {
 }
 
 #ifdef T64_ENABLE_PHASE17_LOCAL
-static int real_phase17_input_path_ok(const char *path) {
+static int real_phase17_expected_init(t64_real_run_v1_expected *expected) {
+#ifdef T64_PHASE17_TESTING
+  return t64_phase17_test_expected_init(expected) ? 1 : 0;
+#else
+  return t64_phase17_expected_init(expected) ? 1 : 0;
+#endif
+}
+
+static int real_phase17_input_path_matches(const char *path,
+                                          uint64_t expected_size,
+                                          const char *expected_sha256) {
   struct stat st;
   char digest[T64_SHA256_HEX_SIZE];
   int have_digest = 0;
-  return path != NULL && lstat(path, &st) == 0 && S_ISREG(st.st_mode) &&
-         st.st_size == (off_t)T64_PHASE17_RUN_INPUT_BYTES &&
-         check_fixture(path, T64_PHASE17_RUN_INPUT_SHA256, digest,
-                       &have_digest) == T64_FIX_OK &&
+  return path != NULL && expected_sha256 != NULL && lstat(path, &st) == 0 &&
+         S_ISREG(st.st_mode) && st.st_size >= 0 &&
+         (uint64_t)st.st_size == expected_size &&
+         check_fixture(path, expected_sha256, digest, &have_digest) ==
+             T64_FIX_OK &&
          have_digest != 0;
+}
+
+static int real_phase17_input_path_ok(const char *path) {
+  return real_phase17_input_path_matches(path, T64_PHASE17_RUN_INPUT_BYTES,
+                                         T64_PHASE17_RUN_INPUT_SHA256);
 }
 #endif
 
@@ -1714,6 +1791,109 @@ static int real_write_prelaunch(const char *path, const char *outcome,
 }
 
 #ifdef T64_ENABLE_PHASE17_LOCAL
+static void real_v1_report_init(t64_real_run_v1_report *report,
+                                const t64_real_run_v1_expected *expected) {
+  static const char empty_sha[] =
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  memset(report, 0, sizeof *report);
+  report->identity = expected->identity;
+  report->qualifying = expected->qualifying;
+  report->wall_ms = expected->wall_ms;
+  report->guest_bound = expected->guest_bound;
+  report->guest.stop_kind = T64_REAL_RUN_V1_STOP_NONE;
+  (void)snprintf(report->guest.log_sha256,
+                 sizeof report->guest.log_sha256, "%s", empty_sha);
+  report->verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+  report->host_status = T64_REAL_RUN_V1_HOST_IO_ERROR;
+}
+
+static void real_v1_report_set_capture(t64_real_run_v1_report *report,
+                                       const uint8_t *capture,
+                                       size_t capture_length) {
+  uint8_t digest[T64_SHA256_DIGEST_SIZE];
+  if (capture_length > 0u && capture == NULL) {
+    report->guest.log_bytes = 0u;
+    report->guest.log_sha256[0] = '\0';
+    return;
+  }
+  t64_sha256_ctx hash;
+  t64_sha256_init(&hash);
+  t64_sha256_update(&hash, capture, capture_length);
+  t64_sha256_final(&hash, digest);
+  t64_sha256_hex(digest, report->guest.log_sha256);
+  report->guest.log_bytes = (uint64_t)capture_length;
+}
+
+static void real_v1_report_set_child(t64_real_run_v1_report *report,
+                                     const t64_real_run_v1_child *child) {
+  report->progress_known = child->progress_known;
+  report->guest_ticks = child->guest_ticks;
+  report->retired = child->retired;
+  report->trace_lost = child->trace_lost;
+  report->stage_count = child->stage_count;
+  memcpy(report->stages, child->stages, sizeof report->stages);
+  report->guest = child->guest;
+  report->report_valid = true;
+}
+
+static void real_v1_report_clear_guest(t64_real_run_v1_report *report,
+                                       const uint8_t *capture,
+                                       size_t capture_length) {
+  report->progress_known = false;
+  report->guest_ticks = 0u;
+  report->retired = 0u;
+  report->trace_lost = false;
+  report->stage_count = 0u;
+  memset(report->stages, 0, sizeof report->stages);
+  report->report_valid = false;
+  memset(&report->guest, 0, sizeof report->guest);
+  report->guest.stop_kind = T64_REAL_RUN_V1_STOP_NONE;
+  report->verdict = T64_REAL_RUN_V1_VERDICT_NOT_OBSERVED;
+  real_v1_report_set_capture(report, capture, capture_length);
+}
+
+static int real_v1_write_outer(const char *path,
+                               const t64_real_run_v1_report *report,
+                               const t64_real_run_v1_expected *expected,
+                               const uint8_t *child, size_t child_length,
+                               const uint8_t *capture,
+                               size_t capture_length) {
+  char bytes[T64_REAL_RUN_V1_MAX_BYTES + 1u];
+  size_t length = 0u;
+  if (path == NULL || report == NULL || expected == NULL ||
+      !t64_real_run_v1_write(
+          report, expected, report->report_valid ? child : NULL,
+          report->report_valid ? child_length : 0u, capture, capture_length,
+          bytes, sizeof bytes, &length) ||
+      length > T64_REAL_RUN_V1_MAX_BYTES) {
+    return -1;
+  }
+  return atomic_write(path, bytes, length);
+}
+
+static int real_v1_checker_accepts(char *checker, char *report,
+                                   char *child, char *capture) {
+  pid_t pid = fork();
+  int status = 0;
+  if (pid == 0) {
+    char result_mode[] = "real-run";
+    char *const args[] = {checker, result_mode, report, child, capture, NULL};
+    int null_fd = open("/dev/null", O_WRONLY);
+    if (null_fd >= 0) {
+      (void)dup2(null_fd, STDOUT_FILENO);
+      (void)dup2(null_fd, STDERR_FILENO);
+    }
+    execv(checker, args);
+    _exit(127);
+  }
+  if (pid < 0) return 0;
+  while (waitpid(pid, &status, 0) < 0) {
+    if (errno == EINTR) continue;
+    return 0;
+  }
+  return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
 static int real_v1_write_refusal(const char *path) {
   static const char empty_sha[] =
       "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -1722,14 +1902,11 @@ static int real_v1_write_refusal(const char *path) {
   char bytes[T64_REAL_RUN_V1_MAX_BYTES + 1u];
   size_t length = 0u;
   memset(&report, 0, sizeof report);
-  if (path == NULL || !t64_phase17_expected_init(&expected)) {
+  if (path == NULL || !real_phase17_expected_init(&expected)) {
     fprintf(stderr, "phase17 refusal: unavailable expected build identity\n");
     return -1;
   }
-  report.identity = expected.identity;
-  report.qualifying = expected.qualifying;
-  report.wall_ms = expected.wall_ms;
-  report.guest_bound = expected.guest_bound;
+  real_v1_report_init(&report, &expected);
   report.progress_known = true;
   report.guest.stop_kind = T64_REAL_RUN_V1_STOP_REFUSED;
   (void)snprintf(report.guest.log_sha256,
@@ -1746,6 +1923,14 @@ static int real_v1_write_refusal(const char *path) {
     return -1;
   }
   return 0;
+}
+
+static int real_v1_write_io_error(
+    const char *path, const t64_real_run_v1_expected *expected) {
+  t64_real_run_v1_report report;
+  if (path == NULL || expected == NULL) return -1;
+  real_v1_report_init(&report, expected);
+  return real_v1_write_outer(path, &report, expected, NULL, 0u, NULL, 0u);
 }
 #endif
 
@@ -1806,6 +1991,359 @@ static int real_test_barrier(const sup_args *args) {
 #endif
   return 0;
 }
+
+#ifdef T64_ENABLE_PHASE17_LOCAL
+/* The Phase 17 route has its own closed report protocol. It reuses the real
+ * supervisor's verified descriptors and process-group lifecycle, but never
+ * interprets the legacy v2 report as Phase 17 evidence. */
+static int real_phase17_supervise(const sup_args *args,
+                                  const char *self_path) {
+  t64_verified_input fixture = {-1, 0u, {0u}, {0}, 0u};
+  t64_verified_input input = {-1, 0u, {0u}, {0}, 0u};
+  t64_real_run_v1_expected expected;
+  t64_real_run_v1_report report;
+  t64_real_run_v1_child child;
+  workset ws;
+  char runner_path[4096];
+  char checker_path[4096];
+  char result_path_text[4096];
+  char fixture_fd_text[24];
+  char input_fd_text[24];
+  char ticks_text[24];
+  char child_bytes[T64_REAL_RUN_V1_MAX_BYTES + 1u];
+  uint8_t *capture = NULL;
+  size_t capture_length = 0u;
+  uint64_t capture_total = 0u;
+  long child_length = 0;
+  bool capture_valid = false;
+  bool child_valid = false;
+  bool timed_out = false;
+  bool supervisor_signalled = false;
+  bool exec_failed = false;
+  int exec_pipe[2] = {-1, -1};
+  int report_fd = -1;
+  int capture_fd = -1;
+  int wait_status = -1;
+  int exec_error = 0;
+  pid_t pid = -1;
+  uint64_t start_ms = now_ms();
+  uint64_t deadline = 0u;
+  struct rlimit limit;
+  int exit_code = 1;
+#ifdef T64_PHASE17_TESTING
+  const bool test_binding = args != NULL && args->real_run_v1_test != 0;
+#else
+  const bool test_binding = false;
+#endif
+
+  memset(&ws, 0, sizeof ws);
+  memset(&child, 0, sizeof child);
+  if (args == NULL || args->result == NULL || args->meta == NULL ||
+      args->work_dir == NULL || !real_phase17_expected_init(&expected)) {
+    return 1;
+  }
+  {
+    int length = snprintf(result_path_text, sizeof result_path_text, "%s",
+                          args->result);
+    if (length <= 0 || (size_t)length >= sizeof result_path_text) return 1;
+  }
+  real_v1_report_init(&report, &expected);
+  if (args->profile == NULL ||
+      strcmp(args->profile, expected.identity.profile_id) != 0 ||
+      args->fixture_id == NULL || args->fixture_sha == NULL ||
+      strcmp(args->fixture_sha, expected.identity.rom_sha256) != 0 ||
+      args->input_size == 0u ||
+      args->input_sha256 == NULL ||
+      strcmp(args->input_sha256, expected.identity.input_sha256) != 0 ||
+      !real_phase17_input_path_matches(args->input, args->input_size,
+                                       expected.identity.input_sha256) ||
+      (!test_binding &&
+       (strcmp(args->fixture_id, "phase16-libdragon-guest") != 0 ||
+        args->input_size != T64_PHASE17_RUN_INPUT_BYTES))
+#ifdef T64_PHASE17_TESTING
+      || (test_binding &&
+          (strcmp(args->fixture_id, T64_PHASE17_TEST_FIXTURE_ID) != 0 ||
+           args->input_size != T64_PHASE17_TEST_INPUT_BYTES))
+#endif
+      ) {
+    (void)real_v1_write_refusal(args->result);
+    return 1;
+  }
+  {
+    const t64_real_fixture *row = NULL;
+    int missing = 0;
+    if (real_fixture_identify_path(args->fixture, &row, &missing) != 1 ||
+        row == NULL || strcmp(row->id, args->fixture_id) != 0 ||
+        row->size == 0u ||
+        strcmp(row->sha256, expected.identity.rom_sha256) != 0 ||
+        t64_verified_input_prepare(args->fixture, row->size, row->sha256,
+                                   T64_VERIFIED_FIXTURE_MAX_BYTES,
+                                   &fixture) != T64_VERIFIED_INPUT_OK ||
+        fixture.size != row->size ||
+        strcmp(fixture.sha256_hex, expected.identity.rom_sha256) != 0 ||
+        t64_verified_input_prepare(args->input, args->input_size,
+                                   expected.identity.input_sha256,
+                                   T64_VERIFIED_SCHEDULE_MAX_BYTES,
+                                   &input) != T64_VERIFIED_INPUT_OK ||
+        input.size != args->input_size ||
+        strcmp(input.sha256_hex, expected.identity.input_sha256) != 0) {
+      (void)real_v1_write_refusal(args->result);
+      goto cleanup;
+    }
+  }
+  if (atomic_write_probe(args->result) != 0 ||
+      atomic_write_probe(args->meta) != 0 ||
+      real_resolve_sibling(self_path, "t64-runner-real", runner_path,
+                           sizeof runner_path) != 0 ||
+      real_resolve_sibling(self_path, "t64-result-check", checker_path,
+                           sizeof checker_path) != 0) {
+    (void)real_v1_write_io_error(args->result, &expected);
+    goto cleanup;
+  }
+  {
+    int length = snprintf(ws.dir, sizeof ws.dir, "%s/t64phase17.XXXXXX",
+                          args->work_dir);
+    if (length <= 0 || (size_t)length >= sizeof ws.dir ||
+        mkdtemp(ws.dir) == NULL) {
+      (void)real_v1_write_io_error(args->result, &expected);
+      goto cleanup;
+    }
+  }
+  ws.made_dir = 1;
+  (void)snprintf(ws.report, sizeof ws.report, "%s/child-report", ws.dir);
+  (void)snprintf(ws.capture, sizeof ws.capture, "%s/capture", ws.dir);
+  report_fd = create_private(ws.report);
+  capture_fd = create_private(ws.capture);
+  if (report_fd < 0 || capture_fd < 0) {
+    (void)real_v1_write_io_error(args->result, &expected);
+    goto cleanup;
+  }
+  close(report_fd);
+  report_fd = -1;
+  close(capture_fd);
+  capture_fd = -1;
+  if (pipe(exec_pipe) != 0 ||
+      fcntl(exec_pipe[0], F_SETFD, FD_CLOEXEC) != 0 ||
+      fcntl(exec_pipe[1], F_SETFD, FD_CLOEXEC) != 0 ||
+      fcntl(exec_pipe[0], F_SETFL, O_NONBLOCK) != 0) {
+    (void)real_v1_write_io_error(args->result, &expected);
+    goto cleanup;
+  }
+  (void)snprintf(fixture_fd_text, sizeof fixture_fd_text, "%d", fixture.fd);
+  (void)snprintf(input_fd_text, sizeof input_fd_text, "%d", input.fd);
+  (void)snprintf(ticks_text, sizeof ticks_text, "%llu",
+                 (unsigned long long)expected.guest_bound);
+  deadline = now_ms() + expected.wall_ms;
+  start_ms = now_ms();
+  pid = fork();
+  if (pid < 0) {
+    (void)real_v1_write_io_error(args->result, &expected);
+    goto cleanup;
+  }
+  if (pid == 0) {
+    char option_fixture[] = "--fixture-fd";
+    char option_input[] = "--input-fd";
+    char option_profile[] = "--profile";
+    char option_ticks[] = "--guest-ticks";
+    char option_v1[] = "--real-run-v1";
+#ifdef T64_PHASE17_TESTING
+    char option_test_v1[] = "--real-run-v1-test";
+#endif
+    char option_one[] = "1";
+    char option_profile_id[65];
+    char *const child_args[] = {
+        runner_path, option_fixture, fixture_fd_text, option_input,
+        input_fd_text, option_profile, option_profile_id, option_ticks,
+        ticks_text,
+#ifdef T64_PHASE17_TESTING
+        test_binding ? option_test_v1 : option_v1,
+#else
+        option_v1,
+#endif
+        option_one, NULL};
+    int null_fd;
+    (void)snprintf(option_profile_id, sizeof option_profile_id, "%s",
+                   expected.identity.profile_id);
+    (void)setpgid(0, 0);
+    limit.rlim_cur = 0;
+    limit.rlim_max = 0;
+    (void)setrlimit(RLIMIT_CORE, &limit);
+    limit.rlim_cur = (rlim_t)(T64_REAL_RUN_V1_MAX_BYTES + FSIZE_SLACK);
+    limit.rlim_max = limit.rlim_cur;
+    (void)setrlimit(RLIMIT_FSIZE, &limit);
+    null_fd = open("/dev/null", O_RDONLY);
+    if (null_fd >= 0) (void)dup2(null_fd, STDIN_FILENO);
+    report_fd = open(ws.report, O_WRONLY | O_TRUNC | O_NOFOLLOW);
+    capture_fd = open(ws.capture, O_WRONLY | O_TRUNC | O_NOFOLLOW);
+    if (report_fd < 0 || capture_fd < 0 ||
+        !real_clear_cloexec(fixture.fd) || !real_clear_cloexec(input.fd) ||
+        dup2(report_fd, STDOUT_FILENO) < 0 ||
+        dup2(capture_fd, STDERR_FILENO) < 0) {
+      _exit(126);
+    }
+    close(report_fd);
+    close(capture_fd);
+    close(exec_pipe[0]);
+    signal(SIGPIPE, SIG_DFL);
+    execv(runner_path, child_args);
+    exec_error = errno;
+    (void)!write(exec_pipe[1], &exec_error, sizeof exec_error);
+    _exit(127);
+  }
+  (void)setpgid(pid, pid);
+  close(exec_pipe[1]);
+  exec_pipe[1] = -1;
+  for (;;) {
+    siginfo_t info;
+    memset(&info, 0, sizeof info);
+    if (waitid(P_PID, (id_t)pid, &info,
+               WEXITED | WNOHANG | WNOWAIT) == 0 && info.si_pid == pid) {
+      break;
+    }
+    if (g_term) {
+      supervisor_signalled = true;
+      break;
+    }
+    if (now_ms() >= deadline) {
+      timed_out = true;
+      break;
+    }
+    {
+      struct timespec nap = {0, 2 * 1000 * 1000};
+      (void)nanosleep(&nap, NULL);
+    }
+  }
+  (void)kill(-pid, SIGKILL);
+  (void)kill(pid, SIGKILL);
+  while (waitpid(pid, &wait_status, 0) < 0 && errno == EINTR) {
+  }
+  pid = -1;
+  {
+    ssize_t count = read(exec_pipe[0], &exec_error, sizeof exec_error);
+    exec_failed = count == (ssize_t)sizeof exec_error;
+    close(exec_pipe[0]);
+    exec_pipe[0] = -1;
+  }
+  child_length = read_report(ws.report, (uint8_t *)child_bytes,
+                             sizeof child_bytes);
+  capture_valid = read_real_capture(ws.capture, &capture, &capture_length,
+                                    &capture_total) == 0;
+  child_valid = !timed_out && !supervisor_signalled && !exec_failed &&
+                WIFEXITED(wait_status) &&
+                child_length > 0 &&
+                (size_t)child_length <= T64_REAL_RUN_V1_MAX_BYTES &&
+                capture_valid && capture_total == (uint64_t)capture_length &&
+                t64_real_run_v1_read_child(
+                    (const uint8_t *)child_bytes, (size_t)child_length,
+                    &expected, &child);
+  real_v1_report_init(&report, &expected);
+  if (timed_out && WIFSIGNALED(wait_status)) {
+    report.host_status = T64_REAL_RUN_V1_HOST_WALL_TIMEOUT;
+    report.has_child_signal = true;
+    report.child_signal = (uint64_t)WTERMSIG(wait_status);
+    real_v1_report_clear_guest(&report, capture_valid ? capture : NULL,
+                               capture_valid ? capture_length : 0u);
+  } else if (WIFSIGNALED(wait_status) ||
+             (WIFEXITED(wait_status) && WEXITSTATUS(wait_status) != 0) ||
+             exec_failed || supervisor_signalled) {
+    report.host_status = T64_REAL_RUN_V1_HOST_CHILD_EXIT;
+    if (WIFSIGNALED(wait_status)) {
+      report.has_child_signal = true;
+      report.child_signal = (uint64_t)WTERMSIG(wait_status);
+    } else if (WIFEXITED(wait_status) && WEXITSTATUS(wait_status) != 0) {
+      report.has_child_exit = true;
+      report.child_exit = (uint64_t)WEXITSTATUS(wait_status);
+    } else {
+      report.has_child_exit = true;
+      report.child_exit = 127u;
+    }
+    if (child_valid && child.progress_known &&
+        child.guest.stop_kind != T64_REAL_RUN_V1_STOP_NONE) {
+      real_v1_report_set_child(&report, &child);
+      report.verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+    } else {
+      real_v1_report_clear_guest(&report, capture_valid ? capture : NULL,
+                                 capture_valid ? capture_length : 0u);
+    }
+  } else if (WIFEXITED(wait_status) && WEXITSTATUS(wait_status) == 0 &&
+             capture_valid && child_valid) {
+    real_v1_report_set_child(&report, &child);
+    report.has_child_exit = true;
+    report.child_exit = 0u;
+    report.host_status = child.guest.stop_kind ==
+                                 T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW
+                             ? T64_REAL_RUN_V1_HOST_OUTPUT_OVERFLOW
+                             : T64_REAL_RUN_V1_HOST_OK;
+    if (child.guest.stop_kind == T64_REAL_RUN_V1_STOP_BREAK) {
+      report.verdict = T64_REAL_RUN_V1_VERDICT_PASS;
+    } else if (child.guest.stop_kind ==
+               T64_REAL_RUN_V1_STOP_GUEST_BOUND) {
+      report.verdict = T64_REAL_RUN_V1_VERDICT_TIMEOUT;
+    } else if (child.guest.stop_kind != T64_REAL_RUN_V1_STOP_NONE) {
+      report.verdict = T64_REAL_RUN_V1_VERDICT_FAIL;
+    } else {
+      real_v1_report_clear_guest(&report, capture, capture_length);
+      report.host_status = T64_REAL_RUN_V1_HOST_INVALID_REPORT;
+    }
+  } else {
+    report.host_status = T64_REAL_RUN_V1_HOST_INVALID_REPORT;
+    real_v1_report_clear_guest(&report, capture_valid ? capture : NULL,
+                               capture_valid ? capture_length : 0u);
+  }
+  if (!capture_valid) {
+    report.host_status = T64_REAL_RUN_V1_HOST_IO_ERROR;
+    report.has_child_exit = false;
+    report.has_child_signal = false;
+    real_v1_report_clear_guest(&report, NULL, 0u);
+  }
+  if (real_v1_write_outer(args->result, &report, &expected,
+                          (const uint8_t *)child_bytes,
+                          child_length > 0 ? (size_t)child_length : 0u,
+                          capture_valid ? capture : NULL,
+                          capture_valid ? capture_length : 0u) != 0 ||
+      !real_v1_checker_accepts(checker_path, result_path_text,
+                               ws.report, ws.capture)) {
+    real_v1_report_init(&report, &expected);
+    report.host_status = T64_REAL_RUN_V1_HOST_INVALID_REPORT;
+    real_v1_report_clear_guest(&report, capture_valid ? capture : NULL,
+                               capture_valid ? capture_length : 0u);
+    if (real_v1_write_outer(args->result, &report, &expected, NULL, 0u,
+                            capture_valid ? capture : NULL,
+                            capture_valid ? capture_length : 0u) == 0 &&
+        real_v1_checker_accepts(checker_path, result_path_text,
+                                ws.report, ws.capture)) {
+      exit_code = 1;
+    }
+  } else {
+    exit_code = report.verdict == T64_REAL_RUN_V1_VERDICT_PASS ? 0 : 1;
+  }
+  {
+    char meta_buffer[1024];
+    size_t meta_length = 0u;
+    if (build_meta(meta_buffer, sizeof meta_buffer, &meta_length, wait_status,
+                   now_ms() - start_ms) == 0) {
+      (void)atomic_write(args->meta, meta_buffer, meta_length);
+    }
+  }
+
+cleanup:
+  if (exec_pipe[0] >= 0) close(exec_pipe[0]);
+  if (exec_pipe[1] >= 0) close(exec_pipe[1]);
+  if (report_fd >= 0) close(report_fd);
+  if (capture_fd >= 0) close(capture_fd);
+  if (pid > 0) {
+    (void)kill(-pid, SIGKILL);
+    (void)kill(pid, SIGKILL);
+    while (waitpid(pid, &wait_status, 0) < 0 && errno == EINTR) {
+    }
+  }
+  workset_cleanup(&ws);
+  free(capture);
+  t64_verified_input_release(&fixture);
+  t64_verified_input_release(&input);
+  return exit_code;
+}
+#endif
 
 static int real_run_mode(const sup_args *args, const char *self_path) {
   t64_verified_input fixture = {-1, 0u, {0u}, {0}, 0u};
@@ -2593,6 +3131,9 @@ int main(int argc, char **argv) {
       }
       return 2;
     }
+#ifdef T64_ENABLE_PHASE17_LOCAL
+    if (a.real_run_v1) return real_phase17_supervise(&a, argv[0]);
+#endif
     return real_run_mode(&a, argv[0]);
   }
   if (parse_rc != 0) {

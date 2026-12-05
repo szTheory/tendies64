@@ -33,6 +33,9 @@
 #ifdef T64_ENABLE_PHASE17_LOCAL
 #include "t64_phase17_observe.h"
 #endif
+#ifdef T64_PHASE17_TESTING
+#include "t64_phase17_test_binding.h"
+#endif
 
 #define RECORD_MAX_BYTES 65536u              /* one result record or file */
 #define SUITE_MAX_BYTES (16u * 1024u * 1024u) /* one suite file */
@@ -2069,6 +2072,34 @@ static int usage(void) {
 }
 
 #ifdef T64_ENABLE_PHASE17_LOCAL
+static int real_run_report_valid_flag(const uint8_t *bytes, size_t length,
+                                      int *report_valid_out) {
+  t64_json_limits limits;
+  t64_json_doc document = {0};
+  t64_json_error error;
+  const t64_json_node *host;
+  const t64_json_node *report_valid;
+  int valid = 0;
+  if (bytes == NULL || report_valid_out == NULL) return 0;
+  t64_json_limits_default(&limits);
+  limits.max_input = T64_REAL_RUN_V1_MAX_BYTES;
+  if (t64_json_parse(bytes, length, &limits, &document, &error) != 0) {
+    return 0;
+  }
+  host = document.root != NULL && document.root->type == T64_JSON_OBJECT
+             ? t64_json_get(document.root, "host")
+             : NULL;
+  report_valid = host != NULL && host->type == T64_JSON_OBJECT
+                     ? t64_json_get(host, "report_valid")
+                     : NULL;
+  if (report_valid != NULL && report_valid->type == T64_JSON_BOOL) {
+    *report_valid_out = report_valid->num != 0;
+    valid = 1;
+  }
+  t64_json_free(&document);
+  return valid;
+}
+
 static int cmd_real_run_v1(const char *report_path, const char *child_path,
                            const char *capture_path) {
   t64_real_run_v1_expected expected;
@@ -2079,22 +2110,35 @@ static int cmd_real_run_v1(const char *report_path, const char *child_path,
   size_t report_length = 0u;
   size_t child_length = 0u;
   size_t capture_length = 0u;
+  int child_report_valid = 0;
   int valid;
+#ifdef T64_PHASE17_TESTING
+  if (!t64_phase17_test_expected_init(&expected) ||
+#else
   if (!t64_phase17_expected_init(&expected) ||
+#endif
       !load_input(report_path, T64_REAL_RUN_V1_MAX_BYTES, &report,
                   &report_length)) {
     fprintf(stderr, "R-V1-INVALID %s: unreadable report or build identity\n",
             report_path);
     goto invalid;
   }
-  if (child_path != NULL &&
-      (!load_input(child_path, T64_REAL_RUN_V1_MAX_BYTES, &child,
-                   &child_length) ||
-       !load_input(capture_path, T64_REAL_RUN_V1_MAX_LOG_BYTES, &capture,
-                   &capture_length))) {
-    fprintf(stderr, "R-V1-INVALID %s: unreadable child or capture\n",
-            child_path);
+  if (!real_run_report_valid_flag(report, report_length,
+                                  &child_report_valid)) {
+    fprintf(stderr, "R-V1-INVALID %s: missing host report-valid flag\n",
+            report_path);
     goto invalid;
+  }
+  if (child_path != NULL) {
+    if ((child_report_valid &&
+         !load_input(child_path, T64_REAL_RUN_V1_MAX_BYTES, &child,
+                     &child_length)) ||
+        !load_input(capture_path, T64_REAL_RUN_V1_MAX_LOG_BYTES, &capture,
+                    &capture_length)) {
+      fprintf(stderr, "R-V1-INVALID %s: unreadable child or capture\n",
+              child_path);
+      goto invalid;
+    }
   }
   valid = t64_real_run_v1_read(report, report_length, &expected, child,
                                child_length, capture, capture_length, &parsed);

@@ -69,11 +69,27 @@ The child report has exactly the following top-level members:
 ```
 
 `guest` has exactly `completion`, `log_bytes`, `log_sha256`, and `stop_kind`.
-`completion` is null or `{ "break_code": "13", "opcode": "0000034d",
+`completion` is null or `{ "break_code": "13", "opcode": "000d000d",
 "pc": "ffffffff80001234", "tick": "53" }` with the pinned values supplied
 by the caller. `stop_kind` is one of `none`, `guest-bound`, `break`,
 `unsupported`, or `output-overflow`. `refused` is reserved for the supervisor's
 valid prelaunch branch and is not a child observation.
+
+For the Phase 17 font-free guest, the authored assembly in
+`fixtures/phase16/guest.c` says `break 13`; the exact build record in
+`docs/evidence/phase16-guest-build.md` pins the disassembly at
+`0xffffffff8000e9a8` to word `000d000d` (`break 0xd`). In this
+report, `break_code="13"` names that authored assembler operand. It is not the
+CPU exception code. In this pinned assembler encoding, operand 13 occupies
+word bits 25:16 and BREAK funct `0x0d` occupies the low six bits, so
+`(13 << 16) | 0x0d` is `0x000d000d`. `core/t64_cpu.c` recognizes BREAK by the
+low funct and enters exception code 9; `core/t64_exception.c` therefore writes
+Cause.ExcCode as `9 << 2` (`0x24`) and records EPC with BD clear for this
+non-delay-slot case.
+The Phase 17 observer requires the paired exception and exception-state trace
+records, the pinned EPC and Cause fields, and a bus read that fetches the exact
+`000d000d` instruction. The binding's code/opcode pair alone cannot produce a
+completion observation.
 
 `progress` is null when the child cannot provide verified progress. Otherwise
 it is a closed object with `guest_ticks`, `milestones`, `retired`, and

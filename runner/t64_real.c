@@ -25,6 +25,10 @@
 #include "t64_verified_input.h"
 #include "t64_video_observation.h"
 #include "tendies64/t64_machine.h"
+#ifdef T64_ENABLE_PHASE17_LOCAL
+#include "t64_phase17_observe.h"
+#include "t64_phase17_run_v1_pins.h"
+#endif
 
 #define T64_REAL_FIXTURE_MAX_BYTES (1u << 20)
 #define T64_REAL_OUTPUT_CAPACITY 4096u
@@ -1272,6 +1276,13 @@ static int run_real(int fixture_fd, int input_fd, const char *requested_profile,
   }
   fixture_identity = t64_real_fixture_find_bytes(fixture.length,
                                                  fixture.sha256_hex);
+#ifdef T64_ENABLE_PHASE17_LOCAL
+  if (fixture_identity != NULL &&
+      strcmp(fixture_identity->id, "phase16-libdragon-guest") == 0) {
+    exit_code = emit_prelaunch("refusal", "refused", guest_ticks, 0);
+    goto cleanup;
+  }
+#endif
   if (fixture_identity == NULL ||
       guest_ticks > t64_real_fixture_tick_cap(fixture_identity)) {
     exit_code = emit_prelaunch("refusal", "refused", guest_ticks, 0);
@@ -2334,6 +2345,230 @@ cleanup:
   return exit_code;
 }
 
+#ifdef T64_ENABLE_PHASE17_LOCAL
+static bool phase17_drain_trace(t64_machine *machine,
+                                t64_phase17_observer *observer,
+                                bool *trace_lost) {
+  t64_trace_record records[T64_TRACE_RECORD_CAPACITY];
+  size_t count = 0u;
+  uint64_t dropped = 0u;
+  bool saturated = false;
+  size_t i;
+  if (t64_machine_trace_drain(machine, records,
+                              (uint32_t)sizeof(t64_trace_record),
+                              sizeof records / sizeof records[0], &count,
+                              &dropped, &saturated) != T64_STATUS_OK) {
+    return false;
+  }
+  if (dropped != 0u || saturated) *trace_lost = true;
+  for (i = 0u; i < count; i++) {
+    (void)t64_phase17_observe_trace(observer, machine, &records[i]);
+  }
+  return true;
+}
+
+static bool phase17_write_child(const t64_real_run_v1_child *child,
+                                const t64_real_run_v1_expected *expected) {
+  char report[T64_REAL_RUN_V1_MAX_BYTES + 1u];
+  size_t length = 0u;
+  return t64_real_run_v1_write_child(child, expected, report,
+                                      sizeof report, &length) &&
+         length <= T64_REAL_RUN_V1_MAX_BYTES &&
+         write_all(STDOUT_FILENO, (const uint8_t *)report, length);
+}
+
+static void phase17_empty_child(t64_real_run_v1_child *child,
+                                const t64_real_run_v1_expected *expected) {
+  static const char empty_sha[] =
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+  memset(child, 0, sizeof *child);
+  child->identity = expected->identity;
+  child->guest_bound = expected->guest_bound;
+  (void)snprintf(child->guest.log_sha256, sizeof child->guest.log_sha256,
+                 "%s", empty_sha);
+}
+
+static int run_phase17_v1(int fixture_fd, int input_fd,
+                          const char *requested_profile,
+                          uint64_t guest_ticks) {
+  static const t64_host_allocator allocator =
+      T64_HOST_ALLOCATOR_INIT(allocator_allocate, allocator_release, NULL);
+  t64_real_run_v1_expected expected;
+  t64_real_run_v1_child child;
+  t64_phase17_observer observer;
+  owned_bytes fixture = {0};
+  owned_bytes input = {0};
+  t64_input_schedule *schedule = NULL;
+  t64_input_error input_error;
+  const t64_real_fixture *identity = NULL;
+  const t64_profile_descriptor *profile = NULL;
+  t64_machine *machine = NULL;
+  t64_stop_result stop = T64_STOP_RESULT_INIT_WITH(UINT32_MAX, UINT64_MAX);
+  t64_status status;
+  uint8_t output[T64_REAL_OUTPUT_CAPACITY] = {0};
+  size_t output_length = 0u;
+  uint64_t output_total = 0u;
+  bool output_lost = false;
+  bool output_total_exact = true;
+  bool trace_lost = false;
+  uint64_t current_tick = 0u;
+  bool observer_ready = false;
+  char profile_sha[T64_SHA256_HEX_SIZE];
+  char boot_policy_sha[T64_SHA256_HEX_SIZE];
+
+  if (!t64_phase17_expected_init(&expected)) return 2;
+  phase17_empty_child(&child, &expected);
+  if (guest_ticks != expected.guest_bound || requested_profile == NULL ||
+      strcmp(requested_profile, expected.identity.profile_id) != 0 ||
+      !read_snapshot(fixture_fd, T64_REAL_FIXTURE_MAX_BYTES,
+                     131072u, &fixture) ||
+      fixture.length != 131072u ||
+      strcmp(fixture.sha256_hex, expected.identity.rom_sha256) != 0 ||
+      (identity = t64_real_fixture_find_bytes(fixture.length,
+                                               fixture.sha256_hex)) == NULL ||
+      strcmp(identity->id, "phase16-libdragon-guest") != 0 ||
+      strcmp(identity->profile_id, expected.identity.profile_id) != 0 ||
+      !read_snapshot(input_fd, T64_INPUT_MAX_BYTES, 54u, &input) ||
+      strcmp(input.sha256_hex, expected.identity.input_sha256) != 0 ||
+      t64_input_parse(input.bytes, input.length, &schedule, &input_error) !=
+          T64_INPUT_OK ||
+      t64_input_schedule_event_count(schedule) != 0u ||
+      t64_profile_lookup(requested_profile, &profile) != T64_STATUS_OK ||
+      profile == NULL) {
+    goto finalize;
+  }
+  {
+    uint8_t profile_digest[T64_DIGEST_SIZE];
+    if (t64_profile_hash(profile, profile_digest) != T64_STATUS_OK) goto finalize;
+    t64_sha256_hex(profile_digest, profile_sha);
+  }
+  t64_sha256_hex(profile->boot_policy_sha256, boot_policy_sha);
+  if (strcmp(profile_sha, expected.identity.profile_sha256) != 0 ||
+      strcmp(boot_policy_sha, expected.identity.boot_policy_sha256) != 0) {
+    goto finalize;
+  }
+  status = t64_machine_create(
+      &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator,
+                                                               profile),
+      &machine);
+  if (status != T64_STATUS_OK || machine == NULL ||
+      t64_machine_trace_set_enabled(machine, true) != T64_STATUS_OK ||
+      t64_machine_admit_rom(machine, fixture.bytes, fixture.length) !=
+          T64_STATUS_OK) {
+    goto finalize;
+  }
+  t64_phase17_observer_init(&observer, &expected);
+  observer_ready = true;
+  if (!phase17_drain_trace(machine, &observer, &trace_lost)) goto finalize;
+  while (current_tick < expected.guest_bound) {
+    const uint64_t remaining = expected.guest_bound - current_tick;
+    const uint64_t target = remaining > T64_REAL_TRACE_STEP
+                                ? current_tick + T64_REAL_TRACE_STEP
+                                : expected.guest_bound;
+    const uint64_t before_tick = current_tick;
+    const uint64_t before_retired = observer.child.retired;
+    status = t64_machine_advance(
+        machine,
+        &(t64_stop_request)T64_STOP_REQUEST_INIT(T64_STOP_GUEST_TICK, target),
+        &stop);
+    if (status != T64_STATUS_OK || stop.tick < current_tick ||
+        stop.tick > target || !phase17_drain_trace(machine, &observer,
+                                                   &trace_lost) ||
+        !drain_output(machine, output, &output_length, &output_total,
+                      &output_lost, &output_total_exact)) {
+      goto finalize;
+    }
+    current_tick = stop.tick;
+    if (observer.saw_completion) {
+      /* BREAK enters the architectural exception path in this profile rather
+       * than the zero-code software-stop seam. The paired trace records pin
+       * the exact event tick; do not report later work from this slice. */
+      current_tick = observer.completion_tick;
+      break;
+    }
+    if (!output_total_exact) goto finalize;
+    if (output_lost) break;
+    if (stop.reason == T64_STOP_REASON_RESOURCE_LIMIT) {
+      if (current_tick == before_tick &&
+          observer.child.retired == before_retired) break;
+      continue;
+    }
+    if (stop.reason == T64_STOP_REASON_BOUND && current_tick == target) {
+      if (current_tick == expected.guest_bound) break;
+      continue;
+    }
+    if (stop.reason == T64_STOP_REASON_GUEST_COMPLETION ||
+        stop.reason == T64_STOP_REASON_CPU_UNSUPPORTED) {
+      break;
+    }
+    break;
+  }
+  if (!phase17_drain_trace(machine, &observer, &trace_lost) ||
+      !drain_output(machine, output, &output_length, &output_total,
+                    &output_lost, &output_total_exact) ||
+      !output_total_exact) {
+    goto finalize;
+  }
+  if (observer.saw_completion) {
+    current_tick = observer.completion_tick;
+  }
+  if (!t64_phase17_observer_finish(&observer, machine, output, output_length,
+                                  current_tick, observer.child.retired,
+                                  trace_lost, &child)) {
+    goto finalize;
+  }
+  if (output_lost) {
+    child.guest.stop_kind = T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW;
+    child.guest.has_completion = false;
+    child.stage_count = child.stage_count > 0u &&
+                                child.stages[child.stage_count - 1u].kind ==
+                                    T64_REAL_RUN_V1_STAGE_COMPLETION_BREAK
+                            ? child.stage_count - 1u
+                            : child.stage_count;
+    child.guest.completion_tick = 0u;
+    child.guest.break_code = 0u;
+    child.guest.completion_pc[0] = '\0';
+    child.guest.completion_opcode[0] = '\0';
+  }
+  if (!phase17_write_child(&child, &expected) ||
+      !write_all(STDERR_FILENO, output, output_length)) {
+    goto finalize;
+  }
+  t64_machine_destroy(machine);
+  t64_input_schedule_destroy(schedule);
+  free(fixture.bytes);
+  free(input.bytes);
+  return 0;
+
+finalize:
+  if (observer_ready && machine != NULL &&
+      t64_phase17_observer_finish(&observer, machine, output, output_length,
+                                  current_tick, observer.child.retired,
+                                  trace_lost, &child)) {
+    if (output_lost) {
+      child.guest.stop_kind = T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW;
+      child.guest.has_completion = false;
+      if (child.stage_count > 0u &&
+          child.stages[child.stage_count - 1u].kind ==
+              T64_REAL_RUN_V1_STAGE_COMPLETION_BREAK) {
+        child.stage_count--;
+      }
+      child.guest.completion_tick = 0u;
+      child.guest.break_code = 0u;
+      child.guest.completion_pc[0] = '\0';
+      child.guest.completion_opcode[0] = '\0';
+    }
+  } else {
+    phase17_empty_child(&child, &expected);
+  }
+  if (machine != NULL) t64_machine_destroy(machine);
+  if (schedule != NULL) t64_input_schedule_destroy(schedule);
+  free(fixture.bytes);
+  free(input.bytes);
+  return phase17_write_child(&child, &expected) ? 0 : 2;
+}
+#endif
+
 int main(int argc, char **argv) {
   int fixture_fd = -1;
   int input_fd = -1;
@@ -2372,6 +2607,9 @@ int main(int argc, char **argv) {
   bool seen_state_export = false;
   bool seen_state_format = false;
   bool seen_state_import = false;
+#ifdef T64_ENABLE_PHASE17_LOCAL
+  bool seen_phase17_v1 = false;
+#endif
 #ifdef T64_REAL_RUNNER_TESTING
   bool seen_advance_step = false;
 #endif
@@ -2383,6 +2621,12 @@ int main(int argc, char **argv) {
   for (i = 1; i < argc; i += 2) {
     const char *option = argv[i];
     const char *value = argv[i + 1];
+#ifdef T64_ENABLE_PHASE17_LOCAL
+    if (strcmp(option, "--real-run-v1") == 0 && !seen_phase17_v1 &&
+        strcmp(value, "1") == 0) {
+      seen_phase17_v1 = true;
+    } else
+#endif
     if (strcmp(option, "--fixture-fd") == 0 && !seen_fixture &&
         parse_fd(value, &fixture_fd)) {
       seen_fixture = true;
@@ -2490,6 +2734,26 @@ int main(int argc, char **argv) {
   if (!seen_fixture || !seen_input || !seen_profile || !seen_ticks) {
     return emit_prelaunch("usage", "not-started", guest_ticks, 2);
   }
+#ifdef T64_ENABLE_PHASE17_LOCAL
+  if (seen_phase17_v1) {
+    t64_real_run_v1_expected expected;
+    t64_real_run_v1_child refused;
+    if (!t64_phase17_expected_init(&expected)) return 2;
+    if (guest_ticks != expected.guest_bound ||
+        strcmp(profile_id, expected.identity.profile_id) != 0 ||
+        seen_video_observation || seen_audio_observation ||
+        seen_raw_capture_dir || seen_raw_capture_max_bytes ||
+        seen_artifact_dir || seen_artifact_max_bytes || seen_save_import ||
+        seen_save_kind || seen_save_format || seen_save_export_leaf ||
+        seen_replay_record || seen_replay_interval || seen_replay_fd ||
+        seen_replay_report || seen_state_export || seen_state_format ||
+        seen_state_import) {
+      phase17_empty_child(&refused, &expected);
+      return phase17_write_child(&refused, &expected) ? 0 : 2;
+    }
+    return run_phase17_v1(fixture_fd, input_fd, profile_id, guest_ticks);
+  }
+#endif
   if ((seen_raw_capture_max_bytes && !seen_raw_capture_dir) ||
       (seen_raw_capture_dir && seen_raw_capture_max_bytes &&
        (raw_capture_max_bytes == 0u ||

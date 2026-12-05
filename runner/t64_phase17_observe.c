@@ -219,6 +219,9 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
   uint32_t opcode;
   if (observer == NULL || machine == NULL || record == NULL ||
       observer->invalid) return false;
+  /* Once the sealed BREAK exception has been observed, later instructions in
+   * the same bounded advance slice are outside the guest result. */
+  if (observer->saw_completion) return true;
   pc = (uint32_t)(record->value >> 32);
   opcode = (uint32_t)record->value;
 
@@ -349,21 +352,30 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
   if (record->device == T64_TRACE_DEVICE_MACHINE &&
       record->kind == T64_TRACE_KIND_CPU_EXCEPTION) {
     observer->saw_exception = true;
+    observer->saw_exception_state = false;
     observer->exception_tick = record->tick;
     observer->exception_epc = record->value;
   } else if (record->device == T64_TRACE_DEVICE_MACHINE &&
              record->kind == T64_TRACE_KIND_CPU_EXCEPTION_STATE &&
              observer->saw_exception &&
              record->tick == observer->exception_tick) {
+    const uint64_t expected_epc =
+        (uint64_t)(int64_t)(int32_t)T64_PHASE17_RUN_COMPLETION_PC;
+    const bool matches_expected_epc =
+        observer->exception_epc == expected_epc;
     observer->saw_exception_state = true;
     observer->exception_cause = (uint32_t)record->value;
-  }
-  if (record->device == T64_TRACE_DEVICE_MACHINE &&
-      record->kind == T64_TRACE_KIND_CPU_COMPLETION) {
-    observer->saw_completion = true;
-    observer->completion_tick = record->tick;
-    observer->completion_pc = pc;
-    observer->completion_opcode = opcode;
+    if (matches_expected_epc) {
+      if ((observer->exception_cause & T64_PHASE17_EXCCODE_MASK) !=
+              T64_PHASE17_EXCCODE_BREAK ||
+          (observer->exception_cause & T64_PHASE17_CAUSE_BD) != 0u) {
+        observer->invalid = true;
+        return false;
+      }
+      observer->saw_completion = true;
+      observer->completion_tick = record->tick;
+      observer->completion_pc = T64_PHASE17_RUN_COMPLETION_PC;
+    }
   }
   return true;
 }
@@ -397,12 +409,12 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
   if (observer->saw_completion) {
     if (!observer->saw_exception || !observer->saw_exception_state ||
         observer->exception_tick != observer->completion_tick ||
-        observer->exception_epc != UINT64_C(0xffffffff8000e9a8) ||
+        observer->exception_epc !=
+            (uint64_t)(int64_t)(int32_t)T64_PHASE17_RUN_COMPLETION_PC ||
         (observer->exception_cause & T64_PHASE17_EXCCODE_MASK) !=
             T64_PHASE17_EXCCODE_BREAK ||
         (observer->exception_cause & T64_PHASE17_CAUSE_BD) != 0u ||
         observer->completion_pc != T64_PHASE17_RUN_COMPLETION_PC ||
-        observer->completion_opcode != UINT32_C(0x000d000d) ||
         observer->completion_tick != guest_ticks ||
         observer->child.stage_count != T64_REAL_RUN_V1_EXPECTED_BOOT_STAGES ||
         !observer->saw_elf_magic || !observer->saw_decompress_call ||
@@ -411,8 +423,11 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
         t64_machine_trace_set_enabled(machine, false) != T64_STATUS_OK ||
         t64_machine_bus_read(machine, T64_PHASE17_RUN_COMPLETION_PC &
                                           UINT32_C(0x1fffffff),
-                             4u, &fetched) != T64_STATUS_OK ||
-        fetched != UINT32_C(0x000d000d) ||
+                             4u, &fetched) != T64_STATUS_OK) {
+      return false;
+    }
+    observer->completion_opcode = fetched;
+    if (observer->completion_opcode != UINT32_C(0x000d000d) ||
         observer->child.stage_count != T64_REAL_RUN_V1_MAX_STAGES - 1u) {
       return false;
     }
