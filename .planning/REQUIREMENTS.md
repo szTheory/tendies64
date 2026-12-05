@@ -25,7 +25,7 @@ Requirements for milestone v1.4, **Libdragon ROM Runner**. Scope and evidence ra
 - [ ] **QUAL-01**: Negative controls prove that wrong expected output, missing completion, guest timeout, refusal, and harness failure cannot produce a pass or be conflated with one another.
 - [ ] **QUAL-02**: Profile identity checks are rebased on all 29 registered IDs, and changed core/admission/parser paths receive fresh ASan/UBSan evidence before qualification.
 - [ ] **CLAIM-01**: Active claims and profile limits correct the applicable v1.3 R-1/R-2 debt and name the new profile's actual behavior; claims are limited to the exact software artifact and evidence and do not imply hardware accuracy or broad compatibility.
-- [ ] **GATE-07**: Before phase planning, v1.3 carry-ins are re-triaged row by row; no more than five G3 rows enter v1.4, and each selected row has an owning plan or an explicit out-of-scope disposition.
+- [x] **GATE-07**: Before phase planning, v1.3 carry-ins are re-triaged row by row; no more than five G3 rows enter v1.4, and each selected row has an owning plan or an explicit out-of-scope disposition.
 
 ## v2 Requirements
 
@@ -69,7 +69,7 @@ Each v1 requirement has one owning phase. The [roadmap](ROADMAP.md#phase-details
 | QUAL-01 | Phase 18 | Pending |
 | QUAL-02 | Phase 18 | Pending |
 | CLAIM-01 | Phase 18 | Pending |
-| GATE-07 | Phase 16 | Pending |
+| GATE-07 | Phase 16 | Complete |
 
 **Coverage:**
 - v1 requirements: 11 total
