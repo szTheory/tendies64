@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 12 of 12
-Status: Plan 11 review completed; waiting for host load to fall below the existing threshold before attempt 03
-Last activity: 2026-12-05 — Independent plan and source reviews cleared the corrected argv; pre-use scans and artifact hashes match, but host load is above 8
+Status: Phase 16 verification passed and phase bookkeeping is closed. Phase 17 Plan 12 is ready, but its 30-minute host-load wait expired at 2026-12-05T19:24:52Z with the one-minute average at 8.52; attempt 03 was not launched.
+Last activity: 2026-12-05 — Refreshed Phase 16 verification passed 12/12; corrected Phase 17 argv and pre-use pins are independently checked. The local candidate remains unlaunched because host load stayed above 8 for the full wait window.
 
 Progress: [███░░░░░░░] 33%
 
@@ -90,7 +90,7 @@ Progress: [███░░░░░░░] 33%
 
 ### Pending Todos
 
-- Plan 12 is executing under the owner's standing authorization for bounded local runs within the approved rights scope. Phase 18 remains gated because guest IPL3, ELF handoff, output, and completion are unobserved.
+- Plan 12 is ready under the owner's standing authorization for repeated bounded local runs within the approved rights scope. No attempt-03 directory or process exists. Resume the corrected invocation when the one-minute host-load average is at or below 8; no per-run authorization is needed. Phase 18 remains gated because guest IPL3, ELF handoff, output, and completion are unobserved.
 
 ### Standing Gates
 
@@ -109,10 +109,10 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-05T18:46:02Z
-Stopped at: Phase 17 Plan 12 host-load gate
+Last session: 2026-12-05T19:24:52Z
+Stopped at: Phase 17 Plan 12 host-load gate after the permitted 30-minute wait
 Resume file: None
 
 ## Operator Next Steps
 
-Continue Plan 12 after the independent argv sanity check. Do not ask for per-run authorization within the approved local-only scope; pause and fan out only if repeated failures show the approach is stuck. Phase 18 remains gated until Phase 17 guest criteria pass.
+Resume Plan 12 once host load is within the existing threshold, using the already validated argv and unchanged 30-second host / 600,000-tick guest limits. Do not ask for per-run authorization within the approved local-only scope. Phase 18 remains gated until Phase 17 guest criteria pass.
