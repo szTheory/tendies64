@@ -60,7 +60,7 @@ coverage:
     rationale: "Rights scope and the separation between source clearance and generated IPL3/ROM clearance require contextual review; the evidence does not substitute for the Plan 03 generated-byte gate."
 
 # Metrics
-duration: 69min
+duration: 74min
 completed: 2026-12-04
 status: complete
 ---
@@ -71,9 +71,9 @@ status: complete
 
 ## Performance
 
-- **Duration:** 1h 9m
+- **Duration:** 1h 14m
 - **Started:** 2026-12-04T22:59:46Z
-- **Completed:** 2026-12-05T00:08:29Z
+- **Completed:** 2026-12-05T00:14:09Z
 - **Tasks:** 2
 - **Files modified:** 2
 
