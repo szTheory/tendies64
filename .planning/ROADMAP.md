@@ -126,7 +126,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: 5/9 plans executed
+**Plans**: 6/9 plans executed
 **Wave 1**
 - [x] 17-01-PLAN.md — Add the named prepared machine profile.
 
@@ -141,7 +141,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 - [x] 17-05-PLAN.md — Review the binding and result contract independently.
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 17-06-PLAN.md — Connect the opt-in production supervisor and runner.
+- [x] 17-06-PLAN.md — Connect the opt-in production supervisor and runner.
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 17-07-PLAN.md — Review the exact production launch conditions.
@@ -238,5 +238,5 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 16. Audited Guest Build and First Run | 8/8 | Complete    | 2026-12-05 |
-| 17. Exact ROM Boot and Bounded Result | 5/9 | In Progress | - |
+| 17. Exact ROM Boot and Bounded Result | 6/9 | In Progress | - |
 | 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |

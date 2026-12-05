@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 06 ready
-last_updated: "2026-12-05T11:36:02Z"
+stopped_at: Phase 17 Plan 07 ready
+last_updated: "2026-12-05T14:02:27Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 17 Plan 05 complete; repaired Wave 3 pass contract independently reviewed; Plan 06 ready
-state_head: f4d3daf8a95a61045c50499b204fa5bc0c936649
+last_activity_desc: Phase 17 Plan 06 complete; production runner and candidate-free lifecycle verified; Plan 07 ready
+state_head: b8c5a476188b5353cab1183a198d41279f971f2a
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 17
-  completed_plans: 13
+  completed_plans: 14
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 6 of 9
+Plan: 7 of 9
 Status: Executing Phase 17
-Last activity: 2026-12-05 — Plan 05 review passed after binding each boot milestone to sealed expectations
+Last activity: 2026-12-05 — Plan 06 connected and verified the bounded production runner and candidate-free lifecycle
 
 Progress: [███░░░░░░░] 33%
 
@@ -56,6 +56,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P03 | 61m | 2 tasks | 9 files |
 | Phase 17 P04 | 34m | 2 tasks | 5 files |
 | Phase 17 P05 | 39m | 2 tasks | 5 files |
+| Phase 17 P06 | 141m | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -76,6 +77,7 @@ Progress: [███░░░░░░░] 33%
 - [Phase 16]: Require a nonempty N64_ROM_HEADER while retaining the pinned n64.mk compressed-ELF recipe.
 - [Phase 17]: Require the caller's expected contract to pin every fixed pre-completion boot milestone value; keep execution ticks observational.
 - [Phase 17]: Preserve the sealed 0x488-byte stage 2 DMA span, including its first eight TOC0 bytes and exact 4 MiB RDRAM boundary.
+- [Phase 17]: Keep the authored BREAK operand code 13 distinct from architectural MIPS ExcCode 9; completion requires the paired exception/state evidence and the exact fetched instruction word `000d000d`.
 
 ### Pending Todos
 
@@ -98,10 +100,10 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-05T11:36:02Z
-Stopped at: Phase 17 Plan 06 ready
+Last session: 2026-12-05T14:02:27Z
+Stopped at: Phase 17 Plan 07 ready
 Resume file: .planning/phases/17-exact-rom-boot-and-bounded-result/17-CONTEXT.md
 
 ## Operator Next Steps
 
-Run `$gsd-autonomous --from 16`.
+Continue `$gsd-autonomous --from 16` with Plan 07's independent pre-use review. Plan 08 remains gated on its committed passing receipt.
