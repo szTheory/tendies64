@@ -528,6 +528,7 @@ def main(argv):
     parser.add_argument("--head")
     parser.add_argument("--head-extra-id", action="append", default=[])
     parser.add_argument("--selftest", action="store_true")
+    parser.add_argument("--selftest-roster", action="store_true")
     try:
         args = parser.parse_args(argv)
     except SystemExit as error:
@@ -537,9 +538,13 @@ def main(argv):
         if problems:
             raise SweepError("constants: " + "; ".join(problems))
         if args.selftest:
-            if args.base or args.head or args.head_extra_id:
+            if args.base or args.head or args.head_extra_id or args.selftest_roster:
                 raise SweepError("--selftest takes no other option")
             return selftest()
+        if args.selftest_roster:
+            if args.base or args.head or args.head_extra_id:
+                raise SweepError("--selftest-roster takes no other option")
+            return selftest_roster()
         if not args.base or not args.head:
             raise SweepError("usage: --base COMMIT --head REF|WORKTREE")
         base = resolve_base(args.base)
@@ -549,6 +554,21 @@ def main(argv):
         log("error: " + str(error))
         return 2
     return 1 if differences else 0
+
+
+def parse_roster_lines(lines):
+    """Parse explicit IDs (RED test placeholder, replaced in the GREEN commit)."""
+    return []
+
+
+def selftest_roster():
+    """Assert that an explicit roster preserves its exact listed IDs."""
+    actual = parse_roster_lines(["profile-a", "profile-b"])
+    if actual != ["profile-a", "profile-b"]:
+        log("selftest-roster: FAIL exact roster parsing: %r" % actual)
+        return 1
+    log("selftest-roster: PASS exact roster parsing")
+    return 0
 
 
 # The seeded edit of the selftest: one character of the digest domain string of
