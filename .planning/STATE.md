@@ -2,14 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.4
 milestone_name: Libdragon ROM Runner
-status: planning
-last_updated: "2026-12-04T18:48:40Z"
+current_phase: 16
+current_phase_name: Audited Guest Build and First Run
+status: executing
+stopped_at: Completed 16-01-PLAN.md
+last_updated: "2026-12-05T00:10:34.302Z"
 last_activity: 2026-12-04
+last_activity_desc: Phase 16 execution started
+state_head: b77f7d17addff12b51be95a3562dbc2221938ebd
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 8
+  completed_plans: 1
   percent: 0
 ---
 
@@ -20,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Every Tendies64 support claim is backed by evidence: a named profile, a pinned build and a reproducible, rights-cleared guest result.
-**Current focus:** v1.4 Libdragon ROM Runner. Audit and build one authored standard ROM, then capture its first result or refusal through the production runner.
+**Current focus:** Phase 16 — Audited Guest Build and First Run
 
 ## Current Position
 
-Phase: 16 (Audited Guest Build and First Run)
-Plan: Not yet planned
-Status: Ready for autonomous run
-Last activity: 2026-12-04 — Owner accepted v1.4 scope; fan-out, requirements, rolling roadmap, phase map and traceability recorded.
+Phase: 16 (Audited Guest Build and First Run) — EXECUTING
+Plan: 2 of 8
+Status: Ready to execute
+Last activity: 2026-12-04 — Phase 16 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -35,6 +40,12 @@ Progress: [░░░░░░░░░░] 0%
 
 - v1.4 has three phases and no completed plans. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
 - v1.3 closed with 38 plans. Its 17-plan Phase 13 exception does not carry forward. The final v1.3 cold macOS gate ran in 689 of the 750 allowed seconds. See the [v1.3 audit](milestones/v1.3-MILESTONE-AUDIT.md) and [retrospective](RETROSPECTIVE.md).
+
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 16 P01 | 69m | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -45,6 +56,9 @@ Progress: [░░░░░░░░░░] 0%
 - GATE-07 reconciled five carry-ins, each with a named owning plan scope. They cover one live state-export documentation correction, the 29-ID digest sweep, fresh changed-path sanitizer evidence, R-1/R-2 claim limits and accurate new descriptor policy strings. State-27 runner export implementation and the bulk dated-text sweep remain outside scope. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation).
 - Default to a local guest artifact lane. A hosted guest lane requires documented authorization for the exact artifact and its contents. Apply the [local-first CI rule](AUTONOMY.md#2-verification-and-ci), including Linux `act`, cheap entry checks and the 750-second cold hosted macOS gate.
 - Phase 10–12 and Phase 13–15 archives are fixed at [v1.2 phase records](milestones/v1.2-phases/) and [v1.3 phase records](milestones/v1.3-phases/). Older compatibility, evidence and permission decisions are in [PROJECT.md](PROJECT.md), the [state history](milestones/v1.2-STATE-HISTORY.md) and the archived phase records. Previous oracle pin approvals were scope-bound and confer no v1.4 authority.
+- [Phase 16]: Use the official GPLv3 toolchain package only for private local host-tool qualification and the approved Phase 16 local lane.
+- [Phase 16]: Use pinned root-Unlicense boot sources with a sanitized fontless loader; exclude the mixed glyph content and stock generated IPL3/header.
+- [Phase 16]: Implement the project-owned N64_ROM_HEADER route in Plan 03 and review exact generated IPL3/ROM composition before use.
 
 ### Pending Todos
 
@@ -67,8 +81,8 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-04
-Stopped at: v1.4 roadmap and requirements ready for the autonomous Phase 16 discussion and planning.
+Last session: 2026-12-05T00:10:34.286Z
+Stopped at: Completed 16-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
