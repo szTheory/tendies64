@@ -498,8 +498,21 @@
     }
   ],
   "phase_close_gate": {
-    "status": "pending",
+    "status": "pass",
     "required_implementation_waves": [1, 3, 5],
-    "note": "Wave 5 review is complete. Final cross-wave receipt and exact tree checks are the next Plan08 task."
+    "note": "Plan08 cross-wave gate passed: Wave 1, 3 and 5 receipts all pass without blockers; reviewed tree, original first-attempt receipt hash, shared boot identity and byte-identical ROM reproduction match. This review does not convert the guest refusal into a guest pass or waive remaining Phase 16 close decisions."
+  },
+  "final_gate": {
+    "cross_wave_receipt_order": [1, 3, 5],
+    "all_receipts_pass_without_blockers": true,
+    "reviewed_commit_tree_matches": true,
+    "first_attempt_receipt_hash_matches": true,
+    "boot_identity_matches_first_attempt_and_wave_3": true,
+    "original_and_reproduction_roms_byte_identical": true,
+    "phase_close_decisions_remain": [
+      "retain the prelaunch exact-fixture identity refusal as a failed candidate admission; do not claim guest progress",
+      "run the separate Phase 16 goal-backward verifier and satisfy its remaining explicit close gates before phase closure",
+      "preserve standing D2/D4/D5/D6/D7/D8 authority, rights, publication and lifecycle stops"
+    ]
   }
 }
