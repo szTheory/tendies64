@@ -6,7 +6,7 @@
 <domain>
 ## Phase Boundary
 
-Reproduce one project-authored standard libdragon ROM from an audited stable SDK/toolchain route, document source/build/artifact rights and identities, define the independent guest expectation before execution, and preserve the exact production runner's first bounded result or refusal. This phase does not implement the production IPL3/ELF route or speculative CPU/OS behavior; Phase 17 owns the former, and any later machine change must follow a reached refusal. The standard artifact remains local unless its exact contents and lane are cleared for publication.
+Reproduce one project-authored libdragon ROM in canonical big-endian z64 format using the audited stable SDK/toolchain and a custom source-derived font-free IPL3. Document source/build/artifact rights and identities, define the independent guest expectation before execution, and preserve the exact production runner's first bounded result or refusal. Phase 17 owns emulator support for the exact custom IPL3/ELF route. Any later machine change must follow a reached refusal. The candidate stays local.
 
 </domain>
 
@@ -14,13 +14,15 @@ Reproduce one project-authored standard libdragon ROM from an audited stable SDK
 ## Implementation Decisions
 
 ### Delivery boundary
-- Use one small authored guest and the standard `.z64` output from the normal pinned `n64.mk` recipe.
+- Use one small authored guest and the standard `.z64` output from the pinned `n64.mk` recipe with the custom header supplied through `N64_ROM_HEADER`.
 - Attempt that exact artifact through the production runner and supervisor as soon as the phase's source, build, expected-result and pre-use rights checks allow it. An admission or boot refusal before guest progress is valid first-attempt evidence, not a guest pass.
 - Preserve the frozen public ABI, existing result-v2 meanings and all registered profile identities. Phase 16 may record the 29-ID baseline but does not add a profile or alter machine behavior.
 
 ### Source, build and artifact custody
 - Pin the stable libdragon source, matching toolchain package and digest; record every executed tool and exact build recipe.
-- Complete provenance and rights checks before acquiring or using packages and tools. Record reasonably identifiable link and asset inputs before building, then inspect the actual linked members, production IPL3 and generated assets before executing the ROM.
+- Complete provenance and rights checks before acquiring or using packages and tools. Record reasonably identifiable link and asset inputs before building, then inspect the actual linked members, custom IPL3/header and generated assets before executing the ROM.
+- [Owner decision, 2026-12-04] Reuse the cleared toolchain, SDK libraries/runtime, `n64.mk`, ROM builder, ELF/compression pipeline, and Unlicense boot sources. Replace dependencies gradually as separate work. Build a reproducible custom boot image from the approved font-free loader candidate with its provenance and notices intact. Preserve the loader's ELF search, load, decompress and handoff behavior and use a silent halt for fatal errors.
+- [Owner decision, 2026-12-04] Exclude the stock production IPL3, generated stock `ipl3.h`, raw mixed loader and restricted boot font from all use, including locally. The FFC permits some embedding but requires written permission to adapt the typeface. No such permission exists. Always give `n64tool` the verified custom header. Its compile-time `ipl3.h` may be an ignored project-owned placeholder or a verified font-free header. Record measured input header and embedded boot sizes/digests. This route supersedes the stock-header recommendation and fixed-size assumption in earlier planning records.
 - Keep the ROM, ELF, map and other restricted build outputs in ignored local build storage. Commit portable source, manifests and sanitized evidence only. Any unresolved right stops use of the affected artifact and requires a specific owner decision.
 - [Owner decision, 2026-12-04] Record this one ignored local-only candidate in a schema-conformant `fixtures/phase16/manifest.json`; keep `fixtures/manifest.json` and its oracle-request identity unchanged. The candidate remains unregistered and outside CI and public distribution.
 - Default to the local artifact lane. Do not add hosted upload or distribution behavior in this phase.
@@ -51,6 +53,7 @@ Reproduce one project-authored standard libdragon ROM from an audited stable SDK
 - The v1.3 production runner, supervisor, fixture registry and result-v2 contract provide the actual admission and bounded-attempt seam.
 - Existing profile manifests and immutable evidence records provide patterns for identities and sanitized portable receipts.
 - `.planning/research/v1.4-fanout/SYNTHESIS.md` and its boot/toolchain/rights lenses already compare the source, build and first-run alternatives.
+- Completed Plan 16-01 records the verified named source closure and font-free loader candidate in `docs/evidence/phase16-sdk-intake.md` and `fixtures/phase16/sdk-lock.json`. The compiler, custom boot output, ROM composition and execution remain evidence gates in downstream plans.
 
 ### Established Patterns
 - Keep ROM handling transactional and bounded; refusals must happen before guest progress and preserve machine state.

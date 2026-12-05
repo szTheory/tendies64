@@ -28,3 +28,9 @@ No new deferred ideas; existing out-of-scope boundaries are listed in CONTEXT.md
 ## Owner decision during plan review
 
 Plan review found that the canonical fixture manifest is pinned by an owner-gated oracle-authority check, while the project also requires a manifest entry for each ROM fixture. The owner selected a schema-conformant phase-local `fixtures/phase16/manifest.json` for the single ignored local-only candidate. The root `fixtures/manifest.json` and oracle-request identity remain unchanged; the new artifact is not registered or distributed. This choice is recorded in CONTEXT.md and implemented by Plan 16-03.
+
+## Owner decision after SDK intake
+
+Plan 16-01 identified the restricted error-font content in the pinned boot loader. The FFC permits some embedding and requires written permission to adapt the typeface. The owner selected a font-free build without using the font or stock IPL3, even locally. The owner directed reuse of the audited toolchain, SDK libraries and runtime, stock build and packaging tools, ELF/compression pipeline and cleared Unlicense boot sources. Dependency replacement can proceed gradually in later work.
+
+The intake records the original mixed file identity, removal of its raw staged copy, the exact sanitized candidate, and the cleared production-configured source and linker closure. The candidate preserves ELF search, load, decompression and handoff, with a silent halt on fatal errors. Plan 16-03 adopts reviewed font-free source with provenance, builds the custom image and passes it through `N64_ROM_HEADER`. The normal packager input and final embedded boot ranges have independently recorded actual sizes and hashes. Plan 16-01 compiled no source and produced no ROM or guest result. [SDK intake evidence](../../../docs/evidence/phase16-sdk-intake.md).

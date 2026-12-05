@@ -38,7 +38,7 @@ patterns-established:
   - "Metadata-only identity records do not authorize acquiring or using excluded assets."
 
 requirements-completed: []
-requirements-addressed: [TOOL-01, RIGHTS-01]
+requirements-partial: [TOOL-01, RIGHTS-01]
 
 coverage:
   - id: D1
