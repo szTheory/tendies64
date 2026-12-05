@@ -5,11 +5,11 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 08 ready after binary hash rebind
-last_updated: "2026-12-05T15:52:56Z"
+stopped_at: Phase 17 Plan 09 ready
+last_updated: "2026-12-05T16:21:45Z"
 last_activity: 2026-12-05
-last_activity_desc: Independent review reconciled exact launch binary hashes to the Plan 07 receipt; one local Plan 08 attempt remains, not yet invoked
-state_head: f1be0e9ab91ea9c7af6586216411c7591111aa76
+last_activity_desc: Plan 08 preserved its sole supervisor invocation as a prelaunch usage failure; no guest ran and Plan 09 is next
+state_head: 5a87818c909c5f10b75822dbd3a73c34070e3bed
 progress:
   total_phases: 3
   completed_phases: 1
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 8 of 9
-Status: Ready to execute under the scoped 2026-12-05 owner direction
-Last activity: 2026-12-05 — Receipt hash correction is independently verified; Plan 08 invocation count is still zero
+Plan: 9 of 9
+Status: Ready for independent evidence review
+Last activity: 2026-12-05 — Plan 08 retained one `harness-error/usage` before guest launch; invocation count is one and no retry is authorized
 
 Progress: [███░░░░░░░] 33%
 
@@ -58,6 +58,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P05 | 39m | 2 tasks | 5 files |
 | Phase 17 P06 | 141m | 3 tasks | 12 files |
 | Phase 17 P07 | 72m | 2 tasks | 10 files |
+| Phase 17 P08 | 16m | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -82,10 +83,11 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Keep first_failure additive and local to the unreleased Phase 17 v1 protocol; preserve existing v1 verdict/status meanings and the t64.result v1/v2 and core v2 ABI.
 - [Phase 17]: Preserve the documented historical P-PRIVATE-PATH findings without rewriting history. The owner authorized exactly one local Plan 08 candidate attempt after current-tree PII is clean and every other exact pre-use gate passes; this grants no history rewrite, push, hosted run, publication, retry, or later attempt.
 - [Phase 17]: Use the exact local executable paths and corrected hashes in the additive binary rebind section of the Plan 07 receipt; the original mismatched values remain recorded there.
+- [Phase 17]: Plan 08 consumed the one authorized supervisor invocation, which rejected duplicate `--real` and `--real-run-v1` mode flags before child launch. No guest progress occurred; do not retry. Plan 09 reviews this outcome and the prior 29 profiles; any further candidate attempt needs a new owner decision after that review.
 
 ### Pending Todos
 
-None. See the scoped owner direction in [AUTONOMY.md](AUTONOMY.md#4-explicit-owner-stops).
+- After Plan 09's independent review, the owner must decide whether to authorize a separately planned candidate attempt to correct the duplicate-mode-flag command. The existing single-attempt authorization is exhausted.
 
 ### Standing Gates
 
@@ -104,10 +106,10 @@ None. See the scoped owner direction in [AUTONOMY.md](AUTONOMY.md#4-explicit-own
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:38:40Z
-Stopped at: Phase 17 Plan 08 ready under scoped owner direction
+Last session: 2026-12-05T16:21:45Z
+Stopped at: Phase 17 Plan 09 ready
 Resume file: None
 
 ## Operator Next Steps
 
-Continue Plan 08 with the one reviewed local candidate attempt after exact pre-use checks. Keep history unchanged, make no push or hosted run, and never retry the candidate.
+Continue Plan 09's independent review and 29-profile sweep without rerunning the candidate. After review, request an owner decision before any additional candidate attempt; Phase 18 stays gated until Phase 17's boot requirements are genuinely satisfied.
