@@ -13,13 +13,13 @@ provides:
 affects: [runner, real-run-protocol, phase-17-pre-use-review]
 
 plan_head_before: 93240e724fb3814949f4366a1c85b1cbeb784f7e
-plan_head_after: 4eccda92a3acfb73d286bea6f23915d2e0df2dd7
-commits: 3
+plan_head_after: 4e17508f505b8917e41a62743ce62d391e39c5cf
+commits: 4
 
 actuals:
   tokens: 18859
   tasks: 2
-  commits: 3
+  commits: 4
 
 tech-stack:
   added: []
@@ -99,13 +99,11 @@ status: complete
 1. **Task 1: Review the complete production path and repair CR-01** — `a9dc932` (fix), `b2b156f` (fix)
 2. **Task 2: Seal the independent pre-use receipt** — `4eccda9` (docs)
 
-The final summary/state/roadmap bookkeeping commit is still pending because ordinary repository staging is denied to this agent; the root session is committing shared-repository bookkeeping.
-
 ## Files Created/Modified
 
-- [phase17-review-wave-5.json](<local-workspace>/docs/evidence/phase17-review-wave-5.json) — archived independent review, exact local input and rights pins, source/build identities, and executable hashes.
-- [t64_phase17_observe.c](<local-workspace>/runner/t64_phase17_observe.c) and [test_phase17_observe.c](<local-workspace>/runner/tests/test_phase17_observe.c) — capture and assert the triggering unsupported instruction.
-- [real-run-protocol.md](<local-workspace>/docs/spec/real-run-protocol.md), [t64_real_run_v1.c](<local-workspace>/runner/t64_real_run_v1.c), [t64_real_run_v1.h](<local-workspace>/runner/t64_real_run_v1.h), [t64_result_check.c](<local-workspace>/runner/t64_result_check.c), [t64_phase17_test_child.c](<local-workspace>/runner/t64_phase17_test_child.c), and related test/build files — required `first_failure` serialization and strict-reader updates.
+- [phase17-review-wave-5.json](../../../docs/evidence/phase17-review-wave-5.json) — archived independent review, exact local input and rights pins, source/build identities, and executable hashes.
+- [t64_phase17_observe.c](../../../runner/t64_phase17_observe.c) and [test_phase17_observe.c](../../../runner/tests/test_phase17_observe.c) — capture and assert the triggering unsupported instruction.
+- [real-run-protocol.md](../../../docs/spec/real-run-protocol.md), [t64_real_run_v1.c](../../../runner/t64_real_run_v1.c), [t64_real_run_v1.h](../../../runner/t64_real_run_v1.h), [t64_result_check.c](../../../runner/t64_result_check.c), [t64_phase17_test_child.c](../../../runner/t64_phase17_test_child.c), and related test/build files — required `first_failure` serialization and strict-reader updates.
 
 ## Verification
 
@@ -119,7 +117,7 @@ The final summary/state/roadmap bookkeeping commit is still pending because ordi
 
 **CR-01 — resolved.** The initial review found no serialized earliest observer failure. Commit `a9dc932` added the bounded local v1 field and updated all strict readers, checker, fixtures, and protocol documentation. The reviewer then found that `CPU_UNSUPPORTED` still used the last successful retirement; commit `b2b156f` captures the terminal trace's own PC/opcode/tick and adds the synthetic regression assertion. The final independent review reports PASS with no open code blockers.
 
-**Historical `P-PRIVATE-PATH` — retained as an owner stop.** The history scan still reports the existing private-path match in commit `7cfefdd`, in the Phase 17 Plan 01 summary. The current tree scan is clean. No history rewrite or waiver was performed. This historical finding remains separate from the source-review verdict and continues to block history/hosted PII gates.
+**Historical `P-PRIVATE-PATH` — retained as an owner stop.** The history scan reports the original match in commit `7cfefdd`, in the Phase 17 Plan 01 summary, and a later match in commit `4e17508`, where this summary temporarily had absolute workstation links. The current summary uses repository-relative links and the current-tree scan is clean. No history rewrite or waiver was performed. These historical findings remain separate from the source-review verdict and block history/hosted PII gates.
 
 ## Deviations from Plan
 
@@ -145,7 +143,7 @@ The final summary/state/roadmap bookkeeping commit is still pending because ordi
 
 ## Issues Encountered
 
-Ordinary `git add` failed with `.git/index.lock: Operation not permitted` in this agent's sandbox. No escalation was requested. The parent committed the already-verified receipt from the root session as `4eccda9`; summary/state/roadmap bookkeeping is being handed back to that session for commit.
+Ordinary `git add` failed with `.git/index.lock: Operation not permitted` in this executor sandbox. The root session committed the verified receipt as `4eccda9` and the Plan 07 summary/state/roadmap closeout as `4e17508`.
 
 ## User Setup Required
 
@@ -162,5 +160,5 @@ Plan 07's source review and receipt passed. Plan 08 remains unstarted, and its o
 ## Self-Check: PASSED
 
 - This summary exists at the planned phase path.
-- Commits `a9dc932`, `b2b156f`, and `4eccda9` are ancestors of the current head.
+- Commits `a9dc932`, `b2b156f`, `4eccda9`, and `4e17508` are ancestors of the current head.
 - The committed receipt matches its reviewed tree, sealed run binding, and rebuilt executable hashes.

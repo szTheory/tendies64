@@ -5,10 +5,10 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 08 ready
-last_updated: "2026-12-05T15:20:28Z"
+stopped_at: Phase 17 Plan 08 pre-use PII stop
+last_updated: "2026-12-05T15:29:28Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 17 Plan 07 pre-use review passed; local candidate attempt is ready under its one-run gate; historical PII remains a history/hosted PII stop
+last_activity_desc: Phase 17 Plan 08 stopped before admission by nine historical P-PRIVATE-PATH findings; invocation count remains zero
 state_head: 4eccda92a3acfb73d286bea6f23915d2e0df2dd7
 progress:
   total_phases: 3
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 8 of 9
-Status: Ready to execute
-Last activity: 2026-12-05 — Plan 07 sealed the independent pre-use receipt; Plan 08 is ready for its single reviewed local attempt
+Status: Stopped before invocation by the explicit PII owner stop
+Last activity: 2026-12-05 — Plan 08 preflight found nine historical private-path matches; the current tree is clean and no candidate attempt ran
 
 Progress: [███░░░░░░░] 33%
 
@@ -84,7 +84,8 @@ Progress: [███░░░░░░░] 33%
 
 ### Pending Todos
 
-None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work selected for v1.4.
+- Resolve the historical PII stop before any Plan 08 candidate operation. The post-fix current-tree scan is clean; history scanning finds eight matches in `4e17508` and one in `7cfefdd`. No history rewrite or waiver was performed. See `build/phase17/local/evidence/phase17-plan08-20261205/preflight-post-summary-link-fix.log`.
+- Continue Phase 17 Plan 08 only after the owner resolves this gate. `build/phase17/attempt-01` is absent and invocation count is zero.
 
 ### Standing Gates
 
@@ -103,10 +104,10 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-05T15:20:28Z
-Stopped at: Phase 17 Plan 08 ready
+Last session: 2026-12-05T15:29:28Z
+Stopped at: Phase 17 Plan 08 pre-use PII stop
 Resume file: None
 
 ## Operator Next Steps
 
-Continue `$gsd-autonomous --from 16` with Plan 08's single local candidate attempt, gated on the committed passing Plan 07 receipt and exact pre-run checks.
+Owner action required before Plan 08 can continue: resolve the explicit private-path history stop under [AUTONOMY.md §4](AUTONOMY.md#4-explicit-owner-stops). No candidate or guest operation was invoked; the attempt directory remains absent.
