@@ -1,6 +1,7 @@
 #include "tendies64/t64_machine.h"
 
 #include "t64_internal.h"
+#include "t64_phase17_boot_pins.h"
 #include "t64_sha256.h"
 
 #include <stddef.h>
@@ -1261,7 +1262,11 @@ static const t64_profile_descriptor
  * si-v2 profile hashes stay pinned. Later plans change behavior behind named
  * policies of this family only.
  */
-#define T64_SI_V3_FAMILY_COMMON_FIELDS \
+#define T64_SI_V3_FAMILY_COMMON_FIELDS(boot_route_value, boot_status_value,   \
+                                      rom_min_value, rom_max_value,           \
+                                      rom_order_value, asset_sha_value,       \
+                                      payload_sha_value, policy_sha_value,    \
+                                      seed_version_value)                     \
         .console_target = "NUS-CPU-03", \
         .console_qualification = "unqualified-target-software-seed", \
         .tv_standard = T64_TV_NTSC, \
@@ -1270,8 +1275,8 @@ static const t64_profile_descriptor
         .rdram_bytes = T64_BASE_RAM_BYTES, \
         .expansion_bytes = 0u, \
         .peripheral_flags = T64_PERIPHERAL_STANDARD_CONTROLLER_PORT0, \
-        .boot_route = "hle-pif+open-ipl3", \
-        .boot_status = "prepared-rdram-b-t1-si-v3", \
+        .boot_route = boot_route_value, \
+        .boot_status = boot_status_value, \
         .guest_tick_unit = "model-rsp-cycle", \
         .cpu_rsp_ratio_numerator = 1u, \
         .cpu_rsp_ratio_denominator = 1u, \
@@ -1280,8 +1285,8 @@ static const t64_profile_descriptor
         .scheduler_version = "tick-sequence-fifo-v1", \
         .pi_model_version = "pi_dma_bounded_cart_v1", \
         .sp_model_version = "rsp-functional-issue-dma-divider-sp-dma-beat-priority-v1", \
-        .rom_min_bytes = 4096u, \
-        .rom_max_bytes = T64_VR4300_OPENIPL3_ROM_LIMIT, \
+        .rom_min_bytes = rom_min_value, \
+        .rom_max_bytes = rom_max_value, \
         .event_queue_capacity = 256u, \
         .sequence_width_bits = 64u, \
         .advance_event_budget = 4096u, \
@@ -1289,7 +1294,7 @@ static const t64_profile_descriptor
         .pi_duration_bytes_divisor = 2u, \
         .sp_duration_base_rsp_cycles = 12u, \
         .sp_duration_bytes_divisor = 8u, \
-        .rom_order_policy = T64_VR4300_OPENIPL3_FLAT_ENTRY_POLICY, \
+        .rom_order_policy = rom_order_value, \
         .event_order_policy = "tick-sequence-fifo-v1", \
         .queue_exhaustion_policy = "reject-before-mutation-v1", \
         .sequence_exhaustion_policy = "reject-before-mutation-v1", \
@@ -1320,38 +1325,74 @@ static const t64_profile_descriptor
         .descriptor_version = 14u, \
         .machine_model_version = 22u, \
         .state_serialization_version = 27u, \
-        .asset_sha256 = T64_OPENIPL3_ASSET_SHA256_BYTES, \
-        .payload_sha256 = T64_OPENIPL3_PAYLOAD_SHA256_BYTES, \
-        .boot_policy_sha256 = T64_RDRAM_B_T1_POLICY_SHA256_BYTES, \
-        .hle_seed_reset_version = 3u,
+        .asset_sha256 = asset_sha_value, \
+        .payload_sha256 = payload_sha_value, \
+        .boot_policy_sha256 = policy_sha_value, \
+        .hle_seed_reset_version = seed_version_value,
 
 static const t64_profile_descriptor
     ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_profile = {
         .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
         .profile_id = "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3",
         .save_kind = T64_SAVE_NONE,
-        T64_SI_V3_FAMILY_COMMON_FIELDS};
+        T64_SI_V3_FAMILY_COMMON_FIELDS(
+            "hle-pif+open-ipl3", "prepared-rdram-b-t1-si-v3", 4096u,
+            T64_VR4300_OPENIPL3_ROM_LIMIT,
+            T64_VR4300_OPENIPL3_FLAT_ENTRY_POLICY,
+            T64_OPENIPL3_ASSET_SHA256_BYTES,
+            T64_OPENIPL3_PAYLOAD_SHA256_BYTES,
+            T64_RDRAM_B_T1_POLICY_SHA256_BYTES, 3u)};
 
 static const t64_profile_descriptor
     ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_e4k_profile = {
         .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
         .profile_id = "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e4k",
         .save_kind = T64_SAVE_EEPROM_4K,
-        T64_SI_V3_FAMILY_COMMON_FIELDS};
+        T64_SI_V3_FAMILY_COMMON_FIELDS(
+            "hle-pif+open-ipl3", "prepared-rdram-b-t1-si-v3", 4096u,
+            T64_VR4300_OPENIPL3_ROM_LIMIT,
+            T64_VR4300_OPENIPL3_FLAT_ENTRY_POLICY,
+            T64_OPENIPL3_ASSET_SHA256_BYTES,
+            T64_OPENIPL3_PAYLOAD_SHA256_BYTES,
+            T64_RDRAM_B_T1_POLICY_SHA256_BYTES, 3u)};
 
 static const t64_profile_descriptor
     ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_e16k_profile = {
         .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
         .profile_id = "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e16k",
         .save_kind = T64_SAVE_EEPROM_16K,
-        T64_SI_V3_FAMILY_COMMON_FIELDS};
+        T64_SI_V3_FAMILY_COMMON_FIELDS(
+            "hle-pif+open-ipl3", "prepared-rdram-b-t1-si-v3", 4096u,
+            T64_VR4300_OPENIPL3_ROM_LIMIT,
+            T64_VR4300_OPENIPL3_FLAT_ENTRY_POLICY,
+            T64_OPENIPL3_ASSET_SHA256_BYTES,
+            T64_OPENIPL3_PAYLOAD_SHA256_BYTES,
+            T64_RDRAM_B_T1_POLICY_SHA256_BYTES, 3u)};
 
 static const t64_profile_descriptor
     ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_s32k_profile = {
         .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
         .profile_id = "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
         .save_kind = T64_SAVE_SRAM_32K,
-        T64_SI_V3_FAMILY_COMMON_FIELDS};
+        T64_SI_V3_FAMILY_COMMON_FIELDS(
+            "hle-pif+open-ipl3", "prepared-rdram-b-t1-si-v3", 4096u,
+            T64_VR4300_OPENIPL3_ROM_LIMIT,
+            T64_VR4300_OPENIPL3_FLAT_ENTRY_POLICY,
+            T64_OPENIPL3_ASSET_SHA256_BYTES,
+            T64_OPENIPL3_PAYLOAD_SHA256_BYTES,
+            T64_RDRAM_B_T1_POLICY_SHA256_BYTES, 3u)};
+
+static const t64_profile_descriptor
+    ntsc_cart_4m_libdragon_fontfree_v1_profile = {
+        .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
+        .profile_id = T64_PHASE17_PROFILE_ID,
+        .save_kind = T64_SAVE_NONE,
+        T64_SI_V3_FAMILY_COMMON_FIELDS(
+            T64_PHASE17_BOOT_ROUTE, T64_PHASE17_BOOT_STATUS,
+            T64_PHASE17_ROM_BYTES, T64_PHASE17_ROM_BYTES,
+            T64_PHASE17_ROM_ORDER_POLICY, T64_PHASE17_ASSET_SHA256_BYTES,
+            T64_PHASE17_PAYLOAD_SHA256_BYTES,
+            T64_PHASE17_BOOT_POLICY_SHA256_BYTES, 4u)};
 
 static const uint8_t openipl3_asset_sha256[T64_DIGEST_SIZE] =
     T64_OPENIPL3_ASSET_SHA256_BYTES;
@@ -1658,6 +1699,31 @@ static bool has_si_v3_family_profile_id(
          has_si_v3_s32k_profile_id(profile);
 }
 
+static bool has_phase17_profile_id(const t64_profile_descriptor *profile) {
+  return profile != NULL &&
+         bounded_text_equal(profile->profile_id,
+                            sizeof profile->profile_id,
+                            T64_PHASE17_PROFILE_ID,
+                            sizeof T64_PHASE17_PROFILE_ID);
+}
+
+static bool is_phase17_profile(const t64_profile_descriptor *profile) {
+  uint8_t candidate_digest[T64_DIGEST_SIZE];
+  uint8_t canonical_digest[T64_DIGEST_SIZE];
+
+  if (profile == NULL || profile->descriptor_version != 14u ||
+      profile->machine_model_version != 22u ||
+      profile->state_serialization_version != 27u ||
+      !has_phase17_profile_id(profile) ||
+      t64_profile_hash(profile, candidate_digest) != T64_STATUS_OK ||
+      t64_profile_hash(&ntsc_cart_4m_libdragon_fontfree_v1_profile,
+                       canonical_digest) != T64_STATUS_OK) {
+    return false;
+  }
+  return memcmp(candidate_digest, canonical_digest,
+                sizeof candidate_digest) == 0;
+}
+
 static bool is_si_v3_profile(const t64_profile_descriptor *profile) {
   return profile != NULL && profile->descriptor_version == 14u &&
          has_si_v3_family_profile_id(profile);
@@ -1666,7 +1732,8 @@ static bool is_si_v3_profile(const t64_profile_descriptor *profile) {
 /* The AI and composite families share the inherited device storage. */
 static bool is_ai_family_profile(const t64_profile_descriptor *profile) {
   return is_ai_profile(profile) || is_si_profile(profile) ||
-         is_si_v2_profile(profile) || is_si_v3_profile(profile);
+         is_si_v2_profile(profile) || is_si_v3_profile(profile) ||
+         is_phase17_profile(profile);
 }
 
 static bool has_rdp_triangle_profile_id(
@@ -1862,10 +1929,14 @@ static bool is_rdram_b_t1_profile(
        (!has_si_v2_family_profile_id(profile) ||
         profile->descriptor_version != 13u) &&
        (!has_si_v3_family_profile_id(profile) ||
+        profile->descriptor_version != 14u) &&
+       (!has_phase17_profile_id(profile) ||
         profile->descriptor_version != 14u))) {
     return false;
   }
-  if (has_si_v3_profile_id(profile)) {
+  if (has_phase17_profile_id(profile)) {
+    canonical = &ntsc_cart_4m_libdragon_fontfree_v1_profile;
+  } else if (has_si_v3_profile_id(profile)) {
     canonical = &ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_profile;
   } else if (has_si_v3_e4k_profile_id(profile)) {
     canonical = &ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_e4k_profile;
@@ -1926,7 +1997,7 @@ static bool is_vr4300_cpu_profile(const t64_profile_descriptor *profile) {
          is_vr4300_compat_profile(profile) ||
          is_rsp_functional_profile(profile) ||
          is_rdram_a_t1_profile(profile) ||
-         is_rdram_b_t1_profile(profile);
+         is_rdram_b_t1_profile(profile) || is_phase17_profile(profile);
 }
 
 static bool is_pinned_openipl3_profile(
@@ -2001,6 +2072,44 @@ static bool openipl3_asset_matches(const t64_profile_descriptor *profile,
                                   const uint8_t *bytes, size_t length) {
   return openipl3_source_asset_matches(bytes, length) ||
          openipl3_authored_flat_rom_matches(profile, bytes, length);
+}
+
+static bool phase17_rom_matches(const uint8_t *bytes, size_t length) {
+  static const uint8_t z64_magic[4] = {0x80u, 0x37u, 0x12u, 0x40u};
+  static const uint8_t asset_sha256[T64_DIGEST_SIZE] =
+      T64_PHASE17_ASSET_SHA256_BYTES;
+  static const uint8_t payload_sha256[T64_DIGEST_SIZE] =
+      T64_PHASE17_PAYLOAD_SHA256_BYTES;
+  static const uint8_t rom_sha256[T64_DIGEST_SIZE] =
+      T64_PHASE17_ROM_SHA256_BYTES;
+  t64_sha256_ctx context;
+  uint8_t digest[T64_DIGEST_SIZE];
+
+  if (bytes == NULL || length != (size_t)T64_PHASE17_ROM_BYTES ||
+      memcmp(bytes, z64_magic, sizeof z64_magic) != 0) {
+    return false;
+  }
+
+  t64_sha256_init(&context);
+  t64_sha256_update(&context, bytes, length);
+  t64_sha256_final(&context, digest);
+  if (memcmp(digest, rom_sha256, sizeof digest) != 0) {
+    return false;
+  }
+
+  t64_sha256_init(&context);
+  t64_sha256_update(&context, bytes, T64_PHASE17_PACKAGED_PREFIX_BYTES);
+  t64_sha256_final(&context, digest);
+  if (memcmp(digest, asset_sha256, sizeof digest) != 0) {
+    return false;
+  }
+
+  t64_sha256_init(&context);
+  t64_sha256_update(&context,
+                    bytes + T64_PHASE17_PAYLOAD_ROM_OFFSET,
+                    T64_PHASE17_PAYLOAD_BYTES);
+  t64_sha256_final(&context, digest);
+  return memcmp(digest, payload_sha256, sizeof digest) == 0;
 }
 
 typedef struct {
@@ -2408,36 +2517,8 @@ static t64_status prepare_openipl3_warm_entry(t64_machine *machine) {
   return t64_cpu_schedule(machine);
 }
 
-static t64_status prepare_openipl3_vr4300_entry(t64_machine *machine) {
-  const uint8_t *image = (const uint8_t *)machine->image_storage.data;
-  bool t1_policy = t64_has_t1_policy(machine);
-  bool rdram_protocol_policy = t64_has_rdram_protocol_policy(machine);
-
-  machine->boot.source_offset = UINT32_C(0x40);
-  machine->boot.payload_length = UINT32_C(0xfc0);
-  machine->boot.dmem_offset = UINT32_C(0x40);
-  machine->boot.entry_pc = UINT32_C(0xa4000040);
-  machine->boot.seed_reset_version = t1_policy ? UINT32_C(3) : UINT32_C(2);
-  machine->boot.seed_s3_rom_type = UINT32_C(0);
-  machine->boot.seed_s4_tv_type = UINT32_C(1);
-  machine->boot.seed_s5_reset_type = UINT32_C(1);
-  machine->boot.seed_s6_entropy = UINT32_C(0);
-  machine->boot.seed_s7_boot_info_version = UINT32_C(1);
-  (void)memcpy(machine->boot.asset_sha256, openipl3_asset_sha256,
-               sizeof machine->boot.asset_sha256);
-  (void)memcpy(machine->boot.payload_sha256, openipl3_payload_sha256,
-               sizeof machine->boot.payload_sha256);
-  if (t1_policy) {
-    (void)memcpy(machine->boot.policy_sha256,
-                 machine->profile.boot_policy_sha256,
-                 sizeof machine->boot.policy_sha256);
-  } else {
-    (void)memcpy(machine->boot.policy_sha256, vr4300_openipl3_policy_sha256,
-                 sizeof machine->boot.policy_sha256);
-  }
-  (void)memcpy(machine->sp_dmem + machine->boot.dmem_offset,
-               image + machine->boot.source_offset,
-               machine->boot.payload_length);
+static t64_status prepare_vr4300_software_seed(
+    t64_machine *machine, bool t1_policy, bool rdram_protocol_policy) {
   machine->cpu.gpr[19] = machine->boot.seed_s3_rom_type;
   machine->cpu.gpr[20] = machine->boot.seed_s4_tv_type;
   machine->cpu.gpr[21] = machine->boot.seed_s5_reset_type;
@@ -2489,6 +2570,68 @@ static t64_status prepare_openipl3_vr4300_entry(t64_machine *machine) {
   t64_trace_emit(machine, machine->tick, T64_TRACE_DEVICE_MACHINE,
                  T64_TRACE_KIND_CPU_ENTRY, machine->cpu.pc);
   return t64_cpu_schedule(machine);
+}
+
+static t64_status prepare_openipl3_vr4300_entry(t64_machine *machine) {
+  const uint8_t *image = (const uint8_t *)machine->image_storage.data;
+  bool t1_policy = t64_has_t1_policy(machine);
+  bool rdram_protocol_policy = t64_has_rdram_protocol_policy(machine);
+
+  machine->boot.source_offset = UINT32_C(0x40);
+  machine->boot.payload_length = UINT32_C(0xfc0);
+  machine->boot.dmem_offset = UINT32_C(0x40);
+  machine->boot.entry_pc = UINT32_C(0xa4000040);
+  machine->boot.seed_reset_version = t1_policy ? UINT32_C(3) : UINT32_C(2);
+  machine->boot.seed_s3_rom_type = UINT32_C(0);
+  machine->boot.seed_s4_tv_type = UINT32_C(1);
+  machine->boot.seed_s5_reset_type = UINT32_C(1);
+  machine->boot.seed_s6_entropy = UINT32_C(0);
+  machine->boot.seed_s7_boot_info_version = UINT32_C(1);
+  (void)memcpy(machine->boot.asset_sha256, openipl3_asset_sha256,
+               sizeof machine->boot.asset_sha256);
+  (void)memcpy(machine->boot.payload_sha256, openipl3_payload_sha256,
+               sizeof machine->boot.payload_sha256);
+  if (t1_policy) {
+    (void)memcpy(machine->boot.policy_sha256,
+                 machine->profile.boot_policy_sha256,
+                 sizeof machine->boot.policy_sha256);
+  } else {
+    (void)memcpy(machine->boot.policy_sha256, vr4300_openipl3_policy_sha256,
+                 sizeof machine->boot.policy_sha256);
+  }
+  (void)memcpy(machine->sp_dmem + machine->boot.dmem_offset,
+               image + machine->boot.source_offset,
+               machine->boot.payload_length);
+  return prepare_vr4300_software_seed(machine, t1_policy,
+                                      rdram_protocol_policy);
+}
+
+static t64_status prepare_phase17_entry(t64_machine *machine) {
+  const uint8_t *image = (const uint8_t *)machine->image_storage.data;
+
+  machine->boot.source_offset = 0u;
+  machine->boot.payload_length = T64_PHASE17_DMEM_BYTES;
+  machine->boot.dmem_offset = 0u;
+  machine->boot.entry_pc = T64_PHASE17_ENTRY_PC;
+  machine->boot.seed_reset_version = 4u;
+  machine->boot.seed_s3_rom_type = 0u;
+  machine->boot.seed_s4_tv_type = 1u;
+  machine->boot.seed_s5_reset_type = 1u;
+  machine->boot.seed_s6_entropy = 0u;
+  machine->boot.seed_s7_boot_info_version = 1u;
+  (void)memcpy(machine->boot.asset_sha256, machine->profile.asset_sha256,
+               sizeof machine->boot.asset_sha256);
+  (void)memcpy(machine->boot.payload_sha256, machine->profile.payload_sha256,
+               sizeof machine->boot.payload_sha256);
+  (void)memcpy(machine->boot.policy_sha256,
+               machine->profile.boot_policy_sha256,
+               sizeof machine->boot.policy_sha256);
+  (void)memcpy(machine->sp_dmem + machine->boot.dmem_offset, image,
+               machine->boot.payload_length);
+
+  /* Reuse the existing RDRAM B/T1 software seed. The only new operation is
+   * the named, exact Phase 17 ROM-to-DMEM preparation above. */
+  return prepare_vr4300_software_seed(machine, true, true);
 }
 
 /*
@@ -2550,6 +2693,9 @@ static void clear_guest_state(t64_machine *machine) {
 
 static t64_status reset_guest_state(t64_machine *machine) {
   clear_guest_state(machine);
+  if (is_phase17_profile(&machine->profile)) {
+    return prepare_phase17_entry(machine);
+  }
   if (is_openipl3_profile(&machine->profile)) {
     return prepare_openipl3_warm_entry(machine);
   }
@@ -2660,6 +2806,7 @@ t64_status t64_profile_lookup(const char *profile_id,
       "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e16k";
   static const char si_v3_s32k_profile_id[] =
       "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k";
+  static const char phase17_profile_id[] = T64_PHASE17_PROFILE_ID;
 
   if (profile_out == NULL) {
     return T64_STATUS_INVALID_ARGUMENT;
@@ -2843,6 +2990,11 @@ t64_status t64_profile_lookup(const char *profile_id,
     *profile_out = &ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_s32k_profile;
     return T64_STATUS_OK;
   }
+  if (bounded_text_equal(profile_id, T64_PROFILE_TEXT_CAPACITY,
+                         phase17_profile_id, sizeof phase17_profile_id)) {
+    *profile_out = &ntsc_cart_4m_libdragon_fontfree_v1_profile;
+    return T64_STATUS_OK;
+  }
   return T64_STATUS_UNKNOWN_PROFILE;
 }
 
@@ -2992,6 +3144,9 @@ t64_status t64_machine_create(const t64_machine_create_info *info,
       !is_pinned_openipl3_profile(profile)) {
     return T64_STATUS_INVALID_ARGUMENT;
   }
+  if (has_phase17_profile_id(profile) && !is_phase17_profile(profile)) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
   /* Older descriptor versions hash save_kind and peripheral_flags but have no
    * device behind them; a non-zero value is refused before any allocation. */
   if (profile->descriptor_version < 12u &&
@@ -3013,7 +3168,8 @@ t64_status t64_machine_create(const t64_machine_create_info *info,
   }
   /* And for descriptor 14 (plan 13-09): the si-v3 ids, nothing else. */
   if (profile->descriptor_version == 14u &&
-      !has_si_v3_family_profile_id(profile)) {
+      !has_si_v3_family_profile_id(profile) &&
+      !has_phase17_profile_id(profile)) {
     return T64_STATUS_INVALID_ARGUMENT;
   }
   total_size = (size_t)profile->rdram_bytes;
@@ -3293,6 +3449,8 @@ t64_status t64_machine_admit_rom(t64_machine *machine, const uint8_t *bytes,
           T64_STATUS_OK ||
       memcmp(current_profile_digest, machine->profile_digest,
              sizeof current_profile_digest) != 0 ||
+      (has_phase17_profile_id(&machine->profile) &&
+       !is_phase17_profile(&machine->profile)) ||
       (has_pinned_openipl3_profile_id(&machine->profile) &&
        !is_pinned_openipl3_profile(&machine->profile))) {
     /* create stored the profile digest and refused a pinned id with other
@@ -3301,7 +3459,17 @@ t64_status t64_machine_admit_rom(t64_machine *machine, const uint8_t *bytes,
      * change or allocation. */
     return t64_internal_defect(machine);
   }
-  if (is_pinned_openipl3_profile(&machine->profile)) {
+  if (is_phase17_profile(&machine->profile)) {
+    status = t64_rom_input_preflight(
+        &machine->profile, bytes, length, machine->machine_storage,
+        machine->image_storage, machine->has_image, NULL);
+    if (status != T64_STATUS_OK) {
+      return status;
+    }
+    if (!phase17_rom_matches(bytes, length)) {
+      return T64_STATUS_INVALID_ROM;
+    }
+  } else if (is_pinned_openipl3_profile(&machine->profile)) {
     status = t64_rom_input_preflight(
         &machine->profile, bytes, length, machine->machine_storage,
         machine->image_storage, machine->has_image, NULL);

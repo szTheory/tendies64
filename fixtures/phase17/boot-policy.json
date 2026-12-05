@@ -1,0 +1,48 @@
+{
+  "schema": "t64.phase17-boot-policy",
+  "schema_version": 1,
+  "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+  "boot_route": "prepared-libdragon-fontfree-ipl3",
+  "boot_status": "prepared-rdram-b-t1-libdragon-fontfree-v1",
+  "qualification": "unqualified-target-software-seed",
+  "rom": {
+    "order": "canonical-z64-big-endian",
+    "bytes": 131072,
+    "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979"
+  },
+  "asset": {
+    "packaged_prefix_bytes": 5584,
+    "packaged_prefix_sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f",
+    "custom_header_input_bytes": 5584,
+    "custom_header_input_sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9"
+  },
+  "ipl3_payload": {
+    "rom_offset": 64,
+    "bytes": 5520,
+    "sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631"
+  },
+  "prepared_entry": {
+    "rom_source_offset": 0,
+    "sp_dmem_offset": 0,
+    "bytes": 4096,
+    "guest_pc": "0xffffffffa4000040",
+    "physical_pc": "0x04000040",
+    "remaining_cartridge_rom_offset": 4096,
+    "remaining_cartridge_rom_bytes": 126976
+  },
+  "software_seed": {
+    "source": "existing-rdram-b-t1-prepared-seed",
+    "cold_or_pif_boot_claim": false,
+    "seed_reset_version": 4,
+    "mi_version": 0,
+    "ri_select": 0,
+    "cache_policy_version": 2,
+    "cp0_random": 31,
+    "cp0_wired": 0,
+    "cp0_status": "0x34000000",
+    "cp0_prid": "0x00000b00",
+    "cp0_config": "0x7006e463",
+    "cp0_count": 0,
+    "cp0_compare": 0
+  }
+}

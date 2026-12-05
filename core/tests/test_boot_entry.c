@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "../t64_internal.h"
+#include "../t64_phase17_boot_pins.h"
 #include "../../tools/common/t64_sha256.h"
 #include "t64_test.h"
 #include "tendies64/t64_machine.h"
@@ -1240,6 +1241,46 @@ done:
   T64_CHECK_INT(allocator_state_value.outstanding, 0u);
 }
 
+static void test_phase17_public_admission_refusal(void) {
+  static const uint8_t wrong_rom[T64_PHASE17_ROM_BYTES] = {
+      0x80u, 0x37u, 0x12u, 0x40u};
+  allocator_state allocator_state_value = {0u};
+  const t64_host_allocator allocator =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release,
+                              &allocator_state_value);
+  const t64_profile_descriptor *profile = NULL;
+  t64_machine *machine = NULL;
+
+  T64_CHECK_INT(t64_profile_lookup(T64_PHASE17_PROFILE_ID, &profile),
+                T64_STATUS_OK);
+  T64_CHECK(profile != NULL);
+  if (profile == NULL) {
+    return;
+  }
+  T64_CHECK_STR(profile->profile_id, T64_PHASE17_PROFILE_ID);
+  T64_CHECK_STR(profile->boot_route, T64_PHASE17_BOOT_ROUTE);
+  T64_CHECK_STR(profile->boot_status, T64_PHASE17_BOOT_STATUS);
+  T64_CHECK_INT(profile->descriptor_version, 14u);
+  T64_CHECK_INT(profile->machine_model_version, 22u);
+  T64_CHECK_INT(profile->state_serialization_version, 27u);
+  T64_CHECK_INT(profile->rom_min_bytes, T64_PHASE17_ROM_BYTES);
+  T64_CHECK_INT(profile->rom_max_bytes, T64_PHASE17_ROM_BYTES);
+  T64_CHECK_INT(profile->rdram_bytes, UINT32_C(4194304));
+  T64_CHECK_INT(profile->save_kind, T64_SAVE_NONE);
+  T64_CHECK_INT(t64_machine_create(
+                    &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
+                        &allocator, profile),
+                    &machine),
+                T64_STATUS_OK);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    check_refused_admission_unchanged(machine, &allocator_state_value,
+                                      wrong_rom, sizeof wrong_rom);
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(allocator_state_value.outstanding, 0u);
+}
+
 int main(void) {
   static const char expected_v6_profile_sha256[] =
       "5775f19766dc0ae070178dc87f2e6b0f11a9e5dc587fa380588f3b82b7d768d2";
@@ -1507,6 +1548,7 @@ int main(void) {
   test_vr4300_compat_profile_entry(asset, true);
   test_cold_t1_profile_entry(asset, false);
   test_cold_t1_profile_entry(asset, true);
+  test_phase17_public_admission_refusal();
 
 done:
   t64_machine_destroy(machine);
