@@ -6,9 +6,9 @@ current_phase: 16
 current_phase_name: Audited Guest Build and First Run
 status: executing
 stopped_at: Completed 16-05-PLAN.md
-last_updated: "2026-12-05T01:43:29Z"
+last_updated: "2026-12-05T01:58:43Z"
 last_activity: 2026-12-04
-last_activity_desc: Phase 16 Plan 05 prior-profile baseline complete; independent wave review next
+last_activity_desc: Phase 16 Plan 06 packager-use scope reconciled; independent wave review continuing
 state_head: cabc181a5ddd0cccd9d30aaa7a007b2453233781
 progress:
   total_phases: 3
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 16 (Audited Guest Build and First Run) — EXECUTING
 Plan: 4 of 8
-Status: Ready to execute Plan 16-06 wave review
-Last activity: 2026-12-04 — Phase 16 Plan 05 baseline complete
+Status: Plan 16-06 independent wave review in progress
+Last activity: 2026-12-04 — Phase 16 Plan 06 packager-use scope reconciled
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -61,6 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 - [Phase 16]: Use the official GPLv3 toolchain package only for private local host-tool qualification and the approved Phase 16 local lane.
 - [Phase 16]: Use pinned root-Unlicense boot sources with a sanitized fontless loader; exclude the mixed glyph content and stock generated IPL3/header.
 - [Phase 16]: FFC permits application embedding when the font is not offered as a download, but still prohibits adapting the derived boot glyph table without written author permission; keep the font-free route for local builds.
+- [Phase 16]: GPL-2.0-or-later permits private local execution of `n64tool` only with a project `ipl3.h` placeholder containing no IPL3 payload and the verified custom `N64_ROM_HEADER`; do not distribute the SDK source/tool or use stock/default IPL3 bytes.
 - [Phase 16]: Implement the project-owned N64_ROM_HEADER route in Plan 03 and review exact generated IPL3/ROM composition before use.
 - [Phase 16]: Use the independent hand calculation 3 multiplied by 7 and its exact ASCII transcript as the guest expectation.
 - [Phase 16]: Require the code-13 linked completion BREAK after the declared custom font-free IPL3 and ELF handoff, with distinct initialization and assertion failure codes.
@@ -87,7 +88,7 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-05T01:43:29Z
+Last session: 2026-12-05T01:58:43Z
 Stopped at: Completed 16-05-PLAN.md
 Resume file: None
 

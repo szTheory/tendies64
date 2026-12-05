@@ -3080,8 +3080,8 @@
         "sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
         "bytes": 22266,
         "staged": true,
-        "rights_basis": "n64tool-gpl-2-or-later-source-audit-only",
-        "role": "source-audit-only-not-approved-for-execution"
+        "rights_basis": "n64tool-gpl-2-or-later-private-local-packager",
+        "role": "private-local-packaging-tool-with-custom-header-guard"
       }
     ],
     "source_acquisition": {
@@ -3165,8 +3165,8 @@
         },
         {
           "paths": "tools/n64tool.c",
-          "license": "GPL-2.0-or-later source header",
-          "local_use": "A local stub header is a proposed compile accommodation only; it is not implemented or approved for execution."
+          "license": "GPL-2.0-or-later source header; GNU GPLv2 section 0 leaves running the Program unrestricted",
+          "local_use": "Permitted for private local build and execution in ignored storage only with a project-owned no-payload default_ipl3 placeholder as the sole ipl3.h input and exactly one verified custom N64_ROM_HEADER. Do not convey the SDK source or tool binary, and do not use the stock/default IPL3. Exact generated ROM composition remains a separate Plan 03 pre-use gate."
         },
         {
           "paths": "boot source files except raw boot/loader.c",
@@ -3188,7 +3188,7 @@
           "FFC section 3 prohibits modifying/adapting/building on the typeface without written author permission.",
           "FFC section 5 prohibits publishing the font without written author permission."
         ],
-        "action_for_stock_binary": "Obtain written Atom596 permission covering adaptation and intended private local use, or exclude the binary and use the owner-selected source-derived fontless route."
+        "action_for_stock_binary": "Written Atom596 permission is required to adapt Simple 5x8. Local-only use does not remove that condition. Exclude the stock IPL3/default header unless exact font content is proven unmodified and embedding remains within the FFC; use the owner-selected source-derived fontless route."
       }
     },
     "metadata_only_exclusions": [
@@ -3252,7 +3252,7 @@
       ],
       "font_license": "https://www.1001fonts.com/licenses/ffc.html",
       "reason": "The checked-in production payload has no verified source/composition record. Upstream boot asset documentation identifies an FFC font adaptation; the owner selected the source-derived fontless route, so no FFC permission request is needed unless the stock payload route is reopened.",
-      "owner_selected_followup": "Use the pinned Unlicense boot source with a sanitized no-font loader and a project-owned custom 4 KiB header/image through N64_ROM_HEADER; keep output generation and exact composition gated to Plan03."
+      "owner_selected_followup": "Use the pinned Unlicense boot source with a sanitized font-free loader and a project-owned custom header/image of measured size through N64_ROM_HEADER; keep output generation and exact composition gated to Plan03."
     },
     "font_free_boot_candidate": {
       "status": "Owner-selected fontless source route is specified for Plan 03 implementation and composition review; no code has been compiled and no custom IPL3 generated.",
@@ -3321,8 +3321,8 @@
         "tool_blob": "ae8ac1a6e3a731c8fa8cf03f332e82869451d83c",
         "tool_sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
         "observed_behavior": "N64_ROM_HEADER maps to n64tool --header; when a header input is provided, n64tool copies that file. Without it, n64tool embeds default_ipl3 from ipl3.h.",
-        "proposed_route": "Plan 03 route: compile n64tool with a project-owned build-tree placeholder ipl3.h and pass a reviewed custom 4 KiB header/image via N64_ROM_HEADER so default_ipl3 is not used.",
-        "status": "selected for Plan 03 implementation and exact composition gate; no stub/header is created yet, n64tool is not compiled or executed, and generated custom bytes remain gated pending Plan 03 review."
+        "proposed_route": "Plan 03 route: privately compile and run n64tool with a project-owned build-tree no-payload ipl3.h as its sole ipl3.h input and pass the reviewed, measured-size custom font-free header/image through N64_ROM_HEADER so default_ipl3 is not used.",
+        "status": "Private local n64tool execution is permitted under GPL-2.0-or-later only for the guarded custom-header path. Plan 01 did not build or run it; no stub/header exists yet. Plan 03 must verify the placeholder is the sole ipl3.h input, the actual command supplies exactly one verified N64_ROM_HEADER and refuses absent/substituted input, and generated composition before guest use. Stock/default IPL3 remains excluded."
       }
     }
   },
