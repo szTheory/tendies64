@@ -1,0 +1,251 @@
+{
+  "schema": "t64.phase17-wave-review",
+  "schema_version": 1,
+  "implementation_wave": 5,
+  "reviewed_at": "2026-12-05T15:09:45Z",
+  "base_commit": "059881404699702ff138d84fefc3127685807f41",
+  "base_tree": "d865eb547b7922e68b5e581949ca7b2fe2bf0321",
+  "reviewed_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+  "reviewed_tree": "6dcd9a87aa1d93204fae850e2847243c77034d00",
+  "reviewer": "Independent pre-use reviewer (gpt-6-luna / xhigh)",
+  "archive_review": {
+    "fresh_base_archive_tree": "d865eb547b7922e68b5e581949ca7b2fe2bf0321",
+    "fresh_review_archive_tree": "6dcd9a87aa1d93204fae850e2847243c77034d00",
+    "base_is_ancestor": true,
+    "git_changed_paths_independently_matched": true,
+    "changed_path_count": 19,
+    "source_and_docs_path_count": 16,
+    "planning_only_path_count": 3,
+    "archive_cleanup": "Reviewer removed its fresh archives after recording both tree IDs. Parent task-owned archive directory was removed before receipt commit."
+  },
+  "changed_paths": [
+    ".planning/ROADMAP.md",
+    ".planning/STATE.md",
+    ".planning/phases/17-exact-rom-boot-and-bounded-result/17-06-SUMMARY.md",
+    "docs/spec/real-run-protocol.md",
+    "runner/CMakeLists.txt",
+    "runner/t64_phase17_observe.c",
+    "runner/t64_phase17_observe.h",
+    "runner/t64_phase17_test_binding.c",
+    "runner/t64_phase17_test_binding.h",
+    "runner/t64_phase17_test_child.c",
+    "runner/t64_real.c",
+    "runner/t64_real_run_v1.c",
+    "runner/t64_real_run_v1.h",
+    "runner/t64_result_check.c",
+    "runner/t64_supervisor.c",
+    "runner/tests/test_phase17_controls.py",
+    "runner/tests/test_phase17_observe.c",
+    "runner/tests/test_real_run_v1.c",
+    "scripts/build-phase17-fixture.py"
+  ],
+  "initial_implementation_tip": {
+    "commit": "b8c5a476188b5353cab1183a198d41279f971f2a",
+    "initial_finding": "The first review found that the local v1 result did not retain the earliest observer failure. Commit a9dc932 added a required bounded first_failure object and updated strict readers, checker, fixtures, and protocol documentation. Final review then found that CPU_UNSUPPORTED still selected the previous retirement instead of its terminal attempted instruction; b2b156 captured that trace directly."
+  },
+  "findings": [
+    {
+      "id": "CR-01",
+      "severity": "BLOCKER",
+      "title": "Unsupported-instruction evidence used the last successful retirement",
+      "original_disposition": "Open at the initial review of the Plan 06 implementation tip; the observer omitted explicit first-failure evidence.",
+      "intermediate_resolution": {
+        "commit": "a9dc932b2a768c2b5da6619e2f21ac4e54f01e1d",
+        "change": "Added a bounded canonical first_failure field to the local Phase 17 v1 protocol and updated strict readers, checker, fixtures, and documentation."
+      },
+      "follow_up_finding": "The CPU_UNSUPPORTED trace contains the attempted PC/opcode, but the observer's generic unsupported fallback still used the last successful retirement.",
+      "disposition": "resolved",
+      "resolution_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+      "resolution": "The observer now captures the terminal trace tick, PC, and opcode before result finalization. A candidate-free synthetic test emits an earlier valid retirement followed by CPU_UNSUPPORTED and asserts the exact triggering tick, PC, opcode, kind, and unsupported stop. The independent reviewer rechecked the final committed observer and test."
+    }
+  ],
+  "open_blockers": [],
+  "verdict": "pass",
+  "source_build_identity": {
+    "embedded_source_revision": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+    "runner_source_manifest_inputs": 27,
+    "runner_source_sha256": "65feb8d2e056887e2cd2dbf5ee901e3ec98e66f63f4f487dacc6da05792c46d2",
+    "runner_build_id": "t64-runner-v1-9908236f0515569002b99a6fc3b2595d6cfee33a897fc94bec138b2b2314d36a",
+    "core_build_id": "t64-build-v1-edf9c522c67a2dfe86af4bcec3f44c3351fc9f4794dc01d4208cee2170b03bd2",
+    "generated_fixture_include_sha256": "ce47516775a3e72c2f046ccdd3411cbb7a39b566a1a333ff2e7f0ace2c313d2f",
+    "generated_run_pins_sha256": "866bdbecfc0182a2996e2eb1c341ab46be0c16d3ae237e2e465cf08c51c05956",
+    "phase17_local_build_enabled": true,
+    "default_build_phase17_local_enabled": false,
+    "verified_from": "Final build.ninja compile definitions and strings embedded in the rebuilt Mach-O binaries; rebuilt after b2b156f was committed."
+  },
+  "run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+  "profile_sha256": "ee17212605ba22f9237c6499d2b13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+  "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+  "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+  "expected_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+  "binary_sha256": {
+    "checker": "b42adbe78c0f949089d850eca42be7f2c6d3e3bed88513228c21f98ffb9bc59b",
+    "runner": "b9b2eb4ec0c9de96aafa00951049309881f0ebb63e7362afa59c3f9f4b397a88",
+    "supervisor": "69cef7ec9d87c59835c0153e76f37615e9f320601962710e65e0f6cfff39fa37"
+  },
+  "binary_format": "Mach-O arm64",
+  "evidence_hashes": {
+    "run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "run_binding_pin_sha256": "e82634d82c3a05bb041c9ba7c30e9d5dce706350574b8e003cbcb15ae9bf9032",
+    "profile_sha256": "ee17212605ba22f9237c6499d2b13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "expected_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+    "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "linked_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+    "linked_member_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc"
+  },
+  "local_artifact_review": {
+    "rights_scope": "Private local use only; the boot path is source-derived and font-free. Restricted IPL3 glyph-table content and stock IPL3 bytes are excluded.",
+    "distribution": "local-only",
+    "rom": {
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "custody": "ignored local build storage; payload path is absent from the phase-local manifest",
+      "regular_file": true,
+      "bytes": 131072,
+      "format": "z64",
+      "magic": "80371240",
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "matches_phase16_manifest_and_both_run_bindings": true,
+      "checked_read_only_without_printing_payload": true
+    },
+    "input": {
+      "id": "phase16-empty-t64-input-v1",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "expected_output": {
+      "transcript": "tendies64 libdragon 21\n",
+      "bytes": 23,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "authored_independently": true
+    },
+    "boot_identity": {
+      "header_input": {
+        "bytes": 5584,
+        "sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9"
+      },
+      "packaged_header": {
+        "bytes": 5584,
+        "sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f"
+      },
+      "ipl3_payload": {
+        "offset": 64,
+        "bytes": 5520,
+        "sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631"
+      },
+      "ranges": [
+        {
+          "offset": 0,
+          "bytes": 2700,
+          "sha256": "f492f8a48164f2dba7bd3f6357534fd2a92f2d9dfd9aba42fae943ebdc36c8f5"
+        },
+        {
+          "offset": 4088,
+          "bytes": 8,
+          "sha256": "72a42df47baa33ba70d61f0bdc6cff6d4044fd1327961376b2053207e2f68d2d"
+        },
+        {
+          "offset": 4096,
+          "bytes": 64,
+          "sha256": "78bb63e497adbaeb45eb6a0e20b34ff77c9671333a8db149918803ab83f9c016"
+        },
+        {
+          "offset": 4160,
+          "bytes": 1424,
+          "sha256": "22272476012555f62d16c8caa9c54549d030b3edd1ab059070df10941bcff418"
+        }
+      ],
+      "stage2_transfer": {
+        "rom_offset": "0x1150",
+        "bytes": 1160,
+        "dram_start": "0x003ffb78",
+        "dram_end_exclusive": "0x00400000",
+        "sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0"
+      },
+      "loader_stage3_entry": "0xb0001040",
+      "elf_entry": "0x80000400",
+      "compressed_elf": {
+        "rom_offset": "0x1a00",
+        "bytes": 79416,
+        "sha256": "2e3e989912ece003292b2829c2758a7fba6b253f6d7d65a6b17464d876e542c1",
+        "decoded_load_sha256": "786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f"
+      },
+      "completion": {
+        "pc": "0x8000e9a8",
+        "instruction_bytes": "000d000d",
+        "break_operand": 13,
+        "reached_by_guest_execution_in_this_plan": false
+      }
+    },
+    "rights_closure": {
+      "archive_members": 168,
+      "newlib_and_toolchain_gplv3_local_use": 121,
+      "libdragon_unlicense_private_local_use": 45,
+      "fatfs_notice_members": 2,
+      "members_missing_member_or_source_hash": 0,
+      "boot_objects": "6 covered by pinned libdragon Unlicense and font-free loader basis",
+      "startup_objects": "4 GPLv3 toolchain local-use",
+      "guest_object": "1 authored Apache-2.0 object",
+      "toolchain_and_tool_binaries_conveyed": false
+    }
+  },
+  "protocol_and_abi_review": {
+    "local_v1_first_failure_is_bounded_and_canonical": true,
+    "existing_v1_verdict_and_host_status_meanings_unchanged": true,
+    "guest_bound_and_wall_timeout_remain_distinct": true,
+    "t64_result_v1_v2_sources_tests_and_protocol_unchanged": true,
+    "core_v2_abi_unchanged": true,
+    "no_core_or_cpu_semantics_changed": true,
+    "no_speculative_os_change": true
+  },
+  "checks": [
+    {
+      "check": "source scope and ancestry",
+      "result": "pass",
+      "evidence": "Fresh base and reviewed git archives matched the exact tree IDs; base is an ancestor and git diff --name-status independently matched all 19 paths."
+    },
+    {
+      "check": "production path and binary identity",
+      "result": "pass",
+      "evidence": "Reviewer traced the local/default separation, exact verified descriptor lifecycle, storage refusal controls, runner and supervisor path. The rebuilt production executable trio is bound by SHA-256 and embedded runner/core build IDs and source revision."
+    },
+    {
+      "check": "ROM, input, expectation and rights closure",
+      "result": "pass",
+      "evidence": "Reviewer independently statted and hashed the ignored local ROM, checked z64 magic and size, matched all sealed manifests/bindings, verified the exact input and independently authored expected log, and matched the local rights ledgers and font-free boot scope."
+    },
+    {
+      "check": "observer, completion, strict result contract, and v2 boundary",
+      "result": "pass",
+      "evidence": "The reviewer rechecked strict v1 parsing/validation, first-failure preservation, exact boot-stage expectations, linked completion instruction and code-13 operand, unchanged v1 verdict/status meanings, and unchanged t64.result v1/v2 and core v2 ABI. Candidate guest execution has not occurred, so the receipt makes no claim that the guest reached the static completion instruction."
+    },
+    {
+      "check": "candidate-free verification",
+      "result": "pass",
+      "evidence": "Rebuilt all five authorized Phase 17 local targets after b2b156f. Targeted runner.real-run-v1 and runner.phase17-observe CTests passed 2/2; synthetic controls used an inert blank machine without loading a candidate ROM or advancing the machine."
+    },
+    {
+      "check": "tree and provenance scans",
+      "result": "pass",
+      "evidence": "Current tree rights scan: 1843 files, zero findings. Provenance scan: 1843 files, 57 copied-looking entries, zero errors. Phase 17 plan lint: zero findings."
+    }
+  ],
+  "historical_p_private_path": {
+    "commit": "7cfefddafd993bf226f702989ca9c30ec0abd538",
+    "path": ".planning/phases/17-exact-rom-boot-and-bounded-result/17-01-SUMMARY.md",
+    "disposition": "The finding remains history-only. Current-tree PII scan is clean; history scan still reports P-PRIVATE-PATH. No history rewrite or waiver was performed. Preserve as the existing owner stop for history/hosted PII gates; it is separate from this zero-open-code-blocker pre-use review."
+  },
+  "execution_boundary": {
+    "candidate_rom_launched": false,
+    "production_runner_launched": false,
+    "production_supervisor_launched": false,
+    "candidate_guest_launched": false,
+    "candidate_machine_advance_invoked": false,
+    "synthetic_candidate_free_observer_test_run": true,
+    "phase17_attempt_authorized_or_run": false,
+    "plan08_invoked_or_advanced": false
+  },
+  "summary": "Independent pre-use review passes after resolving CR-01 at the final committed source tip. The exact reviewed source tree, current private local artifact identity, rights scope, expected output, boot-range pins, and rebuilt executable trio are bound above. The historical P-PRIVATE-PATH finding remains an owner stop for history/hosted PII gates; no history rewrite or waiver was made. No candidate, runner, supervisor, guest, or candidate machine-advance path was run, and Plan 08 was not invoked."
+}
