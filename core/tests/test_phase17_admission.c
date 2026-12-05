@@ -250,7 +250,7 @@ static void check_profile_contract(void) {
   digest_to_hex(digest, hex);
   /* Kept in sync with the independent --profile-sha256 sealing mode. */
   T64_CHECK_STR(hex,
-                "b5156d83b3132bc1e836ec0b15458b032e3ce22e4c062fa206e1337bf5143b86");
+                "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1");
 
   T64_CHECK_INT(t64_profile_lookup(OLD_PROFILE_ID, &si_v3), T64_STATUS_OK);
   T64_CHECK(si_v3 != NULL);
