@@ -126,7 +126,17 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: TBD
+**Plans**: 9 plans
+
+- [ ] 17-01-PLAN.md — Add the named prepared machine profile.
+- [ ] 17-02-PLAN.md — Review the prepared core independently.
+- [ ] 17-03-PLAN.md — Generate an opt-in fixture row from sealed local records.
+- [ ] 17-04-PLAN.md — Define and test a separate bounded run contract.
+- [ ] 17-05-PLAN.md — Review the binding and result contract independently.
+- [ ] 17-06-PLAN.md — Connect the opt-in production supervisor and runner.
+- [ ] 17-07-PLAN.md — Review the exact production launch conditions.
+- [ ] 17-08-PLAN.md — Observe the sole reviewed exact candidate attempt.
+- [ ] 17-09-PLAN.md — Independently review the attempt and all prior profile identities.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
