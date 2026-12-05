@@ -4,7 +4,3322 @@
     "repository": "https://github.com/n64brew/libdragon",
     "branch": "trunk",
     "revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
-    "files": []
+    "files": [
+      {
+        "path": "LICENSE.md",
+        "git_blob": "cf1ab25da0349f84a3fdd40032f0ce99db813b8b",
+        "sha256": "88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd",
+        "bytes": 1210,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "Makefile",
+        "git_blob": "03de5e6f1dd49d3871bd9b4df8b9efeb552db17b",
+        "sha256": "a0193d893c425ddbac7e15251abadefb0e8522c80a43fb31354c0812845b6680",
+        "bytes": 4719,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/Makefile",
+        "git_blob": "57680fcdc3514127b2a8c7b9a48c81d908aae02b",
+        "sha256": "65970de260d2a04fdf4e1c293e52f4fe0f5171534089d877df705bab13f84bc6",
+        "bytes": 3328,
+        "staged": true,
+        "rights_basis": "rights-and-provenance-evidence-only",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/README.md",
+        "git_blob": "fdcd1e4bad1fe4259358bc81dc5f86c6062a66a9",
+        "sha256": "de20debf088aa279d73d738bf7a9e7137c83e4175f151cea435ac0df4dcafb92",
+        "bytes": 15865,
+        "staged": true,
+        "rights_basis": "rights-and-provenance-evidence-only",
+        "role": "supporting-rights-or-provenance-evidence"
+      },
+      {
+        "path": "boot/assets/Makefile",
+        "git_blob": "612345c860b0e858d4b83871842e9b7b3c4e9bdd",
+        "sha256": "f98173b68125804d6a3c8f7d12aaeb9e026dbb596789944feb146ca2f524dbb9",
+        "bytes": 110,
+        "staged": true,
+        "rights_basis": "rights-and-provenance-evidence-only",
+        "role": "supporting-rights-or-provenance-evidence"
+      },
+      {
+        "path": "boot/assets/README.md",
+        "git_blob": "576587779b410e7185d3f43dc21797f5980737df",
+        "sha256": "a717f87a13d201638a6cf5ae2b0f9fd35565f05755a72adc813a14ed5760fa16",
+        "bytes": 232,
+        "staged": true,
+        "rights_basis": "rights-and-provenance-evidence-only",
+        "role": "supporting-rights-or-provenance-evidence"
+      },
+      {
+        "path": "boot/debug.h",
+        "git_blob": "147ed434bfb4a3ce61f12bb5820d2d45b451406f",
+        "sha256": "905119ff7621d58b8b7dd3856aa5f510f590641df93405776a8e516d30e77d9d",
+        "bytes": 487,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/entropy.c",
+        "git_blob": "66124460eca1111493785a33df0809254801de90",
+        "sha256": "a1a88ca359593e849b04fc497b9affd83c18846f428ea2238fa53284c9be9543",
+        "bytes": 1547,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/entropy.h",
+        "git_blob": "2ee27b569a795014a1f7864fa1f1c64111551541",
+        "sha256": "6211b3cb223478c7feab7f0f2e4e60e92391b531bbc49cb78dd603cbe2f0377a",
+        "bytes": 468,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/ipl3.c",
+        "git_blob": "e5e0e77c2c4f25c76e7c24945ad805e849ec189e",
+        "sha256": "3e3222951a096130c2628fa80110612c1ae5e4ee3b612c5b59e83aa37537f4dc",
+        "bytes": 14226,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/ipl3_prod.ld",
+        "git_blob": "4fd8259db47da3258ca458f03b334eca585ac7e1",
+        "sha256": "a32fdce1343d6826a0a0552b075cc5486b972f4e66e18c01774b6363e93f7ad2",
+        "bytes": 1457,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/ique_trampoline.S",
+        "git_blob": "b105287588818a8eb890b4f9e02a98558400f641",
+        "sha256": "c858ba2c84336b0a6b2c830a4adb112cc797f677afc793fe36e6e42a9c9273aa",
+        "bytes": 1748,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/loader.c",
+        "git_blob": "ba9bc92feecefdc87b5de15610ff92f656b1c689",
+        "sha256": "305f3708fad6aec4da5b1c81a57d800fc30b91383d2983531e51721df16f1b75",
+        "bytes": 15885,
+        "staged": false,
+        "rights_basis": "mixed-upstream-code-and-suspected-restricted-glyphs-excluded",
+        "role": "excluded-mixed-source-identity-only"
+      },
+      {
+        "path": "boot/loader.h",
+        "git_blob": "a063e9b42b5eaf669e69748c38e0312013aab091",
+        "sha256": "47edbfcdeba0d4c52eb6b2031c1b55318eac3619eff40b516d79e75a30cbf25e",
+        "bytes": 907,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/minidragon.c",
+        "git_blob": "77b7668450e52e7a3cb6ea3a03fbd8564d55af39",
+        "sha256": "568c20e530b8f32157aa589f7cfb491bf8228a6aa73a0959eab040d6db899aeb",
+        "bytes": 325,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/minidragon.h",
+        "git_blob": "8f47d71557799efc681f4ccc473153c83df924e8",
+        "sha256": "9a27ff5d8596ecc82d4763462958eb48fa3872cb3cfed49181c78fb03bb2577d",
+        "bytes": 12026,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/rdram.c",
+        "git_blob": "0799678ca231bf757c701ba5f84936183e233dcd",
+        "sha256": "434e29377c6444f1128841d54ccba0ef6a6e663567546720cbd12fa3e62883a1",
+        "bytes": 19168,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "boot/rdram.h",
+        "git_blob": "87606fcf33a596dc27e9978825038868c058a47e",
+        "sha256": "9ba328b932100b73035240c86c5520af82d398b94a6a39d5a4eb39558f4e435a",
+        "bytes": 186,
+        "staged": true,
+        "rights_basis": "root-unlicense-boot-source-candidate",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "dso.ld",
+        "git_blob": "4934b5c9fdd117658f75bb9e61e82c9bc1dcec61",
+        "sha256": "a536182615170cfabe8393b74bfd84b860941b41e569caec6bd6791f7395a704",
+        "bytes": 1873,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "examples/fontgallery/assets/at01.txt",
+        "git_blob": "2aacd9767f149fb6e7d5aa0e017aac2b18e46fe0",
+        "sha256": "a48c1b1e413fc4661ced25fc672c2a25217f0ecbf55cfceca08a064235bf8166",
+        "bytes": 65,
+        "staged": true,
+        "rights_basis": "rights-and-provenance-evidence-only",
+        "role": "supporting-rights-or-provenance-evidence"
+      },
+      {
+        "path": "examples/fontgallery/assets/monogram.txt",
+        "git_blob": "5aad8dc545f1fc918b3d5832af7b4cdf66b97ac8",
+        "sha256": "8ca8216703bc6e49d6a570d0c2bf1d3b332d16b492cfd254efbda123215d803a",
+        "bytes": 89,
+        "staged": true,
+        "rights_basis": "rights-and-provenance-evidence-only",
+        "role": "supporting-rights-or-provenance-evidence"
+      },
+      {
+        "path": "include/asset.h",
+        "git_blob": "6e3847ab5fa28282e1641da49e62b88974f22c1a",
+        "sha256": "5d394edab028d9532eecae6d9e379b8b33bfae2646c7c983b038416542165c35",
+        "bytes": 6138,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/audio.h",
+        "git_blob": "896e8fb2e884cdfc130647d38798a7c16a1c8c8f",
+        "sha256": "a13f82d45dc7a380adde0485779a1634a5846c4f76f36bbf7a46998c45fcd416",
+        "bytes": 8031,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/ay8910.h",
+        "git_blob": "e0aef599ef9f79209f95eec8c0a33baff011ed69",
+        "sha256": "b5f1579fca7706d4ff0037c64804066f9634f6e87f1bab175d079b4bfd92d208",
+        "bytes": 5443,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/backtrace.h",
+        "git_blob": "ef67f441478731fe8678598c84a3aaf0dbd1529b",
+        "sha256": "c41e39a40071da377ea4cacec2091f8c2ab8893f48b106b7bb38e3d1c4c4f749",
+        "bytes": 7225,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/console.h",
+        "git_blob": "41eda90b01e067ba0661b1677b6c608a53236f37",
+        "sha256": "2a22932ca480708ee348acb139fa8f8ea31a44b409be181ec2187f2fcf9b1e50",
+        "bytes": 4871,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/controller.h",
+        "git_blob": "90329597fbdf33c489bcf1519d673baaf3ed8d3c",
+        "sha256": "d69dfc0de5e9b9921d36037a29e41ebb71480071b8d7a1d4eb2d40bc3ba39d7a",
+        "bytes": 9638,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/cop0.h",
+        "git_blob": "eb67abbb5974b1a9732571b14a1522d9fbc928d2",
+        "sha256": "9516ac633e121e12957824d3a2ac747c218cd94a592497977ef76ba95d27af00",
+        "bytes": 10833,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/cop1.h",
+        "git_blob": "cbb7601afdf3098db18e0bc71d3c25b70c9c0c29",
+        "sha256": "83a3a6331eeec2f5a659368c66eb75746a6982ab4afff3524b72f2e4870709d5",
+        "bytes": 2585,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/debug.h",
+        "git_blob": "a35b70bc8984c06898475e5c35b5f5639c5cd73d",
+        "sha256": "99ab2511917c66b45b43e3c01268591313ce70f303aef74b2cb3bc8b1b5c6c6c",
+        "bytes": 8872,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/debugcpp.h",
+        "git_blob": "c188f054943ce81afa765e3da8b9d2d0dd7eb233",
+        "sha256": "7aa47ba455edd4d93d3d34d627513608b210b27c17b39faefce950636d40dda3",
+        "bytes": 1086,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/dfsinternal.h",
+        "git_blob": "68b1785698bb17ce965b91cc6eef6506d23affd1",
+        "sha256": "a7a73638882603e711c6ed6bf7dae4565c7118c440e70759f0f1ea3d33444d10",
+        "bytes": 2623,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/dir.h",
+        "git_blob": "b938466573824ee520f013f6fd0a1c739b767fcb",
+        "sha256": "746201d29afb92f6c74ad7b977acd19d6de17135cb017e1b15004364662c2e61",
+        "bytes": 8127,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/display.h",
+        "git_blob": "8c349bbb6f9210edee9fe886ddb8e41ce862c875",
+        "sha256": "cdf64b1f7abe79f53be05972b7d6a716101868a82582c373132af11c322328f4",
+        "bytes": 9919,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/dlfcn.h",
+        "git_blob": "0dab0fcc3e846acc276803275b61f180e1daec0d",
+        "sha256": "e32ef409143c4d2606790af90549b8ff02300f0ba7a8abf423eaeec12800b89f",
+        "bytes": 4080,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/dma.h",
+        "git_blob": "d6cd1b96658345763df2a9f6f768131e9f3204c1",
+        "sha256": "67c65e8b4bd762cf34f11fb4170f23a947ed9c73aa4f04d8e12cb2eff192a755",
+        "bytes": 9300,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/dragonfs.h",
+        "git_blob": "0ed87c12823b0d6995c9a436f70ea6d0c440f3a1",
+        "sha256": "9bb280933ce8d4432e5982417628c3b792d7c88b7725dc04209c39095d9c352e",
+        "bytes": 9264,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/eeprom.h",
+        "git_blob": "8b8f1d1b1a9b74514980fac060fdfe3a87222888",
+        "sha256": "a14e44d53795ceb0f3cce2450c183b6d0dbf5d4506979b34e05f5d97c01d1f71",
+        "bytes": 4287,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/eepromfs.h",
+        "git_blob": "0b704be0aa2095215d10e8339f4944ea0eacc355",
+        "sha256": "b5726aef4c365b7ed3b1e41421cee8d05136448d93d5e7ba5cae54c52623c85c",
+        "bytes": 6884,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/exception.h",
+        "git_blob": "80ddfdd00bdcf8bd281d2520d052ad56c4ff0408",
+        "sha256": "fb281c3e6d9888c909cb986872b122d4d0c516db56f5209b1aedbe5a3b85b06e",
+        "bytes": 7969,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/fmath.h",
+        "git_blob": "68b2b8e78dc5bb083004a7d4aae9f752092e4df8",
+        "sha256": "061b3566a465134c6b715c05982a92a10b85bccdabfc20f93d0fb6e371a2ab4e",
+        "bytes": 9134,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/font.h",
+        "git_blob": "5234d2c2b26c0c6240670a289655c8930edb59c4",
+        "sha256": "6ec3191b3c0c6e72eaf62b48a808d5a55c02d08ee2118756e3cf7114befdf210",
+        "bytes": 12903,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/graphics.h",
+        "git_blob": "e279f311bd481daafc9e5d204db2d99dad46ca4e",
+        "sha256": "06d20611bdfa308b03579a701351f20eca2991e788174c616c42a0a774ce6452",
+        "bytes": 20868,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/interrupt.h",
+        "git_blob": "d71a690f503fd83da33edc8c6b0c74c4e060936b",
+        "sha256": "b9b000337f8aea6b0083ae85d3f5005f51984c4698ca90e20da6b3aecba0e9ff",
+        "bytes": 19163,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/ioctl.h",
+        "git_blob": "2ec64be5b67d5268c8a611b518c27071c52f9bb5",
+        "sha256": "42b64c249aee6b5039e897872293fa99d32cf9ff7111482cea0d5d5035cb7871",
+        "bytes": 1011,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/joybus.h",
+        "git_blob": "81e8a937b1435e43b33ad4be1dc1537c4406f3e1",
+        "sha256": "98bebc61437500d36a7da7a169265855a228d26433f526c14c2e2eebd6ce99e0",
+        "bytes": 14845,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/joybus_accessory.h",
+        "git_blob": "25ede24fa55592f8d2a36e13cfc66cc5580c0952",
+        "sha256": "0294b98610051b586c0181cd6af5143e678d5ca9a7c2cd125d0458ccb6b1b7fd",
+        "bytes": 2082,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/joypad.h",
+        "git_blob": "a6131fc3bde78e655f13c5c9df15c69703512081",
+        "sha256": "56517c4e7099cbfa8bcd14a1d50358215246ba901164674c16866628a73534d7",
+        "bytes": 21287,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/libdragon.h",
+        "git_blob": "6ed9046fe39c489c84401f920b94b7023adef59b",
+        "sha256": "90a6eadcd98a55cdbbf6944a748f67f11e5088369db4d3c64cb73d3e86959004",
+        "bytes": 2006,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/mempak.h",
+        "git_blob": "43af2762c0d65f02fe2545002b2331dee2f81831",
+        "sha256": "462df1e563f18e4035b713e5d2f3f54c67db82952f95d448d218eaca68b8a4b6",
+        "bytes": 9022,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/mi.h",
+        "git_blob": "f73b6d6b673d1e595847209a2c0907fe41158d4c",
+        "sha256": "2ad0339ea301ecdeec98968c4d65ff29694951510f9e4b332a88f415d81c33a1",
+        "bytes": 7332,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/mixer.h",
+        "git_blob": "ceccd9d31afb21a081588a75af8cb95a38fe7fc8",
+        "sha256": "0e83bb62dce981e0215021e6147a90bc8fe8abc9d8b65b8b8aaec52ac35ea6ac",
+        "bytes": 21528,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/n64sys.h",
+        "git_blob": "e865c92390fdc94186719c13fc78a67f9307167b",
+        "sha256": "4ed475cf28854126f34744b032b79739650e393db87d838c93f563ce22dd7deb",
+        "bytes": 19580,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/n64types.h",
+        "git_blob": "f4f7b8e4feeb3b23f77a3a05ab6d8ba55c1d8aea",
+        "sha256": "df7d76676bafd3b7379ac82814da912afcee9faf6fea292470fdbe525e4e2994",
+        "bytes": 1358,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/pixelfx.h",
+        "git_blob": "c2ff769f7f111aa02793d11a2b5c59d9e76ccb26",
+        "sha256": "893d3ab012766eaa0cfe67b0ed3c12c1f94e623cfe3ce223e2f616a396fa8a25",
+        "bytes": 1724,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/pputils.h",
+        "git_blob": "5b136754e6de6ea9f23123516b29874e8ed2fa92",
+        "sha256": "5658f8657a68e327660235b80a646a21ad3ad127beb325917cf28385efc389dc",
+        "bytes": 7032,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdp.h",
+        "git_blob": "24e0a3eb689e134e0454b1d48693e2c68fb21284",
+        "sha256": "16e14c0ae0a9ac291cf1c98ce713d33ba8f842d804e2d68fdfce980b4e19d6cc",
+        "bytes": 14324,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq.h",
+        "git_blob": "a5e77e05f1310203df6aa4beb036c5fd7da8d124",
+        "sha256": "900c831ba5a47f996bebd13fe86f40add33bd39948dd1ff123d6da51e2cfc9d9",
+        "bytes": 70833,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_attach.h",
+        "git_blob": "1453712f4d8fafa8e4f463211345e4c9e017cf28",
+        "sha256": "0137297be2c1db8900bd7374856913da6e85a06ca8d1f4563d2f3e65750a2b70",
+        "bytes": 6865,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_constants.h",
+        "git_blob": "8a98d4ec999d077f88dce18a420c042b84ce3b93",
+        "sha256": "0ce89e235a5ed8c92999e68ef041fa10e7c4ea095dd31885224dd3b45b3a3e8e",
+        "bytes": 1500,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_debug.h",
+        "git_blob": "de7418276ca09cef588e8863d0803683eac6d1e0",
+        "sha256": "f20fb6f69d2983c0a0b79ab732cc0e1b35ff45180ba51ba354f98b99dcb38a34",
+        "bytes": 7255,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_font.h",
+        "git_blob": "5637f9510b4a0814117a53e2126a5fb297014cc5",
+        "sha256": "e0cfc532de69cd0237aad0258f2e0a53c5e71bd385238acf33b20b00f753faeb",
+        "bytes": 8931,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_macros.h",
+        "git_blob": "ef7e3e5288ca0e57adefd4208f1f47dd1e351374",
+        "sha256": "6c1ee24daa618cdca631dbc57bcb32f982a6c2c30bfa42f5d03ba81355c57cc5",
+        "bytes": 43781,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_mode.h",
+        "git_blob": "f45ea0485604906dd99e35b58e9b2545424a257f",
+        "sha256": "7d77557dfb0a4d57f23f5bb2b811472311184d89c2da4c7b06b0abe9182743cf",
+        "bytes": 39735,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_paragraph.h",
+        "git_blob": "c656b60d335422a0769f264b40de75912add42ce",
+        "sha256": "1c87501bdd2a40b4773009f984e2a9a7201a1fbc75ac945a3e57377cdc88f6c8",
+        "bytes": 10739,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_rect.h",
+        "git_blob": "956f8ed4f4e141a4fd02b566da1e65c19b202cdc",
+        "sha256": "c070e457670a5257b7e422e0824f10d5f4f349a809da2f8f0b41317f43366429",
+        "bytes": 17869,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_sprite.h",
+        "git_blob": "1fd5aef2546586b4722cf20ffd7f5d1e4a4a1127",
+        "sha256": "36050648fca827dec5bced1b5e38b0562d2e8d235a1a06b1e3c6b6bfcabc62b9",
+        "bytes": 5144,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_tex.h",
+        "git_blob": "538b7f9ded2ea0065b0b9fc88a34cd1765eba208",
+        "sha256": "d8a6e337797caefad74f1a4163e877e475c5baa7aeea909899c9ba4c083c408a",
+        "bytes": 19124,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_text.h",
+        "git_blob": "d473b3bc73dbfd5c827a25c752e1d43b9f917acb",
+        "sha256": "bdc8e363e15900c55ab879e269807091067b010792c1b905a8302d4681489246",
+        "bytes": 16410,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rdpq_tri.h",
+        "git_blob": "2ab4b60f836227f2f782c962eab4bf0709c05641",
+        "sha256": "4afd69b039180f0d14827e68572a1cfc0d974f76f5517e656b1c0106e9268c9e",
+        "bytes": 10189,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/regsinternal.h",
+        "git_blob": "03dd69e6aa31dfe55618cef8d043cb099b823e6a",
+        "sha256": "853d16c008eeed2c8f3bd96d807cf95990ee9243984588a8ed6ee8e8bca7f5b6",
+        "bytes": 6126,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rsp.h",
+        "git_blob": "407559cd03acf89eb6145113be15a5cfd65a2676",
+        "sha256": "47e85ae6dc8d3b3c1f367d2a5045bc6f26b7134f8cc215fed686e71d0d081e5f",
+        "bytes": 25682,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rsp.inc",
+        "git_blob": "3625f58ff9efa80cc32c8afecc6bf9a1cd0fe778",
+        "sha256": "486640e47580369f8db4175fa6bcc04baef0ff23387bfa1fb6c2c5dd8c77f5ff",
+        "bytes": 49202,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rsp_assert.inc",
+        "git_blob": "e25cfc80aba43d318ba652de20fa350704c7f7db",
+        "sha256": "ff315b8dbcb5690a79cc538824f21005fac7434ddc857563b89fdf69bd507070",
+        "bytes": 525,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rsp_dma.inc",
+        "git_blob": "67c09efeb8b7e715fcf0641bfcff8b21aa518bd9",
+        "sha256": "846ffc931a5e6573d57d7e38598d9319e7902096a467c19d17243bad0f229a47",
+        "bytes": 6208,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rsp_queue.inc",
+        "git_blob": "88a3f943a2d63198b6124d9bd7c4e75f32c76d93",
+        "sha256": "68be661007f579f104b39d20e72af7d03f0ca39f9f57646e15ff48048fa815fd",
+        "bytes": 31978,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rsp_rdpq.inc",
+        "git_blob": "643acacf332237d0feb267d7ab019e29168b274c",
+        "sha256": "5e1d6bd1e57701b5bb89c8923c8146c5ca20eaabbd3764feabd02f5993b5ef19",
+        "bytes": 45060,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rsp_rdpq_tri.inc",
+        "git_blob": "d11a910605cc6357a4a388fa052e267fcaf5e42d",
+        "sha256": "e1e17fd686a1e2800b0a7eaafe1c43a309a86705e54afa869de86a257b351716",
+        "bytes": 32807,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rspq.h",
+        "git_blob": "1f2e63ac5304ae0cf7ff2134ea6af4c3d4e84ee6",
+        "sha256": "54723241fa792368341db385a538cc74ed000a7ca2debaa2ab45951184348898",
+        "bytes": 36678,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rspq_constants.h",
+        "git_blob": "52a79ea55c7c7a46809bcd465dd225a4a7c92195",
+        "sha256": "8230892aa2a64c53e965d154d0f0b4a7ab4a213ac6e9ab3baf1e098ecc92de20",
+        "bytes": 5142,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/rtc.h",
+        "git_blob": "1fd5e373f318adbbd56289fd618edd85c63b2c6f",
+        "sha256": "55a64689da415861c24bfdaf5a1b55a22cb542c95a1ab2cc5969533b14874a0f",
+        "bytes": 10651,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/samplebuffer.h",
+        "git_blob": "706f618f1a870c52443bb93359d474e54fd47558",
+        "sha256": "11e52fb4106eb457dcfd4950ddb497c8940facfde2e4a864c248ce58d9648360",
+        "bytes": 12367,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/sprite.h",
+        "git_blob": "0e2c2df1b86312059dafcb6dc5e2149d6646731d",
+        "sha256": "3259e391abf3a9bdd3ee498271723a3171fe1616a839d896ad4eb4bdaec17f68",
+        "bytes": 10108,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/surface.h",
+        "git_blob": "35e6568909db34dc83bf32e2ff2b973cb4a2c1b1",
+        "sha256": "2369eb5251dc3c9cccac6be9936749a169aa8af242feb05a675debd3fe7ceb09",
+        "bytes": 14038,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/system.h",
+        "git_blob": "6601c01d20128a96502bea993bc46a8cae2edfad",
+        "sha256": "399a17e24cb73057a39dea9566bf930e079a8731b67f95c51ecccf4a047a2b4d",
+        "bytes": 13132,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/timer.h",
+        "git_blob": "24aa905691c8612283f316f36d5ca8a1242ecdbf",
+        "sha256": "a6d48e854d850ff2c38b06f116537bda88f1772595cb752c73920e6721f393a0",
+        "bytes": 8417,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/tpak.h",
+        "git_blob": "2d89d0a447df9f418940e15aadc2343e46d703f0",
+        "sha256": "ec42d22f1665c18abb403d75daced5447a3b60fd16c95f4234bbdd32024a4469",
+        "bytes": 15965,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/ucode.S",
+        "git_blob": "c92617d9c617d248ac1c49cfe39734b48b1bd3a6",
+        "sha256": "293b6de032c14f39c040c23da92920e5e3c08b19d3d03e5cc53e6090794dcd51",
+        "bytes": 328,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/usb.h",
+        "git_blob": "a62f2c09c9ddac5555f030ef663faf4758c0ef95",
+        "sha256": "e5bbbca4d93106da617cbac433682345552e2ae1a7cff9fa7fdd1351eddfbab0",
+        "bytes": 4460,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/wav64.h",
+        "git_blob": "6b9c1963180bad25d495886b1b86f6336027a911",
+        "sha256": "1e4901a0c798423ea90c24ccde01bf53ea26efb67e97428fef2be1cda8a0e96d",
+        "bytes": 3971,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/xm64.h",
+        "git_blob": "73743732fca1d253f3b69f8a0f6045ef159fffa8",
+        "sha256": "4bace82edacfcfc73cbf4403c1da8515b9077db22fa6b7444e5692c5fd616dd3",
+        "bytes": 6963,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "include/ym64.h",
+        "git_blob": "105ca72a3877f3b3fac64f2fa2c357b3a5f35ecd",
+        "sha256": "d529be73ebad3a0bb01b9352edd8e61f32e530f915135fb2f76fa2c7d3f7e463",
+        "bytes": 6161,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "n64.ld",
+        "git_blob": "3b40b9b078e49cb29d8586e34f260ee34bccf984",
+        "sha256": "b37d78f7b752b681d3c6076fba9b508b6c837adea5c8143ca7860869aaaba0aa",
+        "bytes": 4502,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "n64.mk",
+        "git_blob": "4024c610b3477d871e2aae6d13c232be17e24cbe",
+        "sha256": "7a3aa19e4d2f4aa145b503bf757d59eadb908c6b984c99a4d729f909cf8b7a43",
+        "bytes": 10767,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "rsp.ld",
+        "git_blob": "67921ac7ca7e8b28a3fd21b7cdc2c63ff7707d1c",
+        "sha256": "fb330e6819dd6cfd67f5272b0715bc8be317f44a88c55c583bbf9c3a4805f411",
+        "bytes": 1749,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/asset.c",
+        "git_blob": "20148e97474497b42b6c475083ddda2ab0d00ad3",
+        "sha256": "1e1ace5128de30cfdbc47314196b00e63a4efd9ee7756c52ab5b71ef19418b92",
+        "bytes": 12329,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/asset_internal.h",
+        "git_blob": "6f18a58381fb67e37b471bbc654eebabc610e5f2",
+        "sha256": "5e2f0ad22e067d9f340f8bf2f3b2d4a0b158d158f3194e41bef64bb39b140ffa",
+        "bytes": 3406,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio.c",
+        "git_blob": "d562a01a7d73f714b9eb3e7d100dfcec8197488e",
+        "sha256": "b5c4b9951422f6a4d80a0b13aad8c62edb411b9c2b31f36f6350da51934dff86",
+        "bytes": 13243,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/ay8910.c",
+        "git_blob": "3469fc4c3bdae9387ebc605254cde287e2dc2f81",
+        "sha256": "e4bf31bf127a094f78b959f529b9d22a2ea1f603e09d2a17afc010c9d62a4b22",
+        "bytes": 18683,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libdragon.mk",
+        "git_blob": "dc8de47c482f7f5dbad2d0d775a7349c5474b69b",
+        "sha256": "30e69d7810103a85f1e851afa07821bf7980790e8adc38980fdc6995e09c1570",
+        "bytes": 941,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libopus.c",
+        "git_blob": "df15edf499c0cd7b4718ac4197f87eaa203d628d",
+        "sha256": "2334c31cf5eda4606c99a8a960b3dc514c450fb10e3c7d68c01271b0084a5044",
+        "bytes": 1004,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libopus_internal.h",
+        "git_blob": "d52d93d9047e9c16a4652ad553955712db598d99",
+        "sha256": "41322c174ecd7a1e0b52ae58e59cb5fe6b76fd7146ced4163e729226220bffe4",
+        "bytes": 1962,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libopus_rsp.c",
+        "git_blob": "2c5ade89475c815ff31048a0ac0f841c5350b3f3",
+        "sha256": "0916191b62adf96d26b23df75837c8b502968c1085e9566a7208e221fc31a128",
+        "bytes": 35044,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libxm/context.c",
+        "git_blob": "3941d9ee935edb70b60a213ccfb99c1f93c1a0e4",
+        "sha256": "396282acaa8151c28e63e1cb685ec9d58821a015f8fa99e48348c71a4b460bc0",
+        "bytes": 26879,
+        "staged": true,
+        "rights_basis": "libxm-wtfpl-v2",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libxm/load.c",
+        "git_blob": "944113fbfc83df0591e97225a5eb8606b3c3a298",
+        "sha256": "977d126f05d15d2d6bab9de11d550afb1930519a248219a15e0739af302fdfe1",
+        "bytes": 16255,
+        "staged": true,
+        "rights_basis": "libxm-wtfpl-v2",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libxm/play.c",
+        "git_blob": "dc6289c4a9abfc2dd05991bdc5666498dce2c0d8",
+        "sha256": "539a32216f68fe9bb0f2eec6a07076843f4b22e533c72572e0a03108c38baeda",
+        "bytes": 40682,
+        "staged": true,
+        "rights_basis": "libxm-wtfpl-v2",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libxm/xm.h",
+        "git_blob": "649b0b1d3429fa4b60086d66a21521dd52028027",
+        "sha256": "6196a248e7dbb89d107beb909a340cb3314e4ba4e05b836da856f4cde6dd46ba",
+        "bytes": 9556,
+        "staged": true,
+        "rights_basis": "libxm-wtfpl-v2",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/libxm/xm_internal.h",
+        "git_blob": "aebfb119523c5f9834b842bf5cb7181dffdda094",
+        "sha256": "1804b239426b10840de70019c3da18a7e524f9bd2381513d9b5647ebace2ce7f",
+        "bytes": 10256,
+        "staged": true,
+        "rights_basis": "libxm-wtfpl-v2",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/mixer.c",
+        "git_blob": "089dd47599ebcdd55bde0f7ea58177df0e92d0e9",
+        "sha256": "608e05c7258d0aae03b611a5fa8d886dbc52887470d219cdeda9e605a2361d7d",
+        "bytes": 27423,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/mixer_internal.h",
+        "git_blob": "80eb201e22f29c03a24d74ea8a2a51c430fd5395",
+        "sha256": "9165a0510dff64ef090fe509eec5f7729d9f807e5d207f8561486aa97de4d117",
+        "bytes": 396,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/_kiss_fft_guts.h",
+        "git_blob": "4b878d3da8e4e8f9d7eafb81b04d166d3007bb67",
+        "sha256": "7c209d063d0bb4d6a6873796ba885f6bb1712af333b505a07e0ac0113eb4f2a6",
+        "bytes": 6048,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/arch.h",
+        "git_blob": "3c5dd3288c3cecfe378d194dfe2852acbdeccb68",
+        "sha256": "48d2097ae19301394466456a9bfda68202073c6ac2791fa58dd6f1e6b5d638c3",
+        "bytes": 8516,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/bands.c",
+        "git_blob": "552b44c0afede2657fdfbda98c9d63aa7fbbd53d",
+        "sha256": "c455b67ec00a26e3e74e403fb401ef3a117aa6be43f98906b3e7d8fdb28926d3",
+        "bytes": 51824,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/bands.h",
+        "git_blob": "422b32cf753892cb2c340435a0010bf39626bf08",
+        "sha256": "66148fa2b890edf76608a45f4ee92743be57078a6f1447528361699a7479c62c",
+        "bytes": 5443,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/celt.c",
+        "git_blob": "fdb7659339fe8dd6c3859027d451a5db173a580f",
+        "sha256": "dbf0471c89d5c22a021e63d1e2626be480429a0ea9f1c4124fac0c2d17c7cb23",
+        "bytes": 9975,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/celt.h",
+        "git_blob": "24b6b2b520d14c982a47cdd91ffcbafa323439c0",
+        "sha256": "3f6328998a7ac070dbd78d7ebd9e9fa678aeb3dc4cf27c95d0d913def0d87665",
+        "bytes": 8082,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/celt_decoder.c",
+        "git_blob": "48b31ddf07f891485cd8ee12cf71202d9bf8e191",
+        "sha256": "72a9769ef9e3fe4cd40359a5435f70cbde0c29689662316af5fcecc097eea6bf",
+        "bytes": 45663,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/celt_encoder.c",
+        "git_blob": "d746a05342ad4e38493cbb5158be95d13f4413ce",
+        "sha256": "e8e5f9c7016cdbba3348fb9759ef7e7f11a5b807ff512e969631e21a61f52821",
+        "bytes": 85622,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/celt_lpc.c",
+        "git_blob": "f91721bcab97d54184f6befcbd865035fb244d98",
+        "sha256": "4106d2b13e32ba632716a2249b002e50e6d48bd220d0c03291743377956ce0ec",
+        "bytes": 9667,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/celt_lpc.h",
+        "git_blob": "a4c5fd6ea5dca312fadb9c361db2abd5e1be7f68",
+        "sha256": "84f34c88313304d6837d78d2a9115dbfe9387e1afb6ab2f50ae3f67aaceb477d",
+        "bytes": 2221,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/cpu_support.h",
+        "git_blob": "7b5c56ca90c527e9d9a538c0235d3392554be23d",
+        "sha256": "faab1da085056c9e9ab886a2e855694c0e0da4593483a3bc3d309162e03a08b1",
+        "bytes": 2405,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/cwrs.c",
+        "git_blob": "a552e4f0fb81d4f6e9d15d86fe409bcdee3b2737",
+        "sha256": "2080bc580870ef59b4382400ea79cbf0c4041d93e3e53175b01c1ac981ac4a8b",
+        "bytes": 28261,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/cwrs.h",
+        "git_blob": "7cd47174593cf4a1f0ca7b07717460624f03c9d9",
+        "sha256": "7705be67d58e7fbdea384dde5f3c404ef814fbb8ecbfca61f731d11e8201bdc7",
+        "bytes": 1885,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/ecintrin.h",
+        "git_blob": "66a4c36ea40d5cf0c523f066cb3093fea5a0ec1e",
+        "sha256": "c1100f45bdf70d2243740a7891a5def54cf483b51d024a35ac915b630639b556",
+        "bytes": 3679,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/entcode.c",
+        "git_blob": "70f32016ecee977045d9f05da7c7fa16346d4142",
+        "sha256": "fb52778fb752126b6da6366d29d532ee98d66eb366a28e913562eb9520ba9208",
+        "bytes": 5700,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/entcode.h",
+        "git_blob": "3763e3f2842db3d30a567f00011b8ee6262a9b0e",
+        "sha256": "08b8432b85d844efe4357a1ab6a3b4573d325d50ea918179b5d38384ee256d0c",
+        "bytes": 5422,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/entdec.c",
+        "git_blob": "0b3433ed8b91a9f785a7bf587dbd948f70d07b96",
+        "sha256": "0b0542909f1b21934f73b9464137e7ec1192ef0b30f0caaad7787f86b2ffd147",
+        "bytes": 8016,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/entdec.h",
+        "git_blob": "025fc1870d69c41988cf2fe53b6ff2831d7d8d68",
+        "sha256": "c2253726085795e5d5df332c5a704df2754d347827d7831f76f91e2526218a2d",
+        "bytes": 4833,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/entenc.c",
+        "git_blob": "f1750d25b8425c0cca2ea83861b8229ca26ef512",
+        "sha256": "c6d8287d6d0992c6607aa4aeb83e4dca02799ac193f250ce7554d1125830db63",
+        "bytes": 9561,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/entenc.h",
+        "git_blob": "f502eaf662469e127fbc0ae8735eec5bd6aef604",
+        "sha256": "bc1d3a13076da0c29256079f55ee53d4326907838b17276d31f0fb34b2a7e3a9",
+        "bytes": 5425,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/fixed_c5x.h",
+        "git_blob": "ea95a998c3c3f879e10ccd72eff200d1cece9720",
+        "sha256": "22b33645dcdbc52a949fdd39de23797cb4908f0ef6b231c5032979f490827bef",
+        "bytes": 2525,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/fixed_c6x.h",
+        "git_blob": "bb6ad927803f9fabc155e10bd7da845fce2e8ce8",
+        "sha256": "e78714ffbdf4a6e240fd8a3b79d0227193492276c0ad29c08f1b62947ef24720",
+        "bytes": 2189,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/fixed_debug.h",
+        "git_blob": "ef2e5d02fb721f13ee25984c616085931fbb2587",
+        "sha256": "2bfdc47465606df0754e65d3912772fb6e3d89295aab5ae0f395f0ae96c5e886",
+        "bytes": 22654,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/fixed_generic.h",
+        "git_blob": "8f29d46bb76475de4759d4dca5a41a140c9cc13c",
+        "sha256": "0185be2436b154667da33fc7bd8af6c07290980681c767fb2d3c89985cf7d308",
+        "bytes": 8549,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/float_cast.h",
+        "git_blob": "8915a5fd7f6d9a7d369ff8ae8793ec1ea6f7ffdb",
+        "sha256": "eb057e62df3e9fb1d4d9bb4a25804e89886037a7c5465bc8f1069570e572b003",
+        "bytes": 5389,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/kiss_fft.c",
+        "git_blob": "83775165d866fb01d58bca71fcf563cf9db8c8eb",
+        "sha256": "badf5056eb5eb8ee79d78cd88ffe3b3a39d84ba27e28c90ccda48b503acdb465",
+        "bytes": 17003,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/kiss_fft.h",
+        "git_blob": "267f72f99cbb605d90531932354db6c5566223f6",
+        "sha256": "4d527e0570217179632b49f7eb720ffb6bb3068a49c9700f2599e9ad42406dcc",
+        "bytes": 6710,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/laplace.c",
+        "git_blob": "a7bca874b6e6ebbbcddfc412f301f84a2dfbf0fc",
+        "sha256": "a46d602528d70f0b635a3e679ac5e8eac69fcdd6c368bfe5c705299176a9c2f9",
+        "bytes": 4022,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/laplace.h",
+        "git_blob": "46c14b5da5839ff9bc7890b83965b73221fb4225",
+        "sha256": "cb3ddf5ee52fb16dffdf10f2c10a4935782622db99de3e97b75e64081bbbb677",
+        "bytes": 2142,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/mathops.c",
+        "git_blob": "6ee9b9e101618724170e38452185638ad7dc8ed4",
+        "sha256": "ae290fb07e3a10b7a93af524898a5b738e6cb48c5b1e7d24e7fb44fb6249d903",
+        "bytes": 6828,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/mathops.h",
+        "git_blob": "478ac9187c6f555cd3a8c67abf70999e4805126b",
+        "sha256": "9e48f0aebc6f2d441ea68f630bb02698a12140b8cde0967b38666c34cb745005",
+        "bytes": 7951,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/mdct.c",
+        "git_blob": "73c1eff3016c387f41e4a1ba19d2af860861d446",
+        "sha256": "0242af6f2ecf1daf8c37d22e24be1092007e59e40db88796d688be7c63ac7d4e",
+        "bytes": 11567,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/mdct.h",
+        "git_blob": "c9673702efb4cec94e5a3449c7fae37ad311ef15",
+        "sha256": "78c10b2079f7c1e43220670d59248f4b28a014346b1272200993cb76a7ce9a2f",
+        "bytes": 5012,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/mfrngcod.h",
+        "git_blob": "809152a59a96407e6a8921e007b291155dd833e2",
+        "sha256": "5974c2341889a1c2e9775c2a21b3a55d4cbc1ebef90fe4412789aca4f4a19504",
+        "bytes": 2232,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/modes.c",
+        "git_blob": "23f7cde6625131de714ddccafc2429c2a5db2acb",
+        "sha256": "aa5c32f1848cf089ea1fef506deda0079d42e191119b99b460abecb8c43df5e6",
+        "bytes": 13994,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/modes.h",
+        "git_blob": "be813ccc8b4d89d9ee5f42623e137dd8692fe53e",
+        "sha256": "c38ac61f218a9ff27a0222bb2ebffe9bd8203041fa0a38fe733ece7f1bed0b1a",
+        "bytes": 2437,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/opus_custom.h",
+        "git_blob": "2f22d4b35a7c99748b9743eaa7bd8e822c5f4108",
+        "sha256": "f80f26efecee7485faaf95735dbac148767af316d70a2c7bd1da666b71c6ce4f",
+        "bytes": 14847,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/opus_custom_demo.c",
+        "git_blob": "ae41c0de5a28ce7d3ef3d0d7e028ef507efeeddb",
+        "sha256": "109ab2899b4458c5b09b29ea96b92de4e12d08669189617f5d5d71ad0cbbe536",
+        "bytes": 6243,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/opus_defines.h",
+        "git_blob": "94b9e0d9fcb1d5d3a04a4326631dde153eede92b",
+        "sha256": "da34456b793813cbe64761c649366c8a4d08d209dd2bdaf8ff3d4bfdd5f22dee",
+        "bytes": 35369,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/opus_types.h",
+        "git_blob": "7cf675580ffb0ad9ba7b040a5c03eb2828910486",
+        "sha256": "19cb301ea1eedbcbdbb5049363de061893bf11c20e505a657b69ce6ffa5b11fa",
+        "bytes": 5157,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/os_support.h",
+        "git_blob": "009bf861daf7fac64eed0799d38c5591c16419d0",
+        "sha256": "3f7d26b9363e6a5836d26b21b0cf404a7ed92bdf1b9ff8289ea154482123109b",
+        "bytes": 3144,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/pitch.c",
+        "git_blob": "7998db4164f4984a7d0a714cd04fbeb3bdaf144f",
+        "sha256": "a6b25638c6b9b726ebda0c6870fcaad2b742e046b1851cf3e90bd6d129b235ad",
+        "bytes": 14609,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/pitch.h",
+        "git_blob": "e425f56aeaa892a9acdc7a6bc58d9e57ddce7246",
+        "sha256": "76f858f0b7aaf1b2687a5c000d46d0b54fbca7b56767bcd66f8a5c10f2e2c83a",
+        "bytes": 5891,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/quant_bands.c",
+        "git_blob": "39a221eda5f86d752129176391e1ed59769b79bb",
+        "sha256": "17c2db926b90cc5984a5885a9c4bcd491b85320ddaffb2880094b4470888ad57",
+        "bytes": 18718,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/quant_bands.h",
+        "git_blob": "0490bca4b404d4928a9b09395ddf170cea24374a",
+        "sha256": "fbe7d733d3dcfd7d2fd3436fb50a62c62a327997b479c9c72770900b7e6abfe0",
+        "bytes": 2974,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/rate.c",
+        "git_blob": "7f7ad3fa0fec91f64189ed6d08d47eae7d47ab62",
+        "sha256": "5b440dbfa8fc8c7fab58458f51f5e8e771430793a3270e91fd433b33af5c0ebd",
+        "bytes": 21502,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/rate.h",
+        "git_blob": "fad5e412dafac9714802c3fd0f92d9746a664610",
+        "sha256": "fd7d4e7263e57fe57f6d0e2d9c8bf0e59a98ade0d5af561ebbc2df40328a28a6",
+        "bytes": 3284,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/stack_alloc.h",
+        "git_blob": "ae40e2a1659fac347351533c85d894b4cc105403",
+        "sha256": "e265c79137ae057d6d3a98b16d1ab7b0e3f490f98d54105c3e82a1c9c4add623",
+        "bytes": 5991,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/static_modes_fixed.h",
+        "git_blob": "8717d626cbee5e194ec9f7d5a24118ee1dbc1302",
+        "sha256": "fd5405b0b95073d6fa8810395a79a50e9457de20a4eb65e67421c01da01ce7c6",
+        "bytes": 32819,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/static_modes_fixed_arm_ne10.h",
+        "git_blob": "7623092192507ede3682b118abb8046466c42178",
+        "sha256": "9c49d71262dc31eecef4612291b98f9284bc702b8f1257dd549a2bc7ff6d1503",
+        "bytes": 25209,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/static_modes_float.h",
+        "git_blob": "e102a383918487ddbad2a21a2038af3f88d80045",
+        "sha256": "65fdb130c42cce36caa4bf29dd65ebebb65a6ba5c1325bcf3d67a548e876ed72",
+        "bytes": 50919,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/static_modes_float_arm_ne10.h",
+        "git_blob": "66e1abb1013279302e453dd10785cf29fa1c6dce",
+        "sha256": "f17e57248f303d0fa87f099ebb8bb3d6361497c90b3fd614c17522be5c20135a",
+        "bytes": 28613,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/vq.c",
+        "git_blob": "8011e22548bda88bf741478f8eee8900ec33351e",
+        "sha256": "6bcac75293c49b302112546f84d088888e2e413634c6144fa7e0eabc1220c0ab",
+        "bytes": 12830,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/opus/vq.h",
+        "git_blob": "45ec55918e322cac9acfdcc5ace2a805e188906d",
+        "sha256": "7ae88b5432a9ddd666ab61c9a608107535a7ecc7126df5a42787147049abc1ae",
+        "bytes": 3109,
+        "staged": true,
+        "rights_basis": "opus-bsd-3-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_mixer.S",
+        "git_blob": "fa4bf3eab2dc3665856cd6fed35901936bd729a7",
+        "sha256": "4d9cd2e324a3d0ed461ee3d2880071a125058d2e24841af9ec9220b060ca9cd6",
+        "bytes": 42484,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_comb.inc",
+        "git_blob": "4364fa21e2aa91dd31bfac898a0c8bdaeedf446b",
+        "sha256": "7540942668919acd92ec4a866baa9923b7ad5f553881f7524aaab2e71e1937b6",
+        "bytes": 11636,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_dsp.S",
+        "git_blob": "e2e63bd55ccff8140eed6b5b33a906ef06ad4c4f",
+        "sha256": "bbcec31b5c03485f865d46e8160fa94c17cf97d91448cd5534388772356e11d0",
+        "bytes": 22010,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft.inc",
+        "git_blob": "9b8d0e1d85c1b1344d8b0b79ac4c3deac22344d6",
+        "sha256": "d74ca5674f5cf794e58f6bbc61fde4f426669498dfb2ee9795d73e10e03987a3",
+        "bytes": 8504,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_bfly2.S",
+        "git_blob": "8f57239afec080c8fe9cf9789db18c4a8606c0c2",
+        "sha256": "4788c67d190c46a36d609b55ba908a9c92b2e2de32d7b1770306aa5e8b204bc2",
+        "bytes": 2748,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_bfly3.S",
+        "git_blob": "a16027fb2923f320da69d58815dec4da52e8aabd",
+        "sha256": "6d19052d4b0752d05ddd642740572f3154c1bee2110b92dbaf4ba5d0eba1ed42",
+        "bytes": 5909,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_bfly4.S",
+        "git_blob": "9452bda2d4de8013153d7e552f9de36ced1e0558",
+        "sha256": "9b89e2c32e8024d4a90e135d25f844f8467c0216aae107a2b45c0399c00ed4c3",
+        "bytes": 5234,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_bfly4m1.S",
+        "git_blob": "928e9ff5fbea1c9c6a86c77be8f66c69c03a386a",
+        "sha256": "3761b429d7855dae92b8c0edcb2f69ce8658f6afcb3d4753494eaca34cc892ba",
+        "bytes": 3263,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_bfly5.S",
+        "git_blob": "7d969f7106d0ddea22282e4d856ec28145c935e5",
+        "sha256": "1d98730ca9c27dab5c897a548b2c1cea09598286028cb9ef6c4fa11d7c448f93",
+        "bytes": 10546,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_postrot.S",
+        "git_blob": "2c64b51fddf0d1b3f209c5d9660c7f77b827b055",
+        "sha256": "68a3dacc968e14116d1538b438ef42141bb6ddc75f3c8dc08342a9cd2dc38978",
+        "bytes": 4072,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_prerot.S",
+        "git_blob": "e446598a13f277fbdb774889688b725a624dff76",
+        "sha256": "27b8efe41e91f3d66ac8af656b30fa9f7f17c034d772afac19da670108382f03",
+        "bytes": 13644,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_fft_twiddles.inc",
+        "git_blob": "cc6ddd1d561c17632406523ab5285ca0ce1b3107",
+        "sha256": "8009ccf5af1d19c2b781193a170304ce38d42485cbffa3def1a40c65911a100f",
+        "bytes": 3191,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/rsp_opus_imdct.S",
+        "git_blob": "d64e97eaa2ddf479da68302256846bf39bc96b68",
+        "sha256": "72895826b06711643c141d01f1db94a16bb4c8c27836e9259379d9803e3794cf",
+        "bytes": 20438,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/samplebuffer.c",
+        "git_blob": "622508616967937d154c5656d889e2264566138f",
+        "sha256": "3df60aa5781dbb9107caf2101b78c10e4d0c43fcc011b5bde31d91b121bc2eaa",
+        "bytes": 9257,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/wav64.c",
+        "git_blob": "e092deaf0af18e2d97c76c204ad67ef05f06d0a5",
+        "sha256": "bf78002d56fe7ddd1fe290d2b942306f38bddca53586d738c4ea33ccf6f481c5",
+        "bytes": 6237,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/wav64_internal.h",
+        "git_blob": "17f11688a4773aafbaecca0ce2918948c38cb59c",
+        "sha256": "cfc969631091b5e10590a0ee987cd9bceb5433bf4c1471e3100df1591d0757d4",
+        "bytes": 3151,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/wav64_opus.c",
+        "git_blob": "505ad0d4ea012f1c8021102e79787bf5541ce938",
+        "sha256": "9cc4500b1d6d26060babfb6fbd668e8ff21fe4498969bb6b9df399e4f0129049",
+        "bytes": 5750,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/wav64_opus_internal.h",
+        "git_blob": "36d83e743e00f40e4c16efefc6a55860ddb97737",
+        "sha256": "d87509f53a4cafbbc8afdd3e6b479b24a61da3ab3a8ba89f7339277f02663dd0",
+        "bytes": 586,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/wav64_vadpcm.c",
+        "git_blob": "04a8520e198a2df591571792cc559d8852989d8c",
+        "sha256": "1fc39a47397c821a553e41fe92b158019b535246b4396da715cd6cc949a4b885",
+        "bytes": 8432,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/wav64_vadpcm_internal.h",
+        "git_blob": "de80950df15616d24b1e9c3a6301a5f0e58a7dd1",
+        "sha256": "4a4539a83d0efaa30b50b80961f670ec4136063076c8dca04d42b3873dc07c4f",
+        "bytes": 467,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/xm64.c",
+        "git_blob": "9bea48224d9e2e425732928a4567f6f4dc9ede70",
+        "sha256": "cffeb47b91bce9c3a24756264fbd5ebab91d1510d10570cf98129c3752304f18",
+        "bytes": 9519,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/audio/ym64.c",
+        "git_blob": "a8822d57c5a44cddeec2207833a5c2410a202ef6",
+        "sha256": "b6b3f4b2f92541f139aad064a1e3cd6aa7e1e903d641f653caee05350139f8a1",
+        "bytes": 9027,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/backtrace.c",
+        "git_blob": "84049f8f3b2ffc9bb3076c0317c7263238ceea82",
+        "sha256": "67ea315e91ec6fd3b12c90ef5a88a1d9fe116df01cf687755f9ab08ceac1ab29",
+        "bytes": 36366,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/backtrace_internal.h",
+        "git_blob": "0c59a4157a8339b4c8d12ca03e16f46ca712a414",
+        "sha256": "c3044168786255ed4fe5fad26b0e675b5d31fb7b05251925111c84e554045cbe",
+        "bytes": 2394,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/aplib_dec.c",
+        "git_blob": "a969b1cfdf886b8ed8f57d0a36e322b9d7dd7fe0",
+        "sha256": "0ae6d51f88cf6f56a4b3d831990d692b6310969c00242f15264edb4a59955eda",
+        "bytes": 10858,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/aplib_dec_fast.S",
+        "git_blob": "effdc43eacaecc79b92cdd668d1710c53df6354e",
+        "sha256": "d97fab382dc682196b91a388550217a83e35ae42435584ea848571d9dda118f0",
+        "bytes": 9799,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/aplib_dec_internal.h",
+        "git_blob": "538c2fe8a08116d0e0832f931082fc810b893a97",
+        "sha256": "219a58e7d4d7492cbb8ff0d00adbdb3c04245ee340c1931d916fafbac4fa73f7",
+        "bytes": 1187,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/libdragon.mk",
+        "git_blob": "2a356c68580e5de8e8af6d4ea36cb82b79dbd9bf",
+        "sha256": "e96dda8981964c444e4e0e4f164f81192ecec2e16f098bef26d115151d44b954",
+        "bytes": 326,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/lz4_dec.c",
+        "git_blob": "4f7a00efdead68dee730f14ae4b86dcb25cd375c",
+        "sha256": "e3e20dda6e3a774187c22e7dbd18704815fc32cf4df90d4384a2c2daf09f08b9",
+        "bytes": 9515,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/lz4_dec_fast.S",
+        "git_blob": "d0aef588f6e59e5ec1b587b7e82fd4d644c66ca5",
+        "sha256": "7db2fa3447f9cd2338c10e646b2e3bf75550689308105233b506fa047a3db7b5",
+        "bytes": 6176,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/lz4_dec_internal.h",
+        "git_blob": "aaf71adbac9f4bd83a234190460f7dce18658b48",
+        "sha256": "8affebf1f93a31e41eccf7c147be55c96762d64cd687c06e7ee783932a7ea24b",
+        "bytes": 3740,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/lzh5.c",
+        "git_blob": "fa37e1b1cb2e781107b251977ce9cc4fc4422cd7",
+        "sha256": "4849f19ed2339a9ac9ce29cb304e5e558317cbaf4d06ff71656e61b68bfdbbfe",
+        "bytes": 14796,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/lzh5_internal.h",
+        "git_blob": "b2f1eacc369127cf3eef161ade457a879ac7e19f",
+        "sha256": "2cf49d15001ba2eb1bf4a5a8b4b95b4f336b51723bd161d81937aca1d2ac872a",
+        "bytes": 2251,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/ringbuf.c",
+        "git_blob": "0fed680b06eb4e733cb5f98c7d5f80a3bc17a04d",
+        "sha256": "beaf593fb713823dc620a2ba6c36abacf64adb3eda8cc8bcdfced8fc0537a962",
+        "bytes": 2628,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/ringbuf_internal.h",
+        "git_blob": "00304d5b2eff2c46edf273122f39734da4219cba",
+        "sha256": "5bbcf0af9582d70458003199fc63c1a7826c9f65cca0121a70287b944e7ad13a",
+        "bytes": 2471,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/shrinkler_dec.c",
+        "git_blob": "7fcfad3def96e45d7bb2172b56614913c8ce958e",
+        "sha256": "83009d395bce52f14183bd899e1cda1fd4394460f18931b4c1c2301ae40e1910",
+        "bytes": 6316,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/shrinkler_dec_fast.S",
+        "git_blob": "23033e5663e76ed84aa020ab30748204667ae387",
+        "sha256": "7f3bf35ee9a914078368a363eb3c54f421fd64229a7c85ee31ed944ae790317f",
+        "bytes": 7732,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/compress/shrinkler_dec_internal.h",
+        "git_blob": "a2083859358e507a8be7201f0818894f285b50aa",
+        "sha256": "fc52023d4709eb0d7323dda4ba09e34c0dcf723b91954376103815adc35f6071",
+        "bytes": 1134,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/console.c",
+        "git_blob": "d5ad4d76dc2bf0eef2b2bad4f1eabf4b6c86df1d",
+        "sha256": "192ad9ce8a10e78939e83be1224fb932916d026a531df0a5a959c423fb7aa3d1",
+        "bytes": 6391,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/debug.c",
+        "git_blob": "64b767d501432a26f3ac19c6fd250d075e9c8043",
+        "sha256": "d32aff197f4e143e64ecfa1473d7e1c7b6ab5bf38d46c4b7cd4cd25257670758",
+        "bytes": 19089,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/debugcpp.cpp",
+        "git_blob": "520caab976704c281e3577afb448e518be1fdf2a",
+        "sha256": "906d3460d0f88ead855099cb9382835511aec563cadcb2c5dd95418854f4edad",
+        "bytes": 1241,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/dir.c",
+        "git_blob": "283f74cf2854032456b92769dc4f3b0640d1d2f9",
+        "sha256": "5612d4562dbd910d549d789df6f484b2cc33add700ee3f65b2da212b3203c612",
+        "bytes": 5799,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/display.c",
+        "git_blob": "9d20e5f788645a9529613e927c05aec1edb46244",
+        "sha256": "e45649a559bb11fe753827fb010d25d5faf925b00301cd9602054311aff07854",
+        "bytes": 13598,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/dlfcn.c",
+        "git_blob": "9a60b9b133f54a4442d771dd51fb9456d9ee9161",
+        "sha256": "3bf6f01b1288547b6545ef6c186e233519cc887824bc38aab5b62e73f370aa18",
+        "bytes": 21265,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/dlfcn_internal.h",
+        "git_blob": "2b1eb7083f0ed0fb843e08093c2556b30ba60282",
+        "sha256": "8b01371fa001a341e72a8c1bd21f262fe801c583aca8e83c693f86765e0805db",
+        "bytes": 1330,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/dma.c",
+        "git_blob": "c1d43a1b3c67950cf1465a6d5833d13f919a0700",
+        "sha256": "2ecb4f6fcb469bb2a1da7aaed8a1d762cc72151ed1bbad9f58da6ace4a183e85",
+        "bytes": 7388,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/do_ctors.c",
+        "git_blob": "3418637e6457bef2ab48332d058ee27204740538",
+        "sha256": "e058e7ac5d6fceac025ff29753b063a4cac202f98ee134aaee8cc9ee38414b76",
+        "bytes": 3574,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/dragonfs.c",
+        "git_blob": "ea29cfb4594bd4bc7e416a0ee20ed8ad5dba726a",
+        "sha256": "0551b3c06913bd7d82271dd8c45c827c416a64517a18ecdae57789ca97c6e797",
+        "bytes": 35570,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/dso_format.h",
+        "git_blob": "281228ace4b971b85180cbb05d04b76e99a9bc0b",
+        "sha256": "86b02942bf5b5d12441f04a65cd53337909581010f4c90d8a8cce6193fa174a8",
+        "bytes": 2457,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/entrypoint.S",
+        "git_blob": "0a9256336fdb31a815454c0fd0cfce6585a7c0b2",
+        "sha256": "a3a0169741f5acace60d8dd0729a2feea7c8f759d99360cc150d4b178cbf90f4",
+        "bytes": 1305,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/exception.c",
+        "git_blob": "a692ea0d5199fba65467bf5d2db43c3d9598e674",
+        "sha256": "3b6ef798e4694e767c8196b8cf8b561358d7bded48274dfb2e31d4a8067a7d25",
+        "bytes": 17975,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/exception_internal.h",
+        "git_blob": "d70294fe90595e854361026487c8e86c72eb54f7",
+        "sha256": "942ed3ee2197b6f0219cbffe4957eded783722ecdd683f86cb4f8771b2dd1dd0",
+        "bytes": 1607,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/fatfs/License.md",
+        "git_blob": "6aca15615d2a5301e69f78a22568abe79b8c162c",
+        "sha256": "2d1b77a44dee75d5e99f7d87284e002a5c42383b2ab79f0f1c46eae5732061a3",
+        "bytes": 1230,
+        "staged": true,
+        "rights_basis": "fatfs-license-notice",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/fatfs/diskio.h",
+        "git_blob": "c22afaa5f4e3e5318fbe46ccee60a5af0c2b9215",
+        "sha256": "43b63bc5d1c35b2aa4a57c4e1cd7b66ab318748b51e9c6b12aded2574896e73c",
+        "bytes": 2693,
+        "staged": true,
+        "rights_basis": "fatfs-license-notice",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/fatfs/ff.c",
+        "git_blob": "ccd7b1594bf0c261479ab85df6b3f52fafe84dbe",
+        "sha256": "2bed98e3f7708e4520cfcf69a855156458543ec9ea592d35630c501c2fd73e5f",
+        "bytes": 259830,
+        "staged": true,
+        "rights_basis": "fatfs-license-notice",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/fatfs/ff.h",
+        "git_blob": "e39df1d030ab108e0345b857505bad31b494c9ab",
+        "sha256": "432bde036a1570d16de4716f9daf96fdeb04fb45726ca8560108222b625ee7a5",
+        "bytes": 16635,
+        "staged": true,
+        "rights_basis": "fatfs-license-notice",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/fatfs/ffconf.h",
+        "git_blob": "04f94a0740ed5f97aa3e4ff9ce362fe4f8a06429",
+        "sha256": "4555d86e288c4206d395cc756dc7185f036801a1eaad89aa6e8621dedf7f539f",
+        "bytes": 12090,
+        "staged": true,
+        "rights_basis": "fatfs-license-notice",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/fatfs/ffunicode.c",
+        "git_blob": "54ad526710595e64716d0bc6d01e8461e1b3821d",
+        "sha256": "3f1632c1f1e64b0b683b0d7e51341b9870728f398604869dd8211f1819509a8e",
+        "bytes": 1974995,
+        "staged": true,
+        "rights_basis": "fatfs-license-notice",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/fmath.c",
+        "git_blob": "61558d7100e4f4c97c2e34f51ab22c106c8e4076",
+        "sha256": "87a36e5ca945712f8f73b98229af09cdc708deccfb7b8bb078c8733ff7f250a7",
+        "bytes": 3136,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/graphics.c",
+        "git_blob": "1c0df95cefeebb3a449188b07b1978dfb005fcf3",
+        "sha256": "8510c51f0c51f927746d0256de40cbe9d8598db8dbbbd47f24b52e35eb6a78f7",
+        "bytes": 24349,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/inspector.c",
+        "git_blob": "c104b752698e0f721c4fce600971e560a1fd397e",
+        "sha256": "20db3b43e7c19090f7565dd93c7aa9b41e1aa548e9743b53c6710d0e60bda517",
+        "bytes": 23299,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/interrupt.c",
+        "git_blob": "699cc7c62e1c46d0c33f04cbdd1cd6708e53a54e",
+        "sha256": "7468f93aba9021925e33b6e1fdaef523a11eb4b9d74973f6cef838d89b2d3c32",
+        "bytes": 20962,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/inthandler.S",
+        "git_blob": "5b6e7eaa99e0b138f258e5513df316f8f2505725",
+        "sha256": "7c23e67c107cd3d20cf50217f005a2cb971ee321ba1b02139ea1cf7e0f7bf666",
+        "bytes": 12026,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/controller.c",
+        "git_blob": "da75f020389607f00265ee074363b0c317632203",
+        "sha256": "08aec04bf140645ad159029cc86c797e690081f603bec4ab7814e386afb00d09",
+        "bytes": 19134,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/eeprom.c",
+        "git_blob": "94e747423af1ac0e113f06bd52ca1999c1451797",
+        "sha256": "faed412ea6678db7fad5f60c2c9101e2850d41dad883ba1cc010546265eba20d",
+        "bytes": 4086,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/eepromfs.c",
+        "git_blob": "37f8c13c6f52845d770846029f83fdcb9a9e20cc",
+        "sha256": "38fb8aacb4cda99d4fdc56c6ac861a0edb013a69883ffeef7aa1bf1c1cc24734",
+        "bytes": 11262,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joybus.c",
+        "git_blob": "5eb5a0999f2e69729162140a78ff6e57839ec4f7",
+        "sha256": "60fd1f2e27adbaa0664e3283850a4dc6a1340a385117a1bce0e08940a8cbbe08",
+        "bytes": 9478,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joybus_accessory.c",
+        "git_blob": "e0d63a8966cf179114203b8cba225305206ab403",
+        "sha256": "98914384d717e2b84c86b8ed52957329a6cb8a75de36d6411743a411c98ca811",
+        "bytes": 4780,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joybus_accessory_internal.h",
+        "git_blob": "d6e13083a83810c4000ae55b4670212e0016b84e",
+        "sha256": "f29f787962b0389b31668b3ea41152735a1d0956b2400626bad83c2c1b623a92",
+        "bytes": 8583,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joybus_commands.h",
+        "git_blob": "1057c26a291a794813d582d3dd9a7d4ceba70f7c",
+        "sha256": "d1a5c49ca284bacac2750da188ae41f0032d79115f557670479f13b866219dff",
+        "bytes": 18524,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joybus_internal.h",
+        "git_blob": "1f6e0766e1f0bdacb3360e8096e789487d1d1746",
+        "sha256": "e78ccf1a2a33968fe153833917cca006fec0c6820d5ec80b7a16496a7ddc5c0e",
+        "bytes": 352,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joypad.c",
+        "git_blob": "c988729392b49b77d9ae514e08a336b6f4c8ad7c",
+        "sha256": "0cc18f8630e3d5de2ced693d8b4d69aa16139b728f6c1686dac85c66e06503d1",
+        "bytes": 39944,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joypad_accessory.c",
+        "git_blob": "592aba43934a4e51125b95e7162ec1b992a4f46c",
+        "sha256": "5d25e973d52da991ed4ccb9b78c640522dd204aac107ee3d308b6bc73fe595dd",
+        "bytes": 50857,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joypad_accessory.h",
+        "git_blob": "a26125108b987007b656d160f6517c5925b124c0",
+        "sha256": "9714ca46d68a11ca87285af5fc8d8a625ac4e198ae51cc487307d269b6f73809",
+        "bytes": 12732,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/joypad_internal.h",
+        "git_blob": "457fdcc1e9ef899fdab5efd8bad905929744ac83",
+        "sha256": "e5a7b5420f1ea8a76cc7ff7f97ef64fe018d53cbd7bff1a496461df85ba306fa",
+        "bytes": 4411,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/libdragon.mk",
+        "git_blob": "2fe92f80649f23e31946c4a6367e83f8cf9af1d7",
+        "sha256": "97717372576dee8fd8aae201af141fea7b8acd46789c26160b4c46b5b4428984",
+        "bytes": 364,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/mempak.c",
+        "git_blob": "a1f0b5b5174bc1e9e3288a3b6c1397e03e2ccc80",
+        "sha256": "c9ffd5d658d7ee87617b474b316486df5c1844429bbf4910dde2a4770e7501c1",
+        "bytes": 30372,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/pixelfx.c",
+        "git_blob": "de00e6bacb69f72d70582b168fe48d496c7e5ecb",
+        "sha256": "e770a60fc682fde2d8d10fe88ecb2738253c76432c86960e9616fb0b5719368a",
+        "bytes": 1180,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/joybus/tpak.c",
+        "git_blob": "182ab7426d3584705daf52004e026dd991c98e53",
+        "sha256": "f750987ec6a89bf5071d61522506e0600bfb1b55d17751d87ac5976378786ada",
+        "bytes": 5326,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/libcart/cart.c",
+        "git_blob": "47315063f568f995b0b16af0d4a06df826be4921",
+        "sha256": "ddb6efdd700db75b0246dd0ebbb087ff440ac26650279cf4dd97f77e7a95d434",
+        "bytes": 50994,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/libcart/cart.h",
+        "git_blob": "ca3a5860a2489523623dfe27eb3af6f3bf48d926",
+        "sha256": "3998924999ede7e08b26bfdc84f1a2cdf7edf79e3cf650d33615d5d5cb84e8ff",
+        "bytes": 3135,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/n64sys.c",
+        "git_blob": "235795c601e0e1a043f5acf8e4053f177857febb",
+        "sha256": "e13a35a1438ec48e7f93fe31183f25b1bbe249787c0f59048335e4e021b8b58a",
+        "bytes": 9350,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdp.c",
+        "git_blob": "6db1780ff4c534e716aa7e5265f256e0c13517d7",
+        "sha256": "397091e86703a1c6ec31114fbfa23c6b9158eb48c0147f06995c216f7eebb1e7",
+        "bytes": 12618,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/libdragon.mk",
+        "git_blob": "bf1497133c0ceaea0cb497d2bb8001edeb937dbb",
+        "sha256": "53763a4c76ad0f187f6f8ac013047610c61b2d887dc49314b72a685ad535ab2f",
+        "bytes": 416,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq.c",
+        "git_blob": "ea0e2b6bed7825f94e21b5f33df2baa48c25e5d7",
+        "sha256": "38e0715160bc212e0442a9aa67cf5467f424e3973a3d9cf4e8338b4784806782",
+        "bytes": 51329,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_attach.c",
+        "git_blob": "e85fc9a3d7c534384644cd209bb96a9039f8dc13",
+        "sha256": "c1378d1b79154a03c241970a5bb09ace5a463efe7513585af4b3ecdd442e263e",
+        "bytes": 4422,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_debug.c",
+        "git_blob": "19016ce60d7decdc84aff56fc2bca6c1e6c4f5e8",
+        "sha256": "73ff5a673a43f2487760dff480b9c88c125e9531dd62c2e8103eaa69d5332aec",
+        "bytes": 86877,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_debug_internal.h",
+        "git_blob": "5499957cac126eb5b5ef8d2aab199077bd2c8d8d",
+        "sha256": "7258ca9c1a65f4138f9827e98ff6fa2b058f0fba6743ef0ce1443b1e409fb22e",
+        "bytes": 3092,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_font.c",
+        "git_blob": "8d05b284ff485be1bc6c0176480b378b60f9b911",
+        "sha256": "5caefd3324f34d83400cade0140693d1b200104c672043922f82b2c2fd64bf5f",
+        "bytes": 21397,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_font_builtin.c",
+        "git_blob": "dbb53ed87ca6499fe430481d6a893a024caf4a7b",
+        "sha256": "4756b9935477a7d665fcd945a88b281c5940137780ba0734706e0231821b0f70",
+        "bytes": 38244,
+        "staged": true,
+        "rights_basis": "unlicense-code-plus-cc0-sdk-font-data",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_font_internal.h",
+        "git_blob": "146990dfa80c268df71f6438a420862496441e91",
+        "sha256": "5620965ae9ad212509d08d774f278650b0b13894cadaee1d6c197a8485c3e055",
+        "bytes": 8026,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_internal.h",
+        "git_blob": "972275df87cd37a4cb78455d15d7eb7bb13342dd",
+        "sha256": "e66994c36053e894af008b7077c4c454ddb2eed10fda8adc9ccc18f1b171fd09",
+        "bytes": 6852,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_mode.c",
+        "git_blob": "f3bce5f3367ebfdc13a97a22b7c733cf458894df",
+        "sha256": "3000c47fea82e68e5acc27d2e1bb8eef0bbfd4ba2210f982e9b0b5e5355343d2",
+        "bytes": 6396,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_paragraph.c",
+        "git_blob": "695a054ea5c81cb3b7f5ccf7fd26378b153e0536",
+        "sha256": "8ebfcc3676e2d4cd126e71e1d2cd3fc6981b00603f0bbd8672700032a5442ff5",
+        "bytes": 23338,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_rect.c",
+        "git_blob": "e30d5513073455fb956d2024536f9ae6839810cc",
+        "sha256": "8fae4c663a829c20900694802cf070b7b5078739c788303f6a62a3ea58d90b75",
+        "bytes": 3910,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_sprite.c",
+        "git_blob": "5e8799ac0cf4303596f28edb552e5bfe886f6dcc",
+        "sha256": "a693f63bbb4f63caafa2071142b6efdde45e41bfd8fef409792eb03e0a375bdc",
+        "bytes": 4945,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_sprite_internal.h",
+        "git_blob": "672d2497248389f6277ac4b2ddbb3c5d49fed98c",
+        "sha256": "2147fa7fe1955517c268c650752bfff797569ef04398250f7adc63c46f047064",
+        "bytes": 430,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_tex.c",
+        "git_blob": "8eb9939729ac57b248fd5dad65eda23f0ec676e1",
+        "sha256": "de8dc9b826c04ea0effb6d96097b1987b552bc8ed8f11173aa3ac697ed8181f7",
+        "bytes": 28887,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_tex_internal.h",
+        "git_blob": "241e71e802ba0830faad560f2296caf0a6e3f1eb",
+        "sha256": "0c3d85caaad8b2e81d3747a6f616491076b0e982e5a2e0f6b749a99a454d7aeb",
+        "bytes": 1734,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_text.c",
+        "git_blob": "0888fb2348869dd16d5b60aa9c1b3d744a22fb61",
+        "sha256": "c59d98d3c372c83d307a6dd49016bcdf8e141f2154fbba1078b13fea1dd02d48",
+        "bytes": 2787,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rdpq_tri.c",
+        "git_blob": "97ceeebaddb180aaedf1e6687d62776749ddebdc",
+        "sha256": "fc0a740e119814a3c9656c2085dd4470e872dd6218e3d72f0c7dfd17251f498e",
+        "bytes": 21561,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rdpq/rsp_rdpq.S",
+        "git_blob": "c914bcf0eab53fa3d11d7109b6cfe3238b778326",
+        "sha256": "cd9fd0f52d76f2c8c752d7ace56f6153ec887e992138fcf03b0e8e36affc7693",
+        "bytes": 29925,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/regs.S",
+        "git_blob": "86edfa6732a9514f41c7f6db5f24677d6d5f041d",
+        "sha256": "692c18152ec35e5262ffd4f7f56f9e8c202739620b2488a8640714ae913d6689",
+        "bytes": 6686,
+        "staged": true,
+        "rights_basis": "cygnus-permissive-notice",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rompak.c",
+        "git_blob": "cd45ad09f76f411abb85bd416574e53290a0b199",
+        "sha256": "108a1288470fcdf593b58196f468fc9a25c9a47ebfb0d9b952c85e17ebbe44c1",
+        "bytes": 3089,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rompak_internal.h",
+        "git_blob": "44d1bf29bb02e1096dd20144617f6b264218cdca",
+        "sha256": "e81bb77dae0ca426198227ad2ac3e459c9a52c4d985b4bd5b8f3069cf8e19bd8",
+        "bytes": 1528,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rsp.c",
+        "git_blob": "4606edd1b3e1d221fd7e4eda02e4876fb797d407",
+        "sha256": "fe352cf4c9ddd0ca3bd2b5a99cc59ac78f225d37f31fef4da478805d8c600df8",
+        "bytes": 16067,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rsp_crash.S",
+        "git_blob": "d00905797082e37968862e8fd256c0ef918231c7",
+        "sha256": "92da8afb5d5d1ca7bcd6fcdc40aa8d1789652912cf6fad343f3b1c0dacba80a0",
+        "bytes": 2527,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rspq/libdragon.mk",
+        "git_blob": "bec580cd2fc57075a493f24fa664331c82304de7",
+        "sha256": "d3c8344865da6beef711e716651d211befeaaada5256e96b3096bedc72cd6e19",
+        "bytes": 79,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rspq/rsp_queue.S",
+        "git_blob": "4f96eafa85aad0a115ad1afe99a0851cf32faa0f",
+        "sha256": "f0c12632a295e66d9d5670c7ba50f30525abb2bb016a00deaaf285b11c4354b7",
+        "bytes": 519,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rspq/rspq.c",
+        "git_blob": "9b5858d5df8146559bbaa336961a5fb74b3183f8",
+        "sha256": "24b2b7c2df696dabeb38c3e16862addfe9246d904e9691ce29921afcfa2d75e3",
+        "bytes": 53893,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rspq/rspq_internal.h",
+        "git_blob": "ef4fd9ecf5a532140018dbf19e6266da4561b986",
+        "sha256": "42170c9332e9230042aed0233364c7aa49a38034650e30a9887bb57589207cdb",
+        "bytes": 9688,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/rtc.c",
+        "git_blob": "2f17bc80acaaecca31ad52040b5e7dea821e2cf8",
+        "sha256": "e10d898629a8bff5390f535d898367b4872a92958773d01df0031669927b9223",
+        "bytes": 18637,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/sprite.c",
+        "git_blob": "7c46bed03b99977614d66b6734cacc06bbf5d1ca",
+        "sha256": "c3744d6debc941dbf4eb640e7d995a3585b9c0f5d7aee75ebc7e19e5944681a3",
+        "bytes": 7627,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/sprite_internal.h",
+        "git_blob": "2945a66a086b4290d75bc3ca279d671554861a28",
+        "sha256": "cf44ca4c3f55a9c1e99a99f4812f19559fb6e703ba4ee08bc8177bde322b53c8",
+        "bytes": 3047,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/surface.c",
+        "git_blob": "7ce9918c7cfef84de1a9220f0710643fb10ea6fa",
+        "sha256": "7d2c1f599e32cd12a4d8554c8bb7f29ccaa196658ecc5889c060700f51ff7b08",
+        "bytes": 2822,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/system.c",
+        "git_blob": "4d464e5cc1db2596a6967993bd63ec769405bf75",
+        "sha256": "f5e15d3da98b910d03b750ca48d99d8007555c1421c339e83a0c7dda13023a74",
+        "bytes": 36066,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/timer.c",
+        "git_blob": "45b37d13c4613e1a27fac196b6c3995b779f5a25",
+        "sha256": "dc79c22e4010a60cd3522f1c8b052da2b737cc32be1208b53de86b3d3a998e04",
+        "bytes": 8731,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/usb.c",
+        "git_blob": "5614c71c28c63e0d8ccb4870a6740977141f2cba",
+        "sha256": "dbc81efc4355ce42a09b9d7951a2e34cb1f7e3f1d3a99063bcd199e835a64b07",
+        "bytes": 42210,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/utils.h",
+        "git_blob": "9f8f7a095d56173d1042abd1aebe9a52bbf4b760",
+        "sha256": "ec0dc1ecdd195f7bd4fb0e9ce9545d56920ef9a95feac561e55a8f4092157572",
+        "bytes": 1843,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "src/vi.h",
+        "git_blob": "131809763cf5d4c1532498b9a86c4401d36ab606",
+        "sha256": "c8b54586248ba6e453f7c92f129b32405b4972d4441f1e71764a4aac40efa0c9",
+        "bytes": 11684,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/Makefile",
+        "git_blob": "bfed97b45f27089633fae1a0583853fc2aa9d5c3",
+        "sha256": "51884114281b57335ff427676bb277023df251ce2167c637fc8ee6711eed3e07",
+        "bytes": 4711,
+        "staged": true,
+        "rights_basis": "libdragon-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/aplib_compress.c",
+        "git_blob": "66420dd5f6c96ec924eda78e67a6b9050d29819c",
+        "sha256": "a6ec097631b6a98eee9bc37a30012563c7e9ad0f3a30d2e0325464ae4e48a2bc",
+        "bytes": 216,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/aplib_compress.h",
+        "git_blob": "7bd4f0d43ba86efdb297fd4c4761808c8999aeec",
+        "sha256": "bf3c145f4000d5f39819cc3eb2d908862e0a5f5795c86caa35baa208a96ef72f",
+        "bytes": 28,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/README.md",
+        "git_blob": "bf0043da340d7dc356b7f80f8b849ec9e1049f42",
+        "sha256": "d6d9e0eb0746731b7206c32aae03c48f16cacd1c74b7ac9e11ae6e68a76cffac",
+        "bytes": 87,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/divsufsort.c",
+        "git_blob": "50631aceed89d57fc8cb69a0d52aedc587aac07a",
+        "sha256": "7df2d478b5da5b772798ebbe4c5abeb0dcf210d8ff8274f8b4ab266641150ab9",
+        "bytes": 12368,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/divsufsort.h",
+        "git_blob": "7ebb4126243c953c1272d240f1f9254e307dc601",
+        "sha256": "8b0ba08b4a2b06253024df208b0c45b15cbb083273c9f1ee20c9f5d7aba3161a",
+        "bytes": 5715,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/divsufsort_config.h",
+        "git_blob": "f112983cf3a7c4d07a84da7ee6a8c8da0a44779d",
+        "sha256": "6c403ee5c793a211ea4bd88ab648dde83578a80afe8bcfd04323fc7de6f97e7f",
+        "bytes": 191,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/divsufsort_private.h",
+        "git_blob": "b4d97ad4bc2842ba69fea3de4b6724eb0c2b1508",
+        "sha256": "4ac37ea540cb1682a8362709e00f78f67cfd83fd12b140559449563fd2a1a273",
+        "bytes": 5657,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/divsufsort_utils.c",
+        "git_blob": "f7cbc0d5bd6ca83c56d7852ba7e356c22ee6573b",
+        "sha256": "1f876ae8d6b32d9110428c969b828e9853e4b5b1ad9b14e1ea84b313b6f7f07b",
+        "bytes": 9875,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/format.h",
+        "git_blob": "1e280c1b3e561112c382300f2943cafe8126a803",
+        "sha256": "e790d8da4f2b1e600eee4e5a63e8c157e0925250d54c651790950def1a96c7a2",
+        "bytes": 1576,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/libapultra.h",
+        "git_blob": "aab03f3045682fe1934c39769e7cdd6908d2a28b",
+        "sha256": "3a516a4c61daaa899f49eac0b02583579f65ccfd267841c11238ee7dee2be440",
+        "bytes": 1430,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/matchfinder.c",
+        "git_blob": "0265d500a7de286d9826e3800e9fa3d66027f611",
+        "sha256": "5e91a107a3e8e7053037b37a4f227c5a8aba201981838993e96c7dd54a8a80ad",
+        "bytes": 16063,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/matchfinder.h",
+        "git_blob": "c385609883626b9f10f4b2ee253f6633f0c51007",
+        "sha256": "91ee9e5bf1a3b81631d5f7d9e079f6c4476fca460ab25a753b31d5223f121b63",
+        "bytes": 3041,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/shrink.c",
+        "git_blob": "ac9ba096ec73f7d576a5ce65ebb94229d3824418",
+        "sha256": "7e52bad8fe3c1b4820c9ddf8fc1bd0159ef69767961c6cb4243003e481ec6111",
+        "bytes": 90399,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/shrink.h",
+        "git_blob": "007f17a97a10d5585322a89eb10467f18ef8a8b2",
+        "sha256": "a62231c57756e26fb1949e9cc1ccc08857f5b674f27e13772b421ac87a3a5d1d",
+        "bytes": 5058,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/sssort.c",
+        "git_blob": "b11a5321005d0040fa308d5de9c1b4aacb2ef278",
+        "sha256": "fdf61a56fd8114437bbf0bd5256a5017ddd6750d705734c18980ca4a3d453034",
+        "bytes": 24137,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/apultra/trsort.c",
+        "git_blob": "6fe3e67baa4c99ef65b6c40b9be5fae3efda4aa4",
+        "sha256": "96d37fa16f07544ab23f2629adaa490decbccef3a1dd221e204f19fcb15d20c9",
+        "bytes": 17794,
+        "staged": true,
+        "rights_basis": "apultra-zlib-and-libdivsufsort-bsd",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/assetcomp.c",
+        "git_blob": "4d1d7786a7a85f347436a0ba314b79d215bb77f5",
+        "sha256": "3058eb52fe9ef30efd98b25a85bb6c6335b755f76f58f0abd49fdb9c1a84e42a",
+        "bytes": 9589,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/assetcomp.h",
+        "git_blob": "02393915ce5917a10c6a27229999b27d3a65be59",
+        "sha256": "99d93ccb4cd3fd8370c3441f2a1c7b6a23fb206da837b090e3c6aa8effdd7bb5",
+        "bytes": 975,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/binout.c",
+        "git_blob": "7fe9779e5b73a44e1faba3512d132ce0ddaf5ac4",
+        "sha256": "6f2a3d9993f0270a08fa8d7614e36077fbf91842e2e9ef88bdc8e519ebeed2f4",
+        "bytes": 6782,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/binout.h",
+        "git_blob": "5019721c04df972c8a58c4764c90d42e2637cb9f",
+        "sha256": "d71ccef481ae7d138b162db977791f57f5c5dc4e32ae6d3c0610db2081e6ed31",
+        "bytes": 3029,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/incbin.h",
+        "git_blob": "18796975496ae62ff008aba28585f13196a0447f",
+        "sha256": "055417849c7faf60c20d4c5a6255074390b2337935ec2cad0b02f61c287bcd84",
+        "bytes": 16059,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/lz4/lz4.c",
+        "git_blob": "0982f9529ce088a0449b9543792038fa4121837c",
+        "sha256": "ce95916af195bf2cfeed1b03f4dba078f5de9ded9b4200efbb57f6e926dd9128",
+        "bytes": 114204,
+        "staged": true,
+        "rights_basis": "lz4-bsd-2-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/lz4/lz4.h",
+        "git_blob": "f85b0389a0cc0eb717d84b7eac912b61ff5c4703",
+        "sha256": "1d8e0b81d28306d92c2414bd5ae27ba00fd7255c7eb152bcb3b8ce161fa60a1f",
+        "bytes": 44421,
+        "staged": true,
+        "rights_basis": "lz4-bsd-2-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/lz4/lz4hc.c",
+        "git_blob": "651f190a0933c8e51c5e241b61e5f1da398be7af",
+        "sha256": "cbe2850fd08e68a50bb5483325dfea7796216b5d7954b8e510296e2f6851e7f0",
+        "bytes": 70760,
+        "staged": true,
+        "rights_basis": "lz4-bsd-2-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/lz4/lz4hc.h",
+        "git_blob": "e937acfefd857f1b2be158cd3a5ba3a85a389f07",
+        "sha256": "6bc1efeb79571807da2ca084809de1760e0cd87064e40eccf9624d95088dce7d",
+        "bytes": 20179,
+        "staged": true,
+        "rights_basis": "lz4-bsd-2-clause",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/lz4_compress.c",
+        "git_blob": "aaf2910d763c4319d16dbdfe2024da80230f3d64",
+        "sha256": "d24426f06336517cbd2aee5c125669b57a497f5f729407b948acb18a05d2d4e7",
+        "bytes": 118,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/lz4_compress.h",
+        "git_blob": "7c6750ed39c882b9458024e6f6d7a82a5ceb9f90",
+        "sha256": "d165e08341a860ea0d7e97ef5f7037a3002e706ddc323d5b545d57e5e293b355",
+        "bytes": 110,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/mips_elf.h",
+        "git_blob": "74c7013473fd74125b5e9b4447738ef7ac6ddd39",
+        "sha256": "546c0dd60491e6b5ef7fe7f23500c81b8f35174f18022329f5d9db895b8c6565",
+        "bytes": 30797,
+        "staged": true,
+        "rights_basis": "lgpl-2.1-or-later-header",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/polyfill.h",
+        "git_blob": "a95c9aba33ba5c596a7c789d280a3e550104c5cd",
+        "sha256": "d1c7d3a12a0b2d1e6118e6006fd33ff4af442a81d17e136b652d245d3c19fe06",
+        "bytes": 8207,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/AmigaWords.h",
+        "git_blob": "5083a3114ac4cc632547c38260abef8cbd293347",
+        "sha256": "b864e37eb66c6658abe91e3cfaa3abbc4fa35cd21b249362c5391d8f14599af1",
+        "bytes": 1510,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/Coder.h",
+        "git_blob": "12db3db315f5611d31fb380398f0d8dfd0eb2b84",
+        "sha256": "0fd540380ac3fb9b8d920f0fe69e51ac03906bb9764d776626e137fcb3a48ef1",
+        "bytes": 3120,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/CountingCoder.h",
+        "git_blob": "7dc31407d650ddb4b77599838f1c09d7bc7abc5b",
+        "sha256": "7b2433b6296828f9e47382bd2be8a31a4686403a4527b4347e3c2fedd59d32c3",
+        "bytes": 1489,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/CuckooHash.h",
+        "git_blob": "6086c91b46c0c361cda9731bc4ddf92a91dcd372",
+        "sha256": "3bb4d136636c463a5056f34147e5a6afb8b2815facce28b068db4dcf0a1271ab",
+        "bytes": 4940,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/DataFile.h",
+        "git_blob": "a309f096fe480cf1ab4e748ca205c851814c9548",
+        "sha256": "764575491ec5151ea8da97622b2ac43508988778fe45ca72cfa017872ab371fd",
+        "bytes": 4378,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/Decoder.h",
+        "git_blob": "d94e00a1282f8908216c65aa90cac3dd3de7db9e",
+        "sha256": "6052c1181e2c6b6a830ad3d7ea4010ae0dbacb00db9aaa5adc9c4c78382c5e38",
+        "bytes": 739,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/Heap.h",
+        "git_blob": "5c5551fb9dfc06bb9b25448dd2861d8b0ddc8ef9",
+        "sha256": "aebd086540ea13037481352e0db7e72e722cefc7eac0345b97956eb4ce2ade4c",
+        "bytes": 1607,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/LICENSE-shrinkler.txt",
+        "git_blob": "86a92b51260188ac21c09321ce7829c89ffb899a",
+        "sha256": "16870d9afeced6cbeab2bf883bba24572f928e4143c4c37a6ee84b7f384e2fee",
+        "bytes": 1642,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/LZDecoder.h",
+        "git_blob": "f83cf62fc884da9a617d3ba0855dbde40f0f208d",
+        "sha256": "c6b7d46d614c4680649fdef424d212333d2e383299536a8ab040b2cbcee89ba6",
+        "bytes": 1774,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/LZEncoder.h",
+        "git_blob": "660c7ddcd5c584e3410b653d36b1cee7ed09fc7b",
+        "sha256": "36dfc12b46700d28bf3b13b0e308d5e20bbcaeadd5134e0047109f6c5597ecf1",
+        "bytes": 5818,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/LZParser.h",
+        "git_blob": "71a83d20efa4bc8b5983120ef360e2bb105c53ba",
+        "sha256": "8fe9cc5266a899820615c44362709cdadc8a4b5df15870e8497542dd4361051a",
+        "bytes": 11433,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/MatchFinder.h",
+        "git_blob": "25f785c264f98dca4a267404e33f1da2284c51b1",
+        "sha256": "92977743858e36d504d306e0486f6dee22ade695c59d9fdf8294f59d97aa028a",
+        "bytes": 4763,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/Pack.h",
+        "git_blob": "4edc74f44ba7de65271b6eca33851639846e2f47",
+        "sha256": "7af36db3d782f59080e63e86cad111100ae9d9c96a86bde5a2709a4868fa97df",
+        "bytes": 3616,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/RangeCoder.h",
+        "git_blob": "d267c3622c86687423662cdaa25f76ef0dee913c",
+        "sha256": "e4019f9c5571330e3a0869382599cb228e7412a6c5f76075bc57cf543f1fe9b3",
+        "bytes": 2895,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/RangeDecoder.h",
+        "git_blob": "3f2aa48b43747776d5290425f21e4cae971ff86b",
+        "sha256": "80d4bea78fdde369be62c40446319f3126b622901da1f629186230d2d37437df",
+        "bytes": 2166,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/Shrinkler.cpp",
+        "git_blob": "ec0a8a3954d7180b90dc9d98308d7051dd70af05",
+        "sha256": "bb90616a136aed273ff1fd2f80b313f0aa101acb65e38931c34547b01a73db95",
+        "bytes": 12017,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/SizeMeasuringCoder.h",
+        "git_blob": "b3b758111ccc468ad8dd9c999eea91c6f0e103f1",
+        "sha256": "7497ffc73f631dbdb589d38add1797fb2964a8941746cfe598caf9d7bdb5ed83",
+        "bytes": 1549,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/SuffixArray.h",
+        "git_blob": "c468170a0a3a18ec0bdd14703ad656ff9b201463",
+        "sha256": "fc783f6602f2898e75528f615d30e42e424b4ddab8ccc5d87d583f8e460e1264",
+        "bytes": 4771,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/Verifier.h",
+        "git_blob": "8139d3f7929eef26e65daac1042950a385a4438e",
+        "sha256": "6f953e77a2d5c11aa6ab765c7f1a277fd8403e55e2cddfca03ca225e9ff34172",
+        "bytes": 2503,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler/assert.h",
+        "git_blob": "0268233fea9764bc07cc6266d01b48ed6bc11097",
+        "sha256": "b1d2755e03bd6d1861b1d2692e480961070039f666713887f5e53442a815af61",
+        "bytes": 884,
+        "staged": true,
+        "rights_basis": "shrinkler-tool-license",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler_compress.cpp",
+        "git_blob": "5af1896fac6fba4de060f4857ba5e10c5c3e35df",
+        "sha256": "09caa52b5c4ecba7e75f9d5a96a0bf75e69ba6ed3d44ed690043139f8d52a34b",
+        "bytes": 936,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/shrinkler_compress.h",
+        "git_blob": "8d6868b3a43c037a60faa0e084af38e819847e9b",
+        "sha256": "da7f12a289eec48e22a12ce8889e1b8af0d1af19729811dba793a4829aceb169",
+        "bytes": 237,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/stb_ds.h",
+        "git_blob": "e84c82d1d5f866b81905d0d5a8e40b5d6865859f",
+        "sha256": "3ef6d369f0ee324e60326160b7721b83bb52e123d4276322e993676555d0efdd",
+        "bytes": 69015,
+        "staged": true,
+        "rights_basis": "public-domain-or-mit-public-domain-selected",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/subprocess.h",
+        "git_blob": "8fd51b643f7b2954652abe153823dcb3ca078c79",
+        "sha256": "f75c4e7ded659c29052677d5159fc859970bf7fd5225ca483d1fa0fca53282b9",
+        "bytes": 35389,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/common/utils.h",
+        "git_blob": "5db56e7c16408a320572b73a944ecfb92da070af",
+        "sha256": "5fbb6a21ff945a9c8e1459c37a63ce27b4bad703ea6ed3c72274d6a6e86ef6fc",
+        "bytes": 3646,
+        "staged": true,
+        "rights_basis": "per-file-notice-reviewed-with-root-unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/n64elfcompress/n64elfcompress.c",
+        "git_blob": "dc1bf1d92672c1103af2aa4713da6cd4583de521",
+        "sha256": "1a8abf07d5754d5d77d724fee91382311d0d06e8a35a9c0a207da2503e3bde2d",
+        "bytes": 14383,
+        "staged": true,
+        "rights_basis": "unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/n64sym.c",
+        "git_blob": "de294dafe43b09d8a6ebbcf88975befbebbb14af",
+        "sha256": "2b23623ad15473d36e4edbf88f138fd281c96c3cb75520d03ba2eab7ba7ebdba",
+        "bytes": 13909,
+        "staged": true,
+        "rights_basis": "unlicense",
+        "role": "pinned-non-ipl3-source-or-tool-input"
+      },
+      {
+        "path": "tools/n64tool.c",
+        "git_blob": "ae8ac1a6e3a731c8fa8cf03f332e82869451d83c",
+        "sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
+        "bytes": 22266,
+        "staged": true,
+        "rights_basis": "n64tool-gpl-2-or-later-source-audit-only",
+        "role": "source-audit-only-not-approved-for-execution"
+      }
+    ],
+    "source_acquisition": {
+      "tree_url": "https://api.github.com/repos/n64brew/libdragon/git/trees/98154dafd5ac50e74ee09a5de1035d24a53f54f0?recursive=1",
+      "raw_file_base": "https://raw.githubusercontent.com/n64brew/libdragon/98154dafd5ac50e74ee09a5de1035d24a53f54f0/",
+      "tree_entries": 801,
+      "gitlinks_or_submodules": 0,
+      "acquired_and_verified_file_count": 342,
+      "currently_staged_upstream_file_count": 341,
+      "receipt": "build/phase16/intake/sdk/source-fetch-receipt.tsv",
+      "receipt_sha256": "ff4f1b7b65a820efca32856093550cafb47630521647820932dcaf891812a3e1",
+      "verification": "Every fetched file was checked against its pinned Git blob SHA-1 and recorded with local SHA-256. The raw mixed boot/loader.c was then removed after deriving a glyph-free copy; only its identity and digests remain."
+    },
+    "rights": {
+      "non_ipl3_status": "cleared-for-private-local-source-compilation-and-use; exact generated link members and output composition remain a Plan03 gate",
+      "root_notice": {
+        "path": "LICENSE.md",
+        "license": "The Unlicense",
+        "scope": "Repository code except paths with explicit component notices."
+      },
+      "exceptions_and_inputs": [
+        {
+          "paths": "src/fatfs/**",
+          "license": "FatFs notice in src/fatfs/License.md",
+          "local_use": "Permitted; preserve notice if source is redistributed."
+        },
+        {
+          "paths": "src/audio/opus/**",
+          "license": "BSD 3-Clause notices in source/header files",
+          "local_use": "Permitted for the private local route; redistribution requires retaining notices."
+        },
+        {
+          "paths": "src/audio/libxm/**",
+          "license": "WTFPL version 2 notices in source files",
+          "local_use": "Permitted."
+        },
+        {
+          "paths": "src/regs.S",
+          "license": "Cygnus Support permission notice",
+          "local_use": "Permitted; retain notice in any distribution."
+        },
+        {
+          "paths": "src/rdpq/rdpq_font_builtin.c",
+          "license": "Libdragon source under root notice; monogram and at01 data identified as CC0 by pinned fontgallery attribution text",
+          "local_use": "Cleared and distinct from the boot error-screen font; no TTF font binaries acquired."
+        },
+        {
+          "paths": "tools/common/lz4/**",
+          "license": "BSD 2-Clause notices in source",
+          "local_use": "Permitted; redistribution notice requirements remain."
+        },
+        {
+          "paths": "tools/common/apultra/**",
+          "license": "zlib plus libdivsufsort permissive/BSD notices in source",
+          "local_use": "Permitted for local tool inputs."
+        },
+        {
+          "paths": "tools/common/shrinkler/**",
+          "license": "Pinned tools/common/shrinkler/LICENSE-shrinkler.txt",
+          "local_use": "Private local tool use permitted; no tool or source conveyed."
+        },
+        {
+          "paths": "tools/common/mips_elf.h",
+          "license": "LGPL-2.1-or-later SPDX header",
+          "local_use": "Private local host-tool use; no binary conveyed."
+        },
+        {
+          "paths": "tools/common/stb_ds.h",
+          "license": "Public domain or MIT; public-domain grant selected by file header",
+          "local_use": "Permitted."
+        },
+        {
+          "paths": "tools/n64sym.c",
+          "license": "The Unlicense in source",
+          "local_use": "Permitted; not built or executed in this intake."
+        },
+        {
+          "paths": "tools/n64elfcompress/** plus its named dependency closure",
+          "license": "The Unlicense for the tool with LZ4, APultra/divsufsort, Shrinkler and LGPL MIPS ELF notices as above",
+          "local_use": "Permitted for local tooling; not built or executed in this intake."
+        },
+        {
+          "paths": "tools/n64tool.c",
+          "license": "GPL-2.0-or-later source header",
+          "local_use": "A local stub header is a proposed compile accommodation only; it is not implemented or approved for execution."
+        },
+        {
+          "paths": "boot source files except raw boot/loader.c",
+          "license": "Pinned root Unlicense; no boot-specific license file or SPDX alternative appears in the pinned tree, and checked source headers contain no conflicting notice",
+          "local_use": "Cleared as inputs to an authored fontless local source build; actual generated payload remains a Plan03 gate."
+        },
+        {
+          "paths": "build/phase16/intake/sdk-fontfree/boot/loader.c",
+          "license": "Derived from pinned Unlicense boot source after removing the mixed glyph table, fatal message strings, and fatal text-drawing routine",
+          "local_use": "Private local candidate only; not compiled or used. Hash is sealed in ready.json."
+        }
+      ],
+      "stock_production_ipl3_status": "blocked-before-use: boot/Makefile PROD=1 selects the checked-in boot/bin/ipl3_prod.z64 and `install` generates tools/ipl3.h from it. The binary/source composition is not established. Pinned boot assets documentation attributes a Simple 5x8 FFC font, while the current loader source also contains an inline mixed glyph/fatal-rendering block. The raw loader was removed after producing the sanitized candidate; neither the checked-in IPL3 binary nor generated header may be used.",
+      "ffc_terms": {
+        "font_page": "https://www.1001fonts.com/simple-5x8-font.html",
+        "license_url": "https://www.1001fonts.com/licenses/ffc.html",
+        "terms": [
+          "FFC allows free personal/commercial use and app embedding if the application does not distribute the font file.",
+          "FFC section 3 prohibits modifying/adapting/building on the typeface without written author permission.",
+          "FFC section 5 prohibits publishing the font without written author permission."
+        ],
+        "action_for_stock_binary": "Obtain written Atom596 permission covering adaptation and intended private local use, or exclude the binary and use the owner-selected source-derived fontless route."
+      }
+    },
+    "metadata_only_exclusions": [
+      {
+        "path": "boot/bin/ipl3_prod.z64",
+        "git_blob": "1702dfb90f9c8c624bc8f5a36c112817b85cde2c",
+        "bytes": 6344,
+        "acquired": false,
+        "reason": "Stock production payload; composition/rights are unresolved."
+      },
+      {
+        "path": "tools/ipl3.h",
+        "git_blob": "aaf03988d68c455d689f74b5e24e54996df3606e",
+        "bytes": 39195,
+        "acquired": false,
+        "reason": "Generated header would carry the excluded stock payload."
+      },
+      {
+        "path": "boot/assets/font.png",
+        "git_blob": "2c85be884778987f20b41ca3d510f30a4d79d6ac",
+        "bytes": 492,
+        "acquired": false,
+        "reason": "Atom596 Simple 5x8 FFC input; no permission to adapt was established."
+      },
+      {
+        "path": "boot/assets/font_conv.py",
+        "git_blob": "3bd75a87122bbd00773ddc062b4a257260829aa3",
+        "bytes": 584,
+        "acquired": false,
+        "reason": "Font conversion source not acquired or run."
+      },
+      {
+        "path": "boot/assets/font_all.png",
+        "git_blob": "a716a6c8961acf5e6b506ca2e98fe3994bec2f9d",
+        "bytes": 1950,
+        "acquired": false,
+        "reason": "Font-related asset not required for the selected route."
+      },
+      {
+        "path": "boot/loader.c",
+        "git_blob": "ba9bc92feecefdc87b5de15610ff92f656b1c689",
+        "source_sha256": "305f3708fad6aec4da5b1c81a57d800fc30b91383d2983531e51721df16f1b75",
+        "bytes": 15885,
+        "acquired_then_removed": true,
+        "reason": "Mixed upstream source contains the restricted glyph/fatal-rendering section. The raw file was removed; only its identity/hash metadata and a sanitized derived source remain."
+      }
+    ],
+    "blocked_route": {
+      "route": "stock n64.mk production IPL3 packaging",
+      "status": "blocked-before-build-or-use",
+      "evidence_paths": [
+        "build/phase16/intake/sdk/boot/README.md",
+        "build/phase16/intake/sdk/boot/Makefile",
+        "build/phase16/intake/sdk/boot/assets/README.md",
+        "build/phase16/intake/sdk/boot/assets/Makefile"
+      ],
+      "font_license": "https://www.1001fonts.com/licenses/ffc.html",
+      "reason": "The checked-in production payload has no verified source/composition record. Upstream boot asset documentation identifies an FFC font adaptation; the owner selected the source-derived fontless route, so no FFC permission request is needed unless the stock payload route is reopened.",
+      "owner_selected_followup": "Use the pinned Unlicense boot source with a sanitized no-font loader and a project-owned custom 4 KiB header/image through N64_ROM_HEADER; keep output generation and exact composition gated to Plan03."
+    },
+    "font_free_boot_candidate": {
+      "status": "pinned code inputs staged; a fontless loader copy is derived in ignored intake; no code compiled and no custom IPL3 generated",
+      "makefile": "boot/Makefile",
+      "makefile_blob": "57680fcdc3514127b2a8c7b9a48c81d908aae02b",
+      "prod_object_sources": [
+        "boot/ipl3.c",
+        "boot/minidragon.c",
+        "boot/rdram.c",
+        "boot/ique_trampoline.S",
+        "boot/entropy.c",
+        "boot/loader.c"
+      ],
+      "prod_linker_script": "boot/ipl3_prod.ld",
+      "prod_adds_NDEBUG": true,
+      "debug_c_not_in_PROD_objects": true,
+      "pinned_source_paths": [
+        "boot/ipl3.c",
+        "boot/minidragon.c",
+        "boot/minidragon.h",
+        "boot/rdram.c",
+        "boot/rdram.h",
+        "boot/ique_trampoline.S",
+        "boot/entropy.c",
+        "boot/entropy.h",
+        "boot/loader.c",
+        "boot/loader.h",
+        "boot/debug.h",
+        "boot/ipl3_prod.ld"
+      ],
+      "loader_original": {
+        "path": "boot/loader.c",
+        "git_blob": "ba9bc92feecefdc87b5de15610ff92f656b1c689",
+        "source_sha256": "305f3708fad6aec4da5b1c81a57d800fc30b91383d2983531e51721df16f1b75",
+        "bytes": 15885,
+        "staged": false,
+        "reason": "Mixed file contains the restricted glyph table and fatal text drawing; removed from stage after sanitization."
+      },
+      "derived_fontless_loader": {
+        "path": "build/phase16/intake/sdk-fontfree/boot/loader.c",
+        "sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552",
+        "bytes": 11217,
+        "changes": [
+          "removed the upstream glyph table",
+          "removed fatal message text constants and rendering routine",
+          "replaced fatal display with a no-display infinite halt",
+          "rewrote fatal calls to the no-argument local halt"
+        ]
+      },
+      "debug_header": "boot/debug.h",
+      "debug_header_blob": "147ed434bfb4a3ce61f12bb5820d2d45b451406f",
+      "debug_header_note": "PROD defines NDEBUG, so debug.h makes usb_init inline no-op and debugf empty; debug.c is not linked.",
+      "external_font_assets_not_acquired": [
+        "boot/assets/font.png",
+        "boot/assets/font_conv.py",
+        "boot/assets/font_all.png",
+        "generated boot/assets/font.h"
+      ],
+      "font_asset_documentation_discrepancy": "boot/assets/README.md says the external FFC font is used by IPL3, but the pinned boot Makefile/object sources and source include scan show no include or dependency on boot/assets/font.h. The checked-in production binary is not composition-verified; it remains excluded.",
+      "packager_hook": {
+        "make_variable": "N64_ROM_HEADER",
+        "n64_mk_line": 84,
+        "n64_mk_blob": "4024c610b3477d871e2aae6d13c232be17e24cbe",
+        "n64_mk_sha256": "7a3aa19e4d2f4aa145b503bf757d59eadb908c6b984c99a4d729f909cf8b7a43",
+        "tool_source": "tools/n64tool.c",
+        "tool_blob": "ae8ac1a6e3a731c8fa8cf03f332e82869451d83c",
+        "tool_sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
+        "observed_behavior": "N64_ROM_HEADER maps to n64tool --header; when a header input is provided, n64tool copies that file. Without it, n64tool embeds default_ipl3 from ipl3.h.",
+        "proposed_route": "Compile n64tool with a project-owned build-tree placeholder ipl3.h and pass a reviewed custom 4 KiB header/image via N64_ROM_HEADER so default_ipl3 is not used.",
+        "status": "proposed only; no stub/header is created, n64tool is not compiled or executed, and custom output composition remains Plan03 gate."
+      }
+    }
   },
   "package": {
     "provider": "DragonMinded/libdragon GitHub release",
@@ -70,10 +3385,18 @@
         "architecture": "amd64",
         "installed_size_kib": 367231,
         "maintainer": "N64 Brew Community",
-        "control_files": ["control", "md5sums"],
+        "control_files": [
+          "control",
+          "md5sums"
+        ],
         "maintainer_scripts_present": false,
         "payload_entries": 2386,
-        "payload_entry_types": {"directory": 135, "hardlink": 18, "symlink": 6, "regular": 2227},
+        "payload_entry_types": {
+          "directory": 135,
+          "hardlink": 18,
+          "symlink": 6,
+          "regular": 2227
+        },
         "all_payload_paths_relative_and_traversal_free": true,
         "all_link_targets_relative_and_resolved_inside_payload": true
       },
@@ -92,8 +3415,16 @@
         "version_output": "mips64-elf-gcc (GCC) 16.2.0",
         "runtime": {
           "interpreter": "/lib64/ld-linux-x86-64.so.2",
-          "needed": ["libc.so.6"],
-          "cc1_needed": ["libz.so.1", "libzstd.so.1", "libm.so.6", "libc.so.6", "ld-linux-x86-64.so.2"]
+          "needed": [
+            "libc.so.6"
+          ],
+          "cc1_needed": [
+            "libz.so.1",
+            "libzstd.so.1",
+            "libm.so.6",
+            "libc.so.6",
+            "ld-linux-x86-64.so.2"
+          ]
         },
         "smoke": "Offline, immutable local image, pulls disabled, no network, read-only toolchain, 1 CPU, 512 MiB, 32 PIDs, 10 s timeout per invocation."
       },

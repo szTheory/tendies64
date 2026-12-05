@@ -45,7 +45,39 @@ The only package executable started was the identity smoke target. It ran in the
 
 Output was `mips64-elf` and `mips64-elf-gcc (GCC) 16.2.0`. No compiler source input was compiled; no ROM or guest was produced or executed. All task containers used `--rm` and exited; the temporary noexec `/tmp` mounts are gone. The one exited container visible in Docker inventory predates this task and was left untouched.
 
-The machine-specific package, extracted tree, raw API metadata and command reports remain ignored and local under `build/phase16/intake/`. `fixtures/phase16/sdk-lock.json` and `build/phase16/intake/package-check.json` hold the portable and machine-verifiable receipt. This qualifies the package for local use only; it does not clear the separate SDK source closure, linked runtime members, production IPL3, authored guest, generated ROM, or any distribution.
+The machine-specific package, extracted tree, raw API metadata and command reports remain ignored and local under `build/phase16/intake/`. `fixtures/phase16/sdk-lock.json` and `build/phase16/intake/package-check.json` hold the portable and machine-verifiable receipt. The package is cleared for private local use; the following sections record the scoped source closure and the separate generated-output gates.
+
+## Pinned source closure and rights
+
+The selected tree API returned 801 entries with no gitlinks. Only named files from the pinned commit were fetched; no repository clone or archive was used. The receipt at `build/phase16/intake/sdk/source-fetch-receipt.tsv` contains 342 upstream path/blob/SHA-256/size identities and has SHA-256 `ff4f1b7b65a820efca32856093550cafb47630521647820932dcaf891812a3e1`. It records the original `boot/loader.c` identity even though its mixed raw bytes were removed after deriving a sanitized fontless copy. The staged source set contains 341 verified upstream files plus the derived loader below; no font asset, generated upstream boot header, or IPL3 binary is retained.
+
+The ordinary libdragon source, public headers, module makefiles, linker scripts, and exact `n64sym` and `n64elfcompress` dependency closure are pinned in `fixtures/phase16/sdk-lock.json`. Non-IPL3 source inputs are cleared for private local build use under the following notices:
+
+| Source group | Governing notice and local-use result |
+| --- | --- |
+| libdragon root and boot code | Root `LICENSE.md` is The Unlicense. The boot code files below have no separate boot license path in the pinned tree or conflicting source-header notice. |
+| FatFs | `src/fatfs/License.md`; local use is permitted, with notice retention required on redistribution. |
+| Opus | BSD 3-Clause notices embedded in `src/audio/opus/**`; local use is permitted, with notice conditions applying to redistribution. |
+| libxm | WTFPL v2 notices in the source files; local use is permitted. |
+| `src/regs.S` | Cygnus Support's permissive permission notice; local use is permitted, with the notice retained on redistribution. |
+| libdragon built-in fonts | `src/rdpq/rdpq_font_builtin.c` contains monogram and at01 data. The pinned `examples/fontgallery/assets/monogram.txt` and `at01.txt` notices identify those as CC0. These SDK fonts are separate from the boot error font; no TTF files were acquired. |
+| `n64sym` | The Unlicense. It is staged as a planned local host tool and was not built or run. |
+| `n64elfcompress` dependencies | The tool is Unlicensed. Its inputs include LZ4 BSD-2, APultra and libdivsufsort permissive notices, Shrinkler's pinned tool license, `stb_ds.h` public-domain option, and the LGPL-2.1-or-later `mips_elf.h`. They are staged for private local use only; the host tools were not built or run. |
+| `n64tool` | GPL-2.0-or-later source. It is staged only for path review; the stock generated `ipl3.h` and default IPL3 are excluded. |
+
+The source-byte allowlist is recorded in ignored `build/phase16/intake/ready.json`. All 336 allowlisted source, recipe, header, linker, and dependency paths match their recorded SHA-256 values. Disposable inventory copies verified refusal of a missing required path, an unexpected font asset path, and a changed source digest. This receipt clears the scoped source inputs only; it does not clear any generated boot or ROM bytes, linked member composition, or guest execution.
+
+## Boot source route and stock IPL3 stop
+
+The pinned `boot/Makefile` blob is `57680fcdc3514127b2a8c7b9a48c81d908aae02b`. With `PROD=1`, its source objects are `boot/ipl3.c`, `boot/minidragon.c`, `boot/rdram.c`, `boot/ique_trampoline.S`, `boot/entropy.c`, and `boot/loader.c`; its linker script is `boot/ipl3_prod.ld`. It adds `NDEBUG`, so the included `boot/debug.h` makes `debugf` empty and `usb_init` a no-op; the production object list does not include `boot/debug.c`. The pinned source/header/link files were fetched and blob-verified, except the original mixed `loader.c` described below. Their individual blob identities are in the lock file.
+
+The original `boot/loader.c` identity is Git blob `ba9bc92feecefdc87b5de15610ff92f656b1c689`, 15,885 bytes, SHA-256 `305f3708fad6aec4da5b1c81a57d800fc30b91383d2983531e51721df16f1b75`. That file mixes Unlicense source with a small inline error-font table and a text-rendering path. Its raw staged copy was removed and will not be committed or used. The ignored derived candidate at `build/phase16/intake/sdk-fontfree/boot/loader.c` removes the glyph table, message strings and drawing path, replacing fatal display with a no-display halt; its SHA-256 is `9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552` (11,217 bytes). The candidate was only inspected and hashed; it has not been compiled or run.
+
+There is an upstream documentation mismatch to preserve in the review. `boot/assets/README.md` (blob `576587779b410e7185d3f43dc21797f5980737df`) calls `boot/assets/font.png` (metadata-only blob `2c85be884778987f20b41ca3d510f30a4d79d6ac`) Simple 5x8 by Atom596 under 1001Fonts FFC. `boot/assets/Makefile` (blob `612345c860b0e858d4b83871842e9b7b3c4e9bdd`) describes generating `font.h` from that PNG and converter `font_conv.py` (metadata-only blob `3bd75a87122bbd00773ddc062b4a257260829aa3`). However, the pinned production Makefile and source include scan have no dependency or include for that generated header. The source tree's checked-in `boot/bin/ipl3_prod.z64` (blob `1702dfb90f9c8c624bc8f5a36c112817b85cde2c`, 6,344 bytes) has no recorded generated-content relationship to the pinned sources. Therefore the stock binary and generated `tools/ipl3.h` (blob `aaf03988d68c455d689f74b5e24e54996df3606e`) remain excluded. The font license allows local app embedding only when the application does not distribute the font file, but forbids adapting the typeface without written author permission. The owner selected the source-derived fontless route, so no permission request is needed unless the stock binary route is reopened.
+
+The pinned `n64.mk` blob is `4024c610b3477d871e2aae6d13c232be17e24cbe`, SHA-256 `7a3aa19e4d2f4aa145b503bf757d59eadb908c6b984c99a4d729f909cf8b7a43`. Its actual hook is `N64_ROM_HEADER` at line 84; there is no `N64_HEADERPATH` variable in this revision. `tools/n64tool.c` is blob `ae8ac1a6e3a731c8fa8cf03f332e82869451d83c`, SHA-256 `cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e`. It includes `ipl3.h` for `default_ipl3`, but when its `--header` input is provided it copies that input instead. A project-owned build-tree placeholder `ipl3.h` plus a reviewed custom 4 KiB header passed through `N64_ROM_HEADER` is recorded as a proposed way to avoid using the default bytes. No stub or custom header was created, and `n64tool` was not built or run. Plan 03 must verify this route and the actual custom IPL3/ROM composition before use.
+
+This owner-selected route leaves no open package/source-rights decision for Plan 01: the pinned non-IPL3 sources and sanitized fontless boot candidate are ready for later local build review. The stock production IPL3 and any resulting ROM remain blocked; the custom generated bytes still require the Plan 03 gate. No guest or ROM build was started.
 
 ## Exact pre-acquisition evidence sources
 
