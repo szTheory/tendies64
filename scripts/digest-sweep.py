@@ -20,7 +20,11 @@ never committed. This driver is its committed, re-runnable replacement. It
 Usage:
   python3 -B scripts/digest-sweep.py --base COMMIT --head REF|WORKTREE
                                      [--head-extra-id ID ...]
+  python3 -B scripts/digest-sweep.py --base COMMIT --head REF
+                                     --roster PATH --receipt build/phase16/sweep/INVOCATION/receipt.json
+                                     [--allow-head-registry-superset]
   python3 -B scripts/digest-sweep.py --selftest
+  python3 -B scripts/digest-sweep.py --selftest-roster
 
 --base accepts only a full 40-hex lowercase commit id that resolves to a
 commit; HEAD, branch and tag names and short hashes are refused (exit 2), so a
@@ -29,6 +33,12 @@ current working tree including uncommitted edits (tracked files and untracked
 files that are not ignored). --head-extra-id adds ids to the HEAD list only
 (the four ids registered by later Phase 10 plans); the BASE list is always the
 25 shipped ids (17 earlier, four si-v1, four si-v2).
+
+--roster enables symmetric strict comparison against one sorted, unique roster
+whose IDs must equal the Phase 15 base registry. Phase 16 requires exact head
+registry equality. Phase 18 can opt into a head registry superset while keeping
+the same full prior roster. Strict mode requires --receipt, refuses
+--head-extra-id, and uses a shared manifest-pinned fixture snapshot.
 
 Output: "sweep: N shared lines, D differences, H head-only lines". N counts
 lines identical in both trees, D counts keys whose line differs plus keys
@@ -44,6 +54,8 @@ with `python3 -B`. No absolute path is printed.
 import argparse
 import concurrent.futures
 import hashlib
+import importlib.util
+import json
 import os
 import re
 import shutil
@@ -54,13 +66,18 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SWEEP_ROOT = "build/10-sweep"
 REPORT_ROOT = "build/gate/10-sweep"
+PHASE16_SWEEP_ROOT = "build/phase16/sweep"
 FIXTURES = "build/fixtures"
+FIXTURE_MANIFEST = "fixtures/manifest.json"
 SWEEP_SOURCE = "tools/digest-sweep/t64_digest_sweep.c"
+PROFILE_REGISTRY = "core/t64_machine.c"
 FORCED_BUILD_ID = "t64-build-v1-sweep"
 BUILD_ID_LINE = 'set(T64_BUILD_ID "t64-build-v1-${T64_BUILD_FINGERPRINT}")'
 BUILD_ID_FORCED_LINE = 'set(T64_BUILD_ID "%s")' % FORCED_BUILD_ID
 CORE_CMAKE = "core/CMakeLists.txt"
 BASE_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+PROFILE_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 # The 25 ids registered at the plan 13-08 base: 17 pre-Phase-9 ids (the ai-v1
 # id is the 17th), the four si-v1 ids and the four si-v2 ids.
@@ -120,6 +137,28 @@ FIXTURE_FILES = [
     "phase10-composite-s32k.z64",
     "phase12-title-s32k.z64",
 ]
+STRICT_FIXTURE_ENTRIES = {
+    "ipl3_compat.z64": "openipl3-compat-asset",
+    "hello.z64": "hello-openipl3",
+    "rdp-fill.z64": "rdp-fill",
+    "audio-pcm.z64": "audio-pcm-literal",
+    "phase09-admit-si-v1.z64": "phase09-admit-si-v1",
+    "phase09-admit-e4k.z64": "phase09-admit-e4k",
+    "phase09-admit-e16k.z64": "phase09-admit-e16k",
+    "phase09-admit-s32k.z64": "phase09-admit-s32k",
+    "phase10-composite-s32k.z64": "phase10-composite-s32k",
+    "phase12-title-s32k.z64": "phase12-title-s32k",
+}
+AUTHORED_CANDIDATE = "authored-4k"
+EXPECTED_DESCRIPTOR_14_IDS = [
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e16k",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e4k",
+    "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+]
+ARCHIVED_PHASE15_VERIFY = ".planning/milestones/v1.3-phases/15-rdpq-command-stream-and-close/15-VERIFICATION.md"
+ARCHIVED_PHASE15_HEAD = ".planning/milestones/v1.3-phases/15-rdpq-command-stream-and-close/15-FINAL-HEAD.md"
+PHASE15_BASE = "00fd12eabc26a86b1166d5126ff9a836f43cbf53"
 
 # The gate warning flags of core/CMakeLists.txt t64_target_warnings, used to
 # compile the sweep program next to the libraries built by CMake.
@@ -153,6 +192,13 @@ def constant_problems():
 
 def log(message):
     print(message, flush=True)
+
+
+def write_private_text(path, text):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+    os.chmod(path, 0o600)
 
 
 def scrub(text):
@@ -205,8 +251,8 @@ def resolve_head(value):
     return commit
 
 
-def tree_dir(role, label):
-    return os.path.join(ROOT, SWEEP_ROOT, "%s-%s" % (role, label))
+def tree_dir(role, label, sweep_root=SWEEP_ROOT):
+    return os.path.join(ROOT, sweep_root, "%s-%s" % (role, label))
 
 
 def force_build_id(path):
@@ -289,7 +335,7 @@ def sync_worktree(source):
         shutil.copymode(os.path.join(ROOT, relative), target)
 
 
-def prepare_tree(role, spec):
+def prepare_tree(role, spec, sweep_root=SWEEP_ROOT):
     """Extract (or sync) and build one tree; return its scratch directory.
 
     spec is a 40-hex commit id, "WORKTREE", or ("edit", commit, relative, old,
@@ -301,7 +347,7 @@ def prepare_tree(role, spec):
     else:
         commit = spec
         label = "worktree" if spec == "WORKTREE" else spec[:12]
-    base = tree_dir(role, label)
+    base = tree_dir(role, label, sweep_root)
     source = os.path.join(base, "src")
     build = os.path.join(base, "build")
     stamp = os.path.join(base, "stamp.txt")
@@ -352,7 +398,7 @@ def apply_seed(source, spec):
 # sweep program
 
 
-def run_sweep(base, ids):
+def run_sweep(base, ids, fixtures=FIXTURES, strict=False):
     """Compile the sweep program against one tree, run it, return sorted lines."""
     source = os.path.join(base, "src")
     program = os.path.join(base, "sweep")
@@ -372,15 +418,22 @@ def run_sweep(base, ids):
         tail = "\n".join(scrub(compiled.stderr).strip().split("\n")[-8:])
         raise SweepError("the sweep program does not compile against %s:\n%s"
                          % (os.path.basename(base), tail))
+    command = [program, "--fixtures", fixtures, "--ids", ids_file]
+    if strict:
+        command.append("--profile-digests")
     started = time.time()
-    done = run([program, "--fixtures", os.path.join(ROOT, FIXTURES),
-                "--ids", ids_file], ROOT)
+    done = run(command, ROOT)
+    if strict:
+        write_private_text(os.path.join(base, "raw.stdout.txt"), done.stdout)
+        write_private_text(os.path.join(base, "raw.stderr.txt"), done.stderr)
     if done.returncode != 0:
         raise SweepError("the sweep program failed in %s (exit %d)"
                          % (os.path.basename(base), done.returncode))
     lines = sorted_lines(done.stdout.split("\n"))
     with open(os.path.join(base, "sweep.txt"), "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
+    if strict:
+        os.chmod(os.path.join(base, "sweep.txt"), 0o600)
     log("step sweep %s %.1f" % (os.path.basename(base), time.time() - started))
     return lines
 
@@ -388,6 +441,13 @@ def run_sweep(base, ids):
 def parse_line(line):
     """Return (sort key, comparison key, value) of one output line."""
     tokens = line.split()
+    if tokens and tokens[0] == "profile" and len(tokens) == 3:
+        return ((tokens[1], "profile", 0, 0), (tokens[1], "profile"), tokens[2])
+    if tokens and tokens[0] == "candidate" and len(tokens) == 4:
+        return (("", "candidate", 0, 0), ("candidate", tokens[1]),
+                " ".join(tokens[2:]))
+    if tokens and tokens[0] == "build" and len(tokens) == 2:
+        return (("", "build", 0, 0), ("build",), tokens[1])
     if tokens and tokens[0] == "skip" and len(tokens) == 4:
         return (tokens[1], tokens[2], -1, 0), tuple(tokens[:3]), tokens[3]
     if tokens and tokens[0] == "stop" and len(tokens) == 7:
@@ -481,6 +541,489 @@ def write_report(name, summary, detail):
     return path
 
 
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def sha256_json(value):
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True).encode("ascii")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def write_private_json(path, value):
+    write_private_text(path, json.dumps(value, sort_keys=True, indent=2) + "\n")
+
+
+def checked_path(path, description):
+    candidate = os.path.realpath(path if os.path.isabs(path)
+                                 else os.path.join(ROOT, path))
+    if os.path.commonpath([ROOT, candidate]) != ROOT:
+        raise SweepError("%s must stay inside the repository" % description)
+    return candidate
+
+
+def source_file_at(commit, relative):
+    done = git(["show", commit + ":" + relative])
+    if done.returncode != 0:
+        raise SweepError("cannot read %s at %s" % (relative, commit[:12]))
+    return done.stdout
+
+
+def registry_at(commit):
+    module_path = os.path.join(ROOT, "scripts", "check-provisional-profiles.py")
+    spec = importlib.util.spec_from_file_location("check_provisional_profiles",
+                                                 module_path)
+    if spec is None or spec.loader is None:
+        raise SweepError("cannot load the registered profile parser")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    ids, problems = module.registry_ids(source_file_at(commit, PROFILE_REGISTRY))
+    if problems:
+        raise SweepError("profile registry at %s: %s" %
+                         (commit[:12], "; ".join(problems[:4])))
+    return ids
+
+
+def check_roster_authority(roster, base, head, allow_head_superset):
+    base_registry = registry_at(base)
+    head_registry = registry_at(head)
+    base_ids = sorted(base_registry)
+    if roster != base_ids:
+        missing = sorted(set(base_ids) - set(roster))
+        extra = sorted(set(roster) - set(base_ids))
+        raise SweepError("roster must equal the Phase 15 base registry (missing=%s, extra=%s)"
+                         % (missing, extra))
+    if len(roster) != 29:
+        raise SweepError("strict roster has %d ids, expected 29" % len(roster))
+    descriptor_14 = sorted(profile_id for profile_id, version in base_registry.items()
+                           if version == 14)
+    if descriptor_14 != EXPECTED_DESCRIPTOR_14_IDS:
+        raise SweepError("Phase 15 base descriptor-14 set differs from the four si-v3 IDs")
+    head_ids = sorted(head_registry)
+    if allow_head_superset:
+        if not set(roster).issubset(head_ids):
+            raise SweepError("head registry is missing prior roster IDs: %s" %
+                             sorted(set(roster) - set(head_ids)))
+    elif head_ids != roster:
+        raise SweepError("Phase 16 requires exact head registry equality (missing=%s, extra=%s)"
+                         % (sorted(set(roster) - set(head_ids)),
+                            sorted(set(head_ids) - set(roster))))
+
+    verify_path = os.path.join(ROOT, ARCHIVED_PHASE15_VERIFY)
+    final_head_path = os.path.join(ROOT, ARCHIVED_PHASE15_HEAD)
+    try:
+        verify_text = open(verify_path, "r", encoding="utf-8").read()
+        final_head_text = open(final_head_path, "r", encoding="utf-8").read()
+    except OSError as error:
+        raise SweepError("archived Phase 15 roster verification is unavailable") from error
+    if not re.search(r"29 registered ids, 4 descriptor 14 ids registered", verify_text):
+        raise SweepError("archived Phase 15 verification does not attest the 29/4 roster")
+    if PHASE15_BASE not in final_head_text:
+        raise SweepError("archived Phase 15 final-head record does not pin the selected base")
+    return {
+        "base_registry_count": len(base_ids),
+        "head_registry_count": len(head_ids),
+        "descriptor_14_ids": descriptor_14,
+        "head_registry_policy": "superset" if allow_head_superset else "exact",
+        "archive_verification_sha256": sha256_file(verify_path),
+        "archive_final_head_sha256": sha256_file(final_head_path),
+    }
+
+
+def fixture_pins():
+    path = os.path.join(ROOT, FIXTURE_MANIFEST)
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            manifest = json.load(handle)
+    except (OSError, json.JSONDecodeError) as error:
+        raise SweepError("fixture manifest cannot be read") from error
+    if manifest.get("schema") != "t64.manifest" or manifest.get("schema_version") != 1:
+        raise SweepError("fixture manifest schema is not the pinned v1 contract")
+    entries = {}
+    for entry in manifest.get("entries", []):
+        entry_id = entry.get("id")
+        if entry_id in entries:
+            raise SweepError("fixture manifest repeats entry %s" % entry_id)
+        entries[entry_id] = entry
+    pins = []
+    for filename in FIXTURE_FILES:
+        entry_id = STRICT_FIXTURE_ENTRIES.get(filename)
+        entry = entries.get(entry_id)
+        if entry is None:
+            raise SweepError("fixture manifest is missing %s for %s" %
+                             (entry_id, filename))
+        if (entry.get("source_rights") not in ("authored-here", "cleared")
+                or entry.get("binary_rights") not in ("authored-here", "cleared")
+                or "build-only" not in entry.get("distribution", [])):
+            raise SweepError("fixture %s is not rights-cleared for the local build-only lane"
+                             % filename)
+        expected_sha = entry.get("sha256")
+        expected_size = entry.get("size")
+        if not isinstance(expected_sha, str) or not SHA256_PATTERN.fullmatch(expected_sha):
+            raise SweepError("fixture manifest has no valid SHA-256 pin for %s" % filename)
+        if not isinstance(expected_size, int) or expected_size <= 0:
+            raise SweepError("fixture manifest has no valid byte size for %s" % filename)
+        original = os.path.join(ROOT, FIXTURES, filename)
+        if not os.path.isfile(original) or os.path.islink(original):
+            raise SweepError("fixture %s is missing or is not a regular file" % filename)
+        actual_size = os.path.getsize(original)
+        actual_sha = sha256_file(original)
+        if actual_size != expected_size or actual_sha != expected_sha:
+            raise SweepError("fixture %s differs from its existing manifest pin" % filename)
+        pins.append({
+            "name": filename,
+            "manifest_entry_id": entry_id,
+            "size_bytes": expected_size,
+            "sha256": expected_sha,
+            "source_rights": entry["source_rights"],
+            "binary_rights": entry["binary_rights"],
+            "distribution": entry["distribution"],
+        })
+    if list(STRICT_FIXTURE_ENTRIES) != FIXTURE_FILES:
+        raise SweepError("strict fixture candidate map differs from the legacy candidate set")
+    source_path = os.path.join(ROOT, SWEEP_SOURCE)
+    with open(source_path, "r", encoding="utf-8") as handle:
+        source = handle.read()
+    candidate_block = re.search(
+        r"static\s+const\s+char\s+\*const\s+candidates\[\]\s*=\s*\{(.*?)\s*\};",
+        source, re.S)
+    if candidate_block is None:
+        raise SweepError("digest-sweep C candidate table was not found")
+    candidates_seen = re.findall(r'"([^"\n]+)"', candidate_block.group(1))
+    if candidates_seen != FIXTURE_FILES + [AUTHORED_CANDIDATE]:
+        raise SweepError("digest-sweep C candidates differ from the pinned ten plus authored memory candidate")
+    return pins, sha256_file(path), source
+
+
+def make_fixture_snapshot(invocation_dir, pins):
+    snapshot_dir = os.path.join(invocation_dir, "fixtures")
+    os.makedirs(snapshot_dir, mode=0o700)
+    records = []
+    for pin in pins:
+        source = os.path.join(ROOT, FIXTURES, pin["name"])
+        target = os.path.join(snapshot_dir, pin["name"])
+        shutil.copyfile(source, target)
+        os.chmod(target, 0o400)
+        if (os.path.getsize(target) != pin["size_bytes"]
+                or sha256_file(target) != pin["sha256"]):
+            raise SweepError("shared fixture snapshot changed while copying %s" % pin["name"])
+        records.append(dict(pin))
+    return snapshot_dir, records, sha256_json(records)
+
+
+def strict_output(lines, ids):
+    """Validate strict public hash rows, unique keys, and admitted tick-zero witnesses."""
+    expected = set(ids)
+    observed = set()
+    comparison_keys = set()
+    duplicate_keys = []
+    malformed = []
+    profiles = {}
+    admitted = {}
+    candidate = None
+    build_id = None
+    for line in lines:
+        tokens = line.split()
+        if not tokens:
+            continue
+        if tokens[0] == "candidate":
+            if len(tokens) != 4 or tokens[1] != AUTHORED_CANDIDATE:
+                malformed.append("invalid authored candidate record")
+                continue
+            key = ("candidate", tokens[1])
+            if key in comparison_keys:
+                duplicate_keys.append("candidate authored record")
+            comparison_keys.add(key)
+            if tokens[2] != "4096" or not SHA256_PATTERN.fullmatch(tokens[3]):
+                malformed.append("invalid authored candidate size or digest")
+            candidate = {"name": tokens[1], "size_bytes": int(tokens[2]),
+                         "sha256": tokens[3]}
+            continue
+        if tokens[0] == "build":
+            if len(tokens) != 2:
+                malformed.append("invalid build identity record")
+                continue
+            key = ("build",)
+            if key in comparison_keys:
+                duplicate_keys.append("build identity")
+            comparison_keys.add(key)
+            build_id = tokens[1]
+            continue
+        if tokens[0] == "profile-error":
+            malformed.append("public profile hash failed for %s" %
+                             (tokens[1] if len(tokens) > 1 else "unknown id"))
+            continue
+        if tokens[0] == "profile":
+            if len(tokens) != 3:
+                malformed.append("invalid public profile digest row")
+                continue
+            profile_id = tokens[1]
+            observed.add(profile_id)
+            key = (profile_id, "profile")
+            if key in comparison_keys:
+                duplicate_keys.append("profile " + profile_id)
+            comparison_keys.add(key)
+            if not SHA256_PATTERN.fullmatch(tokens[2]):
+                malformed.append("invalid public profile digest for " + profile_id)
+            if profile_id in profiles:
+                duplicate_keys.append("profile " + profile_id)
+            profiles[profile_id] = tokens[2]
+            continue
+        try:
+            _sort, key, _value = parse_line(line)
+        except (SweepError, ValueError) as error:
+            malformed.append(str(error))
+            continue
+        if key in comparison_keys:
+            duplicate_keys.append(" ".join(str(part) for part in key))
+        comparison_keys.add(key)
+        if tokens[0] in ("skip", "stop"):
+            if len(tokens) < 2:
+                malformed.append("row has no profile id")
+                continue
+            profile_id = tokens[1]
+        else:
+            profile_id = tokens[0]
+        observed.add(profile_id)
+        if profile_id not in expected:
+            malformed.append("unexpected observed profile id " + profile_id)
+            continue
+        if len(tokens) == 4 and tokens[2].isdigit():
+            if not SHA256_PATTERN.fullmatch(tokens[3]):
+                malformed.append("invalid checkpoint digest for " + profile_id)
+            elif int(tokens[2]) == 0:
+                if tokens[1] not in FIXTURE_FILES + [AUTHORED_CANDIDATE]:
+                    malformed.append("tick-zero witness uses an unknown fixture for " + profile_id)
+                admitted.setdefault(profile_id, (tokens[1], tokens[3]))
+        elif len(tokens) == 3 and tokens[1] == "export":
+            if not SHA256_PATTERN.fullmatch(tokens[2]):
+                malformed.append("invalid export digest for " + profile_id)
+
+    unexpected = sorted(observed - expected)
+    missing_observed = sorted(expected - observed)
+    missing_profiles = sorted(expected - set(profiles))
+    missing_admissions = sorted(expected - set(admitted))
+    coverage = []
+    for profile_id in ids:
+        witness = admitted.get(profile_id)
+        coverage.append({
+            "id": profile_id,
+            "profile_sha256": profiles.get(profile_id),
+            "admitted_fixture": witness[0] if witness else None,
+            "admitted_digest": witness[1] if witness else None,
+        })
+    problems = []
+    if unexpected:
+        problems.append("unexpected observed ids: " + ", ".join(unexpected))
+    if missing_observed:
+        problems.append("ids with no observation: " + ", ".join(missing_observed))
+    if missing_profiles:
+        problems.append("ids with no public profile digest: " + ", ".join(missing_profiles))
+    if missing_admissions:
+        problems.append("ids with no admitted tick-zero digest: " + ", ".join(missing_admissions))
+    if duplicate_keys:
+        problems.append("duplicate comparison keys: " + ", ".join(sorted(set(duplicate_keys))))
+    if malformed:
+        problems.append("malformed observations: " + "; ".join(malformed[:8]))
+    if candidate is None:
+        problems.append("authored in-memory candidate digest is missing")
+    if build_id != FORCED_BUILD_ID:
+        problems.append("observed build identity is not the normalized sweep id")
+    return {
+        "coverage": coverage,
+        "observed_ids": sorted(observed),
+        "missing_observed_ids": missing_observed,
+        "missing_profile_ids": missing_profiles,
+        "missing_admission_ids": missing_admissions,
+        "unexpected_ids": unexpected,
+        "duplicate_keys": sorted(set(duplicate_keys)),
+        "malformed": malformed,
+        "authored_candidate": candidate,
+        "normalized_build_id": build_id,
+        "problems": problems,
+    }
+
+
+def source_tree_identity(commit):
+    tree = git(["rev-parse", commit + "^{tree}"]).stdout.strip()
+    return {"commit": commit, "tree": tree}
+
+
+def original_build_identity(commit):
+    source = source_file_at(commit, CORE_CMAKE)
+    matches = re.findall(r'^set\(T64_BUILD_ID "([^"]+)"\)$', source, re.M)
+    if len(matches) != 1:
+        raise SweepError("original build identity expression is not unique at %s" % commit[:12])
+    return {
+        "source_expression": matches[0],
+        "fingerprint_algorithm": "SHA-256 of the CMake T64_BUILD_MANIFEST input list",
+        "normalized_packet_build_id": FORCED_BUILD_ID,
+    }
+
+
+def host_tool_identities():
+    records = []
+    for name, version_args in (("cmake", ["--version"]), ("ninja", ["--version"]),
+                               ("cc", ["--version"]), ("git", ["--version"]),
+                               ("tar", ["--version"]), ("python3", ["--version"])):
+        executable = shutil.which(name)
+        if executable is None or not os.path.isfile(executable):
+            raise SweepError("required host tool is unavailable: %s" % name)
+        done = run([executable] + version_args, ROOT, timeout=30)
+        if done.returncode != 0:
+            raise SweepError("cannot identify host tool %s" % name)
+        output = (done.stdout + done.stderr).strip().splitlines()
+        records.append({
+            "name": name,
+            "version": output[0] if output else "unknown",
+            "sha256": sha256_file(executable),
+        })
+    return records
+
+
+def strict_tree_result(role, spec, ids, fixtures, sweep_root):
+    base = prepare_tree(role, spec, sweep_root)
+    lines = run_sweep(base, ids, fixtures=fixtures, strict=True)
+    parsed = strict_output(lines, ids)
+    parsed["artifacts"] = {
+        "probe_sha256": sha256_file(os.path.join(base, "sweep")),
+        "core_archive_sha256": sha256_file(
+            os.path.join(base, "build", "core", "libt64_core.a")),
+        "probe_source_sha256": sha256_file(os.path.join(ROOT, SWEEP_SOURCE)),
+        "raw_stdout_sha256": sha256_file(os.path.join(base, "raw.stdout.txt")),
+        "sorted_output_sha256": sha256_file(os.path.join(base, "sweep.txt")),
+    }
+    parsed["raw_output"] = os.path.relpath(os.path.join(base, "raw.stdout.txt"), ROOT)
+    parsed["sorted_output"] = os.path.relpath(os.path.join(base, "sweep.txt"), ROOT)
+    parsed["source"] = source_tree_identity(spec)
+    parsed["build_identity"] = original_build_identity(spec)
+    return lines, parsed
+
+
+def initialize_invocation(receipt_value):
+    receipt_path = checked_path(receipt_value, "receipt path")
+    receipt_relative = os.path.relpath(receipt_path, ROOT)
+    prefix = PHASE16_SWEEP_ROOT + os.sep
+    if not receipt_relative.startswith(prefix) or os.path.basename(receipt_relative) != "receipt.json":
+        raise SweepError("receipt must be receipt.json inside a fresh build/phase16/sweep invocation directory")
+    invocation_dir = os.path.dirname(receipt_path)
+    if os.path.exists(invocation_dir):
+        raise SweepError("strict sweep invocation directory must be fresh")
+    os.makedirs(os.path.dirname(invocation_dir), mode=0o700, exist_ok=True)
+    os.makedirs(invocation_dir, mode=0o700)
+    os.chmod(invocation_dir, 0o700)
+    return invocation_dir, receipt_path, receipt_relative
+
+
+def sweep_pair_strict(base, head, roster, roster_path, receipt_value,
+                      allow_head_superset=False, invocation_argv=None):
+    invocation_dir, receipt_path, receipt_relative = initialize_invocation(receipt_value)
+    roster_file = checked_path(roster_path, "roster path")
+    roster_relative = os.path.relpath(roster_file, ROOT)
+    source_hash = sha256_file(os.path.join(ROOT, SWEEP_SOURCE))
+    roster_hash = sha256_file(roster_file)
+    receipt = {
+        "schema": "t64.phase16-prior-sweep.v1",
+        "status": "running",
+        "phase15_base": PHASE15_BASE,
+        "roster": {"path": roster_relative, "sha256": roster_hash,
+                   "count": len(roster), "ids": roster},
+        "source": {"base": source_tree_identity(base), "head": source_tree_identity(head),
+                   "probe_source_sha256": source_hash},
+        "build_policy": {
+            "generator": "Ninja", "build_type": "Release", "werror": True,
+            "targets": ["t64_core", "t64_sha256"], "parallel_jobs": 4,
+            "normalized_packet_build_id": FORCED_BUILD_ID,
+            "probe_flags": SWEEP_FLAGS,
+        },
+        "fixture_manifest_sha256": None,
+        "fixture_snapshot_sha256": None,
+        "fixtures": [],
+        "base": {"coverage": []},
+        "head": {"coverage": []},
+        "comparison": {"shared": 0, "differences": 0, "head_only": 0},
+        "invocation": {
+            "argv": invocation_argv or [], "receipt": receipt_relative,
+            "local_only": True,
+        },
+        "future_ownership": {
+            "phase17": "W5 descriptor ownership remains with Phase 17",
+            "phase18": ["W1 qualification", "W3 qualification", "W4 documentation"],
+        },
+    }
+
+    def save(status, failure=None):
+        receipt["status"] = status
+        if failure is not None:
+            receipt["failure"] = failure
+        write_private_json(receipt_path, receipt)
+
+    try:
+        authority = check_roster_authority(roster, base, head, allow_head_superset)
+        receipt["roster_authority"] = authority
+        pins, manifest_hash, _source = fixture_pins()
+        receipt["fixture_manifest_sha256"] = manifest_hash
+        snapshot, snapshot_records, snapshot_hash = make_fixture_snapshot(invocation_dir, pins)
+        receipt["fixtures"] = snapshot_records
+        receipt["fixture_snapshot_sha256"] = snapshot_hash
+        receipt["authored_candidate"] = {
+            "name": AUTHORED_CANDIDATE, "size_bytes": 4096,
+            "source_sha256": source_hash,
+            "generated_in_memory": True,
+        }
+        sweep_root = os.path.relpath(os.path.join(invocation_dir, "trees"), ROOT)
+        snapshot_path = os.path.relpath(snapshot, ROOT)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            base_job = pool.submit(strict_tree_result, "base", base, roster,
+                                   os.path.join(ROOT, snapshot_path), sweep_root)
+            head_job = pool.submit(strict_tree_result, "head", head, roster,
+                                   os.path.join(ROOT, snapshot_path), sweep_root)
+            base_lines, base_result = base_job.result()
+            head_lines, head_result = head_job.result()
+        base_result["coverage_check"] = strict_output(base_lines, roster)["problems"]
+        head_result["coverage_check"] = strict_output(head_lines, roster)["problems"]
+        receipt["base"] = base_result
+        receipt["head"] = head_result
+        shared, differences, head_only, detail = compare(base_lines, head_lines)
+        receipt["comparison"] = {
+            "shared": shared, "differences": differences, "head_only": head_only,
+        }
+        receipt["raw_output_hashes_sorted"] = [
+            {"role": role, "sha256": result["artifacts"]["raw_stdout_sha256"]}
+            for role, result in (("base", base_result), ("head", head_result))
+        ]
+        receipt["host_tools"] = host_tool_identities()
+        coverage_problems_all = base_result["coverage_check"] + head_result["coverage_check"]
+        if coverage_problems_all:
+            receipt["coverage_problems"] = coverage_problems_all
+            save("coverage_failed")
+            for issue in coverage_problems_all:
+                log("coverage: " + issue)
+            return {"status": "coverage_failed", "differences": differences,
+                    "head_only": head_only, "receipt": receipt_relative}
+        if differences or head_only:
+            receipt["differences"] = detail
+            save("comparison_failed")
+            log("sweep: %d shared lines, %d differences, %d head-only lines" %
+                (shared, differences, head_only))
+            for line in detail[:12]:
+                log(line)
+            return {"status": "comparison_failed", "differences": differences,
+                    "head_only": head_only, "receipt": receipt_relative}
+        save("pass")
+        log("sweep: %d shared lines, 0 differences, 0 head-only lines" % shared)
+        return {"status": "pass", "differences": 0, "head_only": 0,
+                "receipt": receipt_relative}
+    except (SweepError, OSError, ValueError, json.JSONDecodeError) as error:
+        save("failed", scrub(str(error)))
+        raise
+
+
 def sweep_pair(base_spec, head_spec, head_extra, cache=None):
     """Build, run and compare two trees; return (shared, differences, head_only)."""
     base_ids = list(SHIPPED_IDS)
@@ -527,6 +1070,9 @@ def main(argv):
     parser.add_argument("--base")
     parser.add_argument("--head")
     parser.add_argument("--head-extra-id", action="append", default=[])
+    parser.add_argument("--roster")
+    parser.add_argument("--receipt")
+    parser.add_argument("--allow-head-registry-superset", action="store_true")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--selftest-roster", action="store_true")
     try:
@@ -538,13 +1084,36 @@ def main(argv):
         if problems:
             raise SweepError("constants: " + "; ".join(problems))
         if args.selftest:
-            if args.base or args.head or args.head_extra_id or args.selftest_roster:
+            if (args.base or args.head or args.head_extra_id or args.roster
+                    or args.receipt or args.allow_head_registry_superset
+                    or args.selftest_roster):
                 raise SweepError("--selftest takes no other option")
             return selftest()
         if args.selftest_roster:
-            if args.base or args.head or args.head_extra_id:
+            if (args.base or args.head or args.head_extra_id or args.roster
+                    or args.receipt or args.allow_head_registry_superset):
                 raise SweepError("--selftest-roster takes no other option")
             return selftest_roster()
+        if args.roster or args.receipt:
+            if not args.roster or not args.receipt:
+                raise SweepError("--roster and --receipt must be used together")
+            if args.head_extra_id:
+                raise SweepError("--roster cannot be combined with --head-extra-id")
+            if not args.base or not args.head:
+                raise SweepError("strict roster mode requires --base COMMIT --head REF")
+            base = resolve_base(args.base)
+            head = resolve_head(args.head)
+            roster = read_roster(args.roster)
+            result = sweep_pair_strict(
+                base, head, roster, args.roster, args.receipt,
+                allow_head_superset=args.allow_head_registry_superset,
+                invocation_argv=argv,
+            )
+            if result["status"] == "coverage_failed":
+                return 2
+            return 1 if result["differences"] or result["head_only"] else 0
+        if args.allow_head_registry_superset:
+            raise SweepError("--allow-head-registry-superset requires --roster and --receipt")
         if not args.base or not args.head:
             raise SweepError("usage: --base COMMIT --head REF|WORKTREE")
         base = resolve_base(args.base)
@@ -557,8 +1126,35 @@ def main(argv):
 
 
 def parse_roster_lines(lines):
-    """Parse explicit IDs (RED test placeholder, replaced in the GREEN commit)."""
-    return []
+    """Parse a sorted, unique explicit profile ID roster."""
+    roster = []
+    seen = set()
+    for number, raw in enumerate(lines, 1):
+        profile_id = raw.strip()
+        if not profile_id or profile_id.startswith("#"):
+            continue
+        if not PROFILE_ID_PATTERN.fullmatch(profile_id):
+            raise SweepError("roster line %d is not a profile ID" % number)
+        if profile_id in seen:
+            raise SweepError("roster repeats profile ID %s" % profile_id)
+        seen.add(profile_id)
+        roster.append(profile_id)
+    if not roster:
+        raise SweepError("roster is empty")
+    if roster != sorted(roster):
+        raise SweepError("roster IDs must be sorted")
+    return roster
+
+
+def read_roster(path):
+    roster_path = checked_path(path, "roster path")
+    if not os.path.isfile(roster_path) or os.path.islink(roster_path):
+        raise SweepError("roster path must name a regular repository file")
+    try:
+        with open(roster_path, "r", encoding="utf-8") as handle:
+            return parse_roster_lines(handle)
+    except (OSError, UnicodeError) as error:
+        raise SweepError("roster cannot be read as UTF-8") from error
 
 
 def selftest_roster():

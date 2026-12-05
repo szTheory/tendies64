@@ -152,6 +152,20 @@ static void fill_authored_rom(uint8_t image[AUTHORED_ROM_BYTES]) {
   image[0x3eu] = (uint8_t)'E';
 }
 
+static void print_authored_candidate_identity(void) {
+  uint8_t image[AUTHORED_ROM_BYTES];
+  uint8_t digest[T64_SHA256_DIGEST_SIZE];
+  char hex[T64_SHA256_HEX_SIZE];
+  t64_sha256_ctx context;
+
+  fill_authored_rom(image);
+  t64_sha256_init(&context);
+  t64_sha256_update(&context, image, sizeof image);
+  t64_sha256_final(&context, digest);
+  t64_sha256_hex(digest, hex);
+  printf("candidate authored-4k %zu %s\n", sizeof image, hex);
+}
+
 /* Read a fixture file; NULL when it is missing, empty or too large. */
 static uint8_t *read_file(const char *directory, const char *name,
                           size_t *length_out) {
@@ -293,7 +307,8 @@ static bool sweep_one(const t64_profile_descriptor *profile, const char *id,
   return true;
 }
 
-static bool sweep_id(const char *directory, const char *id) {
+static bool sweep_id(const char *directory, const char *id,
+                     bool emit_profile_digest) {
   const t64_profile_descriptor *profile = NULL;
   bool export_pending = true;
   size_t candidate;
@@ -302,6 +317,18 @@ static bool sweep_id(const char *directory, const char *id) {
   if (status != T64_STATUS_OK || profile == NULL) {
     printf("skip %s - lookup-%u\n", id, (unsigned)status);
     return true;
+  }
+  if (emit_profile_digest) {
+    uint8_t digest[T64_DIGEST_SIZE];
+    char hex[2u * T64_DIGEST_SIZE + 1u];
+
+    status = t64_profile_hash(profile, digest);
+    if (status == T64_STATUS_OK) {
+      to_hex(digest, sizeof digest, hex);
+      printf("profile %s %s\n", id, hex);
+    } else {
+      printf("profile-error %s %u\n", id, (unsigned)status);
+    }
   }
   for (candidate = 0u; candidate < CANDIDATE_COUNT; candidate++) {
     const char *rom = candidates[candidate];
@@ -331,6 +358,7 @@ static bool sweep_id(const char *directory, const char *id) {
 int main(int argc, char **argv) {
   const char *directory = NULL;
   const char *ids_path = NULL;
+  bool emit_profile_digests = false;
   char line[MAX_ID_BYTES];
   FILE *ids;
   int index;
@@ -340,8 +368,11 @@ int main(int argc, char **argv) {
       directory = argv[++index];
     } else if (strcmp(argv[index], "--ids") == 0 && index + 1 < argc) {
       ids_path = argv[++index];
+    } else if (strcmp(argv[index], "--profile-digests") == 0) {
+      emit_profile_digests = true;
     } else {
-      fprintf(stderr, "usage: %s --fixtures DIR --ids FILE\n", argv[0]);
+      fprintf(stderr, "usage: %s --fixtures DIR --ids FILE [--profile-digests]\n",
+              argv[0]);
       return 2;
     }
   }
@@ -354,6 +385,12 @@ int main(int argc, char **argv) {
     fprintf(stderr, "cannot read the id list\n");
     return 2;
   }
+  if (emit_profile_digests) {
+    const char *build_id = t64_build_identity();
+
+    printf("build %s\n", build_id == NULL ? "unavailable" : build_id);
+    print_authored_candidate_identity();
+  }
   while (fgets(line, sizeof line, ids) != NULL) {
     size_t length = strlen(line);
 
@@ -362,7 +399,7 @@ int main(int argc, char **argv) {
       line[--length] = '\0';
     }
     if (length == 0u || line[0] == '#') continue;
-    (void)sweep_id(directory, line);
+    (void)sweep_id(directory, line, emit_profile_digests);
   }
   (void)fclose(ids);
   return 0;
