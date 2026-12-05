@@ -1157,14 +1157,31 @@ def read_roster(path):
         raise SweepError("roster cannot be read as UTF-8") from error
 
 
+def fixture_snapshot_problems(expected_records, observed_records, observed_digest):
+    """RED test placeholder, replaced by the shared snapshot guard."""
+    return []
+
+
 def selftest_roster():
-    """Assert that an explicit roster preserves its exact listed IDs."""
+    """Assert that strict roster and fixture snapshot guards fail closed."""
+    ok = True
     actual = parse_roster_lines(["profile-a", "profile-b"])
     if actual != ["profile-a", "profile-b"]:
         log("selftest-roster: FAIL exact roster parsing: %r" % actual)
-        return 1
-    log("selftest-roster: PASS exact roster parsing")
-    return 0
+        ok = False
+    else:
+        log("selftest-roster: PASS exact roster parsing")
+    expected = [{"name": "fixture.z64", "size_bytes": 4,
+                 "sha256": "a" * 64}]
+    mutated = [{"name": "fixture.z64", "size_bytes": 4,
+                "sha256": "b" * 64}]
+    if fixture_snapshot_problems(expected, mutated, sha256_json(expected)):
+        log("selftest-roster: PASS mutated fixture pin refused")
+    else:
+        log("selftest-roster: FAIL mutated fixture pin accepted")
+        ok = False
+    log("selftest-roster: %s" % ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
 
 
 # The seeded edit of the selftest: one character of the digest domain string of
