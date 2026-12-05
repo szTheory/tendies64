@@ -105,7 +105,7 @@ Full phase details, success criteria and plan lists: [v1.3 archive](milestones/v
 - [x] [16-03-PLAN.md](phases/16-audited-guest-build-and-first-run/16-03-PLAN.md) — Build and audit the font-free boot image and standard ROM, then seal its local manifest and completion event.
 - [x] [16-07-PLAN.md](phases/16-audited-guest-build-and-first-run/16-07-PLAN.md) — Review the committed build and local-use seal in scratch archives before execution.
 - [x] [16-04-PLAN.md](phases/16-audited-guest-build-and-first-run/16-04-PLAN.md) — Preserve the first supervised result and reproduce the original ROM.
-- [ ] [16-08-PLAN.md](phases/16-audited-guest-build-and-first-run/16-08-PLAN.md) — Review the original result and clean rebuild in scratch archives before phase close.
+- [x] [16-08-PLAN.md](phases/16-audited-guest-build-and-first-run/16-08-PLAN.md) — Review the original result and clean rebuild in scratch archives before phase close.
 
 Phase 16 records the 29-ID baseline before the first profile or behavior change. Keep the first attempt early, with only the exact intake/setup needed to observe it. The current fixture boundary may refuse the standard ROM before guest progress. Preserve that first result, then implement support for the exact custom IPL3/ELF route in Phase 17 and retry the same guest. If provenance or rights cannot be resolved, halt the candidate and batch the specific owner decision. If the guest completes through an already available compliant route, drop speculative core work.
 
@@ -126,7 +126,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: 8/9 plans executed
+**Plans**: 9/11 plans executed
 **Wave 1**
 - [x] 17-01-PLAN.md — Add the named prepared machine profile.
 
@@ -150,7 +150,13 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 - [x] 17-08-PLAN.md — Observe the sole reviewed exact candidate attempt.
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 17-09-PLAN.md — Independently review the attempt and all prior profile identities.
+- [x] 17-09-PLAN.md — Independently review the attempt and all prior profile identities.
+
+**Wave 9** *(owner authorized one corrected local attempt after Wave 8 review)*
+- [ ] 17-10-PLAN.md — Run one corrected, bounded local candidate invocation and preserve its result.
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 17-11-PLAN.md — Independently review attempt 02 and decide whether Phase 17's guest criteria passed.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
@@ -238,5 +244,5 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 16. Audited Guest Build and First Run | 8/8 | Complete    | 2026-12-05 |
-| 17. Exact ROM Boot and Bounded Result | 8/9 | In Progress | - |
+| 17. Exact ROM Boot and Bounded Result | 9/11 | In Progress | - |
 | 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |

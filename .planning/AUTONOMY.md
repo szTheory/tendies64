@@ -495,6 +495,17 @@ blocking unrelated authorized work.
   publication, retry, or later candidate attempt is authorized by this
   exception. The known matches are eight in commit `4e17508` and one in
   `7cfefdd`; the current tree is clean.
+- Superseded narrowly by the owner's direction on 2026-12-05, after Plan 09's
+  independent review: "Unblock us ... keep moving through the milestone." For
+  Phase 17 only, this authorizes one separately planned corrected local
+  candidate invocation (`attempt-02`) using the same font-free ROM, profile,
+  inputs and bounds. It does not authorize replaying `attempt-01`, any further
+  candidate invocation after `attempt-02`, history rewriting, pushing,
+  hosted execution or publication. The PII is nine old absolute workstation
+  links in two historical commits (eight in `4e17508`, one in `7cfefdd`), with
+  no credential, email or ROM payload findings. The current tree is clean;
+  history remains untouched under the scanner's no-rewrite rule, as the owner
+  directed us to keep moving if those old links cannot be safely removed.
 
 Never ask for a routine acknowledgment or approval already granted in this
 policy. Preserve hard stops and keep their concrete blocker, consequence, next

@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 09 ready
-last_updated: "2026-12-05T16:21:45Z"
+stopped_at: Phase 17 Plan 10 ready; one corrected local attempt authorized
+last_updated: "2026-12-05T17:26:24Z"
 last_activity: 2026-12-05
-last_activity_desc: Plan 08 preserved its sole supervisor invocation as a prelaunch usage failure; no guest ran and Plan 09 is next
-state_head: 5a87818c909c5f10b75822dbd3a73c34070e3bed
+last_activity_desc: Plan 09 independently reviewed the prelaunch usage failure and 29-profile continuity; the owner authorized one separately planned corrected local attempt
+state_head: a05d59b9191f048415b1c1220a77edb8bc11e514
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 17
-  completed_plans: 15
+  total_plans: 19
+  completed_plans: 17
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 9 of 9
-Status: Ready for independent evidence review
-Last activity: 2026-12-05 — Plan 08 retained one `harness-error/usage` before guest launch; invocation count is one and no retry is authorized
+Plan: 10 of 11
+Status: Ready for one corrected local candidate invocation
+Last activity: 2026-12-05 — Plan 09 review passed; the owner authorized exactly one corrected invocation after the prior usage error
 
 Progress: [███░░░░░░░] 33%
 
@@ -59,6 +59,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P06 | 141m | 3 tasks | 12 files |
 | Phase 17 P07 | 72m | 2 tasks | 10 files |
 | Phase 17 P08 | 16m | 2 tasks | 3 files |
+| Phase 17 P09 | 52m | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -81,13 +82,13 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Preserve the sealed 0x488-byte stage 2 DMA span, including its first eight TOC0 bytes and exact 4 MiB RDRAM boundary.
 - [Phase 17]: Keep the authored BREAK operand code 13 distinct from architectural MIPS ExcCode 9; completion requires the paired exception/state evidence and the exact fetched instruction word `000d000d`.
 - [Phase 17]: Keep first_failure additive and local to the unreleased Phase 17 v1 protocol; preserve existing v1 verdict/status meanings and the t64.result v1/v2 and core v2 ABI.
-- [Phase 17]: Preserve the documented historical P-PRIVATE-PATH findings without rewriting history. The owner authorized exactly one local Plan 08 candidate attempt after current-tree PII is clean and every other exact pre-use gate passes; this grants no history rewrite, push, hosted run, publication, retry, or later attempt.
+- [Phase 17]: Preserve the documented historical P-PRIVATE-PATH findings without rewriting history. Current-tree scan is clean; nine old absolute workspace links remain in history. No credentials, email, or ROM payload was found.
 - [Phase 17]: Use the exact local executable paths and corrected hashes in the additive binary rebind section of the Plan 07 receipt; the original mismatched values remain recorded there.
-- [Phase 17]: Plan 08 consumed the one authorized supervisor invocation, which rejected duplicate `--real` and `--real-run-v1` mode flags before child launch. No guest progress occurred; do not retry. Plan 09 reviews this outcome and the prior 29 profiles; any further candidate attempt needs a new owner decision after that review.
+- [Phase 17]: Plan 08's invocation rejected duplicate `--real` and `--real-run-v1` mode flags before child launch. Plan 09 passed its independent review and retained 29-profile continuity. The owner then authorized exactly one separately planned corrected local invocation in Plan 10 (`attempt-02`), removing the redundant `--real`; no further candidate invocation is authorized after it.
 
 ### Pending Todos
 
-- After Plan 09's independent review, the owner must decide whether to authorize a separately planned candidate attempt to correct the duplicate-mode-flag command. The existing single-attempt authorization is exhausted.
+- Execute Plan 10's one corrected local candidate invocation, then Plan 11 independently reviews the raw result. If the Phase 17 guest criteria do not pass, keep Phase 18 gated and request an owner decision before any further candidate work.
 
 ### Standing Gates
 
@@ -106,10 +107,10 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-05T16:21:45Z
-Stopped at: Phase 17 Plan 09 ready
+Last session: 2026-12-05T17:26:24Z
+Stopped at: Phase 17 Plan 10 ready
 Resume file: None
 
 ## Operator Next Steps
 
-Continue Plan 09's independent review and 29-profile sweep without rerunning the candidate. After review, request an owner decision before any additional candidate attempt; Phase 18 stays gated until Phase 17's boot requirements are genuinely satisfied.
+Run Plan 10's single corrected local attempt (`attempt-02`), then independently review it under Plan 11. Keep Phase 18 gated unless guest boot, output, completion and bounded-result criteria genuinely pass.

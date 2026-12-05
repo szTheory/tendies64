@@ -46,6 +46,11 @@ Run the exact Phase 16 authored standard ROM through its source-derived font-fre
 - Choose the smallest build-time generator seam and test partition that bind the fixed local manifest and Phase 17 record without a new runtime dependency.
 - Keep each implementation/review wave within the milestone plan limits and retain all original evidence.
 
+### Post-review owner direction (2026-12-05)
+- After Plan 09 independently classified `attempt-01` as a duplicate-mode-flag usage failure before guest launch, the owner directed us to unblock the milestone and keep moving. This authorizes exactly one separately planned corrected local invocation in Plan 10, using `attempt-02` and the same reviewed font-free ROM, profile, input, and bounds. Remove the redundant `--real` argument; `--real-run-v1` already selects the real-run mode.
+- Do not replay or modify `attempt-01`. Do not authorize another candidate invocation after `attempt-02`; if the guest does not satisfy the contract, retain the result and return the next scope decision to the owner. Phase 18 stays gated until an independent review confirms the Phase 17 must-haves.
+- The current tree has zero PII findings. Nine history-only matches are old private absolute workspace links in summaries, with no credentials, email, or ROM payload. The owner directed us to continue if they cannot be safely removed; the scanner prohibits history rewriting, so leave those commits unchanged. No push, hosted candidate run, or publication is included.
+
 </decisions>
 
 <code_context>
