@@ -1,0 +1,169 @@
+{
+  "schema": "t64.phase17-wave-review",
+  "schema_version": 1,
+  "implementation_wave": 3,
+  "reviewed_at": "2026-12-05T11:28:57Z",
+  "base_commit": "541eb63fc3f30762b42e865ab8cc4c76da9581f5",
+  "base_tree": "b6ce40ad1b787c3198ed39e5dd7643d3c4fe6e9e",
+  "reviewed_commit": "f4d3daf8a95a61045c50499b204fa5bc0c936649",
+  "reviewed_tree": "29783430f3313594df115f17a3cf4d1ea39ab5ed",
+  "initial_review": {
+    "reviewed_at": "2026-12-05T11:10:43Z",
+    "reviewed_commit": "68aabb36fe4e3d43edd3ea67154154ad0c6e44f0",
+    "reviewed_tree": "cacd58d08b7ef25cb5d96094f4a823b232bc711f",
+    "result_protocol_sha256": "ab4ec65bc7c010bf8e57f9d894765e895bae2384aa41046e1f3f451d0fdf1db4",
+    "verdict": "fail"
+  },
+  "reviewer": "independent Codex code reviewer",
+  "archive_review": {
+    "fresh_base_archive_tree": "b6ce40ad1b787c3198ed39e5dd7643d3c4fe6e9e",
+    "fresh_review_archive_tree": "29783430f3313594df115f17a3cf4d1ea39ab5ed",
+    "base_is_ancestor": true,
+    "git_changed_paths_independently_matched": true,
+    "changed_path_count": 18
+  },
+  "changed_paths": [
+    ".planning/ROADMAP.md",
+    ".planning/STATE.md",
+    ".planning/phases/17-exact-rom-boot-and-bounded-result/17-03-SUMMARY.md",
+    ".planning/phases/17-exact-rom-boot-and-bounded-result/17-04-SUMMARY.md",
+    ".planning/phases/17-exact-rom-boot-and-bounded-result/17-CONTEXT.md",
+    "core/t64_phase17_boot_pins.h",
+    "core/tests/test_phase17_admission.c",
+    "docs/evidence/phase17-review-pin-correction.json",
+    "docs/spec/real-run-protocol.md",
+    "fixtures/phase17/run-binding.json",
+    "fixtures/phase17/run-binding.sha256",
+    "runner/CMakeLists.txt",
+    "runner/t64_real_fixture.c",
+    "runner/t64_real_run_v1.c",
+    "runner/t64_real_run_v1.h",
+    "runner/tests/test_real_run_v1.c",
+    "scripts/build-phase17-fixture.py",
+    "scripts/tests/test_phase17_fixture.py"
+  ],
+  "evidence_hashes": {
+    "run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "result_protocol_sha256": "51d19ebddff9c88e3fe53f3ccc53e3023dbf76ff7327840beb20a2259c443f41",
+    "phase16_rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "candidate_rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+    "stage2_transfer_sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+    "compressed_elf_sha256": "2e3e989912ece003292b2829c2758a7fba6b253f6d7d65a6b17464d876e542c1",
+    "decoded_elf_load_sha256": "786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f"
+  },
+  "candidate_layout_review": {
+    "local_use_only": true,
+    "executed": false,
+    "bytes": 131072,
+    "magic": "80371240",
+    "rom_hash_matches_phase16_and_phase17_bindings": true,
+    "header_input_sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9",
+    "packaged_header_sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f",
+    "packaged_header_metadata_changes": 20,
+    "metadata_changes_within_allowed_header_bytes": true,
+    "phase16_boot_ranges_match_header_input": true,
+    "ipl3_payload_bytes": 5520,
+    "ipl3_payload_sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631",
+    "stage2": {
+      "descriptor_offset": "0x1148",
+      "descriptor_bytes": 8,
+      "descriptor_length": 1160,
+      "data_offset": "0x1150",
+      "transfer_bytes": 1160,
+      "entry_pc": "0x803ffb78",
+      "loader_stage3_entry": "0xb0001040",
+      "elf_entry": "0x80000400",
+      "dma_destination_end_exclusive": "0x400000",
+      "linked_stage2_function_extent": "0x480",
+      "transfer_includes_first_8_toc_bytes": true
+    },
+    "compressed_elf": {
+      "rom_offset": "0x1a00",
+      "bytes": 79416,
+      "range_hash_matches_binding": true
+    },
+    "completion": {
+      "pc": "0x8000e9a8",
+      "instruction_bytes": "000d000d",
+      "break_code": 13,
+      "compressed_content_audit_matches": true
+    },
+    "profile_sha256_check": {
+      "method": "build/phase17/native/core/test_phase17_admission --profile-sha256",
+      "output_matches_binding": true
+    }
+  },
+  "test_and_v2_boundary_review": {
+    "phase17_mutation_controls_reviewed": true,
+    "default_cmake_tests_include_candidate": false,
+    "hosted_workflows_reference_candidate": false,
+    "standalone_local_generator_mutation_test_references_ignored_candidate_path": true,
+    "t64_result_v2_sources_tests_and_protocol_unchanged": true,
+    "v2_paths_checked": [
+      "runner/t64_real_result.c",
+      "runner/t64_real_result.h",
+      "runner/t64_result_check.c",
+      "runner/tests/test_result_v2.c",
+      "docs/spec/result-protocol.md"
+    ],
+    "previous_pin_correction_receipt_reviewed": true,
+    "previous_pin_correction_receipt_substituted_for_wave3": false
+  },
+  "findings": [
+    {
+      "id": "CR-01",
+      "severity": "BLOCKER",
+      "title": "Pass accepts boot-stage claims without checking the sealed route",
+      "file": "runner/t64_real_run_v1.c",
+      "line": "482-541, 584-608",
+      "issue": "The pass validator requires eight stage kinds in order and checks syntax, monotonic ticks, address widths, and bounded lengths, but it does not compare any of the first seven stage values with exact expectations. t64_real_run_v1_expected contains only the transcript and completion PC/opcode/code (runner/t64_real_run_v1.h:116-130). The outer report only compares the child claims with its copied envelope (runner/t64_real_run_v1.c:814-846). As a result, a valid child and outer report can agree on arbitrary prepared/retirement PCs, stage2 DMA addresses and length, embedded ELF digest, stage3 entry, and ELF entry while still passing on the expected transcript and completion. The Phase 17 binding independently identifies the prepared boot route and concrete stage2 transfer/entry, stage3 entry, ELF entry, compressed/decoded ELF hashes, and completion (fixtures/phase17/run-binding.json:76-100); those values are not adjudicated by this library. The report therefore cannot establish that the exact bound ROM took the claimed boot path.",
+      "fix": "Add exact expected stage observations to the caller contract, populated from the sealed run binding and independently authored boot evidence. Require the prepared entry, first retired instruction, stage2 DMA source/destination/length, stage2 entry, embedded ELF identity, stage3 entry, ELF entry, and completion to match those expectations on the parsed child and outer report. Add a negative control for each changed stage value and keep the existing child-versus-capture checks.",
+      "disposition": "resolved",
+      "original_disposition": "Open at reviewed commit; no implementation edits or retest were performed during this read-only review.",
+      "resolution_commit": "f4d3daf8a95a61045c50499b204fa5bc0c936649",
+      "resolution": "The expected contract now pins each of the first seven milestone PCs, the first retired instruction, all three stage2 DMA values, and the embedded ELF load digest. Full pass compares these values; twelve mutation controls change each value in both child and outer reports and confirm rejection. Completion remains pinned by the existing independent contract."
+    }
+  ],
+  "repair_review": {
+    "reviewed_commit": "f4d3daf8a95a61045c50499b204fa5bc0c936649",
+    "reviewed_tree": "29783430f3313594df115f17a3cf4d1ea39ab5ed",
+    "fresh_archive_tree": "29783430f3313594df115f17a3cf4d1ea39ab5ed",
+    "archive_matches_committed_source": true,
+    "changed_paths": [
+      "docs/spec/real-run-protocol.md",
+      "runner/t64_real_run_v1.c",
+      "runner/t64_real_run_v1.h",
+      "runner/tests/test_real_run_v1.c"
+    ],
+    "v2_unchanged": true,
+    "completion_remains_pinned": true,
+    "partial_nonpass_observations_preserved": true,
+    "stage2_span_adjudication": {
+      "source_rom_offset": "0x1150",
+      "transfer_bytes": 1160,
+      "ipl3_header_end_offset": 5584,
+      "transfer_end_offset": 5592,
+      "bytes_after_header_hex": "544f433000000400",
+      "dram_destination_start": "0x003ffb78",
+      "dram_destination_end_exclusive": "0x00400000",
+      "disposition": "no_blocker",
+      "basis": "The sealed binding and Plan 06 both specify the 0x488-byte transfer. The source span includes the first eight TOC0 bytes, all within the ROM, and the destination ends exactly at the 4 MiB RDRAM boundary. The exact transfer SHA matches the sealed span."
+    },
+    "reviewer_tests_run": false
+  },
+  "open_blockers": [],
+  "verdict": "pass",
+  "execution_boundary": {
+    "candidate_rom_launched": false,
+    "runner_launched": false,
+    "supervisor_launched": false,
+    "guest_launched": false,
+    "machine_advance_path_invoked": false,
+    "tests_run": true,
+    "profile_cli_only": true
+  },
+  "summary": "The exact implementation archive and final source tree were rechecked. CR-01 is resolved: full pass now binds all seven boot-stage expectations, with twelve paired child/outer mutation controls. Completion and partial nonpass behavior remain independently validated, and v2 is unchanged. The stage2 span includes the sealed TOC0 overread but remains within ROM and ends at the 4 MiB RDRAM boundary. No candidate, runner, supervisor, guest, or machine-advance path was launched."
+}

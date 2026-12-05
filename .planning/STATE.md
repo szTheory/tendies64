@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 05 ready for review
-last_updated: "2026-12-05T10:57:19Z"
+stopped_at: Phase 17 Plan 06 ready
+last_updated: "2026-12-05T11:36:02Z"
 last_activity: 2026-12-05
-last_activity_desc: Phase 17 Plan 04 complete; bounded run contract ready for Wave 3 review
-state_head: 0a9121a879721778b8845f3b0ff09091b1d8876a
+last_activity_desc: Phase 17 Plan 05 complete; repaired Wave 3 pass contract independently reviewed; Plan 06 ready
+state_head: f4d3daf8a95a61045c50499b204fa5bc0c936649
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 17
-  completed_plans: 12
+  completed_plans: 13
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 5 of 9
+Plan: 6 of 9
 Status: Executing Phase 17
-Last activity: 2026-12-05 — Phase 17 Plan 04 complete; bounded run contract ready for Wave 3 review
+Last activity: 2026-12-05 — Plan 05 review passed after binding each boot milestone to sealed expectations
 
 Progress: [███░░░░░░░] 33%
 
@@ -55,6 +55,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P02 | 20m | 2 tasks | 1 file |
 | Phase 17 P03 | 61m | 2 tasks | 9 files |
 | Phase 17 P04 | 34m | 2 tasks | 5 files |
+| Phase 17 P05 | 39m | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase 16]: Use the independent hand calculation 3 multiplied by 7 and its exact ASCII transcript as the guest expectation.
 - [Phase 16]: Require the code-13 linked completion BREAK after the declared custom font-free IPL3 and ELF handoff, with distinct initialization and assertion failure codes.
 - [Phase 16]: Require a nonempty N64_ROM_HEADER while retaining the pinned n64.mk compressed-ELF recipe.
+- [Phase 17]: Require the caller's expected contract to pin every fixed pre-completion boot milestone value; keep execution ticks observational.
+- [Phase 17]: Preserve the sealed 0x488-byte stage 2 DMA span, including its first eight TOC0 bytes and exact 4 MiB RDRAM boundary.
 
 ### Pending Todos
 
@@ -95,8 +98,8 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-05T10:57:19Z
-Stopped at: Phase 17 Plan 05 ready for review
+Last session: 2026-12-05T11:36:02Z
+Stopped at: Phase 17 Plan 06 ready
 Resume file: .planning/phases/17-exact-rom-boot-and-bounded-result/17-CONTEXT.md
 
 ## Operator Next Steps
