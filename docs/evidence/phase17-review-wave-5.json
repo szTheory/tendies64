@@ -79,9 +79,39 @@
   "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
   "expected_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
   "binary_sha256": {
-    "checker": "b42adbe78c0f949089d850eca42be7f2c6d3e3bed88513228c21f98ffb9bc59b",
-    "runner": "b9b2eb4ec0c9de96aafa00951049309881f0ebb63e7362afa59c3f9f4b397a88",
-    "supervisor": "69cef7ec9d87c59835c0153e76f37615e9f320601962710e65e0f6cfff39fa37"
+    "checker": "474f92bd85ecfedf26fa7fb618d133bd9b54f2ed47f14733342e9ca5acd732f5",
+    "runner": "7bbe001d407b4ee2746b96c9bad3a6dd7141e23475188ac3ad7758632b463847",
+    "supervisor": "ea8eb321381d326ceab268474c881298c73affc1b4188ed623b5c6993f9066d9"
+  },
+  "binary_launch_paths": {
+    "checker": "build/phase17/local/runner/t64-result-check",
+    "runner": "build/phase17/local/runner/t64-runner-real",
+    "supervisor": "build/phase17/local/runner/t64-supervisor"
+  },
+  "binary_hash_reconciliation": {
+    "status": "corrected by additive receipt update",
+    "rechecked_at": "2026-12-05T15:52:56Z",
+    "previous_receipt_sha256": {
+      "checker": "b42adbe78c0f949089d850eca42be7f2c6d3e3bed88513228c21f98ffb9bc59b",
+      "runner": "b9b2eb4ec0c9de96aafa00951049309881f0ebb63e7362afa59c3f9f4b397a88",
+      "supervisor": "69cef7ec9d87c59835c0153e76f37615e9f320601962710e65e0f6cfff39fa37"
+    },
+    "cause": "The original receipt hashes did not identify the exact local launch paths. No current workspace copies matched the original values; the original path/source of those three values is unknown.",
+    "review": {
+      "reviewer": "Independent read-only binary rebind reviewer (gpt-6-luna / xhigh)",
+      "verdict": "pass",
+      "exact_paths_and_hashes_checked": true,
+      "binary_format": "Mach-O arm64",
+      "embedded_source_revision": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+      "runner_source_sha256": "65feb8d2e056887e2cd2dbf5ee901e3ec98e66f63f4f487dacc6da05792c46d2",
+      "runner_build_id": "t64-runner-v1-9908236f0515569002b99a6fc3b2595d6cfee33a897fc94bec138b2b2314d36a",
+      "core_build_id": "t64-build-v1-edf9c522c67a2dfe86af4bcec3f44c3351fc9f4794dc01d4208cee2170b03bd2",
+      "local_build_phase17_enabled": true,
+      "native_build_phase17_enabled": false,
+      "binary_or_source_rebuilt": false,
+      "root_independently_recomputed_sha256": true
+    },
+    "candidate_invoked": false
   },
   "binary_format": "Mach-O arm64",
   "evidence_hashes": {
@@ -209,7 +239,7 @@
     {
       "check": "production path and binary identity",
       "result": "pass",
-      "evidence": "Reviewer traced the local/default separation, exact verified descriptor lifecycle, storage refusal controls, runner and supervisor path. The rebuilt production executable trio is bound by SHA-256 and embedded runner/core build IDs and source revision."
+      "evidence": "Reviewer traced the local/default separation, exact verified descriptor lifecycle, storage refusal controls, runner and supervisor path. The exact launch paths and current executable SHA-256 values are recorded directly above; the original mismatched values and independent rebind are retained in binary_hash_reconciliation. Embedded runner/core build IDs and source revision match the reviewed source identity."
     },
     {
       "check": "ROM, input, expectation and rights closure",

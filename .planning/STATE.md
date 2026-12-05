@@ -5,10 +5,10 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Phase 17 Plan 08 ready under scoped owner direction
-last_updated: "2026-12-05T15:38:40Z"
+stopped_at: Phase 17 Plan 08 ready after binary hash rebind
+last_updated: "2026-12-05T15:52:56Z"
 last_activity: 2026-12-05
-last_activity_desc: Owner authorized only the single local Plan 08 attempt after current-tree checks; no history rewrite or publication
+last_activity_desc: Independent review reconciled exact launch binary hashes to the Plan 07 receipt; one local Plan 08 attempt remains, not yet invoked
 state_head: f1be0e9ab91ea9c7af6586216411c7591111aa76
 progress:
   total_phases: 3
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 8 of 9
 Status: Ready to execute under the scoped 2026-12-05 owner direction
-Last activity: 2026-12-05 — Plan 08 may proceed with exactly one local attempt after all remaining pre-use checks pass
+Last activity: 2026-12-05 — Receipt hash correction is independently verified; Plan 08 invocation count is still zero
 
 Progress: [███░░░░░░░] 33%
 
@@ -80,7 +80,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Preserve the sealed 0x488-byte stage 2 DMA span, including its first eight TOC0 bytes and exact 4 MiB RDRAM boundary.
 - [Phase 17]: Keep the authored BREAK operand code 13 distinct from architectural MIPS ExcCode 9; completion requires the paired exception/state evidence and the exact fetched instruction word `000d000d`.
 - [Phase 17]: Keep first_failure additive and local to the unreleased Phase 17 v1 protocol; preserve existing v1 verdict/status meanings and the t64.result v1/v2 and core v2 ABI.
-- [Phase 17]: Preserve the documented historical P-PRIVATE-PATH finding without rewriting history or granting a waiver.
+- [Phase 17]: Preserve the documented historical P-PRIVATE-PATH findings without rewriting history. The owner authorized exactly one local Plan 08 candidate attempt after current-tree PII is clean and every other exact pre-use gate passes; this grants no history rewrite, push, hosted run, publication, retry, or later attempt.
+- [Phase 17]: Use the exact local executable paths and corrected hashes in the additive binary rebind section of the Plan 07 receipt; the original mismatched values remain recorded there.
 
 ### Pending Todos
 
