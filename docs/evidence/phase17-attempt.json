@@ -1,0 +1,170 @@
+{
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "status": "non-passing",
+  "invocation_count": 1,
+  "guest_tick_cap": 600000,
+  "wall_ms": 30000,
+  "host_status": "invalid-report",
+  "guest_verdict": "not-observed",
+  "guest_progress": null,
+  "run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+  "reviewed_inputs": {
+    "review_receipt": {
+      "path": "docs/evidence/phase17-review-wave-5.json",
+      "sha256": "72178fb6776d83b76a16b9694f93061eb84c25f3972261f313f658837bb9d3a5",
+      "verdict": "pass",
+      "open_blockers": [],
+      "reviewed_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+      "reviewed_tree": "6dcd9a87aa1d93204fae850e2847243c77034d00",
+      "binary_hash_rebind_review": "pass"
+    },
+    "source_build_identity": {
+      "source_revision": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+      "runner_source_sha256": "65feb8d2e056887e2cd2dbf5ee901e3ec98e66f63f4f487dacc6da05792c46d2",
+      "runner_build_id": "t64-runner-v1-9908236f0515569002b99a6fc3b2595d6cfee33a897fc94bec138b2b2314d36a",
+      "core_build_id": "t64-build-v1-edf9c522c67a2dfe86af4bcec3f44c3351fc9f4794dc01d4208cee2170b03bd2",
+      "reviewed_core_and_runner_sources_unchanged": true
+    },
+    "binary_sha256": {
+      "checker": "474f92bd85ecfedf26fa7fb618d133bd9b54f2ed47f14733342e9ca5acd732f5",
+      "runner": "7bbe001d407b4ee2746b96c9bad3a6dd7141e23475188ac3ad7758632b463847",
+      "supervisor": "ea8eb321381d326ceab268474c881298c73affc1b4188ed623b5c6993f9066d9",
+      "format": "Mach-O arm64"
+    },
+    "rom": {
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "bytes": 131072,
+      "magic": "80371240",
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "rights_scope": "private local use only; source-derived font-free boot path; restricted glyph-table and stock IPL3 bytes excluded",
+      "distribution": "local-only"
+    },
+    "profile_sha256": "ee17212605ba22f9237c6499d2b13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "profile_hash_check": {
+      "command": "build/phase17/native/core/test_phase17_admission --profile-sha256",
+      "observed_sha256": "ee17212605ba22f9237c6499d2b13cbbc701f272ffd4b55ca5bf632fa5d943e1"
+    },
+    "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "expected_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+    "rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "linked_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+    "linked_member_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc",
+    "expected_output": {
+      "transcript": "tendies64 libdragon 21\n",
+      "bytes": 23,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "observed": false
+    },
+    "input_schedule": {
+      "id": "phase16-empty-t64-input-v1",
+      "path": "build/phase17/attempt-01/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    }
+  },
+  "preflight": {
+    "command": "sh scripts/preflight.sh --phase-dir .planning/phases/17-exact-rom-boot-and-bounded-result --base e2bb22c --no-replay",
+    "exit_code": 1,
+    "log_path": "build/phase17/preflight-plan08/preflight.log",
+    "log_sha256": "ad377fc30b67f05502b8e3b193f8213118a51760e7039b98761a9c1c69f278d5",
+    "current_tree_pii_findings": 0,
+    "history_findings": 9,
+    "history_findings_detail": "Eight P-PRIVATE-PATH hits in commit 4e17508 and one in 7cfefdd; the matches are historical absolute workspace paths in summaries, with no credential or ROM payload finding.",
+    "owner_exception": "Exactly one local candidate invocation after clean current-tree PII and all exact pre-use checks; no history rewrite, push, hosted run, publication, retry, or later candidate attempt."
+  },
+  "checks": {
+    "phase17_plan_lint": "pass; zero findings",
+    "current_tree_pii": "pass; zero findings",
+    "rights_tree": "pass; zero findings",
+    "provenance": "pass; 57 copied-looking entries, zero errors",
+    "host_load": "pass; 1m 3.22, 5m 4.04, 15m 4.49",
+    "candidate_admission": {
+      "command": "T64_TEST_IPL3_PATH=build/fixtures/ipl3_compat.z64 build/phase17/native/core/test_phase17_admission --candidate build/phase16/guest/libdragon-guest.z64",
+      "result": "pass",
+      "checks": 208,
+      "failures": 0,
+      "machine_advance": false
+    }
+  },
+  "invocation": {
+    "count": 1,
+    "argv": [
+      "build/phase17/local/runner/t64-supervisor",
+      "--real",
+      "--real-run-v1",
+      "--profile",
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "--result",
+      "build/phase17/attempt-01/result.json",
+      "--meta",
+      "build/phase17/attempt-01/run.meta",
+      "--work-dir",
+      "build/phase17/attempt-01",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "600000",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--input",
+      "build/phase17/attempt-01/input.json",
+      "--capture-out",
+      "build/phase17/attempt-01/guest.log"
+    ],
+    "intent_path": "build/phase17/attempt-01/intent.json",
+    "intent_sha256": "5d46117c72350a1ba75a0d0d02b55b1cdc08a870a11cf92125f1536beaf82fe1",
+    "attempt_directory_mode": "0700",
+    "process_exit_code": 2,
+    "process_signal": null,
+    "process_observation_path": "build/phase17/attempt-01/supervisor-process.json",
+    "process_observation_sha256": "4d40a79758a6b018ec60377d995beeeaba2bffd6bab029dd62fa3b8917df0d68",
+    "process_tree_reaped": true
+  },
+  "raw_result": {
+    "path": "build/phase17/attempt-01/result.json",
+    "sha256": "98118598430f8be540597d6bc9072860eb15341a4dcdc634eb8027df08ceb8a3",
+    "actual_protocol": "t64.result v2",
+    "actual_protocol_valid": true,
+    "checker_command": "build/phase17/local/runner/t64-result-check result build/phase17/attempt-01/result.json",
+    "checker_exit_code": 0,
+    "checker_stdout_sha256": "a02eccf4313f2bddc835b15e50d9772460863660bd887e3221b0f26a11833d79",
+    "checker_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fields": {
+      "outcome": "harness-error",
+      "detail": "usage",
+      "guest_stop": "not-started",
+      "guest_tick": "0",
+      "legacy_bound_tick": "530500",
+      "instruction_count": "0",
+      "milestones": [],
+      "log_bytes": "0"
+    }
+  },
+  "strict_phase17_report": {
+    "protocol": "t64.real-run v1",
+    "present": false,
+    "host_status": "invalid-report",
+    "guest_verdict": "not-observed",
+    "guest_progress": null,
+    "first_failure": "unobservable because the strict v1 report was not emitted"
+  },
+  "artifacts": {
+    "run_meta": {"path": "build/phase17/attempt-01/run.meta", "present": false},
+    "guest_capture": {"path": "build/phase17/attempt-01/guest.log", "present": false},
+    "supervisor_stdout": {"path": "build/phase17/attempt-01/supervisor.stdout", "bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+    "supervisor_stderr": {"path": "build/phase17/attempt-01/supervisor.stderr", "bytes": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+    "admission_log": {"path": "build/phase17/preflight-plan08/admission.log", "sha256": "30e303d8fd702d2df4be81459b49ad555358cc49b59823c286c775370c45247c"}
+  },
+  "classification": {
+    "result": "non-passing prelaunch harness usage error; no guest progress observed",
+    "source_explanation": "The planned argv contains both --real and --real-run-v1. The parser treats --real-run-v1 as a mode that sets real_mode, and rejects an already-set mode; the duplicate mode flags therefore fail before real_phase17_supervise starts. main writes a legacy t64.result v2 usage record and returns 2 before the child-launch path.",
+    "source_reference": "runner/t64_supervisor.c:788-800,817-823,3118-3137",
+    "first_reached_boundary": "supervisor argument parsing",
+    "guest_boot_or_completion_claim": false,
+    "phase17_pass_claim": false,
+    "no_retry": true
+  }
+}
