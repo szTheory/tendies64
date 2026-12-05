@@ -48,5 +48,75 @@
       "stock generated ipl3.h bytes",
       "restricted boot font and derived glyph content"
     ]
+  },
+  "input_schedule": {
+    "id": "phase16-empty-t64-input-v1",
+    "schema": "t64.input",
+    "schema_version": 1,
+    "events": [],
+    "utf8": "{\"events\":[],\"schema\":\"t64.input\",\"schema_version\":1}\n",
+    "bytes": 54,
+    "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+    "source": "Exact empty schedule form authored by scripts/build-boot-fixtures.sh for hello.input.json, including the final LF."
+  },
+  "cases": [
+    {
+      "id": "registered-hello-entry-control",
+      "role": "harness-entry-check",
+      "artifact": {
+        "path": "build/fixtures/hello.z64",
+        "manifest": "fixtures/manifest.json",
+        "manifest_entry_id": "hello-openipl3",
+        "sha256": "fa276cc175a4e764b6fd5413193c44b51f38fd8135e33e400032827e02f27c7c",
+        "bytes": 4280,
+        "registered_profile_id": "ntsc-cart-4m-openipl3-warm-v1"
+      },
+      "expected": {
+        "transcript": "Tendies64 hello via open IPL3\n",
+        "bytes": 30,
+        "sha256": "86594505bea53c9843f9eaf07e4cf0121cbe0055670324674fd8385c88ffd18e",
+        "source": "Independent literal in scripts/build-boot-fixtures.sh; not read from runner output."
+      },
+      "input_schedule_id": "phase16-empty-t64-input-v1",
+      "guest_tick_cap": 530500,
+      "wall_ms": 30000,
+      "pass_interpretation": "A pass requires the registered profile's existing build-bound completion check and this exact control transcript. It checks the existing harness entry only and does not establish that the candidate boot route ran."
+    },
+    {
+      "id": "standard-libdragon-first-attempt",
+      "role": "single-local-candidate-attempt",
+      "artifact": {
+        "id": "phase16-libdragon-guest",
+        "identity": {
+          "source": "fixtures/phase16/run-binding.json and fixtures/phase16/manifest.json, sealed after the Plan 03 build checks and before any supervisor launch",
+          "fields": [
+            "rom.sha256",
+            "rom.bytes"
+          ]
+        },
+        "distribution": [
+          "local-only"
+        ],
+        "registered": false,
+        "runtime_profile_id": null
+      },
+      "expected_ref": "#/expected",
+      "completion_ref": "#/completion",
+      "boot_ref": "#/boot",
+      "input_schedule_id": "phase16-empty-t64-input-v1",
+      "guest_tick_cap": 600000,
+      "wall_ms": 30000,
+      "pass_interpretation": "Only a validated guest pass satisfying the independent output, build-bound completion, and declared font-free boot-path contract counts. Admission or boot refusal is retained as the first-attempt result, not a guest pass."
+    }
+  ],
+  "attempt_policy": {
+    "first_outcome": "For each listed case, preserve its earliest refusal or terminal outcome with invocation identity and verified observations. Do not replace it with a later launch.",
+    "host_harness_failure": "Retain the supervisor exit status, raw result and metadata that exist, plus every independently verified observation. Keep harness status separate from guest outcome; missing or invalid observations cannot be filled from expectations.",
+    "prelaunch_null": "Per docs/spec/result-protocol.md result v2, a prelaunch refusal has null identity fields, zero guest ticks, instructions and log bytes, and no milestones. Null does not provide a guest transcript or pass. Preserve attempted ROM identity separately in the sealed invocation and build binding.",
+    "expectation_updates": "Observed runner output and result records may be checked against this contract but cannot amend its independent expectation or case inventory.",
+    "record_verification": "Read-only verification of an existing sealed record is allowed; it must not launch the candidate a second time.",
+    "excluded_cases": [
+      "Phase 18 qualification controls are outside this inventory."
+    ]
   }
 }
