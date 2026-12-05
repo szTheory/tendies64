@@ -88,19 +88,19 @@ Full phase details, success criteria and plan lists: [v1.3 archive](milestones/v
 3. The rights ledger covers source, package and tools before acquisition or use, reasonably identifiable link and asset inputs before the build, and actual linked library/runtime members, IPL3 and generated assets before execution. Any unresolved rights stop use of the affected artifact. The ledger records the permitted artifact lane.
 4. After the pre-use checks, the exact built standard ROM is sent through the production runner and supervisor for the first bounded attempt. The independently expected output, completion event and case inventory are recorded before execution. Retain the earliest admission/boot refusal or terminal outcome; do not report a guest pass unless the specified guest path ran and met its contract. This attempt precedes speculative CPU or OS changes.
 
-**Plans**: 2/8 plans executed
+**Plans**: 3/8 plans executed
 - [x] 16-01-PLAN.md
 - [x] 16-02-PLAN.md
 - [ ] 16-03-PLAN.md
 - [ ] 16-04-PLAN.md
-- [ ] 16-05-PLAN.md
+- [x] 16-05-PLAN.md
 - [ ] 16-06-PLAN.md
 - [ ] 16-07-PLAN.md
 - [ ] 16-08-PLAN.md
 
 - [ ] [16-01-PLAN.md](phases/16-audited-guest-build-and-first-run/16-01-PLAN.md) — Qualify the pinned SDK, official toolchain and build inputs.
 - [ ] [16-02-PLAN.md](phases/16-audited-guest-build-and-first-run/16-02-PLAN.md) — Author one guest and seal its independent expectation and case inventory.
-- [ ] [16-05-PLAN.md](phases/16-audited-guest-build-and-first-run/16-05-PLAN.md) — Establish the symmetric 29-profile baseline for W2.
+- [x] [16-05-PLAN.md](phases/16-audited-guest-build-and-first-run/16-05-PLAN.md) — Establish the symmetric 29-profile baseline for W2.
 - [ ] [16-06-PLAN.md](phases/16-audited-guest-build-and-first-run/16-06-PLAN.md) — Review the intake, guest contract and baseline in scratch archives before the build.
 - [ ] [16-03-PLAN.md](phases/16-audited-guest-build-and-first-run/16-03-PLAN.md) — Build and audit the font-free boot image and standard ROM, then seal its local manifest and completion event.
 - [ ] [16-07-PLAN.md](phases/16-audited-guest-build-and-first-run/16-07-PLAN.md) — Review the committed build and local-use seal in scratch archives before execution.
@@ -213,6 +213,6 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 16. Audited Guest Build and First Run | 2/8 | In Progress | - |
+| 16. Audited Guest Build and First Run | 3/8 | In Progress | - |
 | 17. Exact ROM Boot and Bounded Result | 0/TBD | Not started | - |
 | 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |

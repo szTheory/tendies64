@@ -5,11 +5,11 @@ milestone_name: Libdragon ROM Runner
 current_phase: 16
 current_phase_name: Audited Guest Build and First Run
 status: executing
-stopped_at: Completed 16-02-PLAN.md
-last_updated: "2026-12-05T00:55:03.261Z"
+stopped_at: Completed 16-05-PLAN.md
+last_updated: "2026-12-05T01:39:41Z"
 last_activity: 2026-12-04
-last_activity_desc: Phase 16 execution started
-state_head: 723f040be95bb8b7d512eab99a7e89f9c4aa391b
+last_activity_desc: Phase 16 Plan 05 prior-profile baseline complete; independent wave review next
+state_head: 4f015579c83e7da3fc1e7c62e2475bd96b0a13da
 progress:
   total_phases: 3
   completed_phases: 0
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 16 (Audited Guest Build and First Run) — EXECUTING
-Plan: 3 of 8
-Status: Ready to execute
-Last activity: 2026-12-04 — Phase 16 execution started
+Plan: 4 of 8
+Status: Ready to execute Plan 16-06 wave review
+Last activity: 2026-12-04 — Phase 16 Plan 05 baseline complete
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -47,6 +47,7 @@ Progress: [░░░░░░░░░░] 0%
 |------|----------|-------|-------|
 | Phase 16 P01 | 69m | 2 tasks | 2 files |
 | Phase 16 P02 | 20m | 2 tasks | 3 files |
+| Phase 16 P05 | 32m | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -59,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 - Phase 10–12 and Phase 13–15 archives are fixed at [v1.2 phase records](milestones/v1.2-phases/) and [v1.3 phase records](milestones/v1.3-phases/). Older compatibility, evidence and permission decisions are in [PROJECT.md](PROJECT.md), the [state history](milestones/v1.2-STATE-HISTORY.md) and the archived phase records. Previous oracle pin approvals were scope-bound and confer no v1.4 authority.
 - [Phase 16]: Use the official GPLv3 toolchain package only for private local host-tool qualification and the approved Phase 16 local lane.
 - [Phase 16]: Use pinned root-Unlicense boot sources with a sanitized fontless loader; exclude the mixed glyph content and stock generated IPL3/header.
+- [Phase 16]: FFC permits application embedding when the font is not offered as a download, but still prohibits adapting the derived boot glyph table without written author permission; keep the font-free route for local builds.
 - [Phase 16]: Implement the project-owned N64_ROM_HEADER route in Plan 03 and review exact generated IPL3/ROM composition before use.
 - [Phase 16]: Use the independent hand calculation 3 multiplied by 7 and its exact ASCII transcript as the guest expectation.
 - [Phase 16]: Require the code-13 linked completion BREAK after the declared custom font-free IPL3 and ELF handoff, with distinct initialization and assertion failure codes.
@@ -85,8 +87,8 @@ None. See the [carry-in ledger](ROADMAP.md#carry-in-reconciliation) for the work
 
 ## Session Continuity
 
-Last session: 2026-12-05T00:55:03.243Z
-Stopped at: Completed 16-02-PLAN.md
+Last session: 2026-12-05T01:39:41Z
+Stopped at: Completed 16-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
