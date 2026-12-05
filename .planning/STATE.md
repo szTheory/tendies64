@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
 stopped_at: Phase 17 Plan 12 host-load gate
-last_updated: "2026-12-05T18:46:02Z"
+last_updated: "2026-12-05T19:18:49.217Z"
 last_activity: 2026-12-05
 last_activity_desc: Independent reviews cleared the corrected argv; pre-use scans and artifact hashes match, but host load is above 8 and no guest has launched
-state_head: f14573ac7299ef2e54eb72594e814c0baa73218c
+state_head: 481e457e56385657d65ee91855f625d94b02fb22
 progress:
   total_phases: 3
   completed_phases: 1
