@@ -25,6 +25,7 @@ Usage:
                                      [--allow-head-registry-superset]
   python3 -B scripts/digest-sweep.py --selftest
   python3 -B scripts/digest-sweep.py --selftest-roster
+  python3 -B scripts/digest-sweep.py --portable-from build/phase16/sweep/INVOCATION/receipt.json
 
 --base accepts only a full 40-hex lowercase commit id that resolves to a
 commit; HEAD, branch and tag names and short hashes are refused (exit 2), so a
@@ -549,6 +550,10 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def sha256_bytes(value):
+    return hashlib.sha256(value).hexdigest()
+
+
 def sha256_json(value):
     encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
                          ensure_ascii=True).encode("ascii")
@@ -589,30 +594,47 @@ def registry_at(commit):
     return ids
 
 
+def registry_set_problems(roster, base_registry, head_registry,
+                          allow_head_superset=False):
+    """Return exact base and symmetric candidate registry violations."""
+    problems = []
+    roster_set = set(roster)
+    base_ids = set(base_registry)
+    head_ids = set(head_registry)
+    if len(roster) != len(roster_set):
+        problems.append("roster contains duplicate IDs")
+    if roster != sorted(roster):
+        problems.append("roster IDs are not sorted")
+    if len(roster) != 29:
+        problems.append("roster count is not 29")
+    if base_ids != roster_set:
+        problems.append("roster differs from base registry (missing=%s, extra=%s)" %
+                        (sorted(base_ids - roster_set), sorted(roster_set - base_ids)))
+    descriptor_14 = sorted(profile_id for profile_id, version in base_registry.items()
+                           if version == 14)
+    if descriptor_14 != EXPECTED_DESCRIPTOR_14_IDS:
+        problems.append("base descriptor-14 set differs from the four si-v3 IDs")
+    if allow_head_superset:
+        if not roster_set.issubset(head_ids):
+            problems.append("head registry is missing prior IDs: %s" %
+                            sorted(roster_set - head_ids))
+    elif head_ids != roster_set:
+        problems.append("head registry is not the exact prior roster (missing=%s, extra=%s)" %
+                        (sorted(roster_set - head_ids), sorted(head_ids - roster_set)))
+    return problems
+
+
 def check_roster_authority(roster, base, head, allow_head_superset):
     base_registry = registry_at(base)
     head_registry = registry_at(head)
     base_ids = sorted(base_registry)
-    if roster != base_ids:
-        missing = sorted(set(base_ids) - set(roster))
-        extra = sorted(set(roster) - set(base_ids))
-        raise SweepError("roster must equal the Phase 15 base registry (missing=%s, extra=%s)"
-                         % (missing, extra))
-    if len(roster) != 29:
-        raise SweepError("strict roster has %d ids, expected 29" % len(roster))
+    problems = registry_set_problems(roster, base_registry, head_registry,
+                                     allow_head_superset)
+    if problems:
+        raise SweepError("; ".join(problems))
     descriptor_14 = sorted(profile_id for profile_id, version in base_registry.items()
                            if version == 14)
-    if descriptor_14 != EXPECTED_DESCRIPTOR_14_IDS:
-        raise SweepError("Phase 15 base descriptor-14 set differs from the four si-v3 IDs")
     head_ids = sorted(head_registry)
-    if allow_head_superset:
-        if not set(roster).issubset(head_ids):
-            raise SweepError("head registry is missing prior roster IDs: %s" %
-                             sorted(set(roster) - set(head_ids)))
-    elif head_ids != roster:
-        raise SweepError("Phase 16 requires exact head registry equality (missing=%s, extra=%s)"
-                         % (sorted(set(roster) - set(head_ids)),
-                            sorted(set(head_ids) - set(roster))))
 
     verify_path = os.path.join(ROOT, ARCHIVED_PHASE15_VERIFY)
     final_head_path = os.path.join(ROOT, ARCHIVED_PHASE15_HEAD)
@@ -713,7 +735,58 @@ def make_fixture_snapshot(invocation_dir, pins):
                 or sha256_file(target) != pin["sha256"]):
             raise SweepError("shared fixture snapshot changed while copying %s" % pin["name"])
         records.append(dict(pin))
-    return snapshot_dir, records, sha256_json(records)
+    snapshot_hash = sha256_json(records)
+    problems = fixture_snapshot_problems(pins, records, snapshot_hash)
+    if problems:
+        raise SweepError("fixture snapshot: " + "; ".join(problems))
+    return snapshot_dir, records, snapshot_hash
+
+
+def fixture_snapshot_problems(expected_records, observed_records, observed_digest):
+    """Check exact pinned membership, per-file metadata, and canonical snapshot digest."""
+    problems = []
+    expected_by_name = {}
+    observed_by_name = {}
+    for record in expected_records:
+        name = record.get("name")
+        if not name or name in expected_by_name:
+            problems.append("expected fixture records contain a missing or duplicate name")
+            continue
+        expected_by_name[name] = record
+    for record in observed_records:
+        name = record.get("name")
+        if not name or name in observed_by_name:
+            problems.append("observed fixture records contain a missing or duplicate name")
+            continue
+        observed_by_name[name] = record
+    expected_names = set(expected_by_name)
+    observed_names = set(observed_by_name)
+    if expected_names != observed_names:
+        problems.append("fixture snapshot membership differs (missing=%s, extra=%s)" %
+                        (sorted(expected_names - observed_names),
+                         sorted(observed_names - expected_names)))
+    for name in sorted(expected_names & observed_names):
+        if expected_by_name[name] != observed_by_name[name]:
+            problems.append("fixture snapshot pin differs for " + name)
+    expected_digest = sha256_json(expected_records)
+    if observed_digest != expected_digest:
+        problems.append("fixture snapshot digest differs from the manifest pins")
+    return problems
+
+
+def verify_fixture_snapshot(snapshot_dir, pins, expected_snapshot_digest):
+    """Re-read the shared files immediately before either probe consumes them."""
+    observed = []
+    for pin in pins:
+        path = os.path.join(snapshot_dir, pin["name"])
+        if not os.path.isfile(path) or os.path.islink(path):
+            return ["fixture snapshot is missing or non-regular: " + pin["name"]]
+        record = dict(pin)
+        record["size_bytes"] = os.path.getsize(path)
+        record["sha256"] = sha256_file(path)
+        observed.append(record)
+    problems = fixture_snapshot_problems(pins, observed, expected_snapshot_digest)
+    return problems
 
 
 def strict_output(lines, ids):
@@ -739,9 +812,14 @@ def strict_output(lines, ids):
             if key in comparison_keys:
                 duplicate_keys.append("candidate authored record")
             comparison_keys.add(key)
-            if tokens[2] != "4096" or not SHA256_PATTERN.fullmatch(tokens[3]):
+            try:
+                size_bytes = int(tokens[2])
+            except ValueError:
+                malformed.append("invalid authored candidate byte size")
+                continue
+            if size_bytes != 4096 or not SHA256_PATTERN.fullmatch(tokens[3]):
                 malformed.append("invalid authored candidate size or digest")
-            candidate = {"name": tokens[1], "size_bytes": int(tokens[2]),
+            candidate = {"name": tokens[1], "size_bytes": size_bytes,
                          "sha256": tokens[3]}
             continue
         if tokens[0] == "build":
@@ -922,6 +1000,8 @@ def initialize_invocation(receipt_value):
 
 def sweep_pair_strict(base, head, roster, roster_path, receipt_value,
                       allow_head_superset=False, invocation_argv=None):
+    if base != PHASE15_BASE:
+        raise SweepError("strict prior-profile sweep base must be the exact Phase 15 code head")
     invocation_dir, receipt_path, receipt_relative = initialize_invocation(receipt_value)
     roster_file = checked_path(roster_path, "roster path")
     roster_relative = os.path.relpath(roster_file, ROOT)
@@ -969,8 +1049,12 @@ def sweep_pair_strict(base, head, roster, roster_path, receipt_value,
         pins, manifest_hash, _source = fixture_pins()
         receipt["fixture_manifest_sha256"] = manifest_hash
         snapshot, snapshot_records, snapshot_hash = make_fixture_snapshot(invocation_dir, pins)
+        snapshot_problems = verify_fixture_snapshot(snapshot, pins, snapshot_hash)
+        if snapshot_problems:
+            raise SweepError("pre-use fixture snapshot: " + "; ".join(snapshot_problems))
         receipt["fixtures"] = snapshot_records
         receipt["fixture_snapshot_sha256"] = snapshot_hash
+        receipt["fixture_snapshot_path"] = os.path.relpath(snapshot, ROOT)
         receipt["authored_candidate"] = {
             "name": AUTHORED_CANDIDATE, "size_bytes": 4096,
             "source_sha256": source_hash,
@@ -1024,6 +1108,250 @@ def sweep_pair_strict(base, head, roster, roster_path, receipt_value,
         raise
 
 
+def committed_file_sha256(commit, relative):
+    done = git(["show", commit + ":" + relative], text=False)
+    if done.returncode != 0:
+        raise SweepError("cannot read committed source %s at %s" %
+                         (relative, commit[:12]))
+    return sha256_bytes(done.stdout)
+
+
+def portable_receipt(actual_receipt_path):
+    """Validate the private run against its artifacts and write portable evidence."""
+    actual_path = checked_path(actual_receipt_path, "actual receipt path")
+    actual_relative = os.path.relpath(actual_path, ROOT)
+    if not actual_relative.startswith(PHASE16_SWEEP_ROOT + os.sep):
+        raise SweepError("actual receipt must be under ignored build/phase16/sweep")
+    try:
+        with open(actual_path, "r", encoding="utf-8") as handle:
+            actual = json.load(handle)
+    except (OSError, json.JSONDecodeError) as error:
+        raise SweepError("actual private receipt cannot be read") from error
+    if actual.get("schema") != "t64.phase16-prior-sweep.v1" or actual.get("status") != "pass":
+        raise SweepError("actual private receipt is not a passing strict roster run")
+    if actual.get("phase15_base") != PHASE15_BASE:
+        raise SweepError("actual receipt does not bind the exact Phase 15 code head")
+    roster_record = actual.get("roster", {})
+    roster = roster_record.get("ids", [])
+    if roster_record.get("path") != "docs/evidence/phase16-prior-profile-roster.txt":
+        raise SweepError("actual receipt names a different roster file")
+    roster_file = os.path.join(ROOT, roster_record["path"])
+    current_roster = read_roster(roster_record["path"])
+    if (current_roster != roster or len(roster) != 29
+            or sha256_file(roster_file) != roster_record.get("sha256")):
+        raise SweepError("actual receipt roster differs from the committed Phase 15 roster")
+
+    source = actual.get("source", {})
+    base_source = source.get("base", {})
+    head_source = source.get("head", {})
+    base = base_source.get("commit")
+    head = head_source.get("commit")
+    if base != PHASE15_BASE or not BASE_PATTERN.fullmatch(head or ""):
+        raise SweepError("actual source commit identities are invalid")
+    if (source_tree_identity(base) != base_source
+            or source_tree_identity(head) != head_source):
+        raise SweepError("actual source tree identity differs from Git")
+    authority = check_roster_authority(roster, base, head, False)
+    if actual.get("roster_authority") != authority:
+        raise SweepError("actual receipt registry/archive authority differs from source")
+
+    pins, manifest_hash, _probe_source = fixture_pins()
+    if actual.get("fixture_manifest_sha256") != manifest_hash:
+        raise SweepError("actual fixture manifest differs from the current pinned manifest")
+    if actual.get("fixtures") != pins:
+        raise SweepError("actual fixture record set differs from the manifest pins")
+    invocation_dir = os.path.dirname(actual_path)
+    snapshot_dir = os.path.join(invocation_dir, "fixtures")
+    snapshot_hash = actual.get("fixture_snapshot_sha256")
+    snapshot_problems = verify_fixture_snapshot(snapshot_dir, pins, snapshot_hash)
+    if snapshot_problems:
+        raise SweepError("actual shared fixture snapshot: " + "; ".join(snapshot_problems))
+
+    driver_source_sha = committed_file_sha256(head, "scripts/digest-sweep.py")
+    probe_source_sha = committed_file_sha256(head, SWEEP_SOURCE)
+    if probe_source_sha != source.get("probe_source_sha256"):
+        raise SweepError("actual probe source digest differs from its committed source revision")
+    role_results = {}
+    role_lines = {}
+    for role, commit in (("base", base), ("head", head)):
+        result = actual.get(role, {})
+        if result.get("source") != source.get(role):
+            raise SweepError("%s role source identity differs from the run header" % role)
+        expected_build_identity = original_build_identity(commit)
+        if result.get("build_identity") != expected_build_identity:
+            raise SweepError("%s original build identity differs from source" % role)
+        if result.get("normalized_build_id") != FORCED_BUILD_ID:
+            raise SweepError("%s packet-bearing build identity is not normalized" % role)
+        raw_path = checked_path(result.get("raw_output", ""), "%s raw output" % role)
+        sorted_path = checked_path(result.get("sorted_output", ""), "%s sorted output" % role)
+        with open(raw_path, "r", encoding="utf-8") as handle:
+            raw_text = handle.read()
+        raw_lines = raw_text.splitlines()
+        parsed = strict_output(sorted_lines(raw_lines), roster)
+        if parsed["problems"]:
+            raise SweepError("%s raw output failed strict validation: %s" %
+                             (role, "; ".join(parsed["problems"])))
+        if result.get("coverage") != parsed["coverage"]:
+            raise SweepError("%s receipt coverage differs from its raw output" % role)
+        if result.get("coverage_check"):
+            raise SweepError("%s receipt contains a failed coverage check" % role)
+        normalized = "\n".join(sorted_lines(raw_lines)) + "\n"
+        with open(sorted_path, "r", encoding="utf-8") as handle:
+            if handle.read() != normalized:
+                raise SweepError("%s sorted output differs from raw output" % role)
+        tree_dirname = os.path.dirname(raw_path)
+        probe_path = os.path.join(tree_dirname, "sweep")
+        core_path = os.path.join(tree_dirname, "build", "core", "libt64_core.a")
+        artifacts = result.get("artifacts", {})
+        observed_artifacts = {
+            "probe_sha256": sha256_file(probe_path),
+            "core_archive_sha256": sha256_file(core_path),
+            "probe_source_sha256": probe_source_sha,
+            "raw_stdout_sha256": sha256_file(raw_path),
+            "sorted_output_sha256": sha256_file(sorted_path),
+        }
+        if artifacts != observed_artifacts:
+            raise SweepError("%s probe/core/output hashes differ from the actual artifacts" % role)
+        if result.get("authored_candidate") != parsed["authored_candidate"]:
+            raise SweepError("%s authored in-memory candidate record differs from raw output" % role)
+        role_results[role] = result
+        role_lines[role] = raw_lines
+
+    shared, differences, head_only, detail = compare(role_lines["base"], role_lines["head"])
+    comparison = {"shared": shared, "differences": differences,
+                  "head_only": head_only}
+    if comparison != actual.get("comparison") or differences or head_only:
+        raise SweepError("actual raw outputs do not match the passing comparison summary")
+    expected_raw_hashes = [
+        {"role": role, "sha256": role_results[role]["artifacts"]["raw_stdout_sha256"]}
+        for role in ("base", "head")
+    ]
+    if actual.get("raw_output_hashes_sorted") != expected_raw_hashes:
+        raise SweepError("actual raw output hash ledger is not sorted or does not match files")
+    host_tools = actual.get("host_tools", [])
+    if sorted(tool.get("name") for tool in host_tools) != sorted(
+            ["cmake", "ninja", "cc", "git", "tar", "python3"]):
+        raise SweepError("actual host tool identity set is incomplete")
+    if actual.get("build_policy", {}).get("normalized_packet_build_id") != FORCED_BUILD_ID:
+        raise SweepError("actual build policy does not retain the normalized packet build ID")
+
+    descriptor_14 = authority["descriptor_14_ids"]
+    authored_candidate = role_results["base"]["authored_candidate"]
+    if role_results["head"]["authored_candidate"] != authored_candidate:
+        raise SweepError("the two probes did not use identical authored candidate bytes")
+    raw_hashes = [
+        {"role": role,
+         "sha256": role_results[role]["artifacts"]["raw_stdout_sha256"]}
+        for role in ("base", "head")
+    ]
+    sorted_hashes = [
+        {"role": role,
+         "sha256": role_results[role]["artifacts"]["sorted_output_sha256"]}
+        for role in ("base", "head")
+    ]
+    def portable_role(role):
+        result = role_results[role]
+        return {
+            "source": result["source"],
+            "original_build_identity": result["build_identity"],
+            "normalized_packet_build_id": result["normalized_build_id"],
+            "native_core_archive_sha256": result["artifacts"]["core_archive_sha256"],
+            "probe_binary_sha256": result["artifacts"]["probe_sha256"],
+            "probe_source_sha256": result["artifacts"]["probe_source_sha256"],
+            "raw_output_sha256": result["artifacts"]["raw_stdout_sha256"],
+            "sorted_output_sha256": result["artifacts"]["sorted_output_sha256"],
+            "coverage": result["coverage"],
+        }
+
+    portable = {
+        "schema": "t64.phase16-prior-sweep.portable.v1",
+        "status": "pass",
+        "claim_scope": "Pre-change profile descriptor and machine digest continuity for the exact Phase 15 registered roster; not a hardware accuracy or compatibility claim.",
+        "authority": {
+            "phase15_base_commit": PHASE15_BASE,
+            "roster_count": len(roster),
+            "descriptor_14_ids": descriptor_14,
+            "archive_verification_sha256": authority["archive_verification_sha256"],
+            "archive_final_head_sha256": authority["archive_final_head_sha256"],
+            "head_registry_policy": authority["head_registry_policy"],
+        },
+        "roster": {
+            "path": roster_record["path"],
+            "sha256": roster_record["sha256"],
+            "ids": roster,
+        },
+        "source_revisions": {
+            "base": base_source,
+            "head": head_source,
+            "sweep_driver": {
+                "path": "scripts/digest-sweep.py",
+                "commit": head,
+                "sha256": driver_source_sha,
+            },
+            "probe_source": {
+                "path": SWEEP_SOURCE,
+                "commit": head,
+                "sha256": probe_source_sha,
+            },
+        },
+        "build": {
+            "policy": actual["build_policy"],
+            "host_tools": host_tools,
+            "normalized_packet_build_id": FORCED_BUILD_ID,
+        },
+        "fixtures": {
+            "manifest_path": FIXTURE_MANIFEST,
+            "manifest_sha256": manifest_hash,
+            "snapshot_sha256": snapshot_hash,
+            "snapshot_custody": "Private ignored build/phase16/sweep output; the portable record carries manifest pins, not ROM bytes.",
+            "files": pins,
+            "authored_candidate": {
+                "name": authored_candidate["name"],
+                "size_bytes": authored_candidate["size_bytes"],
+                "sha256": authored_candidate["sha256"],
+                "generated_in_memory": True,
+                "probe_source_sha256": probe_source_sha,
+            },
+        },
+        "base": portable_role("base"),
+        "head": portable_role("head"),
+        "raw_output_hashes_sorted": raw_hashes,
+        "sorted_output_hashes_sorted": sorted_hashes,
+        "comparison": comparison,
+        "checks": {
+            "source_and_tree_identities": "pass",
+            "phase15_roster_and_four_descriptor14_ids": "pass",
+            "same_manifest_pinned_fixture_snapshot": "pass",
+            "public_profile_hash_and_tick_zero_admission_for_each_id_on_each_tree": "pass",
+            "unique_observation_keys_and_exact_id_sets": "pass",
+            "normalized_build_identity": "pass",
+            "comparison": "pass",
+        },
+        "invocation": {
+            "argv": ["python3", "-B", "scripts/digest-sweep.py"] +
+                    actual.get("invocation", {}).get("argv", []),
+            "actual_receipt": actual_relative,
+            "actual_receipt_sha256": sha256_file(actual_path),
+            "private_raw_logs_directory": os.path.relpath(invocation_dir, ROOT),
+        },
+        "phase18_rerun": {
+            "purpose": "Run from the Phase 18 HEAD; keep the full prior 29-ID roster and allow only a registry superset.",
+            "command": "python3 -B scripts/digest-sweep.py --base %s --head HEAD --roster %s --receipt build/phase16/sweep/run-<fresh-invocation>/receipt.json --allow-head-registry-superset" %
+                       (PHASE15_BASE, roster_record["path"]),
+        },
+        "future_ownership": {
+            "phase17": "W5 descriptor ownership remains with Phase 17.",
+            "phase18": ["W1 qualification", "W3 qualification", "W4 documentation"],
+        },
+    }
+    output_path = os.path.join(ROOT, "docs", "evidence", "phase16-prior-sweep.json")
+    with open(output_path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(json.dumps(portable, sort_keys=True, indent=2) + "\n")
+    os.chmod(output_path, 0o644)
+    log("portable receipt: PASS (29 IDs per tree, 0 differences)")
+    return 0
+
+
 def sweep_pair(base_spec, head_spec, head_extra, cache=None):
     """Build, run and compare two trees; return (shared, differences, head_only)."""
     base_ids = list(SHIPPED_IDS)
@@ -1073,6 +1401,7 @@ def main(argv):
     parser.add_argument("--roster")
     parser.add_argument("--receipt")
     parser.add_argument("--allow-head-registry-superset", action="store_true")
+    parser.add_argument("--portable-from")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--selftest-roster", action="store_true")
     try:
@@ -1083,6 +1412,12 @@ def main(argv):
         problems = constant_problems()
         if problems:
             raise SweepError("constants: " + "; ".join(problems))
+        if args.portable_from:
+            if (args.base or args.head or args.head_extra_id or args.roster
+                    or args.receipt or args.allow_head_registry_superset
+                    or args.selftest or args.selftest_roster):
+                raise SweepError("--portable-from takes no other option")
+            return portable_receipt(args.portable_from)
         if args.selftest:
             if (args.base or args.head or args.head_extra_id or args.roster
                     or args.receipt or args.allow_head_registry_superset
@@ -1157,29 +1492,165 @@ def read_roster(path):
         raise SweepError("roster cannot be read as UTF-8") from error
 
 
-def fixture_snapshot_problems(expected_records, observed_records, observed_digest):
-    """RED test placeholder, replaced by the shared snapshot guard."""
-    return []
-
-
 def selftest_roster():
     """Assert that strict roster and fixture snapshot guards fail closed."""
     ok = True
-    actual = parse_roster_lines(["profile-a", "profile-b"])
-    if actual != ["profile-a", "profile-b"]:
-        log("selftest-roster: FAIL exact roster parsing: %r" % actual)
-        ok = False
-    else:
-        log("selftest-roster: PASS exact roster parsing")
+    def check(name, condition):
+        nonlocal ok
+        log("selftest-roster: %s: %s" % (name, "PASS" if condition else "FAIL"))
+        ok = ok and condition
+
+    ids = read_roster(os.path.join("docs", "evidence",
+                                   "phase16-prior-profile-roster.txt"))
+    check("sorted unique roster parsing",
+          parse_roster_lines(ids) == ids and len(ids) == 29)
+    try:
+        parse_roster_lines(["profile-a", "profile-a"])
+        duplicate_refused = False
+    except SweepError:
+        duplicate_refused = True
+    check("duplicate roster ID refused", duplicate_refused)
+    try:
+        parse_roster_lines(["profile-b", "profile-a"])
+        unordered_refused = False
+    except SweepError:
+        unordered_refused = True
+    check("unsorted roster refused", unordered_refused)
+
+    synthetic_registry = {profile_id: 13 for profile_id in ids}
+    for profile_id in EXPECTED_DESCRIPTOR_14_IDS:
+        synthetic_registry[profile_id] = 14
+    check("exact base and head registries accepted",
+          not registry_set_problems(ids, synthetic_registry,
+                                    dict(synthetic_registry), False))
+    missing_si_v3 = EXPECTED_DESCRIPTOR_14_IDS[0]
+    missing_base = dict(synthetic_registry)
+    del missing_base[missing_si_v3]
+    check("missing si-v3 base ID refused",
+          bool(registry_set_problems(ids, missing_base,
+                                     dict(synthetic_registry), False)))
+    missing_head = dict(synthetic_registry)
+    del missing_head[missing_si_v3]
+    check("missing si-v3 head ID refused",
+          bool(registry_set_problems(ids, synthetic_registry,
+                                     missing_head, False)))
+    substituted = dict(synthetic_registry)
+    del substituted[missing_si_v3]
+    substituted["unknown-profile-v1"] = 14
+    check("unknown registry substitution refused",
+          bool(registry_set_problems(ids, substituted,
+                                     dict(synthetic_registry), False)))
+    superset = dict(synthetic_registry)
+    superset["new-phase18-profile-v1"] = 15
+    check("head-only registry extra refused in Phase 16",
+          bool(registry_set_problems(ids, synthetic_registry, superset, False)))
+    check("Phase 18 head registry superset accepted",
+          not registry_set_problems(ids, synthetic_registry, superset, True))
+
+    def digest(label):
+        return hashlib.sha256(label.encode("ascii")).hexdigest()
+
+    def synthetic_lines(roster, no_admission=None, omit_ids=None,
+                        unknown_substitution=False):
+        no_admission = no_admission or {}
+        omit_ids = set(omit_ids or ())
+        lines = ["build %s" % FORCED_BUILD_ID,
+                 "candidate authored-4k 4096 %s" % digest("authored")]
+        for profile_id in roster:
+            if profile_id in omit_ids:
+                continue
+            lines.append("profile %s %s" %
+                         (profile_id, digest("profile:" + profile_id)))
+            if profile_id in no_admission:
+                mode = no_admission[profile_id]
+                if mode == "skip":
+                    lines.append("skip %s audio-pcm.z64 refused" % profile_id)
+                else:
+                    lines.append("stop %s audio-pcm.z64 16 1 2 0" % profile_id)
+                continue
+            lines.append("%s audio-pcm.z64 0 %s" %
+                         (profile_id, digest("admit:" + profile_id)))
+            lines.append("%s audio-pcm.z64 16 %s" %
+                         (profile_id, digest("tick16:" + profile_id)))
+        if unknown_substitution:
+            unknown = "unknown-profile-v1"
+            lines.append("profile %s %s" % (unknown, digest("profile:" + unknown)))
+            lines.append("%s audio-pcm.z64 0 %s" %
+                         (unknown, digest("admit:" + unknown)))
+        return lines
+
+    full_lines = synthetic_lines(ids)
+    full_result = strict_output(full_lines, ids)
+    check("complete public digest and admission rows accepted",
+          not full_result["problems"] and len(full_result["coverage"]) == 29)
+    malformed_candidate = list(full_lines)
+    candidate_index = next(i for i, line in enumerate(malformed_candidate)
+                           if line.startswith("candidate authored-4k "))
+    malformed_candidate[candidate_index] = "candidate authored-4k not-a-size %s" % digest("authored")
+    check("malformed in-memory candidate identity refused",
+          bool(strict_output(malformed_candidate, ids)["malformed"]))
+    base_missing_result = strict_output(
+        synthetic_lines(ids, omit_ids={missing_si_v3}), ids)
+    head_missing_result = strict_output(
+        synthetic_lines(ids, omit_ids={missing_si_v3}), ids)
+    check("omitted si-v3 output refused on either tree",
+          bool(base_missing_result["missing_profile_ids"])
+          and bool(head_missing_result["missing_admission_ids"]))
+
+    no_admission = synthetic_lines(
+        ids, no_admission={EXPECTED_DESCRIPTOR_14_IDS[0]: "skip",
+                           EXPECTED_DESCRIPTOR_14_IDS[1]: "stop"})
+    no_admission_result = strict_output(no_admission, ids)
+    check("skip and stop without tick-zero witness refused",
+          set(no_admission_result["missing_admission_ids"]) ==
+          set(EXPECTED_DESCRIPTOR_14_IDS[:2]))
+
+    duplicated = full_lines + [next(line for line in full_lines
+                                    if line.startswith(ids[0] + " audio-pcm.z64 0 "))]
+    duplicate_result = strict_output(duplicated, ids)
+    check("duplicate comparison row refused", bool(duplicate_result["duplicate_keys"]))
+    substituted_lines = synthetic_lines(ids, omit_ids={missing_si_v3},
+                                        unknown_substitution=True)
+    substituted_result = strict_output(substituted_lines, ids)
+    check("unknown observed ID cannot substitute for prior ID",
+          missing_si_v3 in substituted_result["missing_profile_ids"]
+          and "unknown-profile-v1" in substituted_result["unexpected_ids"])
+
+    base_lines = full_lines
+    changed_profile_lines = list(full_lines)
+    profile_prefix = "profile %s " % ids[0]
+    profile_index = next(i for i, line in enumerate(changed_profile_lines)
+                         if line.startswith(profile_prefix))
+    changed_profile_lines[profile_index] = profile_prefix + digest("changed-profile")
+    changed_profile_diffs = compare(base_lines, changed_profile_lines)[1]
+    changed_checkpoint_lines = list(full_lines)
+    checkpoint_prefix = "%s audio-pcm.z64 16 " % ids[0]
+    checkpoint_index = next(i for i, line in enumerate(changed_checkpoint_lines)
+                            if line.startswith(checkpoint_prefix))
+    changed_checkpoint_lines[checkpoint_index] = checkpoint_prefix + digest("changed-tick")
+    changed_checkpoint_diffs = compare(base_lines, changed_checkpoint_lines)[1]
+    check("changed profile descriptor digest differs",
+          changed_profile_diffs > 0)
+    check("changed checkpoint digest differs",
+          changed_checkpoint_diffs > 0)
+    head_extra_lines = full_lines + [
+        "profile new-phase18-profile-v1 %s" % digest("new profile"),
+    ]
+    head_extra_result = strict_output(head_extra_lines, ids)
+    check("one-sided observed extra refused",
+          bool(head_extra_result["unexpected_ids"])
+          and compare(base_lines, head_extra_lines)[2] > 0)
+
     expected = [{"name": "fixture.z64", "size_bytes": 4,
                  "sha256": "a" * 64}]
     mutated = [{"name": "fixture.z64", "size_bytes": 4,
                 "sha256": "b" * 64}]
-    if fixture_snapshot_problems(expected, mutated, sha256_json(expected)):
-        log("selftest-roster: PASS mutated fixture pin refused")
-    else:
-        log("selftest-roster: FAIL mutated fixture pin accepted")
-        ok = False
+    check("mutated fixture pin refused",
+          bool(fixture_snapshot_problems(expected, mutated, sha256_json(expected))))
+    check("mutated fixture snapshot digest refused",
+          bool(fixture_snapshot_problems(expected, expected, digest("wrong snapshot"))))
+    check("exact fixture snapshot accepted",
+          not fixture_snapshot_problems(expected, expected, sha256_json(expected)))
     log("selftest-roster: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
