@@ -1,0 +1,505 @@
+{
+  "schema": "t64.phase16-wave-review.v1",
+  "implementation_wave": 5,
+  "base_commit": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+  "reviewed_commit": "c345f56cc75e89ff72fddd3a704266e815e5689e",
+  "reviewed_tree": "ae257fed1fba92683129a55b804061385e8e5d3a",
+  "reviewer": {
+    "identity": "Codex independent reviewer (Phase 16 Wave 5)",
+    "independence": "Did not implement Plan 16-04. Reviewed the exact committed interval and retained local evidence."
+  },
+  "reviewed_at_utc": "2026-12-05T05:53:29Z",
+  "verdict": "pass",
+  "open_blockers": [],
+  "findings": [],
+  "changed_paths": [
+    ".planning/ROADMAP.md",
+    ".planning/STATE.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-03-SUMMARY.md",
+    ".planning/phases/16-audited-guest-build-and-first-run/16-07-SUMMARY.md",
+    "docs/evidence/phase16-first-attempt.json",
+    "docs/evidence/phase16-first-run.md",
+    "docs/evidence/phase16-review-wave-3.json"
+  ],
+  "range": {
+    "from_exclusive": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+    "through_inclusive": "c345f56cc75e89ff72fddd3a704266e815e5689e",
+    "ancestry_confirmed": true,
+    "commit_count": 8,
+    "commits": [
+      {
+        "hash": "2b35c74447e53b1934c16feeaadd9bc7c5c73eae",
+        "message": "docs(16-03): complete custom guest build plan"
+      },
+      {
+        "hash": "2042aba0d5975ff22e4e92cfe4b19d064eb7ba39",
+        "message": "docs(16): record sealed custom guest build"
+      },
+      {
+        "hash": "a05707ef1abc3d98d5f8221976cc9a294927a40d",
+        "message": "docs(16-07): record independent Wave 3 build review"
+      },
+      {
+        "hash": "2d3d6a03a91282cc641c437a6594fb9cba0fcf4f",
+        "message": "docs(16-07): seal reviewed pre-use gate"
+      },
+      {
+        "hash": "0f385112c51643d96ec26d8dd1e5eb6632f34d56",
+        "message": "docs(16-07): complete independent build review plan"
+      },
+      {
+        "hash": "b31c45d9dacababf54892f83ae75c4e7e60a1c4d",
+        "message": "docs(16): release first supervised attempt"
+      },
+      {
+        "hash": "e921abf8d1bd346c58aecbe78cb22950a9913e3d",
+        "message": "docs(16-04): seal first guest attempt"
+      },
+      {
+        "hash": "c345f56cc75e89ff72fddd3a704266e815e5689e",
+        "message": "docs(16-04): verify offline ROM reproduction"
+      }
+    ],
+    "implementation_commits": {
+      "16-04": [
+        "e921abf8d1bd346c58aecbe78cb22950a9913e3d",
+        "c345f56cc75e89ff72fddd3a704266e815e5689e"
+      ]
+    },
+    "scratch_archive": {
+      "method": "git archive at both exact commits, extracted into separate task-owned directories; inspected content and compared the archive filesystem path set",
+      "patch_sha256": "21681ff75c21275185b8aff99a66209d7ac7b339e7d7491d43cfa4488d28bb99",
+      "name_status_sha256": "0271c9abf82aff35ec2d6770ac772f359734c5ab446891f22b5d5deb82f168e4",
+      "git_changed_path_count": 7,
+      "archive_changed_path_count": 7,
+      "filesystem_diff_matches_git_inventory": true,
+      "cleanup_verified": true
+    }
+  },
+  "first_attempt_sha256": "114369b6b9bb853ae6b01fe988004a93e4ae05e767128fee7d6baabaad519d47",
+  "review_receipts": {
+    "wave_1": {
+      "receipt_sha256": "e4f70361b8d28685cb6d7f3ffaea381074702f5b83968a8ef79321afedf4fdea",
+      "reviewed_commit": "0cf8f5f34cae9ac3bc4ea7575f91146e61629a35",
+      "reviewed_tree": "16b7f3d61517f89efea600a3563f314c8c13b082",
+      "verdict": "pass",
+      "open_blockers": []
+    },
+    "wave_3": {
+      "receipt_sha256": "d65f735c6db9eb47a989aff82a1ab9b6cb9e0092ce09454e6e6a74d5073146ec",
+      "reviewed_commit": "d3ef69e2a39dbce9e9b7278194e11047c1191457",
+      "reviewed_tree": "1939adcb32a2f5a019ddc7d42dfc74ba6adafe2b",
+      "verdict": "pass",
+      "open_blockers": []
+    }
+  },
+  "boot": {
+    "boot_elf": {
+      "bytes": 11176,
+      "map_sha256": "991cfa9aeb033d83d526637aceb67cbf9bf7e151faee456706c9897996d0d483",
+      "sha256": "80a94e273ea5561309cbee6c0554dd57fdb42517857cb32c8791f7259dc68f15"
+    },
+    "boot_ranges": [
+      {
+        "bytes": 2700,
+        "name": "IPL3 DMEM stage including cartridge header",
+        "offset": 0,
+        "sha256": "f492f8a48164f2dba7bd3f6357534fd2a92f2d9dfd9aba42fae943ebdc36c8f5"
+      },
+      {
+        "bytes": 8,
+        "name": "IPL3 signature",
+        "offset": 4088,
+        "sha256": "72a42df47baa33ba70d61f0bdc6cff6d4044fd1327961376b2053207e2f68d2d"
+      },
+      {
+        "bytes": 64,
+        "name": "iQue trampoline",
+        "offset": 4096,
+        "sha256": "78bb63e497adbaeb45eb6a0e20b34ff77c9671333a8db149918803ab83f9c016"
+      },
+      {
+        "bytes": 1424,
+        "name": "loader stage 2/3",
+        "offset": 4160,
+        "sha256": "22272476012555f62d16c8caa9c54549d030b3edd1ab059070df10941bcff418"
+      }
+    ],
+    "header_input": {
+      "bytes": 5584,
+      "sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9"
+    },
+    "header_variable": "N64_ROM_HEADER",
+    "ipl3_payload": {
+      "bytes": 5520,
+      "offset": 64,
+      "sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631"
+    },
+    "loader_path": "build/phase16/intake/sdk-fontfree/boot/loader.c",
+    "loader_sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552",
+    "objects": [
+      {
+        "object": "sdk/boot/build/entropy.o",
+        "object_bytes": 1524,
+        "object_sha256": "6a678a4a4a91ecd55980763c2a0dbc31fa6b5d438b6a1a027451039dc0b2a5a2",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/entropy.c",
+        "source_bytes": 1547,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "a1a88ca359593e849b04fc497b9affd83c18846f428ea2238fa53284c9be9543"
+      },
+      {
+        "object": "sdk/boot/build/ipl3.o",
+        "object_bytes": 3092,
+        "object_sha256": "ba33ff06da9b3e8cbd516bacc972aaeb50ae2140ef9e0d4cb1b02b6a5fc7562b",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/ipl3.c",
+        "source_bytes": 14226,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "3e3222951a096130c2628fa80110612c1ae5e4ee3b612c5b59e83aa37537f4dc"
+      },
+      {
+        "object": "sdk/boot/build/ique_trampoline.o",
+        "object_bytes": 1032,
+        "object_sha256": "d83aedadcd62191bb3ef6a5bb57c8434c4df88e10ca3e5289a4c52d90efdc86c",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/ique_trampoline.S",
+        "source_bytes": 1748,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "c858ba2c84336b0a6b2c830a4adb112cc797f677afc793fe36e6e42a9c9273aa"
+      },
+      {
+        "object": "sdk/boot/build/loader.o",
+        "object_bytes": 3396,
+        "object_sha256": "bc648d98def34cd8cee1a4964f13b1622228ed85c2e47a799d6b6d1262147612",
+        "rights": "pinned libdragon root Unlicense; font-free derived loader used",
+        "source": "build/phase16/intake/sdk-fontfree/boot/loader.c (staged at sdk/boot/loader.c)",
+        "source_bytes": 11217,
+        "source_rights_basis": "derived from pinned boot source under The Unlicense; glyph table/text removed",
+        "source_sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552"
+      },
+      {
+        "object": "sdk/boot/build/minidragon.o",
+        "object_bytes": 1264,
+        "object_sha256": "83735e82fcccdb05f6bc26d27a6cece763db49d0b21a7d3e6b6c9db2dcd41914",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/minidragon.c",
+        "source_bytes": 325,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "568c20e530b8f32157aa589f7cfb491bf8228a6aa73a0959eab040d6db899aeb"
+      },
+      {
+        "object": "sdk/boot/build/rdram.o",
+        "object_bytes": 3936,
+        "object_sha256": "2cd5f36c5d6fd7e7d4521b8d50b23292e1045f009fbc89ae3249031e3b7e34bb",
+        "rights": "pinned libdragon root Unlicense; private local build only",
+        "source": "sdk/boot/rdram.c",
+        "source_bytes": 19168,
+        "source_rights_basis": "root-unlicense-boot-source-cleared-private-local-fontless-route",
+        "source_sha256": "434e29377c6444f1128841d54ccba0ef6a6e663567546720cbd12fa3e62883a1"
+      }
+    ],
+    "packaged_header": {
+      "bytes": 5584,
+      "sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f"
+    },
+    "route": "source-derived-fontfree",
+    "stock_default_inputs": "excluded"
+  },
+  "first_run": {
+    "intent_created_utc": "2026-12-05T04:55:44.877870Z",
+    "case_id": "standard-libdragon-first-attempt",
+    "case_role": "single-local-candidate-attempt",
+    "run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "phase_local_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "candidate_rom": {
+      "bytes": 131072,
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "matches_run_binding": true,
+      "matches_phase_local_manifest": true
+    },
+    "limits": {
+      "guest_tick_cap": 600000,
+      "wall_ms": 30000
+    },
+    "supervisor": {
+      "real_mode": true,
+      "exit_code": 1,
+      "signal": null
+    },
+    "result": {
+      "sha256": "cfd99ff6440e0ada3b6772da350fdbeed561a20ec77f36fa78830bb6b8763e74",
+      "checker_exit_code": 0,
+      "schema": "t64.result",
+      "schema_version": 2,
+      "outcome": "harness-error",
+      "detail": "refusal",
+      "guest_stop_kind": "refused",
+      "guest_tick": 0,
+      "instruction_count": 0,
+      "bound_tick": 600000,
+      "null_prelaunch_identity_fields": [
+        "build_id",
+        "fixture_id",
+        "fixture_sha256",
+        "input_digest",
+        "ipl3_payload_sha256",
+        "ipl3_sha256",
+        "log_sha256",
+        "profile_digest",
+        "profile_id",
+        "source_revision",
+        "state_digest"
+      ]
+    },
+    "classification": {
+      "kind": "prelaunch-exact-fixture-identity-refusal",
+      "candidate_sha256_in_compiled_fixture_table": false,
+      "candidate_is_regular_file": true,
+      "candidate_bytes": 131072,
+      "maximum_fixture_bytes": 67108864,
+      "input_snapshot": "not-reached",
+      "runner_launch": "not-started",
+      "run_meta": "not-produced",
+      "guest_capture": "not-produced",
+      "source_basis": "The production supervisor hashes and looks up exact file size plus SHA-256 before input preparation and child launch; the candidate identity is absent from runner/t64_real_fixture.c."
+    },
+    "raw_capture_hashes": {
+      "intent_sha256": "68f55069e5d204769855d4d75e007d480812a7200f8506b8788ffd9c3591ed69",
+      "process_status_sha256": "146b74cc2d03a930fa9693d40e0b78fee3297005dc90a34b081960e225bdd47b",
+      "capture_manifest_sha256": "09367b057b5afce105b31639fc5e17184b0a2e2300ae19bfaf76fcb90765e583",
+      "result_sha256": "cfd99ff6440e0ada3b6772da350fdbeed561a20ec77f36fa78830bb6b8763e74",
+      "run_meta_present": false,
+      "guest_capture_present": false,
+      "supervisor_stdout_bytes": 0,
+      "supervisor_stderr_bytes": 0
+    },
+    "attempt_repeated_or_replaced": false,
+    "local_evidence_only": true
+  },
+  "registered_hello_control": {
+    "case_id": "registered-hello-entry-control",
+    "classification": "positive registered harness-entry control; not the candidate boot path",
+    "fixture_id": "hello-openipl3",
+    "profile_id": "ntsc-cart-4m-openipl3-warm-v1",
+    "guest_tick_cap": 530500,
+    "wall_ms_cap": 30000,
+    "outcome": "pass",
+    "detail": "positive-match",
+    "guest_tick": 530438,
+    "instruction_count": 530437,
+    "supervisor_exit_code": 0,
+    "runner_exit_code": 0,
+    "checker_exit_code": 0,
+    "expected_capture_sha256": "86594505bea53c9843f9eaf07e4cf0121cbe0055670324674fd8385c88ffd18e",
+    "observed_capture_sha256": "86594505bea53c9843f9eaf07e4cf0121cbe0055670324674fd8385c88ffd18e",
+    "control_result_sha256": "2b74a982328836856c04e4da9dfabaaf6944673de07193efdbee17ac2b0de105",
+    "saved_command_matches_caps": true
+  },
+  "reproduction": {
+    "reviewer_rebuilt_or_reran_guest": false,
+    "recorded_reproduction": {
+      "independent_stage": true,
+      "image_id": "sha256:7d95db24dde3481619581f7e0b06b1aaa57d1aab2cf0e1da0521c5309a308212",
+      "image_platform": "linux/amd64",
+      "image_repository_digest": "catthehacker/ubuntu@sha256:51fdb5d2f9f4c747cf3966512cd691a090792517d77a22b33b928fad231ff790",
+      "pull": "never",
+      "network": "none",
+      "container_root": "read-only",
+      "package_exit_code": 0,
+      "build_driver_sha256": "79830732acf2a4ddb3c1973944599f8de1b41eea2266b65940518e28dd0ad45d",
+      "package_driver_sha256": "7805e8092cb5387f0a96b3440849803267497c040f35fff6782d89df157991de",
+      "sdk_revision": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+      "sdk_lock_sha256": "287026069f3b29ce229285b88b70de1f2749169439c6ccaefea7579f3a6de4ee",
+      "n64_mk_sha256": "7a3aa19e4d2f4aa145b503bf757d59eadb908c6b984c99a4d729f909cf8b7a43",
+      "toolchain_package_sha256": "fac8e6572493a66468b7d45df41b042f90b1a630ec96aa218bd5fb1f320a0a4d",
+      "compiler_sha256": "69b0982faffa31a1ec38a881048427cd9b011cd23f3356050a393d588419dfff",
+      "n64tool_source_sha256": "cdd6dca2fa4b9d71895a439000cbd23b132bbd25d8b8cff22fb09e019c846f7e",
+      "n64tool_binary_sha256": "e7fb4cbaedea1373cb92510cf8fa86d9b6094086d438c48633e4ad8aabf4f7b4",
+      "guarded_n64tool_wrapper_sha256": "8262761bdedb1614d00118cff89b8e5d48a21e03493e91a518d0ec8a6b1f9a1b",
+      "n64elfcompress_sha256": "dd5449e39e123aa994d4d3ff812d8cec7001ce1b1d448536cf86745f218a9d70",
+      "n64sym_sha256": "45d692518aa7e59bb16d8809720c489032d45f1f50222efa035fc78759a6b3ab",
+      "normalized_tool_identity_logs_match": true,
+      "tool_identity_log_note": "Only shell xtrace pipeline-line ordering differs; normalized image, version, and tool hash records match."
+    },
+    "artifact_identity_list_sha256": "e39314d00668e640a67b6f20f4d56db0025eb5c60c889057c31c6e9d0c618eb5",
+    "identity_lists_byte_identical": true,
+    "artifacts": [
+      {
+        "name": "source-derived custom font-free header",
+        "bytes": 5584,
+        "sha256": "227b557741d3c958ffb5918602d90490dc0b3dba990b3d9cc4bf48f9b0239ee9",
+        "matches": true
+      },
+      {
+        "name": "boot ELF",
+        "bytes": 11176,
+        "sha256": "80a94e273ea5561309cbee6c0554dd57fdb42517857cb32c8791f7259dc68f15",
+        "matches": true
+      },
+      {
+        "name": "boot map",
+        "bytes": 7276,
+        "sha256": "991cfa9aeb033d83d526637aceb67cbf9bf7e151faee456706c9897996d0d483",
+        "matches": true
+      },
+      {
+        "name": "guest ELF",
+        "bytes": 520600,
+        "sha256": "5c5b73bda02f540d3c074f6d3352ea8d4bde327836ac24d7a16c432c4fcb9cc1",
+        "matches": true
+      },
+      {
+        "name": "compressed guest ELF",
+        "bytes": 79416,
+        "sha256": "2e3e989912ece003292b2829c2758a7fba6b253f6d7d65a6b17464d876e542c1",
+        "matches": true
+      },
+      {
+        "name": "guest symbols",
+        "bytes": 32014,
+        "sha256": "c43a2accf42f38fb19fa453caacedf75ba2bf39be540d106a6c6eeab884694da",
+        "matches": true
+      },
+      {
+        "name": "guest map",
+        "bytes": 481692,
+        "sha256": "1296a27ea6bec1c2f699ff7093e39136db7dbadc2f9b59282b34cf8df8cd5cb0",
+        "matches": true
+      },
+      {
+        "name": "canonical z64 ROM",
+        "bytes": 131072,
+        "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+        "matches": true
+      }
+    ],
+    "packager_argv": {
+      "header_variable": "N64_ROM_HEADER",
+      "header_argument_count": 1,
+      "header_argument": "fontfree-ipl3.z64",
+      "actual_compiler_include": "build/phase16/reproduction/placeholder/ipl3.h",
+      "placeholder_bytes": 52,
+      "placeholder_sha256": "f033a708c96ee6d2c08e6f15323006b771baf7c10f4e72a8597c6997c47bda09",
+      "placeholder_has_payload": false,
+      "packaged_header_prefix_sha256": "c60c55adba794918e7a787016cdd197b3b0794b4de1000869a6ae3b75be1f93f",
+      "embedded_ipl3_sha256": "9d1321cfa543df2b4979f7129340dd45ae28a836b8ea3b934c41f5990a173631",
+      "compile_time_placeholder_was_packaged": false
+    }
+  },
+  "custody": {
+    "manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "entry_count": 1,
+    "entry_id": "phase16-libdragon-guest",
+    "payload_path_present": false,
+    "distribution": [
+      "local-only"
+    ],
+    "registered": false,
+    "runtime_profile_id": null,
+    "rom_and_elf_committed": false,
+    "raw_attempt_evidence_local_only": true,
+    "linked_member_count": 168,
+    "linked_rights_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197"
+  },
+  "prior_profile_sweep": {
+    "portable_evidence_sha256": "ac10c43824795c10a0ccca32a1dc2f7111819668c9ff6025449ee795ed882064",
+    "actual_raw_receipt_sha256": "8321e651ccb07beea2c8b8e63bc15bbe1bb7a7fe927190b9d22ab52f8a149a46",
+    "phase15_base_commit": "00fd12eabc26a86b1166d5126ff9a836f43cbf53",
+    "implementation_head": "dfdc46652dd6d8b554682712a0f6d07c569081cf",
+    "roster_count": 29,
+    "base_coverage_rows": 29,
+    "head_coverage_rows": 29,
+    "base_missing_profile_ids": 0,
+    "head_missing_profile_ids": 0,
+    "base_missing_tick_zero_admission_ids": 0,
+    "head_missing_tick_zero_admission_ids": 0,
+    "base_raw_output_sha256": "4046aff850bb5f5acf46a9fa6bdbf9ab5eb5738b1117c4a116d83cd168620ffe",
+    "head_raw_output_sha256": "4046aff850bb5f5acf46a9fa6bdbf9ab5eb5738b1117c4a116d83cd168620ffe",
+    "comparison": {
+      "shared": 2763,
+      "differences": 0,
+      "head_only": 0
+    },
+    "claim_scope": "Descriptor and machine-digest continuity for the exact Phase 15 roster; no hardware accuracy or compatibility claim."
+  },
+  "frozen_surfaces": {
+    "production_source_paths_changed": 0,
+    "result_v2_changed": false,
+    "profile_registry_changed": false,
+    "root_fixture_manifest_git_blob": "75e8ac926739271ab46c1bc003bbcf295bb6219b",
+    "root_fixture_manifest_stable": true,
+    "oracle_authority_checker_git_blob": "cc406785c29f5253ba996a14fb10c315e67b2efe",
+    "oracle_authority_receipt_git_blob": "7da326483c3f4b05590f1e93e0ac0168caa2ac14",
+    "oracle_request_sha256": "75f2b651394825ade3a2661950b889522a59b03e2fbc21c65c70f271adda2779",
+    "oracle_identity_stable": true,
+    "root_fixture_manifest_changed_paths": false
+  },
+  "checks": [
+    {
+      "id": "range-and-complete-inventory",
+      "status": "pass",
+      "detail": "The exact eight-commit interval was reviewed from separate git archive trees. All seven archive filesystem differences equal the Git name-status inventory; none is production source."
+    },
+    {
+      "id": "first-attempt-original-and-classification",
+      "status": "pass",
+      "detail": "The receipt hash and raw intent, process-status, result, and capture-manifest hashes match retained files. Supervisor exit was 1; result-v2 says harness-error/refusal, guest stop refused, tick and instruction count zero. Exact size and SHA-256 identity is absent from the compiled fixture table, so this is a prelaunch refusal, not a guest failure or pass."
+    },
+    {
+      "id": "registered-hello-control",
+      "status": "pass",
+      "detail": "The saved production --real invocation used the registered hello fixture with 530500 guest ticks and 30000 ms caps. It passed positive-match at tick 530438 and matched the independent 30-byte capture."
+    },
+    {
+      "id": "boot-and-binding-identities",
+      "status": "pass",
+      "detail": "The candidate ROM, source-derived loader, custom header, packaged prefix, embedded IPL3 span, boot ELF and map rehash to the run binding. The exact boot object in this report is byte-for-byte JSON-equal to the first-attempt and Wave 3 records."
+    },
+    {
+      "id": "offline-reproduction-and-producers",
+      "status": "pass",
+      "detail": "The retained separate offline reproduction exited 0. All eight generated artifact identities match the original and the artifact identity lists match. Rehashed the pinned toolchain package, build/package drivers, n64.mk, packager, compressor and symbol tool; normalized producer records match."
+    },
+    {
+      "id": "font-free-header-route",
+      "status": "pass",
+      "detail": "The source-derived font-free loader is bound. N64_ROM_HEADER supplied exactly one custom header to the packager. The only compile-time ipl3.h include is a 52-byte no-payload placeholder; the packaged prefix and embedded IPL3 match the custom-header route, not placeholder bytes."
+    },
+    {
+      "id": "local-only-custody",
+      "status": "pass",
+      "detail": "The phase manifest has one local-only, unregistered entry with no payload path and null runtime profile. ROM, ELF and raw attempt evidence remain ignored local outputs and were not committed."
+    },
+    {
+      "id": "prior-29-profile-proof",
+      "status": "pass",
+      "detail": "The portable W2 receipt matches its retained raw receipt and outputs. Each exact base and head has 29 profile hashes and admitted tick-zero witnesses; neither misses a profile or admission. Both raw outputs hash equally; 2763 observations are shared with zero differences and zero head-only rows."
+    },
+    {
+      "id": "earlier-review-gates",
+      "status": "pass",
+      "detail": "Wave 1 and Wave 3 receipts are present, pass with no blockers, and their receipt hashes, reviewed commits and tree identities match."
+    },
+    {
+      "id": "frozen-surfaces-and-oracle-identity",
+      "status": "pass",
+      "detail": "No production source, result-v2, profile registry, root fixture manifest, oracle-authority checker or authority receipt changed. Root fixture and oracle identities remain stable."
+    },
+    {
+      "id": "rights-provenance-and-pii",
+      "status": "pass",
+      "detail": "The pre-commit tree scans passed: rights and PII scans reported zero findings; provenance checked 57 copy entries with zero errors."
+    },
+    {
+      "id": "first-attempt-custody",
+      "status": "pass",
+      "detail": "The original attempt directory has one retained intent/result; run.meta and guest.log are absent as recorded. No guest or supervisor was run during review, and the original was not replaced."
+    }
+  ],
+  "phase_close_gate": {
+    "status": "pending",
+    "required_implementation_waves": [1, 3, 5],
+    "note": "Wave 5 review is complete. Final cross-wave receipt and exact tree checks are the next Plan08 task."
+  }
+}
