@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 16 of 16
-Status: Phase complete — ready for verification
-Last activity: 2026-12-09 — Phase 17 execution started
+Status: Gaps found (3/4), third verification. Attempt 05 proved the stage-2 DMA transfer is byte-correct (transferred digest equals the sealed `8fb676da…`); the block is the observer's own PI step-state sub-check reading 0 where it needs 4.
+Last activity: 2026-12-09 — Phase 17 re-verification recorded gaps_found after PI-completion isolation
 
 Progress: [███░░░░░░░] 33%
 
@@ -132,8 +132,12 @@ Resume file: None
 
 ## Operator Next Steps
 
-Attempt 04 is the corrected-observer guest launch: it reached `prepared-ipl3-entry` and `ipl3-first-retire`, retired 529,523 instructions, and the observer accepted the real stage-2 DMA issue and length register, but the run still failed at the PI completion validation (`stage2-dma-mismatch`, tick 529554). The preserved workset made the standalone strict recheck valid (`ok`, exit 0). BOOT-05 stays blocked; RUN-08, RUN-09 and CORE-08 keep their prior status.
+Attempt 05 isolated the PI-completion failure deterministically. The stage-2 DMA transfer is **byte-correct** — the transferred RDRAM hashes to the sealed `8fb676da…`, matching `expected_sha256`, with `transfer_unavailable: 0`, cart `0x10001150`, DRAM `0x803ffb78`, length `0x487`. The rejection is the observer's step-state sub-check: `pi_write_step` reads 0 where the observer requires 4. The guest still never reaches `stage2-entry`, the ELF handoff, the 23-byte transcript, or code-13 completion.
 
-Next: `/gsd-plan-phase 17 --gaps`. Investigate the PI completion validation (PI step state vs transferred-RDRAM digest) before changing any Phase 17 requirement or phase status. Do not replay attempt 04; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
+**Correction to the executor's interpretation:** the "step machine was reset to 0" reading is NOT verified. The verifier disassembled the executed IPL3 (`build/phase16/guest/sdk/boot/build/ipl3.elf`): stage 1 writes `PI_DRAM_ADDR`, `PI_CART_ADDR`, `PI_WR_LEN`, then clears caches, writes DMEM boot flags, and polls `PI_STATUS` by *read* until completion. There is no PI-register write between the WR_LEN store and PI_COMPLETE, so the synthetic "extra write resets the step" mechanism is not present in the real trace.
 
-`workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17 still needs its VALIDATION.md and SECURITY.md before it can be marked complete. Both were deliberately deferred while the phase is in gaps_found.
+Next: `/gsd-plan-phase 17 --gaps`. The observation that settles the cause is an ordered trace (all PI-range `BUS_WRITE32` records plus all PI records, with observer step transitions) between the WR_LEN write and PI_COMPLETE for one instrumented run. That distinguishes (a) a length-write/PI_ISSUE ordering defect in the observer, (b) an unexpected PI-range write, or (c) another step-machine defect. Do not assert a cause before that trace exists.
+
+Do not replay attempts 01–05; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
+
+`workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17 still needs its VALIDATION.md and SECURITY.md before it can be marked complete. Both remain deliberately deferred while the phase is in gaps_found.
