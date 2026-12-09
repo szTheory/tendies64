@@ -19,9 +19,17 @@ static const char *const identity_keys[] = {
 static const char *const limit_keys[] = {"guest_ticks", "qualifying", "wall_ms"};
 static const char *const progress_keys[] = {
     "guest_ticks", "milestones", "retired", "trace_lost"};
-static const char *const guest_keys[] = {
+/* The additive core_stop diagnostic is allowed-but-optional: an omitted member
+ * (or an explicit null) is accepted, and the five preserved keys stay required. */
+static const char *const guest_allowed_keys[] = {
+    "completion", "core_stop", "first_failure", "log_bytes", "log_sha256",
+    "stop_kind"};
+static const char *const guest_required_keys[] = {
     "completion", "first_failure", "log_bytes", "log_sha256", "stop_kind"};
-static const char *const outer_guest_keys[] = {
+static const char *const outer_guest_allowed_keys[] = {
+    "completion", "core_stop", "first_failure", "log_bytes", "log_sha256",
+    "stop_kind", "verdict"};
+static const char *const outer_guest_required_keys[] = {
     "completion", "first_failure", "log_bytes", "log_sha256", "stop_kind",
     "verdict"};
 static const char *const completion_keys[] = {
@@ -62,7 +70,14 @@ static const char *const stage_names[] = {
     "completion-break"};
 static const char *const stop_names[] = {
     "none", "refused", "guest-bound", "break", "unsupported",
-    "output-overflow"};
+    "output-overflow", "observer-error"};
+/* Indexed by the core T64_STOP_REASON_* value (0..8). The writer indexes this
+ * table by core_stop.reason, which the valid-model invariant bounds to 1..8. */
+static const char *const core_stop_reason_names[] = {
+    "none", "bound", "instruction-count", "frame-event-count", "halt",
+    "quiescent", "resource-limit", "cpu-unsupported", "guest-completion"};
+static const char *const core_stop_keys[] = {
+    "opcode", "pc", "reason", "retired", "tick"};
 static const char *const failure_names[] = {
     "none", "first-retirement-mismatch", "stage2-dma-mismatch",
     "completion-exception-mismatch", "completion-instruction-mismatch",
@@ -103,6 +118,19 @@ static bool lower_hex_bytes(const char *s, size_t length) {
     }
   }
   return true;
+}
+
+/* Parse a validated lowercase hex string into its low 32 bits. A 16-digit pc
+ * is the sign-extended 32-bit address the observer emits; the high digits are
+ * discarded. */
+static uint32_t hex_u32(const char *s, size_t digits) {
+  uint32_t value = 0u;
+  size_t i;
+  for (i = 0u; i < digits; i++) {
+    const char c = s[i];
+    value = (value << 4) | (uint32_t)(c <= '9' ? c - '0' : c - 'a' + 10);
+  }
+  return value;
 }
 
 static bool digest_cstr(const char *s) {
@@ -586,16 +614,73 @@ static bool parse_first_failure(const t64_json_node *node,
   return true;
 }
 
+/* Parse the additive core_stop object. An absent member or an explicit null
+ * leaves has_core_stop false. A present object requires exactly the five
+ * documented keys, a known core reason (1..8), and tick/retired; pc/opcode are
+ * nullable but, when non-null, must be the documented fixed-width lowercase
+ * hex. */
+static bool parse_core_stop(const t64_json_node *node, bool *has_core_stop,
+                            t64_real_run_v1_core_stop *core_stop) {
+  bool has_pc = false;
+  bool has_opcode = false;
+  char pc_text[T64_REAL_RUN_V1_PC_SIZE];
+  char opcode_text[T64_REAL_RUN_V1_OPCODE_SIZE];
+  int index;
+  if (has_core_stop == NULL || core_stop == NULL) {
+    return false;
+  }
+  *has_core_stop = false;
+  memset(core_stop, 0, sizeof *core_stop);
+  if (node == NULL || node->type == T64_JSON_NULL) {
+    return true;
+  }
+  if (!check_exact_keys(node, core_stop_keys, ARRAY_LEN(core_stop_keys))) {
+    return false;
+  }
+  index = string_index(t64_json_get(node, "reason"), core_stop_reason_names,
+                       ARRAY_LEN(core_stop_reason_names));
+  if (index <= 0 ||
+      !node_u64(node, "tick", &core_stop->tick) ||
+      !node_u64(node, "retired", &core_stop->retired) ||
+      !parse_optional_string_node(t64_json_get(node, "pc"), &has_pc, pc_text,
+                                  sizeof pc_text) ||
+      (has_pc && !hex_cstr(pc_text, sizeof pc_text, 16u)) ||
+      !parse_optional_string_node(t64_json_get(node, "opcode"), &has_opcode,
+                                  opcode_text, sizeof opcode_text) ||
+      (has_opcode && !hex_cstr(opcode_text, sizeof opcode_text, 8u))) {
+    return false;
+  }
+  core_stop->reason = (uint32_t)index;
+  core_stop->has_pc = has_pc;
+  if (has_pc) {
+    core_stop->pc = hex_u32(pc_text, 16u);
+  }
+  core_stop->has_opcode = has_opcode;
+  if (has_opcode) {
+    core_stop->opcode = hex_u32(opcode_text, 8u);
+  }
+  *has_core_stop = true;
+  return true;
+}
+
 static bool parse_guest(const t64_json_node *node, bool with_verdict,
                         t64_real_run_v1_guest_observation *guest,
                         t64_real_run_v1_verdict *verdict) {
-  const char *const *keys = with_verdict ? outer_guest_keys : guest_keys;
-  size_t key_count = with_verdict ? ARRAY_LEN(outer_guest_keys)
-                                  : ARRAY_LEN(guest_keys);
+  const char *const *allowed =
+      with_verdict ? outer_guest_allowed_keys : guest_allowed_keys;
+  const char *const *required =
+      with_verdict ? outer_guest_required_keys : guest_required_keys;
+  size_t allowed_count = with_verdict ? ARRAY_LEN(outer_guest_allowed_keys)
+                                      : ARRAY_LEN(guest_allowed_keys);
+  size_t required_count = with_verdict ? ARRAY_LEN(outer_guest_required_keys)
+                                       : ARRAY_LEN(guest_required_keys);
   int index;
   memset(guest, 0, sizeof *guest);
-  if (!check_exact_keys(node, keys, key_count) ||
+  if (t64_json_check_keys(node, allowed, allowed_count, required,
+                          required_count, NULL) != T64_JSON_KEYS_OK ||
       !parse_completion(t64_json_get(node, "completion"), guest) ||
+      !parse_core_stop(t64_json_get(node, "core_stop"), &guest->has_core_stop,
+                       &guest->core_stop) ||
       !parse_first_failure(t64_json_get(node, "first_failure"),
                            &guest->first_failure) ||
       !node_u64(node, "log_bytes", &guest->log_bytes) ||
@@ -786,6 +871,10 @@ static bool progress_and_guest_valid(
   if (!identity_matches(identity, expected) ||
       guest_bound != expected->guest_bound ||
       guest->stop_kind >= ARRAY_LEN(stop_names) ||
+      (guest->has_core_stop &&
+       (guest->core_stop.reason == 0u ||
+        (unsigned)guest->core_stop.reason >=
+            ARRAY_LEN(core_stop_reason_names))) ||
       guest->log_bytes > T64_REAL_RUN_V1_MAX_LOG_BYTES ||
       !digest_cstr(guest->log_sha256) ||
       stage_count > T64_REAL_RUN_V1_MAX_STAGES) {
@@ -883,6 +972,8 @@ static bool progress_and_guest_valid(
     return false;
   }
   if ((guest->stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED &&
+       !guest->first_failure.present) ||
+      (guest->stop_kind == T64_REAL_RUN_V1_STOP_OBSERVER_ERROR &&
        !guest->first_failure.present) ||
       (guest->stop_kind == T64_REAL_RUN_V1_STOP_GUEST_BOUND &&
        (!guest->first_failure.present ||
@@ -1245,10 +1336,20 @@ static bool first_failure_equal(const t64_real_run_v1_first_failure *a,
          a->pi_range_read_count == b->pi_range_read_count;
 }
 
+static bool core_stop_equal(const t64_real_run_v1_core_stop *a,
+                            const t64_real_run_v1_core_stop *b) {
+  return a->tick == b->tick && a->reason == b->reason &&
+         a->has_pc == b->has_pc && a->pc == b->pc &&
+         a->has_opcode == b->has_opcode && a->opcode == b->opcode &&
+         a->retired == b->retired;
+}
+
 static bool guest_child_equal(const t64_real_run_v1_guest_observation *child,
                               const t64_real_run_v1_guest_observation *outer,
                               bool require_log_match) {
   if (child->stop_kind != outer->stop_kind ||
+      child->has_core_stop != outer->has_core_stop ||
+      !core_stop_equal(&child->core_stop, &outer->core_stop) ||
       child->has_completion != outer->has_completion ||
       !first_failure_equal(&child->first_failure, &outer->first_failure)) {
     return false;
@@ -1577,12 +1678,46 @@ static bool write_first_failure(
          t64_jsonw_end_object(writer) == T64_JSONW_OK;
 }
 
+static bool write_core_stop(t64_jsonw *writer,
+                            const t64_real_run_v1_guest_observation *guest) {
+  char pc_text[T64_REAL_RUN_V1_PC_SIZE];
+  char opcode_text[T64_REAL_RUN_V1_OPCODE_SIZE];
+  int length;
+  if (!guest->has_core_stop) {
+    return t64_jsonw_null(writer) == T64_JSONW_OK;
+  }
+  if (guest->core_stop.has_pc) {
+    length = snprintf(pc_text, sizeof pc_text, "%016" PRIx64,
+                      (uint64_t)(int64_t)(int32_t)guest->core_stop.pc);
+    if (length != 16) return false;
+  }
+  if (guest->core_stop.has_opcode) {
+    length = snprintf(opcode_text, sizeof opcode_text, "%08" PRIx32,
+                      guest->core_stop.opcode);
+    if (length != 8) return false;
+  }
+  return t64_jsonw_begin_object(writer) == T64_JSONW_OK &&
+         write_key(writer, "opcode") &&
+         write_optional_string(writer, guest->core_stop.has_opcode,
+                               opcode_text) &&
+         write_key(writer, "pc") &&
+         write_optional_string(writer, guest->core_stop.has_pc, pc_text) &&
+         write_key(writer, "reason") &&
+         write_string(writer,
+                      core_stop_reason_names[(unsigned)guest->core_stop.reason]) &&
+         write_key(writer, "retired") &&
+         write_u64(writer, guest->core_stop.retired) &&
+         write_key(writer, "tick") && write_u64(writer, guest->core_stop.tick) &&
+         t64_jsonw_end_object(writer) == T64_JSONW_OK;
+}
+
 static bool write_guest(t64_jsonw *writer,
                         const t64_real_run_v1_guest_observation *guest,
                         bool with_verdict,
                         t64_real_run_v1_verdict verdict) {
   return t64_jsonw_begin_object(writer) == T64_JSONW_OK &&
          write_key(writer, "completion") && write_completion(writer, guest) &&
+         write_key(writer, "core_stop") && write_core_stop(writer, guest) &&
          write_key(writer, "first_failure") &&
          write_first_failure(writer, &guest->first_failure) &&
          write_key(writer, "log_bytes") && write_u64(writer, guest->log_bytes) &&

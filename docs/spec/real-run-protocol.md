@@ -71,8 +71,9 @@ The child report has exactly the following top-level members:
 {"guest":{"completion":null,"first_failure":null,"log_bytes":"23","log_sha256":"…64 lowercase hex…","stop_kind":"break"},"guest_bound":"600000","identity":{},"progress":{},"schema":"t64.real-run-child","schema_version":1}
 ```
 
-`guest` has exactly `completion`, `first_failure`, `log_bytes`, `log_sha256`,
-and `stop_kind`. `first_failure` is required and is `null` when no observer
+`guest` has the five preserved keys `completion`, `first_failure`,
+`log_bytes`, `log_sha256`, and `stop_kind`, plus the allowed-but-optional
+`core_stop`. `first_failure` is required and is `null` when no observer
 failure was recorded, including a successful pass and host outcomes where guest
 progress is unavailable. Otherwise it is a bounded object with exactly these
 members:
@@ -116,8 +117,31 @@ and the core v2 ABI are unchanged. The local strict reader requires
 `completion` is null or `{ "break_code": "13", "opcode": "000d000d",
 "pc": "ffffffff80001234", "tick": "53" }` with the pinned values supplied
 by the caller. `stop_kind` is one of `none`, `guest-bound`, `break`,
-`unsupported`, or `output-overflow`. `refused` is reserved for the supervisor's
-valid prelaunch branch and is not a child observation.
+`unsupported`, `output-overflow`, or `observer-error`. `refused` is reserved for
+the supervisor's valid prelaunch branch and is not a child observation.
+`observer-error` means the observer failed to validate the run; it is never
+pass-eligible and is documented with `first_failure` and `core_stop`
+below. A report that omits `core_stop`, or carries it as null, is accepted.
+
+`core_stop` is an allowed-but-optional object that records the machine's
+authoritative terminal stop independently of the observer's validation
+outcome. When present and non-null it has exactly these members:
+
+| Field | Meaning |
+|---|---|
+| `reason` | required; one of `bound`, `instruction-count`, `frame-event-count`, `halt`, `quiescent`, `resource-limit`, `cpu-unsupported`, or `guest-completion` |
+| `tick` | required; the stop tick as a canonical u64 string |
+| `retired` | required; the retired-instruction count as a canonical u64 string |
+| `pc` | nullable; when non-null, 16 lowercase hex characters |
+| `opcode` | nullable; when non-null, 8 lowercase hex characters |
+
+An observer validation failure (`observer-error`) records the same stop via
+`core_stop` so a reader can separate the two facts; a genuine core terminal
+stop records `core_stop` and maps `stop_kind` from the core reason
+(`guest-bound`, `unsupported`, or `break`). A `core_stop` that carried an
+unknown reason name, a missing required member, or a malformed `pc`/`opcode`
+is rejected. A `stop_kind` of `observer-error` requires a present
+`first_failure` and can never reach a pass verdict.
 
 For the Phase 17 font-free guest, the authored assembly in
 `fixtures/phase16/guest.c` says `break 13`; the exact build record in

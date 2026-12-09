@@ -22,6 +22,18 @@
 #define TRANSFER_SHA \
   "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0"
 
+/* The additive core_stop object, in canonical key order. */
+#define CORE_STOP_JSON                                                        \
+  "\"core_stop\":{\"opcode\":\"00000000\",\"pc\":\"ffffffffb0001058\","      \
+  "\"reason\":\"cpu-unsupported\",\"retired\":\"3\",\"tick\":\"5\"},"
+/* A present stage2-dma failure in canonical key order. */
+#define FIRST_FAILURE_JSON                                                    \
+  "{\"bus\":null,\"cause\":null,"                                             \
+  "\"dma\":{\"cart_address\":\"1048576\",\"dram_address\":\"0\","             \
+  "\"length_register\":\"1159\"},\"epc\":null,"                               \
+  "\"kind\":\"stage2-dma-mismatch\",\"opcode\":null,\"pc\":null,"             \
+  "\"tick\":\"5\"}"
+
 #define ID_JSON \
   "{\"binding_sha256\":\"" DIGEST_D "\",\"boot_policy_sha256\":\"" DIGEST_C \
   "\",\"core_build_sha256\":\"" DIGEST_F "\",\"core_source_sha256\":\"" DIGEST_0 \
@@ -607,9 +619,148 @@ int main(void) {
               sizeof legacy_dma_child - 1u, &expected, &child) &&
               !child.guest.first_failure.has_pi_complete_probe &&
               !child.guest.first_failure.has_step_log &&
+              !child.guest.has_core_stop &&
               child.guest.first_failure.dma_length_register ==
                   UINT32_C(0x00000487));
   }
+  {
+    /* Tests A-D: the additive core_stop object and the distinct observer-error
+     * stop kind. Each literal is canonical JSON so the RED failures are the
+     * semantic rejections (unknown key / unknown stop name), not syntax. */
+    static const char core_child[] =
+        "{\"guest\":{\"completion\":null," CORE_STOP_JSON "\"first_failure\":" FIRST_FAILURE_JSON
+        ",\"log_bytes\":\"0\",\"log_sha256\":\"" EMPTY_SHA
+        "\",\"stop_kind\":\"unsupported\"},"
+        "\"guest_bound\":\"600000\",\"identity\":" ID_JSON ","
+        "\"progress\":{\"guest_ticks\":\"5\",\"milestones\":[],"
+        "\"retired\":\"3\",\"trace_lost\":false},"
+        "\"schema\":\"t64.real-run-child\",\"schema_version\":1}\n";
+    char mutated[T64_REAL_RUN_V1_MAX_BYTES];
+    size_t mutated_length = 0u;
+    t64_real_run_v1_child core_child_parsed;
+
+    /* Test A: round-trip and allowed-but-optional null/absent forms. */
+    check("parses an additive core_stop object",
+          t64_real_run_v1_read_child((const uint8_t *)core_child,
+                                     sizeof core_child - 1u, &expected,
+                                     &core_child_parsed) &&
+              core_child_parsed.guest.has_core_stop &&
+              core_child_parsed.guest.core_stop.reason == 7u &&
+              core_child_parsed.guest.core_stop.tick == 5u &&
+              core_child_parsed.guest.core_stop.retired == 3u &&
+              core_child_parsed.guest.core_stop.has_pc &&
+              core_child_parsed.guest.core_stop.pc == UINT32_C(0xb0001058) &&
+              core_child_parsed.guest.core_stop.has_opcode &&
+              core_child_parsed.guest.core_stop.opcode == 0u);
+    check("writer round-trips the core_stop object",
+          t64_real_run_v1_read_child((const uint8_t *)core_child,
+                                     sizeof core_child - 1u, &expected,
+                                     &core_child_parsed) &&
+              t64_real_run_v1_write_child(&core_child_parsed, &expected, output,
+                                          sizeof output, &output_length) &&
+              t64_real_run_v1_read_child((const uint8_t *)output,
+                                          output_length, &expected, &child) &&
+              child.guest.has_core_stop &&
+              child.guest.core_stop.reason == 7u &&
+              child.guest.core_stop.has_pc &&
+              child.guest.core_stop.pc == UINT32_C(0xb0001058));
+    check("accepts a null core_stop member",
+          replace_once(core_child, sizeof core_child - 1u, CORE_STOP_JSON,
+                       "\"core_stop\":null,", mutated, sizeof mutated,
+                       &mutated_length) &&
+              t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                          mutated_length, &expected, &child) &&
+              !child.guest.has_core_stop);
+    check("accepts an omitted core_stop member",
+          replace_once(core_child, sizeof core_child - 1u, CORE_STOP_JSON, "",
+                       mutated, sizeof mutated, &mutated_length) &&
+              t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                          mutated_length, &expected, &child) &&
+              !child.guest.has_core_stop);
+
+    /* Test B: malformed core_stop objects are rejected. */
+    check("rejects a core_stop with an unknown key",
+          replace_once(core_child, sizeof core_child - 1u,
+                       "\"core_stop\":{\"opcode\"",
+                       "\"core_stop\":{\"extra\":\"0\",\"opcode\"", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                           mutated_length, &expected, &child));
+    check("rejects a core_stop missing reason",
+          replace_once(core_child, sizeof core_child - 1u,
+                       "\"reason\":\"cpu-unsupported\",", "", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                           mutated_length, &expected, &child));
+    check("rejects a core_stop missing tick",
+          replace_once(core_child, sizeof core_child - 1u,
+                       "\"retired\":\"3\",\"tick\":\"5\"}", "\"retired\":\"3\"}",
+                       mutated, sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                           mutated_length, &expected, &child));
+    check("rejects a core_stop with an unknown reason",
+          replace_once(core_child, sizeof core_child - 1u,
+                       "\"reason\":\"cpu-unsupported\"", "\"reason\":\"mystery\"",
+                       mutated, sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                           mutated_length, &expected, &child));
+    check("rejects a core_stop PC that is not 16 hex",
+          replace_once(core_child, sizeof core_child - 1u,
+                       "\"pc\":\"ffffffffb0001058\"", "\"pc\":\"b0001058\"",
+                       mutated, sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                           mutated_length, &expected, &child));
+    check("rejects a core_stop opcode that is not 8 hex",
+          replace_once(core_child, sizeof core_child - 1u,
+                       "\"opcode\":\"00000000\"", "\"opcode\":\"0\"", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                           mutated_length, &expected, &child));
+
+    /* Test C: observer-error is a distinct stop kind and never pass-eligible. */
+    check("parses a distinct observer-error stop kind",
+          replace_once(core_child, sizeof core_child - 1u,
+                       "\"stop_kind\":\"unsupported\"",
+                       "\"stop_kind\":\"observer-error\"", mutated,
+                       sizeof mutated, &mutated_length) &&
+              t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                          mutated_length, &expected,
+                                          &core_child_parsed) &&
+              core_child_parsed.guest.stop_kind ==
+                  T64_REAL_RUN_V1_STOP_OBSERVER_ERROR &&
+              core_child_parsed.guest.stop_kind !=
+                  T64_REAL_RUN_V1_STOP_UNSUPPORTED);
+    check("observer-error requires a first_failure",
+          replace_once(core_child, sizeof core_child - 1u, FIRST_FAILURE_JSON,
+                       "null", mutated, sizeof mutated, &mutated_length) &&
+              replace_once(mutated, mutated_length,
+                           "\"stop_kind\":\"unsupported\"",
+                           "\"stop_kind\":\"observer-error\"", mutated,
+                           sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                           mutated_length, &expected, &child));
+    {
+      t64_real_run_v1_report observer_report;
+      t64_real_run_v1_child observer_child;
+      check("observer-error is never pass-eligible",
+            read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                              &expected, &observer_report) &&
+                replace_once(core_child, sizeof core_child - 1u,
+                             "\"stop_kind\":\"unsupported\"",
+                             "\"stop_kind\":\"observer-error\"", mutated,
+                             sizeof mutated, &mutated_length) &&
+                t64_real_run_v1_read_child((const uint8_t *)mutated,
+                                            mutated_length, &expected,
+                                            &observer_child) &&
+                (observer_report.guest = observer_child.guest,
+                 observer_report.verdict = T64_REAL_RUN_V1_VERDICT_PASS,
+                 !t64_real_run_v1_write(
+                     &observer_report, &expected, NULL, 0u,
+                     expected.expected_log, expected.expected_log_bytes, output,
+                     sizeof output, &output_length)));
+    }
+  }
+
   {
     static const uint8_t changed_capture[] = "tendies64 libdragon 20\n";
     check("rejects a pass whose capture bytes differ from its report",

@@ -89,7 +89,10 @@ typedef enum {
   T64_REAL_RUN_V1_STOP_GUEST_BOUND,
   T64_REAL_RUN_V1_STOP_BREAK,
   T64_REAL_RUN_V1_STOP_UNSUPPORTED,
-  T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW
+  T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW,
+  /* Additive: the observer failed to validate the run. Distinct from a core
+   * instruction refusal. Appended last so existing wire names do not shift. */
+  T64_REAL_RUN_V1_STOP_OBSERVER_ERROR
 } t64_real_run_v1_stop_kind;
 
 typedef enum {
@@ -156,9 +159,32 @@ typedef struct {
   uint64_t pi_range_read_count;
 } t64_real_run_v1_first_failure;
 
+/* The machine's authoritative terminal stop, as recorded in the additive
+ * core_stop object. reason is a core T64_STOP_REASON_* value (1..8); tick is
+ * the stop tick; retired is the retired-instruction count; pc/opcode are the
+ * stop detail, present only when the core reported one. */
+typedef struct {
+  uint64_t tick;
+  uint32_t reason;
+  bool has_pc;
+  uint32_t pc;
+  bool has_opcode;
+  uint32_t opcode;
+  uint64_t retired;
+} t64_real_run_v1_core_stop;
+
 typedef struct {
   t64_real_run_v1_stop_kind stop_kind;
   t64_real_run_v1_first_failure first_failure;
+  /* Additive allowed-but-optional diagnostic for the unreleased Phase 17 v1
+   * protocol. It records the machine's authoritative terminal stop
+   * (reason, tick, pc, opcode, retired) independently of the observer's
+   * validation outcome, so a real core stop cannot be mistaken for an observer
+   * failure. reason indexes the core T64_STOP_REASON_* values (1..8); it is
+   * absent on earlier envelopes and on the UINT32_MAX sentinel. pc/opcode are
+   * present only when the core reported a stop detail. */
+  bool has_core_stop;
+  t64_real_run_v1_core_stop core_stop;
   uint64_t log_bytes;
   char log_sha256[T64_REAL_RUN_V1_DIGEST_SIZE];
   bool has_completion;
