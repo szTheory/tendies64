@@ -4,17 +4,17 @@ milestone: v1.4
 milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
-status: executing
-stopped_at: Completed 17-14-PLAN.md
-last_updated: "2026-12-09T05:57:31.981Z"
+status: verifying
+stopped_at: Completed 17-15-PLAN.md
+last_updated: "2026-12-09T06:14:04.958Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: 9d0e527391cf8cee6866805772d676079e266b06
+state_head: 4abf9f388609e1c7c1ac4061bbeed4f3c8ace9e3
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 23
-  completed_plans: 22
+  completed_plans: 23
   percent: 33
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 15 of 15
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-09 — Phase 17 execution started
 
 Progress: [███░░░░░░░] 33%
@@ -64,6 +64,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P12 | 9min | 2 tasks | 2 files |
 | Phase 17 P13 | 2min | 2 tasks | 1 files |
 | Phase 17 P14 | 3min | 2 tasks | 2 files |
+| Phase 17 P15 | 13min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -95,10 +96,14 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: The attempt-03 stage2-dma-mismatch is an observer-harness defect: the DRAM write-step compares the raw KSEG0 value without the 24-bit PI mask, and the PI_ISSUE trace precedes the length-write BUS_WRITE32 so pi_write_step never reaches 3 at PI_ISSUE.
 - [Phase 17]: Plan 13 next_step is observer-correction; the PI device model and guest/IPL3 writes are correct; BOOT-05 stays blocked and Phase 18 stays gated.
 - [Phase 17]: Plan 14 corrected the observer stage-2 DMA detection: the DRAM write is masked with 0x00ffffff and the PI step machine follows the real DRAM->CART->PI_ISSUE->LENGTH order; the synthetic regression failed first (checks 6,7,9) and passes after (12/12). BOOT-05 stays blocked and Phase 18 stays gated.
+- [Phase 17]: Plan 15 attempt-04 launched the guest: host ok, guest fail at a stage2-dma-mismatch on the PI completion validation (tick 529554); the corrected observer accepted the masked DRAM, CART, PI_ISSUE, and length register 0x487.
+- [Phase 17]: T64_REAL_KEEP_WORKSET=1 preserved the child report and capture, so the standalone t64-result-check real-run returned ok (exit 0) where attempt 03's envelope-only recheck returned R-V1-INVALID.
+- [Phase 17]: Plan 15 marked no Phase 17 requirement complete; the remaining PI-completion sub-condition (step state vs transferred-RDRAM digest) is left to a further gap-closure plan, BOOT-05 stays blocked, and Phase 18 stays gated.
+- [Phase 17]: A first supervisor call was refused before launch for a mistyped profile token; the refusal is preserved as build/phase17/attempt-04/prelaunch-refusal.result.json and the one candidate launch used the validated intent argv.
 
 ### Pending Todos
 
-- Plan 12 attempt 03 completed one corrected local invocation. The guest launched (child exit 0), host status was ok, and the guest verdict was fail at a stage2-dma-mismatch (tick 528973) after reaching prepared IPL3 entry and the first IPL3 retire. No transcript, ELF handoff, or completion was observed. Plan 12 did not retry. An independent review of the attempt-03 receipt and exact failure is the next required step before any requirement or phase status changes; Phase 18 stays gated.
+- Plan 15 attempt 04 completed one candidate invocation with the corrected observer and `T64_REAL_KEEP_WORKSET=1`. Host status was ok and the guest verdict was fail at a stage2-dma-mismatch on the PI completion validation (tick 529554) after reaching prepared IPL3 entry and the first IPL3 retire. The observer accepted the masked DRAM, CART, PI_ISSUE, and length register 0x487, so the failure moved from attempt 03's PI_ISSUE point to the completion validation. No transcript, ELF handoff, or completion was observed. The preserved workset yielded a valid standalone strict recheck (ok, exit 0). A further gap-closure plan must investigate the remaining PI-completion sub-condition before any requirement or phase status changes; BOOT-05 stays blocked and Phase 18 stays gated.
 
 ### Standing Gates
 
@@ -117,14 +122,14 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T05:57:31.772Z
-Stopped at: Completed 17-14-PLAN.md
+Last session: 2026-12-09T06:14:04.759Z
+Stopped at: Completed 17-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-Verification recorded one gap: the guest-visible progress lacks ELF handoff. Attempt 03 is the first real guest launch — it reached `prepared-ipl3-entry` and `ipl3-first-retire`, retired 528,942 instructions, then hit `stage2-dma-mismatch` at tick 528973 and stopped. BOOT-05 stays blocked; RUN-08, RUN-09 and CORE-08 are satisfied.
+Attempt 04 is the corrected-observer guest launch: it reached `prepared-ipl3-entry` and `ipl3-first-retire`, retired 529,523 instructions, and the observer accepted the real stage-2 DMA issue and length register, but the run still failed at the PI completion validation (`stage2-dma-mismatch`, tick 529554). The preserved workset made the standalone strict recheck valid (`ok`, exit 0). BOOT-05 stays blocked; RUN-08, RUN-09 and CORE-08 keep their prior status.
 
-Next: `/gsd-plan-phase 17 --gaps`. Independently review the attempt-03 receipt and the exact stage2 DMA failure as part of that work before changing any Phase 17 requirement or phase status. Do not retry Plan 12; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
+Next: `/gsd-plan-phase 17 --gaps`. Investigate the PI completion validation (PI step state vs transferred-RDRAM digest) before changing any Phase 17 requirement or phase status. Do not replay attempt 04; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
 
 `workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17 still needs its VALIDATION.md and SECURITY.md before it can be marked complete. Both were deliberately deferred while the phase is in gaps_found.
