@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-23-PLAN.md
-last_updated: "2026-12-09T20:13:05.529Z"
+stopped_at: Completed 17-24-PLAN.md
+last_updated: "2026-12-09T22:01:33.636Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: 48d978f0dfbc560e4a372640a2f1fa86aff84ac2
+state_head: 647e1f51b2c045acdf11a2dcb5f63afc4b15bc90
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 31
-  completed_plans: 30
+  total_plans: 33
+  completed_plans: 31
   percent: 33
 ---
 
@@ -72,6 +72,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P20 | 10min | 3 tasks | 13 files |
 | Phase 17 P22 | 15 min | 3 tasks | 9 files |
 | Phase 17 P23 | 4 min | 2 tasks | 2 files |
+| Phase 17 P24 | 28 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -127,6 +128,7 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: the relocated decompress-call PC 0x803fff14 is derived from the existing pins (stage2-entry 0x803ffb78 plus the 0x10001150->0xb00014ec link delta)
 - [Phase 17]: Attempt 09 resolved the stage3 stop: the real terminal stop is the core refusing the PIF-window store sw $v1,0x7fc($v0) at physical 0x1fc007fc (cpu-unsupported pc 0xb0001058 opcode ac4307fc), not an observer defect or a cartridge-read refusal; embedded-elf-load and stage3-entry were reached and core_stop agrees with first_failure.
 - [Phase 17]: Plan 17-21 is superseded by attempt-09: the bound re-pin cannot yield a completion because the guest hard-stops at the PIF store; the next step is a later core-touching PIF-RAM plan gated by profile id+hash (CORE-08 first-observed-refusal trigger). No requirement marked complete.
+- [Phase 17]: Plan 17-24 modeled the 64-byte PIF RAM window for ntsc-cart-4m-libdragon-fontfree-v1, gated by profile id+hash (not the shared 14/22/27 tuple), backed by si.pif_ram with no PIF bus action; candidate-path coverage moved to an unpinned test because test_phase17_admission.c is sealed by its independent review; 29-profile sweep differences 0. No requirement marked complete.
 
 ### Pending Todos
 
@@ -149,8 +151,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T20:13:05.321Z
-Stopped at: Completed 17-23-PLAN.md
+Last session: 2026-12-09T22:01:33.403Z
+Stopped at: Completed 17-24-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
