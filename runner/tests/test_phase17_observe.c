@@ -328,6 +328,43 @@ int main(void) {
               child.guest.first_failure.pi_range_read_count == 1u);
   }
 
+  /* Case E: the real-order stage-2 sequence plus the scheduler's PI
+   * completion-dispatch trace record (device PI, kind PI_ISSUE, value 0x488)
+   * that arrives after the matched issue. It is a completion dispatch, not a
+   * second PI_ISSUE: the observer must leave the step at 4 and record the
+   * dispatch as a non-resetting 'd' entry, so the completion validation
+   * proceeds to the digest check (a mismatch on the inert machine), not the
+   * step-state check. */
+  t64_phase17_observer_init(&observer, &expected);
+  {
+    const bool prefix_ok = drive_stage2_issue(&observer, machine);
+    bool finished;
+    trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                   bus_write(UINT32_C(0x0460000c),
+                             T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u));
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    trace = record(6u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_ISSUE,
+                   T64_PHASE17_RUN_STAGE2_DMA_BYTES);
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    trace = record(6u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_COMPLETE, 99u);
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    finished = prefix_ok && finish_failure(&observer, machine, 6u, 2u, &child);
+    check("completion-dispatch record does not reset the step",
+          finished && child.guest.first_failure.present &&
+              child.guest.first_failure.kind ==
+                  T64_REAL_RUN_V1_FAILURE_STAGE2_DMA &&
+              child.guest.first_failure.has_pi_complete_probe &&
+              child.guest.first_failure.pi_complete_step == 4u &&
+              !child.guest.first_failure.pi_complete_transfer_unavailable &&
+              child.guest.first_failure.pi_complete_transfer_sha[0] != '\0' &&
+              strcmp(child.guest.first_failure.pi_complete_transfer_sha,
+                     T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0);
+    check("records the completion-dispatch as a non-resetting entry",
+          finished && child.guest.first_failure.has_step_log &&
+              strstr(child.guest.first_failure.step_log,
+                     "|d|00000000|00000488|4|4") != NULL);
+  }
+
   t64_phase17_observer_init(&observer, &expected);
   trace = record(7u, T64_TRACE_DEVICE_MACHINE,
                  T64_TRACE_KIND_CPU_EXCEPTION,
