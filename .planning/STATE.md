@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-16-PLAN.md
-last_updated: "2026-12-09T07:44:42.041Z"
+stopped_at: Completed 17-17-PLAN.md
+last_updated: "2026-12-09T15:52:02.374Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: d731fd7532d82f744c1c41f92c67934086b50c9d
+state_head: f1f6b2ceeb3d8ab63c5c7e765ce0e7cbb6a98510
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 24
-  completed_plans: 24
+  total_plans: 25
+  completed_plans: 25
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 16 of 16
-Status: Gaps found (3/4), third verification. Attempt 05 proved the stage-2 DMA transfer is byte-correct (transferred digest equals the sealed `8fb676da…`); the block is the observer's own PI step-state sub-check reading 0 where it needs 4.
-Last activity: 2026-12-09 — Phase 17 re-verification recorded gaps_found after PI-completion isolation
+Plan: 17 of 17
+Status: Gaps found (3/4). Attempt 06 captured the ordered PI step-event log and classified the step-state mismatch as `other-step-machine-defect`: the scheduler's PI completion dispatch record (`T64_PI_EVENT_COMPLETE == 1 == T64_TRACE_KIND_PI_ISSUE`) is misread as a second PI_ISSUE and resets the observer step from 4 to 0 before `PI_COMPLETE`. The transferred digest still equals the sealed `8fb676da…`; the guest still never reaches the ELF handoff, transcript, or completion.
+Last activity: 2026-12-09 — Plan 17 captured and classified the ordered PI trace (attempt 06)
 
 Progress: [███░░░░░░░] 33%
 
@@ -66,6 +66,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P14 | 3min | 2 tasks | 2 files |
 | Phase 17 P15 | 13min | 2 tasks | 2 files |
 | Phase 17 P16 | 20min | 3 tasks | 9 files |
+| Phase 17 P17 | 20min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -104,10 +105,13 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Plan 16 instrumented the PI-completion validation; attempt 05 isolated sub_reason step-state (observed step 0, expected 4) while the transferred-RDRAM digest matched the sealed 8fb676da pin.
 - [Phase 17]: The additive first_failure.dma keys are allowed-but-optional; the legacy three-key object still parses and the preserved attempt-04 workset rechecks ok with the reconstructed preserved checker b5527f0c.
 - [Phase 17]: No Phase 17 requirement is marked complete; BOOT-05 stays blocked and Phase 18 stays gated. The next plan must investigate why pi_write_step is 0 at PI_COMPLETE.
+- [Phase 17]: Plan 17 captured the ordered PI step-event log and classified the step-state mismatch as other-step-machine-defect: the scheduler PI completion dispatch record (kind 1 == PI_ISSUE) resets the observer step from 4 to 0 before PI_COMPLETE.
+- [Phase 17]: The trace log is additive and allowed-but-optional; the legacy three-key dma object still parses and the transferred-RDRAM digest still equals the sealed 8fb676da pin.
+- [Phase 17]: No Phase 17 requirement is marked complete; BOOT-05 stays blocked and Phase 18 stays gated; the fix is deferred to plan 17-18.
 
 ### Pending Todos
 
-- Plan 15 attempt 04 completed one candidate invocation with the corrected observer and `T64_REAL_KEEP_WORKSET=1`. Host status was ok and the guest verdict was fail at a stage2-dma-mismatch on the PI completion validation (tick 529554) after reaching prepared IPL3 entry and the first IPL3 retire. The observer accepted the masked DRAM, CART, PI_ISSUE, and length register 0x487, so the failure moved from attempt 03's PI_ISSUE point to the completion validation. No transcript, ELF handoff, or completion was observed. The preserved workset yielded a valid standalone strict recheck (ok, exit 0). A further gap-closure plan must investigate the remaining PI-completion sub-condition before any requirement or phase status changes; BOOT-05 stays blocked and Phase 18 stays gated.
+- Plan 17 attempt 06 completed one candidate invocation with the instrumented observer and `T64_REAL_KEEP_WORKSET=1`. Host status was ok and the guest verdict was fail at a stage2-dma-mismatch (tick 529554) with step 0. The ordered step-event log shows the clean register order `0>1, 1>2, 2>3, 3>4` and then a second `i`-shaped record `4>0` at the completion tick, classified deterministically as `other-step-machine-defect`. The transferred digest still equals the sealed `8fb676da…` pin. The preserved workset yielded a valid standalone strict recheck (ok, exit 0). No transcript, ELF handoff, or completion was observed. The fix is deferred to plan 17-18; BOOT-05 stays blocked and Phase 18 stays gated.
 
 ### Standing Gates
 
@@ -126,18 +130,16 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T07:44:41.868Z
-Stopped at: Completed 17-16-PLAN.md
+Last session: 2026-12-09T15:52:02.177Z
+Stopped at: Completed 17-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-Attempt 05 isolated the PI-completion failure deterministically. The stage-2 DMA transfer is **byte-correct** — the transferred RDRAM hashes to the sealed `8fb676da…`, matching `expected_sha256`, with `transfer_unavailable: 0`, cart `0x10001150`, DRAM `0x803ffb78`, length `0x487`. The rejection is the observer's step-state sub-check: `pi_write_step` reads 0 where the observer requires 4. The guest still never reaches `stage2-entry`, the ELF handoff, the 23-byte transcript, or code-13 completion.
+Attempt 06 captured the ordered PI step-event log for the stage-2 DMA. The register sequence is the clean `0>1, 1>2, 2>3, 3>4`, and the transferred RDRAM still hashes to the sealed `8fb676da…` (cart `0x10001150`, DRAM `0x803ffb78`, length `0x487`, `transfer_unavailable: 0`). The step is 0 at `PI_COMPLETE` because a second `i`-shaped record at the completion tick (value `0x488`) drives the observer step from 4 to 0 before the real `PI_COMPLETE`.
 
-**Correction to the executor's interpretation:** the "step machine was reset to 0" reading is NOT verified. The verifier disassembled the executed IPL3 (`build/phase16/guest/sdk/boot/build/ipl3.elf`): stage 1 writes `PI_DRAM_ADDR`, `PI_CART_ADDR`, `PI_WR_LEN`, then clears caches, writes DMEM boot flags, and polls `PI_STATUS` by *read* until completion. There is no PI-register write between the WR_LEN store and PI_COMPLETE, so the synthetic "extra write resets the step" mechanism is not present in the real trace.
+**Cause:** that second record is the scheduler's PI completion dispatch trace, not a guest write. In the core, `T64_PI_EVENT_COMPLETE` is `1`, the same numeric value as `T64_TRACE_KIND_PI_ISSUE`, and `T64_DEVICE_PI` equals `T64_TRACE_DEVICE_PI` (`3`); `core/t64_scheduler.c` `dispatch_front` emits the event trace with the event's own device/kind/value, so the observer's PI_ISSUE branch reads the completion dispatch as a second issue. The deterministic classification is `other-step-machine-defect`.
 
-Next: `/gsd-plan-phase 17 --gaps`. The observation that settles the cause is an ordered trace (all PI-range `BUS_WRITE32` records plus all PI records, with observer step transitions) between the WR_LEN write and PI_COMPLETE for one instrumented run. That distinguishes (a) a length-write/PI_ISSUE ordering defect in the observer, (b) an unexpected PI-range write, or (c) another step-machine defect. Do not assert a cause before that trace exists.
-
-Do not replay attempts 01–05; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
+Next: plan 17-18 applies the fix (the trace is now in hand; do not re-run attempts 01–06). After the fix, re-run the bounded candidate and then `/gsd-verify-work 17`. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
 
 `workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17 still needs its VALIDATION.md and SECURITY.md before it can be marked complete. Both remain deliberately deferred while the phase is in gaps_found.
