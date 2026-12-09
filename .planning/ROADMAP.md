@@ -126,7 +126,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: 15/15 plans executed + 3 gap-closure plans (17-13..17-15)
+**Plans**: 15/15 plans executed + 4 gap-closure plans (17-13..17-16)
 **Wave 1**
 - [x] 17-01-PLAN.md — Add the named prepared machine profile.
 
@@ -165,6 +165,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 - [x] 17-13-PLAN.md — Independently review the attempt-03 receipt and the exact stage2 DMA failure; record the gating next_step.
 - [x] 17-14-PLAN.md — Correct the observer stage-2 DMA detection (PI DRAM mask + PI_ISSUE-before-length-write ordering) and lock it with a synthetic regression.
 - [x] 17-15-PLAN.md — Re-run the corrected-observer candidate as attempt 04 with T64_REAL_KEEP_WORKSET=1 and preserve the honest outcome.
+- [ ] 17-16-PLAN.md — Instrument the observer PI-completion validation and run attempt 05 to isolate the step-state vs transferred-RDRAM digest sub-condition with observed vs expected values.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
