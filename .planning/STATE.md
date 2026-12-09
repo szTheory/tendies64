@@ -4,17 +4,17 @@ milestone: v1.4
 milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
-status: verifying
-stopped_at: Completed 17-12-PLAN.md
-last_updated: "2026-12-09T04:16:42.114Z"
-last_activity: 2026-12-08
+status: executing
+stopped_at: Completed 17-13-PLAN.md
+last_updated: "2026-12-09T05:52:00.619Z"
+last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: 1d0663064e4bb349c6298026d6aec4114b920271
+state_head: c04dfb94f8f312cf1b6491adaf0ef9dadc7c6566
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 20
-  completed_plans: 20
+  total_plans: 23
+  completed_plans: 21
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 12 of 12
-Status: Gaps found (3/4 success criteria). Attempt 03 launched the guest for the first time and produced a valid host-status-ok / guest-verdict-fail report; the guest stopped at stage2-dma-mismatch (tick 528973) with no ELF handoff, transcript, or code-13 completion.
-Last activity: 2026-12-09 — Phase 17 verification recorded gaps_found
+Plan: 14 of 15
+Status: Ready to execute
+Last activity: 2026-12-09 — Phase 17 execution started
 
 Progress: [███░░░░░░░] 33%
 
@@ -62,6 +62,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P09 | 52m | 2 tasks | 5 files |
 | Phase 17 P10 | 32m | 2 tasks | 2 files |
 | Phase 17 P12 | 9min | 2 tasks | 2 files |
+| Phase 17 P13 | 2min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -90,6 +91,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Plan 11 independently passed evidence-integrity review but confirmed no guest execution; Phase 17 stays in progress and Phase 18 stays gated. Plan 12 records a source-checked corrected argv with the fixture ID, ROM digest, and exact input binding, without `--capture-out`, and requires the established one-use intent field names before launch.
 - [Phase 17]: Plan 12 attempt-03 launched the guest: host ok, guest fail at stage2-dma-mismatch (tick 528973), reached prepared IPL3 entry and first IPL3 retire, no transcript or completion. All four Phase 17 requirements stay partial/open; Phase 18 stays gated.
 - [Phase 17]: Plan 12 recorded exactly one invocation and did not retry; independent review of the attempt-03 receipt is required before any requirement or phase status changes.
+- [Phase 17]: The attempt-03 stage2-dma-mismatch is an observer-harness defect: the DRAM write-step compares the raw KSEG0 value without the 24-bit PI mask, and the PI_ISSUE trace precedes the length-write BUS_WRITE32 so pi_write_step never reaches 3 at PI_ISSUE.
+- [Phase 17]: Plan 13 next_step is observer-correction; the PI device model and guest/IPL3 writes are correct; BOOT-05 stays blocked and Phase 18 stays gated.
 
 ### Pending Todos
 
@@ -112,8 +115,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T04:16:42.079Z
-Stopped at: Phase 17 verification returned gaps_found (3/4). Next: plan the gaps.
+Last session: 2026-12-09T05:52:00.308Z
+Stopped at: Completed 17-13-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
