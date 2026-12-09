@@ -36,7 +36,8 @@ static const char *const failure_dma_keys[] = {
     "cart_address", "dram_address", "length_register"};
 static const char *const failure_dma_allowed_keys[] = {
     "cart_address", "dram_address", "expected_sha256", "length_register",
-    "step", "transfer_sha256", "transfer_unavailable"};
+    "pi_range_read_count", "step", "step_log", "step_log_overflow",
+    "transfer_sha256", "transfer_unavailable"};
 static const char *const host_keys[] = {
     "child_exit", "child_signal", "report_valid", "status"};
 static const char *const child_keys[] = {
@@ -480,6 +481,9 @@ static bool parse_first_failure(const t64_json_node *node,
     bool has_unavailable = false;
     bool has_transfer_sha = false;
     bool has_expected_sha = false;
+    bool has_step_log = false;
+    bool has_overflow = false;
+    bool has_count = false;
     if (t64_json_check_keys(dma, failure_dma_allowed_keys,
                             ARRAY_LEN(failure_dma_allowed_keys),
                             failure_dma_keys, ARRAY_LEN(failure_dma_keys),
@@ -504,10 +508,6 @@ static bool parse_first_failure(const t64_json_node *node,
       return false;
     }
     failure->dma_length_register = (uint32_t)value;
-    if (!failure->has_dma_dram_address && !failure->has_dma_cart_address &&
-        !failure->has_dma_length_register) {
-      return false;
-    }
     if (!parse_optional_u64_member(dma, "step",
                                    &failure->has_pi_complete_probe, &value) ||
         (failure->has_pi_complete_probe && value > UINT8_MAX)) {
@@ -536,6 +536,28 @@ static bool parse_first_failure(const t64_json_node *node,
          !digest_cstr(failure->pi_complete_expected_sha))) {
       return false;
     }
+    if (!parse_optional_string_member(dma, "step_log", &has_step_log,
+                                      failure->step_log,
+                                      sizeof failure->step_log) ||
+        !parse_optional_u64_member(dma, "step_log_overflow", &has_overflow,
+                                   &value) ||
+        (has_overflow && value > 1u)) {
+      return false;
+    }
+    failure->step_log_overflow = has_overflow && value != 0u;
+    if (!parse_optional_u64_member(dma, "pi_range_read_count", &has_count,
+                                   &value)) {
+      return false;
+    }
+    failure->pi_range_read_count = value;
+    failure->has_step_log = has_step_log;
+    /* A dma object must carry at least one legacy value, the PI-completion
+     * probe, or the trace log. */
+    if (!failure->has_dma_dram_address && !failure->has_dma_cart_address &&
+        !failure->has_dma_length_register &&
+        !failure->has_pi_complete_probe && !failure->has_step_log) {
+      return false;
+    }
     if (failure->has_pi_complete_probe) {
       /* A probe always records the step and the expected digest, and records
        * the observed digest exactly when the hash was computable. */
@@ -544,6 +566,14 @@ static bool parse_first_failure(const t64_json_node *node,
         return false;
       }
     } else if (has_unavailable || has_transfer_sha || has_expected_sha) {
+      return false;
+    }
+    /* The trace log's two companion members travel with it. */
+    if (failure->has_step_log) {
+      if (!has_overflow || !has_count) {
+        return false;
+      }
+    } else if (has_overflow || has_count) {
       return false;
     }
   }
@@ -772,7 +802,9 @@ static bool progress_and_guest_valid(
           failure->pi_complete_step != 0u ||
           failure->pi_complete_transfer_unavailable ||
           failure->pi_complete_transfer_sha[0] != '\0' ||
-          failure->pi_complete_expected_sha[0] != '\0') {
+          failure->pi_complete_expected_sha[0] != '\0' ||
+          failure->has_step_log || failure->step_log[0] != '\0' ||
+          failure->step_log_overflow || failure->pi_range_read_count != 0u) {
         return false;
       }
     } else {
@@ -815,6 +847,9 @@ static bool progress_and_guest_valid(
             (failure->pi_complete_transfer_unavailable
                  ? failure->pi_complete_transfer_sha[0] != '\0'
                  : !digest_cstr(failure->pi_complete_transfer_sha)))) ||
+          (!failure->has_step_log &&
+           (failure->step_log[0] != '\0' || failure->step_log_overflow ||
+            failure->pi_range_read_count != 0u)) ||
           (failure->kind == T64_REAL_RUN_V1_FAILURE_GUEST_BOUND &&
            (guest->stop_kind != T64_REAL_RUN_V1_STOP_GUEST_BOUND ||
             guest_ticks != guest_bound)) ||
@@ -1197,7 +1232,11 @@ static bool first_failure_equal(const t64_real_run_v1_first_failure *a,
          strcmp(a->pi_complete_transfer_sha,
                 b->pi_complete_transfer_sha) == 0 &&
          strcmp(a->pi_complete_expected_sha,
-                b->pi_complete_expected_sha) == 0;
+                b->pi_complete_expected_sha) == 0 &&
+         a->has_step_log == b->has_step_log &&
+         strcmp(a->step_log, b->step_log) == 0 &&
+         a->step_log_overflow == b->step_log_overflow &&
+         a->pi_range_read_count == b->pi_range_read_count;
 }
 
 static bool guest_child_equal(const t64_real_run_v1_guest_observation *child,
@@ -1452,7 +1491,8 @@ static bool write_first_failure(
   const bool has_dma = failure->has_dma_dram_address ||
                        failure->has_dma_cart_address ||
                        failure->has_dma_length_register ||
-                       failure->has_pi_complete_probe;
+                       failure->has_pi_complete_probe ||
+                       failure->has_step_log;
   if (!failure->present) {
     return t64_jsonw_null(writer) == T64_JSONW_OK;
   }
@@ -1492,9 +1532,18 @@ static bool write_first_failure(
         !write_key(writer, "length_register") ||
         !write_optional_u64(writer, failure->has_dma_length_register,
                             failure->dma_length_register) ||
+        !write_key(writer, "pi_range_read_count") ||
+        !write_optional_u64(writer, failure->has_step_log,
+                            failure->pi_range_read_count) ||
         !write_key(writer, "step") ||
         !write_optional_u64(writer, failure->has_pi_complete_probe,
                             (uint64_t)failure->pi_complete_step) ||
+        !write_key(writer, "step_log") ||
+        !write_optional_string(writer, failure->has_step_log,
+                               failure->step_log) ||
+        !write_key(writer, "step_log_overflow") ||
+        !write_optional_u64(writer, failure->has_step_log,
+                            failure->step_log_overflow ? 1u : 0u) ||
         !write_key(writer, "transfer_sha256") ||
         !write_optional_string(
             writer,

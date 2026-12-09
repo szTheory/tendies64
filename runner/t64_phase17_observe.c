@@ -53,6 +53,41 @@ static bool canonical_epc(char output[T64_REAL_RUN_V1_PC_SIZE], uint64_t epc) {
   return n == 16;
 }
 
+/* Append one printable-ASCII entry to the bounded ordered step-event log.
+ * KIND is 'w' (bus write32), 'i' (PI_ISSUE), 'c' (PI_COMPLETE), 'x'
+ * (PI_CANCEL), or 'f' (PI_REFUSED). Entries are joined by ';'. When the next
+ * entry would exceed the buffer, the overflow marker is set and appending
+ * stops; the buffer stays NUL-terminated. */
+static void step_log_add(t64_phase17_observer *observer, uint64_t tick,
+                         char kind, uint32_t address, uint32_t value,
+                         uint8_t from, uint8_t to) {
+  char entry[96];
+  int entry_length;
+  size_t separator;
+  if (observer == NULL || observer->step_log_overflow) return;
+  entry_length = snprintf(entry, sizeof entry,
+                          "%" PRIu64 "|%c|%08" PRIx32 "|%08" PRIx32 "|%u|%u",
+                          tick, kind, address, value, (unsigned)from,
+                          (unsigned)to);
+  if (entry_length <= 0 || (size_t)entry_length >= sizeof entry) {
+    observer->step_log_overflow = true;
+    return;
+  }
+  separator = observer->step_log_length > 0u ? 1u : 0u;
+  if (observer->step_log_length + separator + (size_t)entry_length >=
+      T64_REAL_RUN_V1_STEP_LOG_SIZE) {
+    observer->step_log_overflow = true;
+    return;
+  }
+  if (separator != 0u) {
+    observer->step_log[observer->step_log_length++] = ';';
+  }
+  memcpy(observer->step_log + observer->step_log_length, entry,
+         (size_t)entry_length);
+  observer->step_log_length += (size_t)entry_length;
+  observer->step_log[observer->step_log_length] = '\0';
+}
+
 static void retain_first_failure(t64_phase17_observer *observer,
                                  t64_real_run_v1_failure_kind kind,
                                  uint64_t tick) {
@@ -104,6 +139,13 @@ static void retain_first_failure(t64_phase17_observer *observer,
     (void)snprintf(failure->pi_complete_expected_sha,
                    sizeof failure->pi_complete_expected_sha, "%s",
                    T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256);
+  }
+  if (observer->step_log_length > 0u) {
+    failure->has_step_log = true;
+    (void)snprintf(failure->step_log, sizeof failure->step_log, "%s",
+                   observer->step_log);
+    failure->step_log_overflow = observer->step_log_overflow;
+    failure->pi_range_read_count = observer->pi_range_read_count;
   }
 }
 
@@ -393,6 +435,7 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     const uint32_t address = (uint32_t)(record->value >> 32);
     const uint32_t value = (uint32_t)record->value;
     if (address == UINT32_C(0x04600000)) {
+      const uint8_t before = observer->pi_write_step;
       observer->pi_dram = value;
       observer->pi_has_dram = true;
       /* The PI model masks the DRAM register to 24 bits; the guest writes the
@@ -402,7 +445,10 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
                   T64_PHASE17_RUN_STAGE2_DMA_DRAM
               ? 1u
               : 0u;
+      step_log_add(observer, record->tick, 'w', address, value, before,
+                   observer->pi_write_step);
     } else if (address == UINT32_C(0x04600004)) {
+      const uint8_t before = observer->pi_write_step;
       observer->pi_cart = value;
       observer->pi_has_cart = true;
       observer->pi_write_step =
@@ -410,29 +456,49 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
                   value == T64_PHASE17_RUN_STAGE2_DMA_CART
               ? 2u
               : 0u;
+      step_log_add(observer, record->tick, 'w', address, value, before,
+                   observer->pi_write_step);
     } else if (address == UINT32_C(0x0460000c)) {
+      const uint8_t before = observer->pi_write_step;
+      bool mismatch = false;
       observer->pi_length_register = value;
       observer->pi_has_length_register = true;
       /* The length write's BUS_WRITE32 is traced after start_dma emits
        * PI_ISSUE, so the issue marker must already be present here. */
-      if (observer->pi_issued && observer->pi_write_step == 3u) {
+      if (observer->pi_issued && before == 3u) {
         if (value == T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u) {
           observer->pi_write_step = 4u;
         } else {
-          fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
-                           record->tick);
-          return false;
+          mismatch = true;
         }
       } else {
         observer->pi_write_step = 0u;
       }
+      step_log_add(observer, record->tick, 'w', address, value, before,
+                   observer->pi_write_step);
+      if (mismatch) {
+        fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
+                         record->tick);
+        return false;
+      }
     } else if (address >= UINT32_C(0x04600000) &&
                address <= UINT32_C(0x04600030)) {
+      const uint8_t before = observer->pi_write_step;
       observer->pi_write_step = 0u;
+      step_log_add(observer, record->tick, 'w', address, value, before, 0u);
+    }
+  }
+  if (record->device == T64_TRACE_DEVICE_BUS &&
+      record->kind == T64_TRACE_KIND_BUS_READ32) {
+    const uint32_t read_address = (uint32_t)(record->value >> 32);
+    if (read_address >= UINT32_C(0x04600000) &&
+        read_address <= UINT32_C(0x04600030)) {
+      observer->pi_range_read_count++;
     }
   }
   if (record->device == T64_TRACE_DEVICE_PI &&
       record->kind == T64_TRACE_KIND_PI_ISSUE) {
+    const uint8_t before = observer->pi_write_step;
     if (observer->pi_write_step == 2u && observer->pi_has_dram &&
         observer->pi_has_cart &&
         (observer->pi_dram & T64_PHASE17_PI_DRAM_MASK) ==
@@ -444,7 +510,11 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       observer->pi_issued = true;
       observer->pi_issue_matched = true;
       observer->pi_write_step = 3u;
+      step_log_add(observer, record->tick, 'i', 0u, (uint32_t)record->value,
+                   before, observer->pi_write_step);
     } else {
+      step_log_add(observer, record->tick, 'i', 0u, (uint32_t)record->value,
+                   before, 0u);
       if (observer->child.stage_count == 2u && !observer->pi_issued) {
         fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
                          record->tick);
@@ -461,6 +531,8 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     /* Record the completion sub-check facts before either check can fail, so
      * one run distinguishes a step-state mismatch from a transferred-RDRAM
      * digest mismatch. The digest is read from the machine, never synthesized. */
+    step_log_add(observer, record->tick, 'c', 0u, (uint32_t)record->value,
+                 observer->pi_write_step, observer->pi_write_step);
     observer->pi_complete_probed = true;
     observer->pi_complete_step = observer->pi_write_step;
     observer->pi_complete_transfer_unavailable = false;
@@ -498,6 +570,14 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
         T64_PHASE17_RUN_STAGE2_DMA_CART;
     observer->child.stages[2].detail.dma.length =
         T64_PHASE17_RUN_STAGE2_DMA_BYTES;
+  }
+  if (record->device == T64_TRACE_DEVICE_PI &&
+      (record->kind == T64_TRACE_KIND_PI_CANCEL ||
+       record->kind == T64_TRACE_KIND_PI_REFUSED)) {
+    step_log_add(observer, record->tick,
+                 record->kind == T64_TRACE_KIND_PI_CANCEL ? 'x' : 'f', 0u,
+                 (uint32_t)record->value, observer->pi_write_step,
+                 observer->pi_write_step);
   }
   if (record->device == T64_TRACE_DEVICE_BUS &&
       record->kind == T64_TRACE_KIND_BUS_READ32 &&

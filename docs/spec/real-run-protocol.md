@@ -85,12 +85,22 @@ The `kind` is one of `first-retirement-mismatch`, `stage2-dma-mismatch`,
 and `epc` fields are null or fixed-width lowercase hex strings. `cause` is null
 or a u32 represented as a canonical decimal string. `bus` is null or an object
 with a `read32` or `write32` `kind` and the observed u32 `address` and `value`.
-`dma` is null or an object whose
-`cart_address`, `dram_address`, and `length_register` are independently nullable
-u32 decimal strings; `length_register` preserves the raw PI register word, not
-an inferred transfer size. Null means that the observer had no value for that
-field. Objects reject unknown or missing keys. The record is bounded by the
-same 8192-byte report limit.
+`dma` is null or an object. The three legacy keys `cart_address`,
+`dram_address`, and `length_register` are required, and each value is
+independently nullable; a non-null value is a u32 decimal string and
+`length_register` preserves the raw PI register word, not an inferred transfer
+size. Null means that the observer had no value for that field. The additive
+PI-completion diagnostic adds the allowed-but-optional keys `step`,
+`transfer_unavailable`, `transfer_sha256`, and `expected_sha256`. The additive
+ordered-trace diagnostic adds the allowed-but-optional keys `step_log`,
+`step_log_overflow`, and `pi_range_read_count`: `step_log` is a bounded
+printable-ASCII string of `TICK|KIND|ADDR|VAL|FROM|TO` entries joined by `;`
+(at most 2048 bytes), `step_log_overflow` is `0` or `1`, and
+`pi_range_read_count` is a u64 decimal string. A report that omits any additive
+key is accepted; when `step_log` is present, `step_log_overflow` and
+`pi_range_read_count` must also be present. Objects still reject unknown keys
+or missing required keys. The record is bounded by the same 8192-byte report
+limit.
 
 The observer records the earliest known mismatch and never replaces it with a
 later event. It includes CPU retirement, Cause/EPC, bus read/write, and PI

@@ -473,6 +473,12 @@ int main(void) {
     failure->pi_complete_transfer_unavailable = false;
     (void)strcpy(failure->pi_complete_transfer_sha, DIGEST_A);
     (void)strcpy(failure->pi_complete_expected_sha, TRANSFER_SHA);
+    failure->has_step_log = true;
+    (void)strcpy(failure->step_log,
+                 "2|w|04600000|803ffb78|0|1;3|w|04600004|00100000|1|2;"
+                 "4|i|00000000|00000063|2|3;5|w|0460000c|00000487|3|4");
+    failure->step_log_overflow = false;
+    failure->pi_range_read_count = 2u;
 
     failed_report = pass_report;
     failed_report.progress_known = true;
@@ -505,6 +511,13 @@ int main(void) {
                        DIGEST_A) == 0 &&
                 strcmp(child.guest.first_failure.pi_complete_expected_sha,
                        TRANSFER_SHA) == 0 &&
+                child.guest.first_failure.has_step_log &&
+                strcmp(child.guest.first_failure.step_log,
+                       "2|w|04600000|803ffb78|0|1;3|w|04600004|00100000|1|2;"
+                       "4|i|00000000|00000063|2|3;5|w|0460000c|00000487|3|4") ==
+                    0 &&
+                !child.guest.first_failure.step_log_overflow &&
+                child.guest.first_failure.pi_range_read_count == 2u &&
                 child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
     }
     check("supervisor binds first failure to the companion child",
@@ -525,6 +538,13 @@ int main(void) {
                      DIGEST_A) == 0 &&
               strcmp(report.guest.first_failure.pi_complete_expected_sha,
                      TRANSFER_SHA) == 0 &&
+              report.guest.first_failure.has_step_log &&
+              strcmp(report.guest.first_failure.step_log,
+                     "2|w|04600000|803ffb78|0|1;3|w|04600004|00100000|1|2;"
+                     "4|i|00000000|00000063|2|3;5|w|0460000c|00000487|3|4") ==
+                  0 &&
+              !report.guest.first_failure.step_log_overflow &&
+              report.guest.first_failure.pi_range_read_count == 2u &&
               report.host_status == T64_REAL_RUN_V1_HOST_OK &&
               report.verdict == T64_REAL_RUN_V1_VERDICT_FAIL);
     check("pass cannot carry a first-failure record",
@@ -586,6 +606,7 @@ int main(void) {
               (const uint8_t *)legacy_dma_child,
               sizeof legacy_dma_child - 1u, &expected, &child) &&
               !child.guest.first_failure.has_pi_complete_probe &&
+              !child.guest.first_failure.has_step_log &&
               child.guest.first_failure.dma_length_register ==
                   UINT32_C(0x00000487));
   }

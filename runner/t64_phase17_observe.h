@@ -31,6 +31,13 @@ typedef struct {
   uint64_t pi_token;
   uint64_t pi_issue_tick;
   uint64_t pi_dma_pc_tick;
+  /* Bounded ordered PI step-event log: TICK|KIND|ADDR|VAL|FROM|TO entries
+   * joined by ';'. It is appended from the live pi_write_step around every
+   * PI-range BUS_WRITE32, PI_ISSUE, and PI completion, never reconstructed. */
+  char step_log[T64_REAL_RUN_V1_STEP_LOG_SIZE];
+  size_t step_log_length;
+  bool step_log_overflow;
+  uint64_t pi_range_read_count;
   bool has_last_cpu;
   uint32_t last_cpu_pc;
   uint32_t last_cpu_opcode;
