@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-22-PLAN.md
-last_updated: "2026-12-09T20:04:40.242Z"
+stopped_at: Completed 17-23-PLAN.md
+last_updated: "2026-12-09T20:13:05.529Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: c6f81ffbe014a7d2e30593c13333cc863b5f2b19
+state_head: 48d978f0dfbc560e4a372640a2f1fa86aff84ac2
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 31
-  completed_plans: 28
+  completed_plans: 30
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 19 of 19 (gap closure)
-Status: Gaps found (3/4). Plan 17-18 fixed the observer PI-completion classification and the machine-state stage-2 completion gate. Plan 17-19 ran the bounded attempt-07 with that fix: host `ok`, guest `timeout` (guest-bound). The fix held — the completion dispatch is a non-resetting `'d'` entry (`4>4`) and `PI_COMPLETE` is seen at step 4, so the stage-2 DMA completion passes. The guest reached `stage2-entry` at the pinned PC `0x803ffb78` and issued the ELF-load DMA sequence (ending with a `0x133c6`-byte transfer completed at tick 574794), but was still executing in the stage-2 loader at PC `0x803ff918` when the 600,000-tick bound was reached. No `embedded-elf-load`, transcript, or code-13 completion. Standalone strict recheck `ok`; attempts 01-06 unchanged; `core/` untouched; no requirement marked complete. The blocker has moved from an observer defect to the guest not completing the handoff within the pinned bound.
-Last activity: 2026-12-09 — Plan 19 ran attempt 07 with the fixed observer and recorded the honest guest-bound outcome
+Plan: 23 of 23 (gap closure; 17-21 superseded)
+Status: Gaps found. Plan 17-22 added the core_stop/trace instrumentation. Plan 17-23 ran the single diagnostic attempt-09 (bound 2,000,000, wall 30 s, keep-workset) and resolved the stage3 question: with the fixed recognition the guest reached `embedded-elf-load` (digest `786caf5e…`) and `stage3-entry` (`0xb0001040`) at tick 1,114,649, then the machine hard-stopped with `core_stop.reason = cpu-unsupported` at PC `0xffffffffb0001058`, opcode `0xac4307fc` (`sw $v1,0x7fc($v0)`), tick 1,114,655. With `v0 = 0xbfc00000` the store targets physical `0x1fc007fc` (PIF window, refused for every profile). The observer's `stop_kind`/`first_failure` agree exactly with `core_stop`; cartridge CPU reads in the same trace all succeed. So the real terminal stop is the PIF-window store, not an observer defect. Plan 17-21 (bound re-pin) is SUPERSEDED: attempt 08 recorded `stalled: true`/`completion_tick: null`, so no re-pin can produce a completion. Standalone diagnostic recheck `ok`; trace ring 1024 records sha256 `5eab87fb…`; attempts 01-08 unchanged; `core/` untouched; no requirement marked complete; BOOT-05 blocked; Phase 18 gated.
+Last activity: 2026-12-09 — Plan 23 ran attempt 09 and named the PIF-window store as the measured refusal
 
 Progress: [███░░░░░░░] 33%
 
@@ -71,6 +71,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P19 | 7min | 2 tasks | 2 files |
 | Phase 17 P20 | 10min | 3 tasks | 13 files |
 | Phase 17 P22 | 15 min | 3 tasks | 9 files |
+| Phase 17 P23 | 4 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -124,6 +125,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: core_stop is recorded from t64_machine_cpu_stop_detail and the stop reason/tick, absent on the UINT32_MAX sentinel so the reason-name table is never indexed out of range
 - [Phase 17]: observer-error is emitted only for observer->invalid; a genuine core stop keeps its guest-bound/unsupported/break mapping
 - [Phase 17]: the relocated decompress-call PC 0x803fff14 is derived from the existing pins (stage2-entry 0x803ffb78 plus the 0x10001150->0xb00014ec link delta)
+- [Phase 17]: Attempt 09 resolved the stage3 stop: the real terminal stop is the core refusing the PIF-window store sw $v1,0x7fc($v0) at physical 0x1fc007fc (cpu-unsupported pc 0xb0001058 opcode ac4307fc), not an observer defect or a cartridge-read refusal; embedded-elf-load and stage3-entry were reached and core_stop agrees with first_failure.
+- [Phase 17]: Plan 17-21 is superseded by attempt-09: the bound re-pin cannot yield a completion because the guest hard-stops at the PIF store; the next step is a later core-touching PIF-RAM plan gated by profile id+hash (CORE-08 first-observed-refusal trigger). No requirement marked complete.
 
 ### Pending Todos
 
@@ -146,37 +149,37 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T20:04:31.755Z
-Stopped at: Completed 17-22-PLAN.md
+Last session: 2026-12-09T20:13:05.321Z
+Stopped at: Completed 17-23-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-**Attempt-08 was a diagnostic run at 2,000,000 ticks. It did not hit the bound.** The guest
-finished decompressing, transferred control toward the ELF, and the run ended at 1,114,655
-ticks (`unsupported`, 1,114,564 retired). The reported failure at `0xB0001040` is NOT a core
-cartridge refusal — see `.planning/research/phase17-stage3-fanout.md` for the four-lens synthesis.
+**Attempt-09 was a diagnostic run at 2,000,000 ticks; it did not hit the bound.** With the
+17-22 fixed recognition the guest reached `embedded-elf-load` (digest `786caf5e…`) and
+`stage3-entry` (`0xb0001040`) at tick 1,114,649, then hard-stopped at tick 1,114,655 with the
+machine's authoritative `core_stop.reason = cpu-unsupported` at PC `0xffffffffb0001058`,
+opcode `0xac4307fc` (`sw $v1,0x7fc($v0)`).
 
-Key correction: cartridge CPU reads are already implemented (`decode_region` returns
-`T64_BUS_REGION_CARTRIDGE` for `0x10000000..0x1fc00000`; I-cache and D-cache have cartridge
-backing). Attempt-08's own record shows a SUCCESSFUL `read32` at `0x10001040` returning
-`0x3c03a480`. The recorded `stop_kind:"unsupported"` is synthesized by `observer_finish` from
-any observer failure, and the machine ran six ticks past the recorded failure tick.
+**The real terminal stop is the PIF-window store, not an observer defect and not a cart read.**
+The trace shows every cartridge CPU `read32` succeeding up to the `0xac4307fc` fetch at physical
+`0x10001058`, and it retires the previously suspect `0x3c03a480` at `0xb0001040`. `lui v0,0xbfc0`
+(PC `0xb0001050`) and `addiu v1,zero,8` (PC `0xb0001054`) set up the store `sw $v1,0x7fc($v0)` at
+PC `0xb0001058`, whose target is `0xbfc007fc` → physical `0x1fc007fc`, inside the PIF window that
+`decode_region` refuses for every profile (`core/t64_bus.c:172-177`, `test_bus.c:274-275`). The
+observer's `stop_kind: unsupported` and `first_failure` agree exactly with `core_stop`.
 
-**Do not add cartridge CPU reads.** Two real candidates remain: (1) the observer's stage3
-milestone pins `saw_decompress_call` to the cart LINK address `0xb00014ec`, which can never
-match because stage 2 runs relocated at `0x803ffb78` (the call retires near `0x803fff14`);
-(2) the real terminal stop may be the PIF-RAM store at `0x1fc007fc`, which the bus refuses
-for every profile.
+**Plan 17-21 (bound re-pin) is SUPERSEDED.** Attempt 08 recorded `stalled: true` and
+`completion_tick: null` (an early hard stop, not a completion), so the measured-tick re-pin
+precondition always halts; re-pinning the bound cannot produce a completion.
 
-**Next: plan 17-22 as a diagnostic-only cycle** — record `t64_machine_cpu_stop_detail` in the
-phase17 child report at finalize (the generic path already does this at
-`runner/t64_real.c:1904-1922`; the phase17 path omits it at `:2510-2523`), fix the observer's
-relocated decompress-call recognition, and drain the trace ring around the terminal stop. No
-core change until the actual refusal is identified. Plan 17-21 (re-pin the bound) is dead: its
-precondition correctly halts (`stalled: true`, `completion_tick: null`).
+**Next: a later, core-touching plan** to model the PIF RAM window (physical
+`0x1fc00000..0x1fc007ff`) for `ntsc-cart-4m-libdragon-fontfree-v1`, gated by profile id+hash (not
+the shared si-v3 tuple) and reusing the SI `pif_ram` model where possible (~50-150 LOC per the
+stage3-fanout recommendation #5). This is a legitimate CORE-08 first-observed-refusal trigger. No
+core change was made by this diagnostic plan.
 
-BOOT-05 stays blocked; RUN-08/RUN-09/CORE-08 remain satisfied; Phase 18 stays gated.
+BOOT-05 stays blocked; RUN-08/RUN-09 and CORE-08 keep their prior status; Phase 18 stays gated.
 
 `workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17
 still needs its VALIDATION.md and SECURITY.md before it can be marked complete.
