@@ -85,6 +85,7 @@ int main(void) {
   t64_machine *machine = NULL;
   t64_trace_record trace;
   char epc[T64_REAL_RUN_V1_PC_SIZE];
+  bool accepted;
 
   if (t64_profile_lookup("ntsc-cart-4m-libdragon-fontfree-v1", &profile) !=
           T64_STATUS_OK ||
@@ -147,6 +148,46 @@ int main(void) {
             strcmp(child.guest.first_failure.opcode, "deadbeef") == 0 &&
             child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
 
+  /* Case A: the real stage-2 DMA trace order and the KSEG0 DRAM value the
+   * guest actually writes. The PI_ISSUE trace precedes the length write's
+   * BUS_WRITE32, and the DRAM write carries 0x803ffb78 (masked to the
+   * physical pin 0x003ffb78), not the physical pin itself. */
+  t64_phase17_observer_init(&observer, &expected);
+  accepted = true;
+  trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
+                 T64_PHASE17_RUN_PREPARED_PC);
+  accepted = t64_phase17_observe_trace(&observer, machine, &trace) && accepted;
+  trace = record(1u, T64_TRACE_DEVICE_MACHINE,
+                 T64_TRACE_KIND_CPU_RETIREMENT,
+                 retirement(T64_PHASE17_RUN_FIRST_RETIRE_PC,
+                            T64_PHASE17_RUN_FIRST_RETIRE_OPCODE));
+  accepted = t64_phase17_observe_trace(&observer, machine, &trace) && accepted;
+  trace = record(2u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                 bus_write(UINT32_C(0x04600000), UINT32_C(0x803ffb78)));
+  accepted = t64_phase17_observe_trace(&observer, machine, &trace) && accepted;
+  trace = record(3u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                 bus_write(UINT32_C(0x04600004),
+                           T64_PHASE17_RUN_STAGE2_DMA_CART));
+  accepted = t64_phase17_observe_trace(&observer, machine, &trace) && accepted;
+  trace = record(4u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_ISSUE, 99u);
+  accepted = t64_phase17_observe_trace(&observer, machine, &trace) && accepted;
+  trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                 bus_write(UINT32_C(0x0460000c),
+                           T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u));
+  accepted = t64_phase17_observe_trace(&observer, machine, &trace) && accepted;
+  check("accepts the real-order stage-2 DMA issue and length write",
+        accepted);
+  check("records the masked DRAM match and the DMA length register",
+        finish_failure(&observer, machine, 5u, 1u, &child) &&
+            !(child.guest.first_failure.present &&
+              child.guest.first_failure.kind ==
+                  T64_REAL_RUN_V1_FAILURE_STAGE2_DMA) &&
+            child.guest.first_failure.has_dma_length_register &&
+            child.guest.first_failure.dma_length_register ==
+                T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u);
+
+  /* Case B: the same real order but a wrong length write still fails as a
+   * stage-2 DMA mismatch with the observed length register retained. */
   t64_phase17_observer_init(&observer, &expected);
   trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
                  T64_PHASE17_RUN_PREPARED_PC);
@@ -157,35 +198,30 @@ int main(void) {
                             T64_PHASE17_RUN_FIRST_RETIRE_OPCODE));
   (void)t64_phase17_observe_trace(&observer, machine, &trace);
   trace = record(2u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
-                 bus_write(UINT32_C(0x04600000),
-                           T64_PHASE17_RUN_STAGE2_DMA_DRAM));
+                 bus_write(UINT32_C(0x04600000), UINT32_C(0x803ffb78)));
   (void)t64_phase17_observe_trace(&observer, machine, &trace);
   trace = record(3u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
                  bus_write(UINT32_C(0x04600004),
                            T64_PHASE17_RUN_STAGE2_DMA_CART));
   (void)t64_phase17_observe_trace(&observer, machine, &trace);
-  trace = record(4u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+  trace = record(4u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_ISSUE, 99u);
+  (void)t64_phase17_observe_trace(&observer, machine, &trace);
+  trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
                  bus_write(UINT32_C(0x0460000c),
                            T64_PHASE17_RUN_STAGE2_DMA_BYTES - 2u));
-  (void)t64_phase17_observe_trace(&observer, machine, &trace);
-  trace = record(5u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_ISSUE, 99u);
-  check("stops on a mismatched synthetic DMA issue",
+  check("stops on a mismatched stage-2 DMA length",
         !t64_phase17_observe_trace(&observer, machine, &trace));
-  check("retains bus and partial DMA register observations",
+  check("retains the stage-2 DMA failure with the observed length register",
         finish_failure(&observer, machine, 5u, 1u, &child) &&
             child.guest.first_failure.kind ==
                 T64_REAL_RUN_V1_FAILURE_STAGE2_DMA &&
-            child.guest.first_failure.has_bus &&
-            child.guest.first_failure.bus_kind ==
-                T64_REAL_RUN_V1_BUS_WRITE32 &&
-            child.guest.first_failure.bus_address == UINT32_C(0x0460000c) &&
-            child.guest.first_failure.bus_value ==
+            child.guest.first_failure.has_dma_length_register &&
+            child.guest.first_failure.dma_length_register ==
                 T64_PHASE17_RUN_STAGE2_DMA_BYTES - 2u &&
             child.guest.first_failure.has_dma_dram_address &&
-            child.guest.first_failure.has_dma_cart_address &&
-            child.guest.first_failure.has_dma_length_register &&
             child.guest.first_failure.dma_dram_address ==
-                T64_PHASE17_RUN_STAGE2_DMA_DRAM &&
+                UINT32_C(0x803ffb78) &&
+            child.guest.first_failure.has_dma_cart_address &&
             child.guest.first_failure.dma_cart_address ==
                 T64_PHASE17_RUN_STAGE2_DMA_CART);
 
