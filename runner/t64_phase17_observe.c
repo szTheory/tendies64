@@ -19,6 +19,9 @@
 #define T64_PHASE17_EXCCODE_BREAK UINT32_C(0x00000024)
 #define T64_PHASE17_CAUSE_BD UINT32_C(0x80000000)
 #define T64_PHASE17_ELF_MAGIC UINT32_C(0x7f454c46)
+/* The PI device model stores the DRAM register masked to 24 bits
+ * (core/t64_pi.c); the guest writes the KSEG0 form. */
+#define T64_PHASE17_PI_DRAM_MASK UINT32_C(0x00ffffff)
 
 static const uint8_t expected_log[] = "tendies64 libdragon 21\n";
 
@@ -380,24 +383,37 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     if (address == UINT32_C(0x04600000)) {
       observer->pi_dram = value;
       observer->pi_has_dram = true;
-      observer->pi_write_step = value == T64_PHASE17_RUN_STAGE2_DMA_DRAM ? 1u : 0u;
-    } else if (address == UINT32_C(0x04600004) &&
-               observer->pi_write_step == 1u) {
-      observer->pi_cart = value;
-      observer->pi_has_cart = true;
-      observer->pi_write_step = value == T64_PHASE17_RUN_STAGE2_DMA_CART ? 2u : 0u;
+      /* The PI model masks the DRAM register to 24 bits; the guest writes the
+       * KSEG0 form, so compare the masked value against the physical pin. */
+      observer->pi_write_step =
+          (value & T64_PHASE17_PI_DRAM_MASK) ==
+                  T64_PHASE17_RUN_STAGE2_DMA_DRAM
+              ? 1u
+              : 0u;
     } else if (address == UINT32_C(0x04600004)) {
       observer->pi_cart = value;
       observer->pi_has_cart = true;
-      observer->pi_write_step = 0u;
+      observer->pi_write_step =
+          observer->pi_write_step == 1u &&
+                  value == T64_PHASE17_RUN_STAGE2_DMA_CART
+              ? 2u
+              : 0u;
     } else if (address == UINT32_C(0x0460000c)) {
       observer->pi_length_register = value;
       observer->pi_has_length_register = true;
-      observer->pi_write_step =
-          observer->pi_write_step == 2u &&
-                  value == T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u
-              ? 3u
-              : 0u;
+      /* The length write's BUS_WRITE32 is traced after start_dma emits
+       * PI_ISSUE, so the issue marker must already be present here. */
+      if (observer->pi_issued && observer->pi_write_step == 3u) {
+        if (value == T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u) {
+          observer->pi_write_step = 4u;
+        } else {
+          fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
+                           record->tick);
+          return false;
+        }
+      } else {
+        observer->pi_write_step = 0u;
+      }
     } else if (address >= UINT32_C(0x04600000) &&
                address <= UINT32_C(0x04600030)) {
       observer->pi_write_step = 0u;
@@ -405,14 +421,17 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
   }
   if (record->device == T64_TRACE_DEVICE_PI &&
       record->kind == T64_TRACE_KIND_PI_ISSUE) {
-    if (observer->pi_write_step == 3u &&
-        observer->pi_dram == T64_PHASE17_RUN_STAGE2_DMA_DRAM &&
+    if (observer->pi_write_step == 2u && observer->pi_has_dram &&
+        observer->pi_has_cart &&
+        (observer->pi_dram & T64_PHASE17_PI_DRAM_MASK) ==
+            T64_PHASE17_RUN_STAGE2_DMA_DRAM &&
         observer->pi_cart == T64_PHASE17_RUN_STAGE2_DMA_CART &&
         observer->child.stage_count == 2u && !observer->pi_issued) {
       observer->pi_token = record->value;
       observer->pi_issue_tick = record->tick;
       observer->pi_issued = true;
       observer->pi_issue_matched = true;
+      observer->pi_write_step = 3u;
     } else {
       if (observer->child.stage_count == 2u && !observer->pi_issued) {
         fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
@@ -427,6 +446,14 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       record->value == observer->pi_token && !observer->pi_completed &&
       observer->pi_dma_pc_retired) {
     char transfer_sha[T64_SHA256_HEX_SIZE];
+    /* Every PI DMA register observation must be matched before the transfer
+     * completes; the length write arrives after PI_ISSUE, so step 4 is the
+     * fully matched state. */
+    if (observer->pi_write_step != 4u) {
+      fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
+                       record->tick);
+      return false;
+    }
     if (!hash_rdram_range(machine, T64_PHASE17_RUN_STAGE2_DMA_DRAM,
                           T64_PHASE17_RUN_STAGE2_DMA_BYTES, transfer_sha) ||
         strcmp(transfer_sha, T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0) {
