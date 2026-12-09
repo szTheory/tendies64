@@ -93,6 +93,18 @@ static void retain_first_failure(t64_phase17_observer *observer,
   failure->dma_cart_address = observer->pi_cart;
   failure->has_dma_length_register = observer->pi_has_length_register;
   failure->dma_length_register = observer->pi_length_register;
+  if (observer->pi_complete_probed) {
+    failure->has_pi_complete_probe = true;
+    failure->pi_complete_step = observer->pi_complete_step;
+    failure->pi_complete_transfer_unavailable =
+        observer->pi_complete_transfer_unavailable;
+    (void)snprintf(failure->pi_complete_transfer_sha,
+                   sizeof failure->pi_complete_transfer_sha, "%s",
+                   observer->pi_complete_transfer_sha);
+    (void)snprintf(failure->pi_complete_expected_sha,
+                   sizeof failure->pi_complete_expected_sha, "%s",
+                   T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256);
+  }
 }
 
 static void fail_observation(t64_phase17_observer *observer,
@@ -445,7 +457,22 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       record->kind == T64_TRACE_KIND_PI_COMPLETE && observer->pi_issued &&
       record->value == observer->pi_token && !observer->pi_completed &&
       observer->pi_dma_pc_retired) {
-    char transfer_sha[T64_SHA256_HEX_SIZE];
+    bool have_transfer_sha;
+    /* Record the completion sub-check facts before either check can fail, so
+     * one run distinguishes a step-state mismatch from a transferred-RDRAM
+     * digest mismatch. The digest is read from the machine, never synthesized. */
+    observer->pi_complete_probed = true;
+    observer->pi_complete_step = observer->pi_write_step;
+    observer->pi_complete_transfer_unavailable = false;
+    observer->pi_complete_transfer_sha[0] = '\0';
+    have_transfer_sha = hash_rdram_range(
+        machine, T64_PHASE17_RUN_STAGE2_DMA_DRAM,
+        T64_PHASE17_RUN_STAGE2_DMA_BYTES,
+        observer->pi_complete_transfer_sha);
+    if (!have_transfer_sha) {
+      observer->pi_complete_transfer_unavailable = true;
+      observer->pi_complete_transfer_sha[0] = '\0';
+    }
     /* Every PI DMA register observation must be matched before the transfer
      * completes; the length write arrives after PI_ISSUE, so step 4 is the
      * fully matched state. */
@@ -454,9 +481,9 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
                        record->tick);
       return false;
     }
-    if (!hash_rdram_range(machine, T64_PHASE17_RUN_STAGE2_DMA_DRAM,
-                          T64_PHASE17_RUN_STAGE2_DMA_BYTES, transfer_sha) ||
-        strcmp(transfer_sha, T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0) {
+    if (!have_transfer_sha ||
+        strcmp(observer->pi_complete_transfer_sha,
+               T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0) {
       fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
                        record->tick);
       return false;

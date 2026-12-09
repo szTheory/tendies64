@@ -29,8 +29,14 @@ static const char *const completion_keys[] = {
 static const char *const first_failure_keys[] = {
     "bus", "cause", "dma", "epc", "kind", "opcode", "pc", "tick"};
 static const char *const failure_bus_keys[] = {"address", "kind", "value"};
+/* The legacy dma keys stay required so a report that omits the object shape
+ * is still refused; the PI-completion diagnostic keys are additive and
+ * optional, keeping the preserved attempt-04 envelope parseable. */
 static const char *const failure_dma_keys[] = {
     "cart_address", "dram_address", "length_register"};
+static const char *const failure_dma_allowed_keys[] = {
+    "cart_address", "dram_address", "expected_sha256", "length_register",
+    "step", "transfer_sha256", "transfer_unavailable"};
 static const char *const host_keys[] = {
     "child_exit", "child_signal", "report_valid", "status"};
 static const char *const child_keys[] = {
@@ -373,6 +379,41 @@ static bool parse_optional_string_node(const t64_json_node *node,
   return node_string(node, output, capacity);
 }
 
+/* Additive members may be absent entirely (a pre-extension report) or present
+ * as null; both mean "no value". */
+static bool parse_optional_u64_member(const t64_json_node *object,
+                                      const char *key, bool *present,
+                                      uint64_t *value) {
+  const t64_json_node *node;
+  if (object == NULL || key == NULL || present == NULL || value == NULL) {
+    return false;
+  }
+  node = t64_json_get(object, key);
+  if (node == NULL) {
+    *present = false;
+    *value = 0u;
+    return true;
+  }
+  return parse_optional_u64_node(node, present, value);
+}
+
+static bool parse_optional_string_member(const t64_json_node *object,
+                                         const char *key, bool *present,
+                                         char *output, size_t capacity) {
+  const t64_json_node *node;
+  if (object == NULL || key == NULL || present == NULL || output == NULL ||
+      capacity == 0u) {
+    return false;
+  }
+  node = t64_json_get(object, key);
+  if (node == NULL) {
+    *present = false;
+    output[0] = '\0';
+    return true;
+  }
+  return parse_optional_string_node(node, present, output, capacity);
+}
+
 static bool parse_first_failure(const t64_json_node *node,
                                 t64_real_run_v1_first_failure *failure) {
   const t64_json_node *bus;
@@ -436,8 +477,13 @@ static bool parse_first_failure(const t64_json_node *node,
   dma = t64_json_get(node, "dma");
   if (dma == NULL) return false;
   if (dma->type != T64_JSON_NULL) {
-    if (!check_exact_keys(dma, failure_dma_keys,
-                          ARRAY_LEN(failure_dma_keys))) {
+    bool has_unavailable = false;
+    bool has_transfer_sha = false;
+    bool has_expected_sha = false;
+    if (t64_json_check_keys(dma, failure_dma_allowed_keys,
+                            ARRAY_LEN(failure_dma_allowed_keys),
+                            failure_dma_keys, ARRAY_LEN(failure_dma_keys),
+                            NULL) != T64_JSON_KEYS_OK) {
       return false;
     }
     if (!parse_optional_u64_node(t64_json_get(dma, "dram_address"),
@@ -460,6 +506,44 @@ static bool parse_first_failure(const t64_json_node *node,
     failure->dma_length_register = (uint32_t)value;
     if (!failure->has_dma_dram_address && !failure->has_dma_cart_address &&
         !failure->has_dma_length_register) {
+      return false;
+    }
+    if (!parse_optional_u64_member(dma, "step",
+                                   &failure->has_pi_complete_probe, &value) ||
+        (failure->has_pi_complete_probe && value > UINT8_MAX)) {
+      return false;
+    }
+    failure->pi_complete_step = (uint8_t)value;
+    if (!parse_optional_u64_member(dma, "transfer_unavailable",
+                                   &has_unavailable, &value) ||
+        (has_unavailable && value > 1u)) {
+      return false;
+    }
+    failure->pi_complete_transfer_unavailable = has_unavailable && value != 0u;
+    if (!parse_optional_string_member(
+            dma, "transfer_sha256", &has_transfer_sha,
+            failure->pi_complete_transfer_sha,
+            sizeof failure->pi_complete_transfer_sha) ||
+        (has_transfer_sha &&
+         !digest_cstr(failure->pi_complete_transfer_sha))) {
+      return false;
+    }
+    if (!parse_optional_string_member(
+            dma, "expected_sha256", &has_expected_sha,
+            failure->pi_complete_expected_sha,
+            sizeof failure->pi_complete_expected_sha) ||
+        (has_expected_sha &&
+         !digest_cstr(failure->pi_complete_expected_sha))) {
+      return false;
+    }
+    if (failure->has_pi_complete_probe) {
+      /* A probe always records the step and the expected digest, and records
+       * the observed digest exactly when the hash was computable. */
+      if (!has_unavailable || !has_expected_sha ||
+          has_transfer_sha == failure->pi_complete_transfer_unavailable) {
+        return false;
+      }
+    } else if (has_unavailable || has_transfer_sha || has_expected_sha) {
       return false;
     }
   }
@@ -683,7 +767,12 @@ static bool progress_and_guest_valid(
           failure->bus_value != 0u || failure->has_dma_dram_address ||
           failure->has_dma_cart_address || failure->has_dma_length_register ||
           failure->dma_dram_address != 0u || failure->dma_cart_address != 0u ||
-          failure->dma_length_register != 0u) {
+          failure->dma_length_register != 0u ||
+          failure->has_pi_complete_probe ||
+          failure->pi_complete_step != 0u ||
+          failure->pi_complete_transfer_unavailable ||
+          failure->pi_complete_transfer_sha[0] != '\0' ||
+          failure->pi_complete_expected_sha[0] != '\0') {
         return false;
       }
     } else {
@@ -716,6 +805,16 @@ static bool progress_and_guest_valid(
            failure->dma_cart_address != 0u) ||
           (!failure->has_dma_length_register &&
            failure->dma_length_register != 0u) ||
+          (!failure->has_pi_complete_probe &&
+           (failure->pi_complete_step != 0u ||
+            failure->pi_complete_transfer_unavailable ||
+            failure->pi_complete_transfer_sha[0] != '\0' ||
+            failure->pi_complete_expected_sha[0] != '\0')) ||
+          (failure->has_pi_complete_probe &&
+           (!digest_cstr(failure->pi_complete_expected_sha) ||
+            (failure->pi_complete_transfer_unavailable
+                 ? failure->pi_complete_transfer_sha[0] != '\0'
+                 : !digest_cstr(failure->pi_complete_transfer_sha)))) ||
           (failure->kind == T64_REAL_RUN_V1_FAILURE_GUEST_BOUND &&
            (guest->stop_kind != T64_REAL_RUN_V1_STOP_GUEST_BOUND ||
             guest_ticks != guest_bound)) ||
@@ -1090,7 +1189,15 @@ static bool first_failure_equal(const t64_real_run_v1_first_failure *a,
          a->has_dma_cart_address == b->has_dma_cart_address &&
          a->dma_cart_address == b->dma_cart_address &&
          a->has_dma_length_register == b->has_dma_length_register &&
-         a->dma_length_register == b->dma_length_register;
+         a->dma_length_register == b->dma_length_register &&
+         a->has_pi_complete_probe == b->has_pi_complete_probe &&
+         a->pi_complete_step == b->pi_complete_step &&
+         a->pi_complete_transfer_unavailable ==
+             b->pi_complete_transfer_unavailable &&
+         strcmp(a->pi_complete_transfer_sha,
+                b->pi_complete_transfer_sha) == 0 &&
+         strcmp(a->pi_complete_expected_sha,
+                b->pi_complete_expected_sha) == 0;
 }
 
 static bool guest_child_equal(const t64_real_run_v1_guest_observation *child,
@@ -1344,7 +1451,8 @@ static bool write_first_failure(
     t64_jsonw *writer, const t64_real_run_v1_first_failure *failure) {
   const bool has_dma = failure->has_dma_dram_address ||
                        failure->has_dma_cart_address ||
-                       failure->has_dma_length_register;
+                       failure->has_dma_length_register ||
+                       failure->has_pi_complete_probe;
   if (!failure->present) {
     return t64_jsonw_null(writer) == T64_JSONW_OK;
   }
@@ -1378,9 +1486,24 @@ static bool write_first_failure(
         !write_key(writer, "dram_address") ||
         !write_optional_u64(writer, failure->has_dma_dram_address,
                             failure->dma_dram_address) ||
+        !write_key(writer, "expected_sha256") ||
+        !write_optional_string(writer, failure->has_pi_complete_probe,
+                               failure->pi_complete_expected_sha) ||
         !write_key(writer, "length_register") ||
         !write_optional_u64(writer, failure->has_dma_length_register,
                             failure->dma_length_register) ||
+        !write_key(writer, "step") ||
+        !write_optional_u64(writer, failure->has_pi_complete_probe,
+                            (uint64_t)failure->pi_complete_step) ||
+        !write_key(writer, "transfer_sha256") ||
+        !write_optional_string(
+            writer,
+            failure->has_pi_complete_probe &&
+                !failure->pi_complete_transfer_unavailable,
+            failure->pi_complete_transfer_sha) ||
+        !write_key(writer, "transfer_unavailable") ||
+        !write_optional_u64(writer, failure->has_pi_complete_probe,
+                            failure->pi_complete_transfer_unavailable ? 1u : 0u) ||
         t64_jsonw_end_object(writer) != T64_JSONW_OK) {
       return false;
     }

@@ -17,6 +17,10 @@
 #define DIGEST_2 "2222222222222222222222222222222222222222222222222222222222222222"
 #define LOG_SHA "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563"
 #define EMPTY_SHA "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+/* Mirrors T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256. This test links only the v1
+ * library and deliberately does not include the generated Phase 17 pins. */
+#define TRANSFER_SHA \
+  "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0"
 
 #define ID_JSON \
   "{\"binding_sha256\":\"" DIGEST_D "\",\"boot_policy_sha256\":\"" DIGEST_C \
@@ -464,6 +468,11 @@ int main(void) {
     failure->dma_cart_address = UINT32_C(0x00100000);
     failure->has_dma_length_register = true;
     failure->dma_length_register = UINT32_C(0x00000487);
+    failure->has_pi_complete_probe = true;
+    failure->pi_complete_step = 2u;
+    failure->pi_complete_transfer_unavailable = false;
+    (void)strcpy(failure->pi_complete_transfer_sha, DIGEST_A);
+    (void)strcpy(failure->pi_complete_expected_sha, TRANSFER_SHA);
 
     failed_report = pass_report;
     failed_report.progress_known = true;
@@ -489,6 +498,13 @@ int main(void) {
             read_child && child.guest.first_failure.present &&
                 child.guest.first_failure.cause == 36u &&
                 child.guest.first_failure.has_epc &&
+                child.guest.first_failure.has_pi_complete_probe &&
+                child.guest.first_failure.pi_complete_step == 2u &&
+                !child.guest.first_failure.pi_complete_transfer_unavailable &&
+                strcmp(child.guest.first_failure.pi_complete_transfer_sha,
+                       DIGEST_A) == 0 &&
+                strcmp(child.guest.first_failure.pi_complete_expected_sha,
+                       TRANSFER_SHA) == 0 &&
                 child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
     }
     check("supervisor binds first failure to the companion child",
@@ -502,6 +518,13 @@ int main(void) {
                   &expected, (const uint8_t *)failed_child_bytes,
                   failed_child_length, empty_capture, 0u, &report) &&
               report.guest.first_failure.has_dma_length_register &&
+              report.guest.first_failure.has_pi_complete_probe &&
+              report.guest.first_failure.pi_complete_step == 2u &&
+              !report.guest.first_failure.pi_complete_transfer_unavailable &&
+              strcmp(report.guest.first_failure.pi_complete_transfer_sha,
+                     DIGEST_A) == 0 &&
+              strcmp(report.guest.first_failure.pi_complete_expected_sha,
+                     TRANSFER_SHA) == 0 &&
               report.host_status == T64_REAL_RUN_V1_HOST_OK &&
               report.verdict == T64_REAL_RUN_V1_VERDICT_FAIL);
     check("pass cannot carry a first-failure record",
@@ -542,6 +565,29 @@ int main(void) {
               !t64_real_run_v1_read_child(
                   (const uint8_t *)mutated, mutated_length, &expected,
                   &child));
+  }
+  {
+    /* The preserved attempt-04 envelope's dma object carries exactly the three
+     * original keys. The additive diagnostic must be allowed-but-optional so
+     * that report still parses. */
+    static const char legacy_dma_child[] =
+        "{\"guest\":{\"completion\":null,\"first_failure\":{\"bus\":null,"
+        "\"cause\":null,\"dma\":{\"cart_address\":\"1048576\","
+        "\"dram_address\":\"0\",\"length_register\":\"1159\"},"
+        "\"epc\":null,\"kind\":\"stage2-dma-mismatch\",\"opcode\":null,"
+        "\"pc\":null,\"tick\":\"5\"},\"log_bytes\":\"0\","
+        "\"log_sha256\":\"" EMPTY_SHA "\",\"stop_kind\":\"unsupported\"},"
+        "\"guest_bound\":\"600000\",\"identity\":" ID_JSON ","
+        "\"progress\":{\"guest_ticks\":\"5\",\"milestones\":[],"
+        "\"retired\":\"3\",\"trace_lost\":false},"
+        "\"schema\":\"t64.real-run-child\",\"schema_version\":1}\n";
+    check("accepts a legacy dma object with only the three original keys",
+          t64_real_run_v1_read_child(
+              (const uint8_t *)legacy_dma_child,
+              sizeof legacy_dma_child - 1u, &expected, &child) &&
+              !child.guest.first_failure.has_pi_complete_probe &&
+              child.guest.first_failure.dma_length_register ==
+                  UINT32_C(0x00000487));
   }
   {
     static const uint8_t changed_capture[] = "tendies64 libdragon 20\n";

@@ -22,6 +22,12 @@ typedef struct {
   bool pi_completed;
   bool pi_issue_matched;
   bool pi_dma_pc_retired;
+  /* Probe captured at the stage-2 DMA completion validation, before the
+   * step-state and transferred-RDRAM digest checks run. */
+  bool pi_complete_probed;
+  uint8_t pi_complete_step;
+  bool pi_complete_transfer_unavailable;
+  char pi_complete_transfer_sha[T64_REAL_RUN_V1_DIGEST_SIZE];
   uint64_t pi_token;
   uint64_t pi_issue_tick;
   uint64_t pi_dma_pc_tick;
