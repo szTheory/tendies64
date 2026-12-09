@@ -1,0 +1,140 @@
+{
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "attempt_id": "attempt-04",
+  "status": "preflight-complete",
+  "authorization": "Owner standing authorization for repeated bounded local candidate runs within the reviewed font-free ROM, profile, input, bounds, and local-only rights scope, without per-run approval. No hosted run, publication, physical hardware, rights change, or widened machine behavior.",
+  "invocation_count": 0,
+  "total_candidate_invocations": 4,
+  "host_status": "not-observed",
+  "guest_verdict": "not-observed",
+  "guest_tick_cap": 600000,
+  "wall_ms": 30000,
+  "reviewed_inputs": {
+    "rom": {
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "bytes": 131072,
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "rights_scope": "private local use only; font-free; not distributed"
+    },
+    "input": {
+      "path": "build/phase17/attempt-04/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "id": "phase16-empty-t64-input-v1"
+    },
+    "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "run_binding": {
+      "path": "fixtures/phase17/run-binding.json",
+      "sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c"
+    },
+    "boot_policy": {
+      "path": "fixtures/phase17/boot-policy.json",
+      "sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
+    },
+    "binaries": {
+      "supervisor": {
+        "path": "build/phase17/local/runner/t64-supervisor",
+        "sha256": "e1233e2c6ba2e06db3a77731f2ecdb48f33563a1be8d22ab1c931d2de842916b"
+      },
+      "runner": {
+        "path": "build/phase17/local/runner/t64-runner-real",
+        "sha256": "9a10e5801be6988c4d4ee73eb0a828650454db86cb673d653f4f227a938c42e1"
+      },
+      "checker": {
+        "path": "build/phase17/local/runner/t64-result-check",
+        "sha256": "b5527f0c162ab1f11b56341bdee941c08484b51c0118a975ed2be3eabaa61d7f"
+      }
+    },
+    "observer_regression": {
+      "path": "build/phase17/local/runner/test_phase17_observe",
+      "sha256": "19bfd6f2e885a2b6386e1cb35d00ed712553e999d7eee601d712835cad0081a8",
+      "checks_passed": 12,
+      "exit_code": 0,
+      "note": "The Plan 14 corrected observer is present: real-order stage-2 DMA acceptance (check 6), masked DRAM/length recording (check 7), and the retained length register on mismatch (check 9) all pass."
+    },
+    "source": {
+      "reviewed_revision": "b4d28d9cbb9ae21f5638ffb35c9dccbe15e0692a",
+      "observer_sha256": "d8a8fe353334faf29f09b4c49a10a4ef5155ddcd539a64639f8590ac73e1ab6c",
+      "supervisor_sha256": "eb71160a5f41756f38c26415aee8384a6002683cdb3807f5e1c41978fa152aff",
+      "checker_sha256": "7bdb733349c2a0594d6bb843d296892898a4e2de40d829274e84bcfcf794d47b",
+      "runner_sha256": "5e356b726be37f559006accabd954dcef4e956f17dfdc67315b04d937e756be4"
+    }
+  },
+  "preflight": {
+    "t64_real_keep_workset": "1",
+    "keep_workset_visibility_check": "env T64_REAL_KEEP_WORKSET=1 sh -c 'printf seen=%s' printed seen=1; the inline prefix is visible to the supervisor process",
+    "attempt_directory": {
+      "path": "build/phase17/attempt-04",
+      "absent_before": true,
+      "created_mode": "0700"
+    },
+    "input_provisioned": {
+      "path": "build/phase17/attempt-04/input.json",
+      "mode": "0600",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "source": "copied from the reviewed build/phase17/attempt-03/input.json; canonical no-op schedule"
+    },
+    "current_tree_pii_findings": 0,
+    "rights_findings": 0,
+    "provenance_errors": 0,
+    "scans": {
+      "pii_tree": {
+        "command": "sh scripts/pii-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree_files=1872 commits=skipped findings=0"
+      },
+      "rights_tree": {
+        "command": "sh scripts/rights-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree=1872 history=skipped findings=0"
+      },
+      "provenance": {
+        "command": "sh scripts/check-provenance.sh",
+        "exit_code": 0,
+        "summary": "files=1872 copied_looking=57 entries=57 errors=0"
+      }
+    },
+    "host_load_observations_1m": [2.90, 3.60],
+    "host_load_limit": 8.0,
+    "logs": {
+      "pii-tree.log": {
+        "path": "build/phase17/preflight-plan15-verify/pii-tree.log",
+        "sha256": "2eb443c81a8e3816724116c4ae39720242568d335f7798dea654f5e557f476e1"
+      },
+      "rights-tree.log": {
+        "path": "build/phase17/preflight-plan15-verify/rights-tree.log",
+        "sha256": "11b93546e49382d9c058c35d41d495388b8eb51881a0fe01caa808037df7f100"
+      },
+      "provenance.log": {
+        "path": "build/phase17/preflight-plan15-verify/provenance.log",
+        "sha256": "7f3078f7c3cdc650756f8b4a5f5a95db2bbe1f1587d69dc01b6f77bc6a5899b0"
+      }
+    }
+  },
+  "prior_attempts_immutable": {
+    "attempt_01": {
+      "receipt_path": "docs/evidence/phase17-attempt.json",
+      "receipt_sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
+      "unchanged": true
+    },
+    "attempt_02": {
+      "receipt_path": "docs/evidence/phase17-attempt-02.json",
+      "receipt_sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45",
+      "unchanged": true
+    },
+    "attempt_03": {
+      "receipt_path": "docs/evidence/phase17-attempt-03.json",
+      "receipt_sha256": "84fd9f1beec34f8d254425f44f26c10345c91bf857e684df4a271d83bfa0398d",
+      "status_path": "docs/evidence/phase17-attempt-03-status.md",
+      "status_sha256": "001b989f40445ce849c49b3d2d795b7eaaa830960017bcdd39474da3030737a0",
+      "raw_result_path": "build/phase17/attempt-03/result.json",
+      "raw_result_sha256": "7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd",
+      "run_meta_sha256": "2d879d13c45671548abf5c245e7b75af773d0c3f375c3ec66815915334dd3849",
+      "intent_sha256": "39855b353e44d14289d149d68db9ac453edf93df7c1575ef18fe451fb03b7f52",
+      "unchanged": true
+    }
+  }
+}
