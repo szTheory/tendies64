@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-19-PLAN.md
-last_updated: "2026-12-09T16:48:40.682Z"
+stopped_at: Completed 17-20-PLAN.md
+last_updated: "2026-12-09T18:51:05.845Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: f5fea79f724bdbea74259854e1ddd90e5f9183aa
+state_head: ddec554944c3c4415482e42b6b3d2a8b7b762225
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 27
-  completed_plans: 27
+  total_plans: 29
+  completed_plans: 28
   percent: 33
 ---
 
@@ -69,6 +69,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P17 | 20min | 3 tasks | 9 files |
 | Phase 17 P18 | 8min | 2 tasks | 2 files |
 | Phase 17 P19 | 7min | 2 tasks | 2 files |
+| Phase 17 P20 | 10min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -116,6 +117,9 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Attempt 07 confirmed the 17-18 observer fix: the scheduler completion dispatch is a non-resetting 'd' entry (4>4) and PI_COMPLETE is evaluated at step 4, so the stage-2 DMA completion passes.
 - [Phase 17]: The guest reached stage2-entry at 0x803ffb78 and issued the ELF-load DMA sequence, but hit the 600,000-tick guest bound in the stage-2 loader (PC 0x803ff918, opcode 00801025); honest verdict is guest timeout (guest-bound), not a pass.
 - [Phase 17]: No requirement marked complete: BOOT-05 stays blocked, RUN-09 and CORE-08 keep their prior status, and Phase 18 stays gated; the new condition routes to further gap closure, not a replay.
+- [Phase 17]: Plan 17-20 adds a non-pass-eligible diagnostic mode: a longer nonqualifying bound (up to 4000000) is accepted only with allow_longer_nonqualifying_bound; the sealed 600000 qualifying path and wire format are unchanged.
+- [Phase 17]: Attempt 08 (diagnostic, bound 2000000) measured an early hard stop, not a bound stall: the guest reached stage3-entry address 0xb0001040 at tick 1114649 and the core reported unsupported-execution (opcode 3c03a480); stopped at 1114655 ticks, 885345 short of the bound, no completion.
+- [Phase 17]: Re-pinning the qualifying bound alone cannot produce a completion; the next gap is executing at 0xb0001040. No requirement marked complete; Phase 18 stays gated.
 
 ### Pending Todos
 
@@ -138,8 +142,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T16:48:40.490Z
-Stopped at: Completed 17-19-PLAN.md
+Last session: 2026-12-09T18:51:05.630Z
+Stopped at: Completed 17-20-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
