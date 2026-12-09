@@ -54,7 +54,9 @@ static bool canonical_epc(char output[T64_REAL_RUN_V1_PC_SIZE], uint64_t epc) {
 }
 
 /* Append one printable-ASCII entry to the bounded ordered step-event log.
- * KIND is 'w' (bus write32), 'i' (PI_ISSUE), 'c' (PI_COMPLETE), 'x'
+ * KIND is 'w' (bus write32), 'i' (PI_ISSUE), 'd' (PI completion dispatch: a
+ * post-issue kind-1 PI record whose trace tuple collides with PI_ISSUE; it
+ * records from == to and does not mutate the step), 'c' (PI_COMPLETE), 'x'
  * (PI_CANCEL), or 'f' (PI_REFUSED). Entries are joined by ';'. When the next
  * entry would exceed the buffer, the overflow marker is set and appending
  * stops; the buffer stays NUL-terminated. */
@@ -512,6 +514,14 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       observer->pi_write_step = 3u;
       step_log_add(observer, record->tick, 'i', 0u, (uint32_t)record->value,
                    before, observer->pi_write_step);
+    } else if (observer->pi_issued) {
+      /* The single stage-2 DMA was already matched. A further kind-1 PI
+       * record is the scheduler's PI completion dispatch: its event trace
+       * tuple (device 3, kind 1, value = length) collides numerically with
+       * PI_ISSUE. Record it as a non-resetting 'd' entry so the raw log
+       * stays honest, and leave the write step unchanged. */
+      step_log_add(observer, record->tick, 'd', 0u, (uint32_t)record->value,
+                   observer->pi_write_step, observer->pi_write_step);
     } else {
       step_log_add(observer, record->tick, 'i', 0u, (uint32_t)record->value,
                    before, 0u);
@@ -545,10 +555,20 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       observer->pi_complete_transfer_unavailable = true;
       observer->pi_complete_transfer_sha[0] = '\0';
     }
-    /* Every PI DMA register observation must be matched before the transfer
-     * completes; the length write arrives after PI_ISSUE, so step 4 is the
-     * fully matched state. */
-    if (observer->pi_write_step != 4u) {
+    /* Derive the stage-2 DMA milestone from the latched machine state, not
+     * from the trace-order write-sequence counter: a correctly latched,
+     * byte-correct transfer must not be disturbed by a future trace-record
+     * classification surprise. pi_write_step remains a diagnostic and the
+     * issue-order gate only; the transferred-RDRAM digest check below is
+     * unchanged. */
+    if (!observer->pi_has_dram ||
+        (observer->pi_dram & T64_PHASE17_PI_DRAM_MASK) !=
+            T64_PHASE17_RUN_STAGE2_DMA_DRAM ||
+        !observer->pi_has_cart ||
+        observer->pi_cart != T64_PHASE17_RUN_STAGE2_DMA_CART ||
+        !observer->pi_has_length_register ||
+        observer->pi_length_register !=
+            (T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u)) {
       fail_observation(observer, T64_REAL_RUN_V1_FAILURE_STAGE2_DMA,
                        record->tick);
       return false;
