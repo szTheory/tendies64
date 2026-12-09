@@ -34,9 +34,12 @@ Digests are exactly 64 lowercase hexadecimal characters. PCs are 16 lowercase
 hex characters; instruction words and opcodes are 8 lowercase hex characters.
 
 The pinned qualifying limits are `guest_ticks="600000"` and
-`wall_ms="30000"`. A local nonqualifying control may use a smaller positive
-guest bound only when the caller explicitly allows that bound. It always uses
-the independent 30,000 ms wall limit. A shorter control cannot pass.
+`wall_ms="30000"`. A local nonqualifying run may use a smaller positive guest
+bound only when the caller explicitly allows that bound, or, for a local
+diagnostic measurement only, a larger guest bound up to `4000000` only when the
+caller explicitly allows that longer nonqualifying bound. Every nonqualifying
+run still uses the independent 30,000 ms wall limit and is never pass-eligible;
+a shorter or longer nonqualifying run cannot pass.
 
 ## Shared identity
 
@@ -219,7 +222,8 @@ timeout.
 `pass` is accepted only when all of these hold:
 
 1. All ten identity fields and both limits exactly match the caller's sealed
-   expected contract. A nonqualifying short-bound control is never pass-eligible.
+   expected contract. A nonqualifying shorter or longer bound — including a
+   diagnostic measurement — is never pass-eligible.
 2. Host status is `ok`, the child report is valid, and the observed child exit
    is zero with no signal.
 3. Progress is known, has no lost trace, stays within the guest bound, and has

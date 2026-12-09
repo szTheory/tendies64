@@ -537,6 +537,8 @@ typedef struct {
   uint64_t audio_observation_fd;
   int real_mode;
   int real_run_v1;
+  int diagnostic;
+  int seen_diagnostic;
 #ifdef T64_PHASE17_TESTING
   int real_run_v1_test;
 #endif
@@ -801,6 +803,18 @@ static int parse_args(int argc, char **argv, sup_args *a) {
 #endif
     }
 #endif
+#ifdef T64_ENABLE_PHASE17_LOCAL
+    if (strcmp(argv[i], "--diagnostic") == 0) {
+      if (a->seen_diagnostic) {
+        bad = 1;
+        break;
+      }
+      a->seen_diagnostic = 1;
+      a->diagnostic = 1;
+      i++;
+      continue;
+    }
+#endif
 #ifdef T64_PHASE17_TESTING
     if (strcmp(argv[i], "--real-run-v1-test") == 0) {
       if (a->real_mode || a->real_run_v1) {
@@ -1055,6 +1069,10 @@ static int parse_args(int argc, char **argv, sup_args *a) {
     if (!bad && !state_import_flags_valid(a)) {
       bad = 1;
     }
+    if (!bad && a->diagnostic && !a->real_run_v1) bad = 1;
+#ifdef T64_PHASE17_TESTING
+    if (!bad && a->diagnostic && a->real_run_v1_test) bad = 1;
+#endif
 #ifdef T64_ENABLE_PHASE17_LOCAL
     if (!bad && a->real_run_v1) {
       int bad_binding = 0;
@@ -1076,7 +1094,10 @@ static int parse_args(int argc, char **argv, sup_args *a) {
       {
         bad_binding = a->profile == NULL ||
             strcmp(a->profile, T64_PHASE17_RUN_PROFILE_ID) != 0 ||
-            a->bound != T64_REAL_RUN_V1_GUEST_TICKS ||
+            (!a->diagnostic && a->bound != T64_REAL_RUN_V1_GUEST_TICKS) ||
+            (a->diagnostic &&
+             (a->bound <= T64_REAL_RUN_V1_GUEST_TICKS ||
+              a->bound > T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP)) ||
             a->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
             a->fixture_id == NULL ||
             strcmp(a->fixture_id, "phase16-libdragon-guest") != 0 ||
@@ -1357,10 +1378,19 @@ static int real_checker_accepts(char *checker, char *report) {
 }
 
 #ifdef T64_ENABLE_PHASE17_LOCAL
-static int real_phase17_expected_init(t64_real_run_v1_expected *expected) {
+static int real_phase17_expected_init(t64_real_run_v1_expected *expected,
+                                      int diagnostic, uint64_t bound) {
 #ifdef T64_PHASE17_TESTING
+  /* --diagnostic is refused in test mode, so the authored binding is the
+   * only expected contract this target builds. */
+  (void)diagnostic;
+  (void)bound;
   return t64_phase17_test_expected_init(expected) ? 1 : 0;
 #else
+  if (diagnostic && bound > 0u) {
+    return t64_phase17_expected_init_diagnostic(expected, bound) ? 1 : 0;
+  }
+  (void)bound;
   return t64_phase17_expected_init(expected) ? 1 : 0;
 #endif
 }
@@ -1872,19 +1902,39 @@ static int real_v1_write_outer(const char *path,
 }
 
 static int real_v1_checker_accepts(char *checker, char *report,
-                                   char *child, char *capture) {
+                                   char *child, char *capture,
+                                   int diagnostic, uint64_t bound) {
   pid_t pid = fork();
   int status = 0;
   if (pid == 0) {
     char result_mode[] = "real-run";
-    char *const args[] = {checker, result_mode, report, child, capture, NULL};
-    int null_fd = open("/dev/null", O_WRONLY);
-    if (null_fd >= 0) {
-      (void)dup2(null_fd, STDOUT_FILENO);
-      (void)dup2(null_fd, STDERR_FILENO);
+    char option_diagnostic[] = "--diagnostic";
+    char bound_text[24];
+    if (diagnostic) {
+      char *const args[] = {checker,      result_mode, option_diagnostic,
+                            bound_text,   report,      child,
+                            capture,      NULL};
+      int null_fd;
+      (void)snprintf(bound_text, sizeof bound_text, "%llu",
+                     (unsigned long long)bound);
+      null_fd = open("/dev/null", O_WRONLY);
+      if (null_fd >= 0) {
+        (void)dup2(null_fd, STDOUT_FILENO);
+        (void)dup2(null_fd, STDERR_FILENO);
+      }
+      execv(checker, args);
+      _exit(127);
     }
-    execv(checker, args);
-    _exit(127);
+    {
+      char *const args[] = {checker, result_mode, report, child, capture, NULL};
+      int null_fd = open("/dev/null", O_WRONLY);
+      if (null_fd >= 0) {
+        (void)dup2(null_fd, STDOUT_FILENO);
+        (void)dup2(null_fd, STDERR_FILENO);
+      }
+      execv(checker, args);
+      _exit(127);
+    }
   }
   if (pid < 0) return 0;
   while (waitpid(pid, &status, 0) < 0) {
@@ -1894,7 +1944,7 @@ static int real_v1_checker_accepts(char *checker, char *report,
   return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
-static int real_v1_write_refusal(const char *path) {
+static int real_v1_write_refusal(const sup_args *args, const char *path) {
   static const char empty_sha[] =
       "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
   t64_real_run_v1_expected expected;
@@ -1902,7 +1952,8 @@ static int real_v1_write_refusal(const char *path) {
   char bytes[T64_REAL_RUN_V1_MAX_BYTES + 1u];
   size_t length = 0u;
   memset(&report, 0, sizeof report);
-  if (path == NULL || !real_phase17_expected_init(&expected)) {
+  if (path == NULL || args == NULL ||
+      !real_phase17_expected_init(&expected, args->diagnostic, args->bound)) {
     fprintf(stderr, "phase17 refusal: unavailable expected build identity\n");
     return -1;
   }
@@ -2039,7 +2090,8 @@ static int real_phase17_supervise(const sup_args *args,
   memset(&ws, 0, sizeof ws);
   memset(&child, 0, sizeof child);
   if (args == NULL || args->result == NULL || args->meta == NULL ||
-      args->work_dir == NULL || !real_phase17_expected_init(&expected)) {
+      args->work_dir == NULL ||
+      !real_phase17_expected_init(&expected, args->diagnostic, args->bound)) {
     return 1;
   }
   {
@@ -2066,7 +2118,7 @@ static int real_phase17_supervise(const sup_args *args,
            args->input_size != T64_PHASE17_TEST_INPUT_BYTES))
 #endif
       ) {
-    (void)real_v1_write_refusal(args->result);
+    (void)real_v1_write_refusal(args, args->result);
     return 1;
   }
   {
@@ -2087,7 +2139,7 @@ static int real_phase17_supervise(const sup_args *args,
                                    &input) != T64_VERIFIED_INPUT_OK ||
         input.size != args->input_size ||
         strcmp(input.sha256_hex, expected.identity.input_sha256) != 0) {
-      (void)real_v1_write_refusal(args->result);
+      (void)real_v1_write_refusal(args, args->result);
       goto cleanup;
     }
   }
@@ -2146,22 +2198,34 @@ static int real_phase17_supervise(const sup_args *args,
     char option_profile[] = "--profile";
     char option_ticks[] = "--guest-ticks";
     char option_v1[] = "--real-run-v1";
+    char option_diagnostic[] = "--diagnostic";
 #ifdef T64_PHASE17_TESTING
     char option_test_v1[] = "--real-run-v1-test";
 #endif
     char option_one[] = "1";
     char option_profile_id[65];
-    char *const child_args[] = {
-        runner_path, option_fixture, fixture_fd_text, option_input,
-        input_fd_text, option_profile, option_profile_id, option_ticks,
-        ticks_text,
-#ifdef T64_PHASE17_TESTING
-        test_binding ? option_test_v1 : option_v1,
-#else
-        option_v1,
-#endif
-        option_one, NULL};
+    char *child_args[16];
+    int argi = 0;
     int null_fd;
+    child_args[argi++] = runner_path;
+    child_args[argi++] = option_fixture;
+    child_args[argi++] = fixture_fd_text;
+    child_args[argi++] = option_input;
+    child_args[argi++] = input_fd_text;
+    child_args[argi++] = option_profile;
+    child_args[argi++] = option_profile_id;
+    child_args[argi++] = option_ticks;
+    child_args[argi++] = ticks_text;
+#ifdef T64_PHASE17_TESTING
+    child_args[argi++] = test_binding ? option_test_v1 : option_v1;
+#else
+    child_args[argi++] = option_v1;
+#endif
+    if (args->diagnostic) {
+      child_args[argi++] = option_diagnostic;
+    }
+    child_args[argi++] = option_one;
+    child_args[argi] = NULL;
     (void)snprintf(option_profile_id, sizeof option_profile_id, "%s",
                    expected.identity.profile_id);
     (void)setpgid(0, 0);
@@ -2275,7 +2339,12 @@ static int real_phase17_supervise(const sup_args *args,
                              ? T64_REAL_RUN_V1_HOST_OUTPUT_OVERFLOW
                              : T64_REAL_RUN_V1_HOST_OK;
     if (child.guest.stop_kind == T64_REAL_RUN_V1_STOP_BREAK) {
-      report.verdict = T64_REAL_RUN_V1_VERDICT_PASS;
+      /* A completing diagnostic run is retained as the proven-valid nonpass
+       * form (fail + break + completion); pass is reserved for the sealed
+       * qualifying contract. */
+      report.verdict = expected.qualifying
+                           ? T64_REAL_RUN_V1_VERDICT_PASS
+                           : T64_REAL_RUN_V1_VERDICT_FAIL;
     } else if (child.guest.stop_kind ==
                T64_REAL_RUN_V1_STOP_GUEST_BOUND) {
       report.verdict = T64_REAL_RUN_V1_VERDICT_TIMEOUT;
@@ -2302,7 +2371,8 @@ static int real_phase17_supervise(const sup_args *args,
                           capture_valid ? capture : NULL,
                           capture_valid ? capture_length : 0u) != 0 ||
       !real_v1_checker_accepts(checker_path, result_path_text,
-                               ws.report, ws.capture)) {
+                               ws.report, ws.capture, args->diagnostic,
+                               args->bound)) {
     real_v1_report_init(&report, &expected);
     report.host_status = T64_REAL_RUN_V1_HOST_INVALID_REPORT;
     real_v1_report_clear_guest(&report, capture_valid ? capture : NULL,
@@ -2311,7 +2381,8 @@ static int real_phase17_supervise(const sup_args *args,
                             capture_valid ? capture : NULL,
                             capture_valid ? capture_length : 0u) == 0 &&
         real_v1_checker_accepts(checker_path, result_path_text,
-                                ws.report, ws.capture)) {
+                                ws.report, ws.capture, args->diagnostic,
+                                args->bound)) {
       exit_code = 1;
     }
   } else {
@@ -2520,7 +2591,7 @@ static int real_run_mode(const sup_args *args, const char *self_path) {
     if (fixture_missing) {
 #ifdef T64_ENABLE_PHASE17_LOCAL
       if (args->real_run_v1) {
-        (void)real_v1_write_refusal(args->result);
+        (void)real_v1_write_refusal(args, args->result);
         goto cleanup;
       }
 #endif
@@ -2530,7 +2601,7 @@ static int real_run_mode(const sup_args *args, const char *self_path) {
     } else {
 #ifdef T64_ENABLE_PHASE17_LOCAL
       if (args->real_run_v1) {
-        (void)real_v1_write_refusal(args->result);
+        (void)real_v1_write_refusal(args, args->result);
         goto cleanup;
       }
 #endif
@@ -2554,7 +2625,7 @@ static int real_run_mode(const sup_args *args, const char *self_path) {
         args->input_sha256 == NULL ||
         strcmp(args->input_sha256, T64_PHASE17_RUN_INPUT_SHA256) != 0 ||
         !real_phase17_input_path_ok(args->input)) {
-      (void)real_v1_write_refusal(args->result);
+      (void)real_v1_write_refusal(args, args->result);
       goto cleanup;
     }
   } else if (strcmp(fixture_identity->id, "phase16-libdragon-guest") == 0) {
@@ -2563,9 +2634,12 @@ static int real_run_mode(const sup_args *args, const char *self_path) {
     goto cleanup;
   }
 #endif
-  if (args->bound > t64_real_fixture_tick_cap(fixture_identity)) {
+  if (!args->diagnostic &&
+      args->bound > t64_real_fixture_tick_cap(fixture_identity)) {
     /* The per-row cap is checked only after the fixture is identified: the
-     * parse-time bound is the ceiling, and only a named long row may use it. */
+     * parse-time bound is the ceiling, and only a named long row may use it.
+     * A diagnostic measurement may exceed the qualifying row cap up to the
+     * parse-time ceiling; the row cap stays the qualifying admission cap. */
     (void)real_write_prelaunch(args->result, "harness-error", "refusal",
                                "refused", args->bound);
     goto cleanup;
@@ -3121,7 +3195,7 @@ int main(int argc, char **argv) {
       if (result_path != NULL) {
 #ifdef T64_ENABLE_PHASE17_LOCAL
         if (a.real_run_v1) {
-          (void)real_v1_write_refusal(result_path);
+          (void)real_v1_write_refusal(&a, result_path);
         } else
 #endif
         {
