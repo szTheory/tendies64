@@ -2,14 +2,280 @@
   "schema": "t64.phase17-attempt",
   "schema_version": 1,
   "attempt_id": "attempt-07",
-  "status": "prepared",
+  "status": "non-passing",
   "authorization": "Owner standing authorization for repeated bounded local candidate runs within the reviewed font-free ROM, profile, input, bounds, and local-only rights scope, without per-run approval. No hosted run, publication, physical hardware, rights change, or widened machine behavior.",
   "reviewed_revision": "a12a4c49049ee0f2c6b96afd9a0c3b3ba0f203af",
   "core_source_sha256": "c3bc5d33f3d1f2fcce92eaa722f8721d5a3e3671c513199baa851c11e1603fd6",
   "core_source_note": "core_source_sha256 is the SHA-256 of the configure-time revision string, per t64_phase17_expected_init. It equals sha256(a12a4c49049ee0f2c6b96afd9a0c3b3ba0f203af), the reviewed revision; the build reconfigured from .git/refs/heads/main and the rebuilt t64-supervisor/t64-runner-real embed a12a4c49049ee0f2c6b96afd9a0c3b3ba0f203af as T64_SOURCE_REVISION. git diff f2a1d8c..HEAD -- core/ is empty, so core behavior is unchanged.",
+  "invocation_count": 1,
+  "candidate_invocations": 1,
+  "prelaunch_refusal_count": 0,
+  "total_candidate_invocations": 7,
+  "host_status": "ok",
+  "guest_verdict": "timeout",
+  "guest_tick_cap": 600000,
+  "wall_ms": 30000,
+  "classification": {
+    "phase17_pass_claim": false,
+    "guest_boot_or_completion_claim": false,
+    "result": "non-passing guest run: host status ok; the observer fix held, so the stage-2 DMA completion passed and the guest advanced past it to stage2-entry at the pinned PC 0x803ffb78; the guest then issued the ELF-load DMA sequence (five transfers, including a 0x133c6-byte copy from cart 0x10001c70 to dram 0x8000a310 that completed at tick 574794) and was still executing in the stage-2 loader at PC 0x803ff918 when the 600,000-tick guest bound was reached; stop_kind guest-bound; no embedded-elf-load, stage3-entry, elf-entry, transcript, or code-13 completion was observed within the deterministic bound",
+    "next_action": "The observer classification defect is fixed and stage-2 now passes; the guest reaches stage2-entry and begins the ELF-load DMA sequence but does not complete the handoff within the pinned 600,000-tick bound. This is the next real condition and becomes evidence for a further gap-closure plan (do not widen the bound or replay this command). Phase 17 requirements stay partial/open and Phase 18 stays gated."
+  },
+  "observer_fix_confirmation": {
+    "fix_plan": "17-18",
+    "step_log_evidence": "At the completion tick the scheduler PI completion dispatch is recorded as a non-resetting 'd' entry (529554|d|00000000|00000488|4|4), and the real PI_COMPLETE record is observed at step 4 (529554|c|00000000|00000001|4|4). pi_write_step is no longer reset to 0, so the stage-2 DMA completion gate now passes.",
+    "stage2_dma_accepted": true,
+    "stage2_entry_reached": "stage2-entry milestone at tick 530794, PC 0xffffffff803ffb78 (the pinned prepared stage-2 entry), matching the sealed expectation."
+  },
   "backward_compat": {
     "legacy_dma_control": "ok",
     "note": "test_real_run_v1 check 13, 'accepts a legacy dma object with only the three original keys', passes and asserts has_pi_complete_probe == false and has_step_log == false. This committed control is the schema-compatibility proof; no HEAD-built strict checker was run on the attempt-04/05 envelopes, which would reject them on identity, not schema."
+  },
+  "standalone_checker": {
+    "command": "build/phase17/local/runner/t64-result-check real-run build/phase17/attempt-07/result.json build/phase17/attempt-07/t64phase17.H0SlEP/child-report build/phase17/attempt-07/t64phase17.H0SlEP/capture",
+    "report_path": "build/phase17/attempt-07/result.json",
+    "child_report_path": "build/phase17/attempt-07/t64phase17.H0SlEP/child-report",
+    "capture_path": "build/phase17/attempt-07/t64phase17.H0SlEP/capture",
+    "workset_path": "build/phase17/attempt-07/t64phase17.H0SlEP",
+    "exit_code": 0,
+    "classification": "ok",
+    "stdout": "ok build/phase17/attempt-07/result.json",
+    "stdout_sha256": "42009a1645f48a5943145cf1092406c759e426cbe6fa4a29bbf6852dc2f54a15",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "note": "T64_REAL_KEEP_WORKSET=1 preserved the child report and capture, so the standalone strict recheck is valid. The classification is a valid non-passing envelope (guest-bound timeout), not a guest pass and not R-V1-INVALID."
+  },
+  "invocation": {
+    "argv": [
+      "build/phase17/local/runner/t64-supervisor",
+      "--real-run-v1",
+      "--identity",
+      "real",
+      "--result",
+      "build/phase17/attempt-07/result.json",
+      "--meta",
+      "build/phase17/attempt-07/run.meta",
+      "--work-dir",
+      "build/phase17/attempt-07",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "600000",
+      "--log-limit",
+      "4096",
+      "--fixture-id",
+      "phase16-libdragon-guest",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--fixture-sha256",
+      "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "--profile",
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "--input",
+      "build/phase17/attempt-07/input.json",
+      "--input-size",
+      "54",
+      "--input-sha256",
+      "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    ],
+    "mode_selectors": ["--real-run-v1"],
+    "capture_out_present": false,
+    "fixture_id_present": true,
+    "fixture_sha256_present": true,
+    "input_size_present": true,
+    "input_sha256_present": true,
+    "t64_real_keep_workset": "1",
+    "child_created": true,
+    "child_exit": "0",
+    "report_valid": true,
+    "process_exit_code": 1,
+    "process_signal": null,
+    "workset_retained": true,
+    "workset_path": "build/phase17/attempt-07/t64phase17.H0SlEP",
+    "exit_meaning": "supervisor exit 1 because the strict checker accepted the report and the guest verdict is timeout (not pass)"
+  },
+  "guest_progress": {
+    "guest_ticks": "600000",
+    "retired": "599935",
+    "trace_lost": false,
+    "milestones": [
+      {
+        "name": "prepared-ipl3-entry",
+        "pc": "ffffffffa4000040",
+        "tick": "0"
+      },
+      {
+        "instruction": "3044d236",
+        "name": "ipl3-first-retire",
+        "pc": "ffffffffa4000040",
+        "tick": "1"
+      },
+      {
+        "name": "stage2-dma",
+        "pc": "ffffffffa4000144",
+        "tick": "528973",
+        "cart_address": "268439888",
+        "dram_address": "4193144",
+        "length": "1160"
+      },
+      {
+        "name": "stage2-entry",
+        "pc": "ffffffff803ffb78",
+        "tick": "530794"
+      }
+    ],
+    "first_failure": {
+      "bus": {
+        "address": "6508",
+        "kind": "write32",
+        "value": "8400933"
+      },
+      "cause": null,
+      "dma": {
+        "cart_address": "268442736",
+        "dram_address": "2147525392",
+        "expected_sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+        "length_register": "78789",
+        "pi_range_read_count": "6138",
+        "step": "4",
+        "step_log": "402027|w|04600000|803ffb78|0|1;402028|w|04600004|10001150|1|2;528973|i|00000000|00000001|2|3;528973|w|0460000c|00000487|3|4;529554|d|00000000|00000488|4|4;529554|c|00000000|00000001|4|4;531999|w|04600000|803ffab0|4|0;532000|w|04600004|10001a34|0|0;532002|d|00000000|00000002|0|0;532002|w|0460000c|0000005f|0|0;532051|d|00000000|00000060|0|0;532343|w|04600000|803ff8e0|0|0;532344|w|04600004|10001a94|0|0;532345|d|00000000|00000003|0|0;532345|w|0460000c|000001bf|0|0;532570|d|00000000|000001c0|0|0;532651|w|04600000|800001a0|0|0;532652|w|04600004|10001c58|0|0;532653|d|00000000|00000004|0|0;532653|w|0460000c|00000013|0|0;532664|d|00000000|00000014|0|0;535396|w|04600000|8000a310|0|0;535397|w|04600004|10001c70|0|0;535398|d|00000000|00000005|0|0;535398|w|0460000c|000133c5|0|0;574794|d|00000000|000133c6|0|0",
+        "step_log_overflow": "0",
+        "transfer_sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+        "transfer_unavailable": "0"
+      },
+      "epc": null,
+      "kind": "guest-bound",
+      "opcode": "00801025",
+      "pc": "ffffffff803ff918",
+      "tick": "600000"
+    },
+    "completion": null,
+    "expected_output": {
+      "bytes": 23,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "transcript": "tendies64 libdragon 21\n",
+      "observed": false
+    }
+  },
+  "first_failure_decoded": {
+    "kind": "guest-bound",
+    "tick": "600000",
+    "failure_stage": "The guest reached the 600,000-tick bound still executing in the stage-2 loader; the bound is the pinned qualifying guest-tick cap, not a wall timeout.",
+    "pc": "0xffffffff803ff918",
+    "opcode": "0x00801025 (or $v0, $a0, $zero)",
+    "bus_write32_address": "0x196c (last observed bus write)",
+    "bus_write32_value": "0x00803025",
+    "dma_state_at_bound": {
+      "cart_address": "0x10001c70 (last ELF-load transfer source)",
+      "dram_address": "0x8000a310 (KSEG0 form)",
+      "length_register": "0x133c5 (78789; transfer 0x133c6 bytes)",
+      "step": 4,
+      "pi_range_read_count": 6138,
+      "step_log_overflow": false,
+      "last_dma_completed_tick": "574794"
+    },
+    "ordered_trace": "The stage-2 DMA completes correctly: DRAM 0>1 (402027), CART 1>2 (402028), PI_ISSUE 2>3 (528973), WR_LEN 3>4 (528973), the completion dispatch 4>4 (529554, value 0x488), then PI_COMPLETE 4>4 (529554, token 1). stage2-entry follows at tick 530794. The guest then issues four more DMA transfers (tokens 2-5) that load the embedded-ELF segments: 0x5f/0x60 bytes, 0x1bf/0x1c0 bytes, 0x13/0x14 bytes, and the large 0x133c5/0x133c6-byte transfer from cart 0x10001c70 to dram 0x8000a310 that completes at tick 574794. From then to the 600,000-tick bound the guest keeps retiring instructions (599,935 retired) at PC 0x803ff918 in the stage-2 loader and does not reach embedded-elf-load, stage3-entry, elf-entry, or the completion.",
+    "completion_absent": "no embedded-elf-load (decoded-ELF digest 786caf5e...), stage3-entry, elf-entry, completion-break, transcript, or code-13 completion was observed",
+    "observer_progress_vs_attempt_06": "Attempt 06 stopped at stage2-dma-mismatch because the completion-dispatch trace reset the observer step to 0. With that fixed in 17-18, attempt 07 passes the stage-2 DMA completion and reaches stage2-entry at the pinned PC 0x803ffb78. The guest performs the ELF-load DMA sequence and is still executing at the bound; the blocker has moved from an observer classification defect to the guest not completing the ELF handoff within the deterministic 600,000-tick bound."
+  },
+  "raw_result": {
+    "path": "build/phase17/attempt-07/result.json",
+    "sha256": "fd4d480ab999cf2bb03dd221320304f4e87e0458c43e60f0a912b72a6d302a50",
+    "bytes": 2990,
+    "protocol": "t64.real-run v1",
+    "report_valid": true,
+    "host_status": "ok",
+    "host_child_exit": "0",
+    "host_child_signal": null,
+    "guest_verdict": "timeout",
+    "guest_stop_kind": "guest-bound",
+    "guest_ticks": "600000",
+    "retired": "599935",
+    "capture_bytes": "0",
+    "milestones": [
+      {
+        "name": "prepared-ipl3-entry",
+        "pc": "ffffffffa4000040",
+        "tick": "0"
+      },
+      {
+        "instruction": "3044d236",
+        "name": "ipl3-first-retire",
+        "pc": "ffffffffa4000040",
+        "tick": "1"
+      },
+      {
+        "name": "stage2-dma",
+        "pc": "ffffffffa4000144",
+        "tick": "528973",
+        "cart_address": "268439888",
+        "dram_address": "4193144",
+        "length": "1160"
+      },
+      {
+        "name": "stage2-entry",
+        "pc": "ffffffff803ffb78",
+        "tick": "530794"
+      }
+    ],
+    "identity": {
+      "binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+      "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+      "core_build_sha256": "edf9c522c67a2dfe86af4bcec3f44c3351fc9f4794dc01d4208cee2170b03bd2",
+      "core_source_sha256": "c3bc5d33f3d1f2fcce92eaa722f8721d5a3e3671c513199baa851c11e1603fd6",
+      "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+      "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+      "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "runner_build_sha256": "bbec3f715b1db88d63ac741210c543e3af8f35e0ec8231970bd7fc3be7ed756d",
+      "runner_source_sha256": "923af1e7478d32f112c61dd4eb313164c1fd64569b252ba50634a569752463e6"
+    },
+    "checker_exit_code": 0,
+    "checker_scope": "supervisor-internal t64-result-check real-run REPORT CHILD CAPTURE; accepted before the envelope was finalized (report_valid=true, host.status=ok)"
+  },
+  "artifacts": {
+    "workset_child_report": {
+      "path": "build/phase17/attempt-07/t64phase17.H0SlEP/child-report",
+      "bytes": 2849,
+      "sha256": "00de7148c4ab66e8b7e0b6e4e86b6368cc383fa9a9df1c32354260fe5a592e73"
+    },
+    "workset_capture": {
+      "path": "build/phase17/attempt-07/t64phase17.H0SlEP/capture",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run_meta": {
+      "path": "build/phase17/attempt-07/run.meta",
+      "present": true,
+      "bytes": 89,
+      "sha256": "91131d522dce26d705a563dd2e9522a464f822c28ec555a5be842c1477150c50",
+      "wait_status": 0,
+      "wall_ms": 107
+    },
+    "supervisor_stdout": {
+      "path": "build/phase17/attempt-07/supervisor.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stderr": {
+      "path": "build/phase17/attempt-07/supervisor.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "input": {
+      "path": "build/phase17/attempt-07/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "checker_stdout": {
+      "path": "build/phase17/attempt-07/checker.stdout",
+      "bytes": 40,
+      "sha256": "42009a1645f48a5943145cf1092406c759e426cbe6fa4a29bbf6852dc2f54a15"
+    },
+    "checker_stderr": {
+      "path": "build/phase17/attempt-07/checker.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
   },
   "reviewed_inputs": {
     "rom": {
@@ -53,7 +319,7 @@
       "sha256": "6021256cadbaf699a9b41a695d3c03f69dacb752daf20d4d18f77050dcf4222e",
       "checks_passed": 18,
       "exit_code": 0,
-      "note": "Includes the new Case E checks 14 (completion-dispatch record does not reset the step) and 15 (records the completion-dispatch as a non-resetting entry); 18/18 pass."
+      "note": "Includes Case E checks 14 (completion-dispatch record does not reset the step) and 15 (records the completion-dispatch as a non-resetting entry); 18/18 pass."
     },
     "v1_controls": {
       "path": "build/phase17/local/runner/test_real_run_v1",
@@ -74,7 +340,7 @@
   },
   "preflight": {
     "t64_real_keep_workset": "1",
-    "keep_workset_visibility_check": "The inline prefix will be set on the one supervisor invocation; the supervisor retains its private workset.",
+    "keep_workset_visibility_check": "The inline prefix was set on the one supervisor invocation; the supervisor retained the private workset t64phase17.H0SlEP.",
     "attempt_directory": {
       "path": "build/phase17/attempt-07",
       "absent_before": true,
@@ -90,8 +356,8 @@
     "attempt_07_absent_before": true,
     "prior_attempts_rehashed_before_run": true,
     "core_diff_since_f2a1d8c": "empty",
-    "host_load_observations_1m": [3.73, 3.80, 3.19, 3.59],
-    "host_load_note": "Dispatch reading 3.73; the executor rechecked before staging and the run (3.80, 3.19, 3.59). All readings are below the limit of 8, so no deferral was required.",
+    "host_load_observations_1m": [3.73, 3.80, 3.19, 3.59, 3.48],
+    "host_load_note": "Dispatch reading 3.73; the executor rechecked before staging and immediately before the run (3.80, 3.19, 3.59, 3.48). All readings are below the limit of 8, so no deferral was required.",
     "host_load_limit": 8.0,
     "current_tree_pii_findings": 0,
     "rights_findings": 0,
@@ -100,17 +366,17 @@
       "pii_tree": {
         "command": "sh scripts/pii-scan.sh --tree",
         "exit_code": 0,
-        "summary": "tree_files=1886 commits=skipped findings=0"
+        "summary": "tree_files=1887 commits=skipped findings=0"
       },
       "rights_tree": {
         "command": "sh scripts/rights-scan.sh --tree",
         "exit_code": 0,
-        "summary": "tree=1886 history=skipped findings=0"
+        "summary": "tree=1887 history=skipped findings=0"
       },
       "provenance": {
         "command": "sh scripts/check-provenance.sh",
         "exit_code": 0,
-        "summary": "files=1886 copied_looking=57 entries=57 errors=0"
+        "summary": "files=1887 copied_looking=57 entries=57 errors=0"
       }
     }
   },
@@ -161,5 +427,15 @@
       "unchanged": true
     }
   },
-  "note": "Task 1 receipt: the fixed observer is rebuilt and linked (18/18 observer, 70/70 v1 controls, embedded revision equals HEAD), the reviewed inputs and prior-attempt pins are revalidated, and build/phase17/attempt-07 with the canonical 54-byte input is staged. No candidate launch occurs in this task; the bounded attempt-07 invocation and its honest outcome are recorded by task 2."
+  "source_analysis": {
+    "classification": "guest launched and executed; host ok; guest timeout at the 600,000-tick bound (stop_kind guest-bound); the observer fix is confirmed because the stage-2 DMA completion passed and stage2-entry was reached at the pinned PC 0x803ffb78; the guest then began the ELF-load DMA sequence and was still executing in the stage-2 loader at PC 0x803ff918 at the bound",
+    "observed_boot_progress": "prepared IPL3 entry at tick 0, first IPL3 retire at tick 1, stage-2 DMA accepted at tick 528973, stage2-entry at tick 530794, 599,935 retired instructions by the bound",
+    "earliest_failure": "guest-bound at tick 600000, pc 0xffffffff803ff918, opcode 0x00801025; the guest did not reach embedded-elf-load, stage3-entry, elf-entry, transcript, or completion within the pinned bound",
+    "observer_fix_effect": "The stage-2 DMA completion is now accepted: the completion-dispatch record is logged as a non-resetting 'd' entry (step 4>4) and PI_COMPLETE is observed at step 4. This is the exact defect 17-18 fixed. The previous stage2-dma-mismatch is gone.",
+    "elf_load_activity": "After stage2-entry the guest issues four more PI DMA transfers (tokens 2-5) that load the embedded-ELF segments, ending with a 0x133c6-byte transfer from cart 0x10001c70 to dram 0x8000a310 that completes at tick 574794. The remaining 25,206 ticks to the bound are spent in the stage-2 loader (PC 0x803ff918) without reaching elf-entry 0x80000400.",
+    "no_fix_applied": "This plan runs the fixed observer and records the outcome only. No core, observer, guest, bound, or sealed pin was changed.",
+    "limits_preserved": "30,000 ms wall, 600,000 guest ticks, 4,096 log limit, 54-byte input",
+    "requirement_status": "No requirement is marked complete. BOOT-05 stays blocked; RUN-09 and CORE-08 keep their prior status; Phase 18 stays gated."
+  },
+  "note": "One bounded attempt-07 with the fixed observer and T64_REAL_KEEP_WORKSET=1. The standalone strict checker accepted the preserved workset (ok, exit 0; not R-V1-INVALID). The outcome is recorded honestly: host ok, guest timeout at the 600,000-tick bound after reaching stage2-entry. No pass is claimed and no requirement is marked complete."
 }
