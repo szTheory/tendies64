@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-24-PLAN.md
-last_updated: "2026-12-09T22:01:33.636Z"
+stopped_at: Completed 17-25-PLAN.md
+last_updated: "2026-12-09T23:04:22.128Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: 647e1f51b2c045acdf11a2dcb5f63afc4b15bc90
+state_head: 9232c950f87b27d3e496df9cd97562cd9a90e761
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 33
-  completed_plans: 31
+  completed_plans: 32
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 23 of 23 (gap closure; 17-21 superseded)
-Status: Gaps found. Plan 17-22 added the core_stop/trace instrumentation. Plan 17-23 ran the single diagnostic attempt-09 (bound 2,000,000, wall 30 s, keep-workset) and resolved the stage3 question: with the fixed recognition the guest reached `embedded-elf-load` (digest `786caf5e…`) and `stage3-entry` (`0xb0001040`) at tick 1,114,649, then the machine hard-stopped with `core_stop.reason = cpu-unsupported` at PC `0xffffffffb0001058`, opcode `0xac4307fc` (`sw $v1,0x7fc($v0)`), tick 1,114,655. With `v0 = 0xbfc00000` the store targets physical `0x1fc007fc` (PIF window, refused for every profile). The observer's `stop_kind`/`first_failure` agree exactly with `core_stop`; cartridge CPU reads in the same trace all succeed. So the real terminal stop is the PIF-window store, not an observer defect. Plan 17-21 (bound re-pin) is SUPERSEDED: attempt 08 recorded `stalled: true`/`completion_tick: null`, so no re-pin can produce a completion. Standalone diagnostic recheck `ok`; trace ring 1024 records sha256 `5eab87fb…`; attempts 01-08 unchanged; `core/` untouched; no requirement marked complete; BOOT-05 blocked; Phase 18 gated.
-Last activity: 2026-12-09 — Plan 23 ran attempt 09 and named the PIF-window store as the measured refusal
+Plan: 25 of 25 (17-21 superseded, no summary)
+Status: Gaps found. Plan 17-24 modeled the 64-byte PIF RAM window for the Phase 17 profile. Plan 17-25 ran the single diagnostic attempt-10 (bound 2,000,000, wall 30 s, keep-workset) with that core rebuilt in: the attempt-09 PIF store at physical `0x1fc007fc` is now served, so the guest passes tick 1,114,655 and reaches tick **1,116,477** (retired 1,116,391). The new terminal stop is `core_stop.reason = cpu-unsupported` at PC `0xffffffffb0001108`, opcode `0xac650008` (`sw $a1,0x8($a2)`); with `a2 = 0xa4040000` the target is the SP read-DMA length register `0xa4040008`, and the trace records `SP_REFUSED reason=19 (T64_STATUS_BUS_DEVICE_REFUSED) offset=0x08`. `SP_DMA_FULL` read 0 both before and after the refused write, so queue occupancy, descriptor span and RSP admission remain to be discriminated by the next CORE-08 diagnostic plan. Standalone diagnostic recheck `ok`; trace ring 1024 records sha256 `91a44c3b…`; attempts 01-09 unchanged; one prelaunch parse refusal (plan ROM-hash typo) preserved as a non-candidate. No requirement marked complete; BOOT-05 blocked; Phase 18 gated.
+Last activity: 2026-12-09 — Plan 25 ran attempt 10; the PIF window cleared and the SP_RD_LEN refusal is the new measured stop
 
 Progress: [███░░░░░░░] 33%
 
@@ -73,6 +73,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P22 | 15 min | 3 tasks | 9 files |
 | Phase 17 P23 | 4 min | 2 tasks | 2 files |
 | Phase 17 P24 | 28 min | 3 tasks | 8 files |
+| Phase 17 P25 | 58 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -129,6 +130,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Attempt 09 resolved the stage3 stop: the real terminal stop is the core refusing the PIF-window store sw $v1,0x7fc($v0) at physical 0x1fc007fc (cpu-unsupported pc 0xb0001058 opcode ac4307fc), not an observer defect or a cartridge-read refusal; embedded-elf-load and stage3-entry were reached and core_stop agrees with first_failure.
 - [Phase 17]: Plan 17-21 is superseded by attempt-09: the bound re-pin cannot yield a completion because the guest hard-stops at the PIF store; the next step is a later core-touching PIF-RAM plan gated by profile id+hash (CORE-08 first-observed-refusal trigger). No requirement marked complete.
 - [Phase 17]: Plan 17-24 modeled the 64-byte PIF RAM window for ntsc-cart-4m-libdragon-fontfree-v1, gated by profile id+hash (not the shared 14/22/27 tuple), backed by si.pif_ram with no PIF bus action; candidate-path coverage moved to an unpinned test because test_phase17_admission.c is sealed by its independent review; 29-profile sweep differences 0. No requirement marked complete.
+- [Phase 17]: Plan 17-25 diagnostic attempt-10: the 17-24 PIF RAM window removed the tick-1114655 stop; the guest reached tick 1116477 and hard-stopped on the SP_RD_LEN store at 0xa4040008 (T64_STATUS_BUS_DEVICE_REFUSED, offset 0x08), with SP_DMA_FULL read 0 before and after. The next CORE-08 plan must discriminate queue occupancy vs descriptor span vs RSP admission.
+- [Phase 17]: Plan 17-25's plan body mistranscribes the reviewed ROM SHA-256 (…afef202196… vs sealed …afef602196…). The first supervisor call was refused before launch, preserved as a non-candidate refusal, and the single candidate launch used the sealed pin. No sealed artifact changed.
 
 ### Pending Todos
 
@@ -151,8 +154,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:01:33.403Z
-Stopped at: Completed 17-24-PLAN.md
+Last session: 2026-12-09T23:04:21.911Z
+Stopped at: Completed 17-25-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
