@@ -47,6 +47,33 @@ static bool finish_failure(t64_phase17_observer *observer,
                                      retired, false, child);
 }
 
+/* Drive the real stage-2 order through the PI_ISSUE and the DMA-PC
+ * retirement that the completion validation requires. Ticks are fixed so a
+ * caller can append the length write and completion at known ticks. */
+static bool drive_stage2_issue(t64_phase17_observer *observer,
+                               t64_machine *machine) {
+  t64_trace_record trace;
+  trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
+                 T64_PHASE17_RUN_PREPARED_PC);
+  if (!t64_phase17_observe_trace(observer, machine, &trace)) return false;
+  trace = record(1u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_RETIREMENT,
+                 retirement(T64_PHASE17_RUN_FIRST_RETIRE_PC,
+                            T64_PHASE17_RUN_FIRST_RETIRE_OPCODE));
+  if (!t64_phase17_observe_trace(observer, machine, &trace)) return false;
+  trace = record(2u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                 bus_write(UINT32_C(0x04600000), UINT32_C(0x803ffb78)));
+  if (!t64_phase17_observe_trace(observer, machine, &trace)) return false;
+  trace = record(3u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                 bus_write(UINT32_C(0x04600004),
+                           T64_PHASE17_RUN_STAGE2_DMA_CART));
+  if (!t64_phase17_observe_trace(observer, machine, &trace)) return false;
+  trace = record(4u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_ISSUE, 99u);
+  if (!t64_phase17_observe_trace(observer, machine, &trace)) return false;
+  trace = record(4u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_RETIREMENT,
+                 retirement(T64_PHASE17_RUN_STAGE2_DMA_PC, 0u));
+  return t64_phase17_observe_trace(observer, machine, &trace);
+}
+
 static bool allocate(void *context, size_t size, size_t alignment,
                      t64_host_storage *storage_out) {
   allocator_state *state = (allocator_state *)context;
@@ -224,6 +251,62 @@ int main(void) {
             child.guest.first_failure.has_dma_cart_address &&
             child.guest.first_failure.dma_cart_address ==
                 T64_PHASE17_RUN_STAGE2_DMA_CART);
+
+  /* Case C: a valid DRAM/CART/PI_ISSUE/LENGTH sequence, then one extra
+   * PI-region write that resets the step machine, then a matching
+   * PI_COMPLETE. The observer must record the observed step state (0) and
+   * both digests before it fails. */
+  t64_phase17_observer_init(&observer, &expected);
+  {
+    const bool prefix_ok = drive_stage2_issue(&observer, machine);
+    trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                   bus_write(UINT32_C(0x0460000c),
+                             T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u));
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    trace = record(6u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                   bus_write(UINT32_C(0x04600010), 0u));
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    trace = record(7u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_COMPLETE, 99u);
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    check("records step-state at PI completion mismatch",
+          prefix_ok && finish_failure(&observer, machine, 7u, 2u, &child) &&
+              child.guest.first_failure.present &&
+              child.guest.first_failure.kind ==
+                  T64_REAL_RUN_V1_FAILURE_STAGE2_DMA &&
+              child.guest.first_failure.has_pi_complete_probe &&
+              child.guest.first_failure.pi_complete_step == 0u &&
+              !child.guest.first_failure.pi_complete_transfer_unavailable &&
+              child.guest.first_failure.pi_complete_transfer_sha[0] != '\0' &&
+              strcmp(child.guest.first_failure.pi_complete_expected_sha,
+                     T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) == 0);
+  }
+
+  /* Case D: the same valid sequence reaching PI_COMPLETE with no resetting
+   * write. The observer must record step 4 and an observed transfer digest
+   * that differs from the sealed expected digest. */
+  t64_phase17_observer_init(&observer, &expected);
+  {
+    const bool prefix_ok = drive_stage2_issue(&observer, machine);
+    trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
+                   bus_write(UINT32_C(0x0460000c),
+                             T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u));
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    trace = record(6u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_COMPLETE, 99u);
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    check("records transfer-digest at PI completion mismatch",
+          prefix_ok && finish_failure(&observer, machine, 6u, 2u, &child) &&
+              child.guest.first_failure.present &&
+              child.guest.first_failure.kind ==
+                  T64_REAL_RUN_V1_FAILURE_STAGE2_DMA &&
+              child.guest.first_failure.has_pi_complete_probe &&
+              child.guest.first_failure.pi_complete_step == 4u &&
+              !child.guest.first_failure.pi_complete_transfer_unavailable &&
+              child.guest.first_failure.pi_complete_transfer_sha[0] != '\0' &&
+              strcmp(child.guest.first_failure.pi_complete_transfer_sha,
+                     T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0 &&
+              strcmp(child.guest.first_failure.pi_complete_expected_sha,
+                     T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) == 0);
+  }
 
   t64_phase17_observer_init(&observer, &expected);
   trace = record(7u, T64_TRACE_DEVICE_MACHINE,

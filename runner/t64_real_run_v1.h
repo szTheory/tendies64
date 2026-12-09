@@ -132,6 +132,16 @@ typedef struct {
   uint32_t dma_dram_address;
   uint32_t dma_cart_address;
   uint32_t dma_length_register;
+  /* Additive PI-completion diagnostic for the unreleased Phase 17 v1
+   * protocol. The probe is recorded at the stage-2 DMA completion
+   * validation so the step-state and transferred-RDRAM digest sub-checks
+   * are separable from the raw evidence. It is absent on every earlier
+   * failure kind and on reports that predate this extension. */
+  bool has_pi_complete_probe;
+  uint8_t pi_complete_step;
+  bool pi_complete_transfer_unavailable;
+  char pi_complete_transfer_sha[T64_REAL_RUN_V1_DIGEST_SIZE];
+  char pi_complete_expected_sha[T64_REAL_RUN_V1_DIGEST_SIZE];
 } t64_real_run_v1_first_failure;
 
 typedef struct {
