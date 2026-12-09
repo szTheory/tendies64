@@ -1,0 +1,165 @@
+{
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "attempt_id": "attempt-07",
+  "status": "prepared",
+  "authorization": "Owner standing authorization for repeated bounded local candidate runs within the reviewed font-free ROM, profile, input, bounds, and local-only rights scope, without per-run approval. No hosted run, publication, physical hardware, rights change, or widened machine behavior.",
+  "reviewed_revision": "a12a4c49049ee0f2c6b96afd9a0c3b3ba0f203af",
+  "core_source_sha256": "c3bc5d33f3d1f2fcce92eaa722f8721d5a3e3671c513199baa851c11e1603fd6",
+  "core_source_note": "core_source_sha256 is the SHA-256 of the configure-time revision string, per t64_phase17_expected_init. It equals sha256(a12a4c49049ee0f2c6b96afd9a0c3b3ba0f203af), the reviewed revision; the build reconfigured from .git/refs/heads/main and the rebuilt t64-supervisor/t64-runner-real embed a12a4c49049ee0f2c6b96afd9a0c3b3ba0f203af as T64_SOURCE_REVISION. git diff f2a1d8c..HEAD -- core/ is empty, so core behavior is unchanged.",
+  "backward_compat": {
+    "legacy_dma_control": "ok",
+    "note": "test_real_run_v1 check 13, 'accepts a legacy dma object with only the three original keys', passes and asserts has_pi_complete_probe == false and has_step_log == false. This committed control is the schema-compatibility proof; no HEAD-built strict checker was run on the attempt-04/05 envelopes, which would reject them on identity, not schema."
+  },
+  "reviewed_inputs": {
+    "rom": {
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "bytes": 131072,
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "rights_scope": "private local use only; font-free; not distributed"
+    },
+    "input": {
+      "path": "build/phase17/attempt-07/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "id": "phase16-empty-t64-input-v1"
+    },
+    "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "run_binding": {
+      "path": "fixtures/phase17/run-binding.json",
+      "sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c"
+    },
+    "boot_policy": {
+      "path": "fixtures/phase17/boot-policy.json",
+      "sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
+    },
+    "binaries": {
+      "supervisor": {
+        "path": "build/phase17/local/runner/t64-supervisor",
+        "sha256": "56b4e65f9674c0b0835b9f2e22d3388430678f5fb23769155f169d2d72863d98"
+      },
+      "runner": {
+        "path": "build/phase17/local/runner/t64-runner-real",
+        "sha256": "01c381bd2f970df7002cc20b43f9516fd63213719e449e12c0de29cd6a15f2d3"
+      },
+      "checker": {
+        "path": "build/phase17/local/runner/t64-result-check",
+        "sha256": "97f7e4d31721d88bb5f291811a42913b33392a236e8ee14fcb1f94510d4bc422"
+      }
+    },
+    "observer_regression": {
+      "path": "build/phase17/local/runner/test_phase17_observe",
+      "sha256": "6021256cadbaf699a9b41a695d3c03f69dacb752daf20d4d18f77050dcf4222e",
+      "checks_passed": 18,
+      "exit_code": 0,
+      "note": "Includes the new Case E checks 14 (completion-dispatch record does not reset the step) and 15 (records the completion-dispatch as a non-resetting entry); 18/18 pass."
+    },
+    "v1_controls": {
+      "path": "build/phase17/local/runner/test_real_run_v1",
+      "sha256": "fc166890d1d45d932e6827f3cfe04aee247addc90617454f1e07596a6888cf11",
+      "checks_passed": 70,
+      "exit_code": 0
+    },
+    "source": {
+      "reviewed_revision": "a12a4c49049ee0f2c6b96afd9a0c3b3ba0f203af",
+      "observer_sha256": "35a5985ef3ad8a5fe9783cf3b4d4c275400744fb65d96978189e3f193eef6716",
+      "observer_header_sha256": "3f3da85a2c8bebdbc19541beb98c782a58c5e48b943c4ebc7ae750036e5cc4f7",
+      "real_run_v1_sha256": "46a9994aa272c916d1ad2504c3e33539e2a6b751d6b4120f314af3835af6e7f3",
+      "real_run_v1_header_sha256": "d68a3289a626d99dade00992dac802aec617be778aa96dd436e793a42ba57abb",
+      "supervisor_sha256": "eb71160a5f41756f38c26415aee8384a6002683cdb3807f5e1c41978fa152aff",
+      "checker_sha256": "7bdb733349c2a0594d6bb843d296892898a4e2de40d829274e84bcfcf794d47b",
+      "runner_sha256": "5e356b726be37f559006accabd954dcef4e956f17dfdc67315b04d937e756be4"
+    }
+  },
+  "preflight": {
+    "t64_real_keep_workset": "1",
+    "keep_workset_visibility_check": "The inline prefix will be set on the one supervisor invocation; the supervisor retains its private workset.",
+    "attempt_directory": {
+      "path": "build/phase17/attempt-07",
+      "absent_before": true,
+      "created_mode": "0700"
+    },
+    "input_provisioned": {
+      "path": "build/phase17/attempt-07/input.json",
+      "mode": "0600",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "source": "copied from the reviewed build/phase17/attempt-03/input.json; canonical no-op schedule"
+    },
+    "attempt_07_absent_before": true,
+    "prior_attempts_rehashed_before_run": true,
+    "core_diff_since_f2a1d8c": "empty",
+    "host_load_observations_1m": [3.73, 3.80, 3.19, 3.59],
+    "host_load_note": "Dispatch reading 3.73; the executor rechecked before staging and the run (3.80, 3.19, 3.59). All readings are below the limit of 8, so no deferral was required.",
+    "host_load_limit": 8.0,
+    "current_tree_pii_findings": 0,
+    "rights_findings": 0,
+    "provenance_errors": 0,
+    "scans": {
+      "pii_tree": {
+        "command": "sh scripts/pii-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree_files=1886 commits=skipped findings=0"
+      },
+      "rights_tree": {
+        "command": "sh scripts/rights-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree=1886 history=skipped findings=0"
+      },
+      "provenance": {
+        "command": "sh scripts/check-provenance.sh",
+        "exit_code": 0,
+        "summary": "files=1886 copied_looking=57 entries=57 errors=0"
+      }
+    }
+  },
+  "prior_attempts_immutable": {
+    "attempt_01": {
+      "receipt_path": "docs/evidence/phase17-attempt.json",
+      "receipt_sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
+      "unchanged": true
+    },
+    "attempt_02": {
+      "receipt_path": "docs/evidence/phase17-attempt-02.json",
+      "receipt_sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45",
+      "unchanged": true
+    },
+    "attempt_03": {
+      "receipt_path": "docs/evidence/phase17-attempt-03.json",
+      "receipt_sha256": "84fd9f1beec34f8d254425f44f26c10345c91bf857e684df4a271d83bfa0398d",
+      "status_path": "docs/evidence/phase17-attempt-03-status.md",
+      "status_sha256": "001b989f40445ce849c49b3d2d795b7eaaa830960017bcdd39474da3030737a0",
+      "raw_result_path": "build/phase17/attempt-03/result.json",
+      "raw_result_sha256": "7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd",
+      "unchanged": true
+    },
+    "attempt_04": {
+      "receipt_path": "docs/evidence/phase17-attempt-04.json",
+      "receipt_sha256": "be549f3f7af4cf19deb10d03a146dd6902183ff7781c51435779a05fcee7ad50",
+      "status_path": "docs/evidence/phase17-attempt-04-status.md",
+      "status_sha256": "91e09fbbccf039ff6f8ef65e567a77738b9cd3250089c4a6ee477eea786fe3a1",
+      "raw_result_path": "build/phase17/attempt-04/result.json",
+      "raw_result_sha256": "c23e5a44a97a0d4689837231559ead7472c95d82e0220dde7f2757c0a8dc4377",
+      "prelaunch_refusal_path": "build/phase17/attempt-04/prelaunch-refusal.result.json",
+      "prelaunch_refusal_sha256": "2557dfa2404401adbb5a809fa03a08d8f5e35ced77564cbbfb532066858d0694",
+      "unchanged": true
+    },
+    "attempt_05": {
+      "receipt_path": "docs/evidence/phase17-attempt-05.json",
+      "raw_result_path": "build/phase17/attempt-05/result.json",
+      "raw_result_sha256": "aa2f63d8bb626f5354e5b6966466e161a896da110665356fab43b444e0b37c87",
+      "unchanged": true
+    },
+    "attempt_06": {
+      "receipt_path": "docs/evidence/phase17-attempt-06.json",
+      "receipt_sha256": "ab5d126614f09b82674353fbc2086b5be98b693258da431bf18eebdf6d4cf198",
+      "status_path": "docs/evidence/phase17-attempt-06-status.md",
+      "status_sha256": "c48d76ffa3b00aabfe64501b0a08ccd04fa1f221f8f66e96211154e0707e48fb",
+      "raw_result_path": "build/phase17/attempt-06/result.json",
+      "raw_result_sha256": "b019fe9c2bcdfe6d78672937de656c2c575ce5a7416d30b7a9b24c4c6ad78235",
+      "unchanged": true
+    }
+  },
+  "note": "Task 1 receipt: the fixed observer is rebuilt and linked (18/18 observer, 70/70 v1 controls, embedded revision equals HEAD), the reviewed inputs and prior-attempt pins are revalidated, and build/phase17/attempt-07 with the canonical 54-byte input is staged. No candidate launch occurs in this task; the bounded attempt-07 invocation and its honest outcome are recorded by task 2."
+}
