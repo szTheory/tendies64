@@ -80,7 +80,24 @@
       "1114655|1|3|1152939477640087548",
       "1114655|0|4|12682154523708557308"
     ],
-    "final_records_note": "The last three records are recorded raw here; task 2 decodes device/kind labels and their values in the status and receipt interpretation."
+    "final_records_note": "Task 2 decode of the terminal records.",
+    "final_records_decoded": [
+      "1114649 BUS_READ32 addr=0x10001040 value=0x3c03a480 (cart fetch succeeds)",
+      "1114649 CPU_RETIRE pc=0xb0001040 opcode=0x3c03a480",
+      "1114650 BUS_READ32 addr=0x10001044 value=0x8c620018",
+      "1114650 CPU_RETIRE pc=0xb0001044 opcode=0x8c620018",
+      "1114651 BUS_READ32 addr=0x10001048 value=0x30420003",
+      "1114651 CPU_RETIRE pc=0xb0001048 opcode=0x30420003",
+      "1114652 BUS_READ32 addr=0x1000104c value=0x1440fffd",
+      "1114652 CPU_RETIRE pc=0xb000104c opcode=0x1440fffd",
+      "1114653 BUS_READ32 addr=0x10001050 value=0x3c02bfc0 (lui v0,0xbfc0)",
+      "1114653 CPU_RETIRE pc=0xb0001050 opcode=0x3c02bfc0",
+      "1114654 BUS_READ32 addr=0x10001054 value=0x24030008 (addiu v1,zero,8)",
+      "1114654 CPU_RETIRE pc=0xb0001054 opcode=0x24030008",
+      "1114655 BUS_READ32 addr=0x10001058 value=0xac4307fc (cart fetch of the sw succeeds)",
+      "1114655 CPU_UNSUPPORTED pc=0xb0001058 opcode=0xac4307fc"
+    ],
+    "final_summary": "The final 1024-entry ring shows only successful cartridge CPU read32 fetches (physical 0x10001040..0x10001058) up to and including the 0xac4307fc fetch; the only refusal is a single CPU_UNSUPPORTED at pc 0xb0001058 for opcode 0xac4307fc, immediately after the successful fetch."
   },
   "invocation": {
     "argv": [
@@ -331,6 +348,32 @@
     "limits_preserved": "30,000 ms wall (unchanged); 2,000,000 diagnostic guest ticks (owner-authorized measurement bound); 4,096 log limit; 54-byte input",
     "requirement_status": "No requirement is marked complete. BOOT-05 stays blocked; RUN-08/RUN-09/CORE-08 keep their prior status; Phase 18 stays gated."
   },
+  "measured_refusal": {
+    "candidate": "PIF-RAM store at physical 0x1fc007fc (stage3-fanout candidate (2)/PIF-window store)",
+    "instruction": "sw $v1, 0x7fc($v0)",
+    "opcode": "ac4307fc",
+    "pc_kseg1": "ffffffffb0001058",
+    "cart_fetch_physical_address": "0x10001058",
+    "base_register": "v0",
+    "base_value": "0xbfc00000 (lui v0,0xbfc0 retired at pc 0xffffffffb0001050)",
+    "stored_register": "v1",
+    "stored_value": "0x8 (addiu v1,zero,8 retired at pc 0xffffffffb0001054)",
+    "computed_target_virtual": "0xbfc007fc",
+    "computed_target_physical": "0x1fc007fc",
+    "region": "PIF window; decode_region maps it to UNSUPPORTED for every profile (core/t64_bus.c:172-177, pinned by test_bus.c:274-275)",
+    "conclusion": "The four-lens synthesis question is resolved in favor of the PIF-RAM store candidate. The real terminal stop is the core refusing a store into the PIF window, not an observer misclassification and not a cartridge-read refusal: the same trace shows every cartridge CPU read32 succeeding (0x10001040..0x10001058) and retires the previously suspect 0x3c03a480 at 0xb0001040, while the only refusal is the CPU_UNSUPPORTED for the sw at 0xb0001058. The observer is no longer defective: it recognized embedded-elf-load (786caf5e…) and stage3-entry, mapped the genuine core stop to unsupported, and its first_failure agrees with core_stop."
+  },
+  "superseded_plan_17_21": true,
+  "superseded_plan_17_21_reason": "Plan 17-21 (re-pin the bound from the measured tick) is dead and must not be executed. Its measured-tick precondition halts because attempt 08 recorded stalled: true and completion_tick: null — an early hard stop, not a completion — so no re-pin is possible. Attempt 09 makes that decisive: the guest hard-stops at cpu-unsupported (PIF-window store) at tick 1114655, 885345 ticks short of the 2,000,000 diagnostic bound, so re-pinning the qualifying bound cannot produce a completion. The next step is a later, core-touching plan justified by the refusal measured here.",
+  "annotation_correction": {
+    "decimal": 268439616,
+    "correct_hex": "10001040",
+    "incorrect_hex_in_attempt_08": "0x10000840",
+    "location": "docs/evidence/phase17-attempt-08.json first_failure_decoded.last_observed_bus_read.address",
+    "note": "docs/evidence/phase17-attempt-08.json labels decimal 268439616 as 0x10000840; it is 0x10001040 (the KSEG1 0xb0001040 physical). This receipt records the correction by note. The committed attempt-08 receipt is left byte-identical and is NOT rewritten."
+  },
+  "next_step": "A later, core-touching plan justified by this measured refusal: model the PIF RAM window (physical 0x1fc00000..0x1fc007ff) for the phase17 profile so the sw to 0x1fc007fc is served rather than refused, gated by profile id+hash (not the shared si-v3 tuple), reusing the SI pif_ram model where possible (~50-150 LOC per the stage3-fanout recommendation #5). That is a legitimate CORE-08 trigger because it is the first observed core refusal. No requirement status changes until that plan and its verification land.",
+  "phase18_gated": true,
   "requirements_completed": [],
   "note": "One diagnostic attempt-09 at 2,000,000 ticks with T64_REAL_KEEP_WORKSET=1, explicitly labelled DIAGNOSTIC and non-qualifying. The standalone t64-result-check real-run --diagnostic 2000000 recheck accepted the preserved workset (ok, exit 0; not R-V1-INVALID). The child report carries an additive core_stop (cpu-unsupported, tick 1114655, pc 0xffffffffb0001058, opcode 0xac4307fc) separate from the observer stop_kind/first_failure (which agree). The bounded 1024-record trace-ring was retained and hashed. No pass is claimed and no requirement is marked complete."
 }
