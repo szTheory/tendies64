@@ -1,0 +1,384 @@
+{
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "attempt_id": "attempt-08",
+  "status": "non-passing-diagnostic",
+  "diagnostic": true,
+  "qualifying": false,
+  "phase17_pass_claim": false,
+  "authorization": "Owner explicitly authorized raising the sealed qualifying guest bound for one measurement run and then re-pinning it from the measurement. This attempt consumes only the measurement half: a clearly labelled non-qualifying DIAGNOSTIC run at 2,000,000 guest ticks with the unchanged 30,000 ms wall cap. It does not qualify, does not re-pin, changes no sealed fact, marks no requirement complete, and stays within the standing local-only rights scope (no hosted run, publication, physical hardware, or rights change).",
+  "reviewed_revision": "09ecb559c4fcf5f8533b124338eee63bf6f19f33",
+  "core_source_sha256": "6d8791a554aab292aefc75bfe4f7d35023d964de0517227295b67c3e1c87a088",
+  "core_source_note": "core_source_sha256 is the SHA-256 of the configure-time revision string, per t64_phase17_expected_init. It equals sha256(09ecb559c4fcf5f8533b124338eee63bf6f19f33), the reviewed revision; the build was reconfigured from .git/refs/heads/main after the diagnostic wiring and argv fix, and the rebuilt t64-supervisor/t64-runner-real embed 09ecb559c4fcf5f8533b124338eee63bf6f19f33 as T64_SOURCE_REVISION. git diff f2a1d8c..HEAD -- core/ is empty, so core behavior is unchanged.",
+  "invocation_count": 1,
+  "candidate_invocations": 1,
+  "prelaunch_refusal_count": 0,
+  "total_candidate_invocations": 8,
+  "total_supervisor_invocations_this_plan": 2,
+  "host_status": "ok",
+  "guest_verdict": "fail",
+  "guest_tick_cap": 2000000,
+  "wall_ms": 30000,
+  "completion_tick": null,
+  "stalled": true,
+  "stalled_scope": "stalled is true in the coarse sense that no completion-break was reached in this diagnostic run. The guest did NOT run to the 2,000,000 bound: it hard-stopped at tick 1114649 with unsupported-execution at PC 0xffffffffb0001040 (the sealed stage3-entry address 0xb0001040 in its KSEG1 form). It is an early hard stop, not a bound stall; reached_guest_bound is false.",
+  "no_completion": {
+    "reason": "unsupported-execution",
+    "tick": "1114649",
+    "pc": "ffffffffb0001040",
+    "opcode": "3c03a480",
+    "interpretation": "After completing the ELF-load DMA sequence the guest transferred control to 0xb0001040 (the sealed stage3-entry address). The core reports CPU_UNSUPPORTED for the attempted instruction word 3c03a480 at that KSEG1 PC, so the guest never retired el-entry/stage3-entry, never loaded the embedded ELF milestone, produced no transcript, and never reached the code-13 completion.",
+    "reached_guest_bound": false,
+    "hard_stop_before_bound": true
+  },
+  "measurement": {
+    "guest_ticks": "1114655",
+    "retired": "1114564",
+    "margin_to_bound": "885345",
+    "trace_lost": false,
+    "stop_kind": "unsupported",
+    "stop_tick": "1114649",
+    "milestones": {
+      "prepared-ipl3-entry": { "reached": true, "tick": "0", "pc": "ffffffffa4000040" },
+      "ipl3-first-retire": { "reached": true, "tick": "1", "pc": "ffffffffa4000040" },
+      "stage2-dma": { "reached": true, "tick": "528973", "pc": "ffffffffa4000144" },
+      "stage2-entry": { "reached": true, "tick": "530794", "pc": "ffffffff803ffb78" },
+      "embedded-elf-load": { "reached": false, "tick": null, "expected_elf_sha256": "786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f" },
+      "stage3-entry": { "reached": false, "tick": null, "expected_pc": "ffffffffb0001040", "note": "the PC 0xb0001040 was attempted at tick 1114649 as an unsupported-execution, not retired as a milestone" },
+      "elf-entry": { "reached": false, "tick": null, "expected_pc": "ffffffff80000400" },
+      "completion-break": { "reached": false, "tick": null }
+    },
+    "transcript": {
+      "observed": false,
+      "expected_bytes": 23,
+      "expected_sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "transcript": "tendies64 libdragon 21\n"
+    },
+    "elf_load_dma": {
+      "sequence_completed": true,
+      "last_transfer_bytes": "78790",
+      "last_transfer_cart_address": "268442736",
+      "last_transfer_dram_address": "2147525392",
+      "last_transfer_completed_tick": "574794"
+    }
+  },
+  "invocation": {
+    "argv": [
+      "build/phase17/local/runner/t64-supervisor",
+      "--real-run-v1",
+      "--identity",
+      "real",
+      "--result",
+      "build/phase17/attempt-08/result.json",
+      "--meta",
+      "build/phase17/attempt-08/run.meta",
+      "--work-dir",
+      "build/phase17/attempt-08",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "2000000",
+      "--diagnostic",
+      "--log-limit",
+      "4096",
+      "--fixture-id",
+      "phase16-libdragon-guest",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--fixture-sha256",
+      "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "--profile",
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "--input",
+      "build/phase17/attempt-08/input.json",
+      "--input-size",
+      "54",
+      "--input-sha256",
+      "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    ],
+    "mode_selectors": ["--real-run-v1", "--diagnostic"],
+    "capture_out_present": false,
+    "fixture_id_present": true,
+    "fixture_sha256_present": true,
+    "input_size_present": true,
+    "input_sha256_present": true,
+    "t64_real_keep_workset": "1",
+    "child_created": true,
+    "child_exit": "0",
+    "report_valid": true,
+    "process_exit_code": 1,
+    "process_signal": null,
+    "workset_retained": true,
+    "workset_path": "build/phase17/attempt-08/t64phase17.kyKBlF",
+    "exit_meaning": "supervisor exit 1 because the strict checker accepted the diagnostic report and the guest verdict is fail (not pass); a nonqualifying diagnostic is never pass-eligible"
+  },
+  "guest_progress": {
+    "guest_ticks": "1114655",
+    "retired": "1114564",
+    "trace_lost": false,
+    "milestones": [
+      { "name": "prepared-ipl3-entry", "pc": "ffffffffa4000040", "tick": "0" },
+      { "instruction": "3044d236", "name": "ipl3-first-retire", "pc": "ffffffffa4000040", "tick": "1" },
+      { "cart_address": "268439888", "dram_address": "4193144", "length": "1160", "name": "stage2-dma", "pc": "ffffffffa4000144", "tick": "528973" },
+      { "name": "stage2-entry", "pc": "ffffffff803ffb78", "tick": "530794" }
+    ],
+    "first_failure": {
+      "bus": { "address": "268439616", "kind": "read32", "value": "1006871680" },
+      "cause": null,
+      "dma": {
+        "cart_address": "268442736",
+        "dram_address": "2147525392",
+        "expected_sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+        "length_register": "78789",
+        "pi_range_read_count": "6139",
+        "step": "4",
+        "step_log": "402027|w|04600000|803ffb78|0|1;402028|w|04600004|10001150|1|2;528973|i|00000000|00000001|2|3;528973|w|0460000c|00000487|3|4;529554|d|00000000|00000488|4|4;529554|c|00000000|00000001|4|4;531999|w|04600000|803ffab0|4|0;532000|w|04600004|10001a34|0|0;532002|d|00000000|00000002|0|0;532002|w|0460000c|0000005f|0|0;532051|d|00000000|00000060|0|0;532343|w|04600000|803ff8e0|0|0;532344|w|04600004|10001a94|0|0;532345|d|00000000|00000003|0|0;532345|w|0460000c|000001bf|0|0;532570|d|00000000|000001c0|0|0;532651|w|04600000|800001a0|0|0;532652|w|04600004|10001c58|0|0;532653|d|00000000|00000004|0|0;532653|w|0460000c|00000013|0|0;532664|d|00000000|00000014|0|0;535396|w|04600000|8000a310|0|0;535397|w|04600004|10001c70|0|0;535398|d|00000000|00000005|0|0;535398|w|0460000c|000133c5|0|0;574794|d|00000000|000133c6|0|0;1114607|w|04600010|00000002|0|0",
+        "step_log_overflow": "0",
+        "transfer_sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+        "transfer_unavailable": "0"
+      },
+      "epc": null,
+      "kind": "unsupported-execution",
+      "opcode": "3c03a480",
+      "pc": "ffffffffb0001040",
+      "tick": "1114649"
+    },
+    "completion": null,
+    "expected_output": {
+      "bytes": 23,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "transcript": "tendies64 libdragon 21\n",
+      "observed": false
+    }
+  },
+  "first_failure_decoded": {
+    "kind": "unsupported-execution",
+    "tick": "1114649",
+    "pc": "0xffffffffb0001040",
+    "pc_note": "This is the sealed stage3-entry address 0xb0001040 in its sign-extended KSEG1 form. The guest transferred control there after the ELF-load DMA sequence; the core refused the attempted instruction.",
+    "opcode": "0x3c03a480 (lui $v1, 0xa480)",
+    "last_observed_bus_read": {
+      "address": "0x10000840 (268439616)",
+      "value": "0x3c03a480 (1006871680)"
+    },
+    "dma_state_at_stop": {
+      "cart_address": "0x10001c70",
+      "dram_address": "0x8000a310",
+      "length_register": "0x133c5 (78789; transfer 0x133c6 bytes)",
+      "step": 4,
+      "pi_range_read_count": 6139,
+      "last_dma_completed_tick": "574794"
+    },
+    "ordered_trace": "The sealed stage-2 DMA still completes correctly (prepared tick 0, first retire tick 1, stage2-dma tick 528973, stage2-entry tick 530794). The guest then issues the same four embedded-ELF DMA transfers as attempt 07; the large 0x133c6-byte transfer from cart 0x10001c70 to dram 0x8000a310 completes at tick 574794. At tick 1114607 the guest writes PI=0x2 and at tick 1114649 attempts to execute the instruction at 0xb0001040 (word 0x3c03a480); the core reports CPU_UNSUPPORTED for that PC, so the run stops at 1,114,655 ticks, 885,345 ticks short of the 2,000,000 diagnostic bound.",
+    "comparison_to_attempt_07": "Attempt 07 hit the sealed 600,000-tick bound while still in the stage-2 loader at 0x803ff918. This diagnostic run confirms genuine forward progress past that bound: the guest reaches the sealed stage3-entry address at tick 1114649. The blocker is therefore NOT the qualifying tick bound; it is that the core does not execute the instruction at 0xb0001040 (KSEG1). Re-pinning the qualifying bound alone will not yield a completion; the next gap-closure work must address the stage3-entry execution.",
+    "phase17_pass_claim": false
+  },
+  "standalone_checker": {
+    "command": "build/phase17/local/runner/t64-result-check real-run --diagnostic 2000000 build/phase17/attempt-08/result.json build/phase17/attempt-08/t64phase17.kyKBlF/child-report build/phase17/attempt-08/t64phase17.kyKBlF/capture",
+    "report_path": "build/phase17/attempt-08/result.json",
+    "child_report_path": "build/phase17/attempt-08/t64phase17.kyKBlF/child-report",
+    "capture_path": "build/phase17/attempt-08/t64phase17.kyKBlF/capture",
+    "workset_path": "build/phase17/attempt-08/t64phase17.kyKBlF",
+    "exit_code": 0,
+    "classification": "ok",
+    "stdout": "ok build/phase17/attempt-08/result.json",
+    "stdout_sha256": "b805ef2eb984d2b4de0bcbe8e57d727362eaad4f0bde68a5706ae8c445e9f5f5",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "note": "T64_REAL_KEEP_WORKSET=1 preserved the child report and capture, so the standalone DIAGNOSTIC recheck is valid. The classification is a valid non-passing diagnostic envelope (unsupported-execution hard stop), not a guest pass and not R-V1-INVALID."
+  },
+  "raw_result": {
+    "path": "build/phase17/attempt-08/result.json",
+    "sha256": "b413dee344d6ee033df7e641f1ae40a84029c66fa3adaba553734a3275bac0bb",
+    "bytes": 3041,
+    "protocol": "t64.real-run v1",
+    "report_valid": true,
+    "host_status": "ok",
+    "host_child_exit": "0",
+    "host_child_signal": null,
+    "guest_verdict": "fail",
+    "guest_stop_kind": "unsupported",
+    "guest_ticks": "1114655",
+    "retired": "1114564",
+    "capture_bytes": "0",
+    "milestones": [
+      { "name": "prepared-ipl3-entry", "pc": "ffffffffa4000040", "tick": "0" },
+      { "instruction": "3044d236", "name": "ipl3-first-retire", "pc": "ffffffffa4000040", "tick": "1" },
+      { "cart_address": "268439888", "dram_address": "4193144", "length": "1160", "name": "stage2-dma", "pc": "ffffffffa4000144", "tick": "528973" },
+      { "name": "stage2-entry", "pc": "ffffffff803ffb78", "tick": "530794" }
+    ],
+    "identity": {
+      "binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+      "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+      "core_build_sha256": "edf9c522c67a2dfe86af4bcec3f44c3351fc9f4794dc01d4208cee2170b03bd2",
+      "core_source_sha256": "6d8791a554aab292aefc75bfe4f7d35023d964de0517227295b67c3e1c87a088",
+      "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+      "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+      "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "runner_build_sha256": "212c12068c7791db2f5a3625526d91cda4814d342e3cc9ccb377a6667c1ecc27",
+      "runner_source_sha256": "b67a2646bd2f27407e62371bcdbb8fd1a098fb3cb4a68544d8d325dc9e05cf45"
+    },
+    "checker_exit_code": 0,
+    "checker_scope": "supervisor-internal t64-result-check real-run --diagnostic 2000000 REPORT CHILD CAPTURE; accepted before the envelope was finalized (report_valid=true, host.status=ok)"
+  },
+  "artifacts": {
+    "workset_child_report": {
+      "path": "build/phase17/attempt-08/t64phase17.kyKBlF/child-report",
+      "bytes": 2902,
+      "sha256": "cffa33b7cefb2c21e01aed99ef2ca86db7b636e787c712887ab753ed3e8e2f11"
+    },
+    "workset_capture": {
+      "path": "build/phase17/attempt-08/t64phase17.kyKBlF/capture",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run_meta": {
+      "path": "build/phase17/attempt-08/run.meta",
+      "present": true,
+      "bytes": 89,
+      "sha256": "cf23dd6e2d3b48e40141af2288e8897a0731359ecb8c3a39a4e20ad7d46401d7",
+      "wait_status": 0,
+      "wall_ms": 157
+    },
+    "supervisor_stdout": {
+      "path": "build/phase17/attempt-08/supervisor.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stderr": {
+      "path": "build/phase17/attempt-08/supervisor.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "input": {
+      "path": "build/phase17/attempt-08/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "checker_stdout": {
+      "path": "build/phase17/attempt-08/checker.stdout",
+      "bytes": 40,
+      "sha256": "b805ef2eb984d2b4de0bcbe8e57d727362eaad4f0bde68a5706ae8c445e9f5f5"
+    },
+    "checker_stderr": {
+      "path": "build/phase17/attempt-08/checker.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "reviewed_inputs": {
+    "rom": {
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "bytes": 131072,
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "rights_scope": "private local use only; font-free; not distributed"
+    },
+    "input": {
+      "path": "build/phase17/attempt-08/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "id": "phase16-empty-t64-input-v1"
+    },
+    "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "run_binding": {
+      "path": "fixtures/phase17/run-binding.json",
+      "sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c"
+    },
+    "boot_policy": {
+      "path": "fixtures/phase17/boot-policy.json",
+      "sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
+    },
+    "binaries": {
+      "supervisor": {
+        "path": "build/phase17/local/runner/t64-supervisor",
+        "sha256": "1a521a4f932d41d8cc51f22237a8af0f87102909b6f089d582cca5c30ba60d81"
+      },
+      "runner": {
+        "path": "build/phase17/local/runner/t64-runner-real",
+        "sha256": "aa93a5a7f53c916e1beb0da52667247d239740705b1f2ef944086f740e7bdb62"
+      },
+      "checker": {
+        "path": "build/phase17/local/runner/t64-result-check",
+        "sha256": "9e3bd0abc20a384416c7ce83aefee9a93762549418188464391d618b02972b45"
+      }
+    },
+    "observer_regression": {
+      "path": "build/phase17/local/runner/test_phase17_observe",
+      "sha256": "63e90f48c314704771968006fabb72205660ab20399bf4fa02eb9b62a980818c",
+      "checks_passed": 21,
+      "exit_code": 0,
+      "note": "Includes the new diagnostic-expected builder checks (checks 1-3) and the 17-18 completion-dispatch cases; 21/21 pass."
+    },
+    "v1_controls": {
+      "path": "build/phase17/local/runner/test_real_run_v1",
+      "sha256": "7f35f0ca236931b0dacf7edbdd7faafaa099c863985af0431c0d76baec4bd87d",
+      "checks_passed": 78,
+      "exit_code": 0,
+      "note": "70 pre-existing checks plus the eight new diagnostic controls (checks 71-78); the legacy three-key dma control remains green."
+    },
+    "source": {
+      "reviewed_revision": "09ecb559c4fcf5f8533b124338eee63bf6f19f33",
+      "observer_sha256": "056c21ed9417d9c2a06d8d41964b304e649595247d7521570e2aeb9e95b9531e",
+      "observer_header_sha256": "f87ed31433cae97dca988071fefa5074f98f71cfcdcd246c98c3bc8c6f6a85fe",
+      "real_run_v1_sha256": "d5bb31ff3278d9f36f114a93a8ebd13f4b466251466abded24a34844e136b9f2",
+      "real_run_v1_header_sha256": "aec756ea741ddb1197be139fa6a271349e49aef603a991c115ee7891ab83ba2f",
+      "supervisor_sha256": "e8ca705c9ae7708fb13e15ec4c5a1f9a59876671bfdf88b47148499bfbfffb9b",
+      "checker_sha256": "3c390c5514f4b1e55c0f873231416fded60a21c8f3710881d1ea50ab7c54c653",
+      "runner_sha256": "2e9f2adfa57c7b45cb9f1a4a4fb7c0278bce92fc333c6094791b1e4cfb1f7e0f"
+    }
+  },
+  "preflight": {
+    "t64_real_keep_workset": "1",
+    "keep_workset_visibility_check": "The inline prefix was set on the one diagnostic supervisor invocation; the supervisor retained the private workset t64phase17.kyKBlF.",
+    "attempt_directory": {
+      "path": "build/phase17/attempt-08",
+      "absent_before": true,
+      "created_mode": "0700"
+    },
+    "superseded_prelaunch_usage_invocation": {
+      "preserved_at": "build/phase17/attempt-08-prelaunch-usage",
+      "guest_launched": false,
+      "child_exit": "2",
+      "detail": "A first supervisor invocation inserted --diagnostic between --real-run-v1 and its \"1\" value, so the child parsed a malformed pair and exited 2 (usage) before any guest run. The argv construction was fixed (commit 09ecb55) and the build reconfigured; the malformed invocation's artifacts are preserved locally and are not a candidate run."
+    },
+    "input_provisioned": {
+      "path": "build/phase17/attempt-08/input.json",
+      "mode": "0600",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "source": "copied from the reviewed build/phase17/attempt-03/input.json; canonical no-op schedule"
+    },
+    "attempt_08_absent_before": true,
+    "prior_attempts_rehashed_before_run": true,
+    "core_diff_since_f2a1d8c": "empty",
+    "host_load_observations_1m": [4.34, 5.02, 4.45],
+    "host_load_note": "Readings before the run were 4.34 and 5.02; the post-run recheck was 4.45. All are at or below the limit of 8, so no deferral was required.",
+    "host_load_limit": 8.0,
+    "current_tree_pii_findings": 0,
+    "rights_findings": 0,
+    "provenance_errors": 0,
+    "scans": {
+      "pii_tree": { "command": "sh scripts/pii-scan.sh --tree", "exit_code": 0, "summary": "tree_files=1891 commits=skipped findings=0" },
+      "rights_tree": { "command": "sh scripts/rights-scan.sh --tree", "exit_code": 0, "summary": "tree=1891 history=skipped findings=0" },
+      "provenance": { "command": "sh scripts/check-provenance.sh", "exit_code": 0, "summary": "files=1891 copied_looking=57 entries=57 errors=0" }
+    }
+  },
+  "prior_attempts_immutable": {
+    "attempt_01": { "receipt_path": "docs/evidence/phase17-attempt.json", "receipt_sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1", "unchanged": true },
+    "attempt_02": { "receipt_path": "docs/evidence/phase17-attempt-02.json", "receipt_sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45", "unchanged": true },
+    "attempt_03": { "receipt_path": "docs/evidence/phase17-attempt-03.json", "receipt_sha256": "84fd9f1beec34f8d254425f44f26c10345c91bf857e684df4a271d83bfa0398d", "status_path": "docs/evidence/phase17-attempt-03-status.md", "status_sha256": "001b989f40445ce849c49b3d2d795b7eaaa830960017bcdd39474da3030737a0", "raw_result_path": "build/phase17/attempt-03/result.json", "raw_result_sha256": "7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd", "unchanged": true },
+    "attempt_04": { "receipt_path": "docs/evidence/phase17-attempt-04.json", "receipt_sha256": "be549f3f7af4cf19deb10d03a146dd6902183ff7781c51435779a05fcee7ad50", "status_path": "docs/evidence/phase17-attempt-04-status.md", "status_sha256": "91e09fbbccf039ff6f8ef65e567a77738b9cd3250089c4a6ee477eea786fe3a1", "raw_result_path": "build/phase17/attempt-04/result.json", "raw_result_sha256": "c23e5a44a97a0d4689837231559ead7472c95d82e0220dde7f2757c0a8dc4377", "unchanged": true },
+    "attempt_05": { "receipt_path": "docs/evidence/phase17-attempt-05.json", "receipt_sha256": "40f774ed5a855005ad8e3b86959e6592d4abb66cfcebcc12a5a2f6ce2bf4f5f3", "raw_result_path": "build/phase17/attempt-05/result.json", "raw_result_sha256": "aa2f63d8bb626f5354e5b6966466e161a896da110665356fab43b444e0b37c87", "unchanged": true },
+    "attempt_06": { "receipt_path": "docs/evidence/phase17-attempt-06.json", "receipt_sha256": "ab5d126614f09b82674353fbc2086b5be98b693258da431bf18eebdf6d4cf198", "status_path": "docs/evidence/phase17-attempt-06-status.md", "status_sha256": "c48d76ffa3b00aabfe64501b0a08ccd04fa1f221f8f66e96211154e0707e48fb", "raw_result_path": "build/phase17/attempt-06/result.json", "raw_result_sha256": "b019fe9c2bcdfe6d78672937de656c2c575ce5a7416d30b7a9b24c4c6ad78235", "unchanged": true },
+    "attempt_07": { "receipt_path": "docs/evidence/phase17-attempt-07.json", "receipt_sha256": "6aa38d3c8e7e97089b9eb5249ac5097e6a9239794490dc6640e679fc02480280", "status_path": "docs/evidence/phase17-attempt-07-status.md", "status_sha256": "bab9e38e259776ea575d7af85fedf013a9cc1ccd115834a6bf6ea7333c41c122", "raw_result_path": "build/phase17/attempt-07/result.json", "raw_result_sha256": "fd4d480ab999cf2bb03dd221320304f4e87e0458c43e60f0a912b72a6d302a50", "unchanged": true }
+  },
+  "source_analysis": {
+    "classification": "diagnostic guest measurement (non-qualifying): host ok; the guest made genuine forward progress past the sealed 600,000-tick bound, completing the ELF-load DMA sequence and reaching the sealed stage3-entry address 0xb0001040 at tick 1114649, where the core reported unsupported-execution; the run stopped at 1,114,655 guest ticks with 1,114,564 retired instructions, 885,345 ticks short of the 2,000,000 diagnostic bound",
+    "measured_bound_vs_sealed": "The sealed 600,000-tick qualifying bound is NOT what truncates the guest; the diagnostic run shows the guest continues to 1,114,649 and then hard-stops on unsupported execution at 0xb0001040. A re-pin of the qualifying bound alone cannot produce a completion; the next gap is executing the stage3-entry at 0xb0001040 (KSEG1).",
+    "no_fix_applied": "This plan measures only. No core, guest, bound, sealed pin, or requirement status was changed.",
+    "limits_preserved": "30,000 ms wall (unchanged); 2,000,000 diagnostic guest ticks (owner-authorized measurement bound); 4,096 log limit; 54-byte input",
+    "requirement_status": "No requirement is marked complete. BOOT-05 stays blocked; RUN-09 and CORE-08 keep their prior status; Phase 18 stays gated."
+  },
+  "note": "One diagnostic attempt-08 at 2,000,000 ticks with T64_REAL_KEEP_WORKSET=1, explicitly labelled DIAGNOSTIC and non-qualifying. The standalone t64-result-check real-run --diagnostic 2000000 recheck accepted the preserved workset (ok, exit 0; not R-V1-INVALID). The honest measurement: no completion, the guest hard-stopped with unsupported-execution at 0xffffffffb0001040; completion_tick is null and stalled is true only in the coarse no-completion sense. No pass is claimed and no requirement is marked complete."
+}
