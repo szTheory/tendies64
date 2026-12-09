@@ -790,6 +790,20 @@ set_tests_properties(unit.core.phase17-admission PROPERTIES
   ENVIRONMENT
     "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_BOOT_FIXTURES_DIR=${T64_BOOT_FIXTURE_DIR}")
 
+# Plan 17-24 (deviation): candidate-path PIF-RAM digest coverage. The plan
+# named test_phase17_admission.c, which is sealed by its independent review;
+# these assertions live in a separate unpinned white-box test instead. It takes
+# the real Phase 17 ROM via --candidate and the same-tuple si-v3 control ROM via
+# T64_TEST_IPL3_PATH, so it is not registered as a default CTest.
+add_executable(test_phase17_pif_admission tests/test_phase17_pif_admission.c)
+target_include_directories(test_phase17_pif_admission PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_phase17_pif_admission PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_phase17_pif_admission)
+add_dependencies(test_phase17_pif_admission t64-boot-fixtures)
+
 add_executable(test_boot_determinism tests/test_boot_determinism.c)
 target_include_directories(test_boot_determinism PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"
