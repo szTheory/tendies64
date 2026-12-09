@@ -240,14 +240,10 @@ The old path must remain separate. Its exact matcher expression is `t64_sha256_u
 
 ## Open Questions
 
-1. **What is the smallest isolated local build target for the generated row?**
-   - What we know: The existing fixture table is a compiled static array and runtime paths have no manifest input. [VERIFIED: `runner/t64_real_fixture.c:10-18,183-217`; `runner/t64_supervisor.c:1519-1559`.]
-   - What's unclear: Which CMake target should compile the generated row while default/hosted targets remain unchanged.
-   - Recommendation: Have the planner choose a build-only target/source seam and add a control proving default targets do not contain the local row. This is discretionary, not a user blocker. [VERIFIED: `17-CONTEXT.md:43-46`.]
-2. **What precise field layout should `t64.real-run` v1 use?**
-   - What we know: It must be strict and separate guest progress, guest verdict, and runner/supervisor status while leaving v2 unchanged. [VERIFIED: `17-CONTEXT.md:33-40`.]
-   - What's unclear: The existing code has no v1 envelope schema.
-   - Recommendation: Keep one canonical source for each fact; make host timeout/exit/report validity impossible to confuse with the inner guest verdict. Lock shape in the plan before implementation. [ASSUMED]
+1. **What is the smallest isolated local build target for the generated row?** RESOLVED by 17-03.
+   - Resolution: the fixed local row is generated at configure time into `build/phase17/t64_phase17_fixture.inc` and compiled only into the `T64_ENABLE_PHASE17_LOCAL` targets; the default and hosted targets do not contain it. See `runner/CMakeLists.txt` and the 17-03 plan.
+2. **What precise field layout should `t64.real-run` v1 use?** RESOLVED by 17-04.
+   - Resolution: the strict `t64.real-run` v1 envelope separates `guest`, `host`, `identity`, `limits`, and `progress`; `docs/spec/real-run-protocol.md` and `runner/t64_real_run_v1.c` are the canonical layout. Host status, report validity, and process exit cannot be confused with the inner guest verdict. The unreleased local v1 protocol keeps `first_failure` additive and local; 17-16 adds the PI-completion probe fields as allowed-but-optional keys.
 
 ## Environment Availability
 

@@ -1,0 +1,426 @@
+{
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "attempt_id": "attempt-05",
+  "status": "non-passing",
+  "authorization": "Owner standing authorization for repeated bounded local candidate runs within the reviewed font-free ROM, profile, input, bounds, and local-only rights scope, without per-run approval. No hosted run, publication, physical hardware, rights change, or widened machine behavior.",
+  "reviewed_revision": "4ec806621f3a201252a4881f50f10dfd044c61cb",
+  "core_source_sha256": "952b1bc6fe7e4fbfe845ef1dd25491b1b795868e6d3f38ca9edcb8c9310dac02",
+  "core_source_note": "core_source_sha256 is the SHA-256 of the configure-time revision string, per t64_phase17_expected_init. It equals sha256(4ec806621f3a201252a4881f50f10dfd044c61cb), the reviewed revision; the stale d4bc83c configure-time value from attempt 04 is not carried forward. git diff f2a1d8c..HEAD -- core/ is empty, so core behavior is unchanged.",
+  "invocation_count": 1,
+  "candidate_invocations": 1,
+  "prelaunch_refusal_count": 0,
+  "total_candidate_invocations": 5,
+  "host_status": "ok",
+  "guest_verdict": "fail",
+  "guest_tick_cap": 600000,
+  "wall_ms": 30000,
+  "classification": {
+    "phase17_pass_claim": false,
+    "guest_boot_or_completion_claim": false,
+    "result": "non-passing guest run: host status ok; the guest launched, reached prepared IPL3 entry and the first IPL3 retire; the instrumented observer recorded the PI completion probe, the transferred-RDRAM digest matched the sealed pin, but the PI step state was 0 (expected 4), so the stage-2 DMA completion validation failed on the step-state sub-check; stop_kind unsupported; no transcript, ELF handoff, or completion",
+    "next_action": "A later plan must resolve why the PI step machine is not in the fully matched state at PI_COMPLETE. Phase 17 requirements stay partial/open and Phase 18 stays gated."
+  },
+  "pi_complete_isolated": {
+    "sub_reason": "step-state",
+    "observed_step": 0,
+    "expected_step": 4,
+    "transfer_unavailable": false,
+    "observed_transfer_sha": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+    "expected_transfer_sha": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+    "derivation": "step-state when observed step != 4; otherwise transfer-hash-unavailable when transfer_unavailable is 1; otherwise transfer-digest",
+    "source": "build/phase17/attempt-05/t64phase17.br01Wp/child-report guest.first_failure.dma: step=0, transfer_unavailable=0, transfer_sha256=8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0, expected_sha256=8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+    "interpretation": "The PI model copied the sealed 0x488-byte stage-2 span correctly (the transferred-RDRAM digest equals the pin), so the transferred-RDRAM digest check passed. The step machine was reset to 0 before PI_COMPLETE, so the pi_write_step != 4 check rejected the transfer."
+  },
+  "backward_compat": {
+    "attempt_04_checker": "ok",
+    "attempt_04_checker_binary": {
+      "path": "build/phase17/attempt-05/tools/t64-result-check.b5527f0c",
+      "sha256": "b5527f0c162ab1f11b56341bdee941c08484b51c0118a975ed2be3eabaa61d7f",
+      "reconstruction": "Rebuilt from the pristine 17-14 GREEN source (b4d28d9) with the attempt-04 configure-time revision d4bc83c and the recorded runner fingerprints. The resulting binary hash equals the attempt-04 receipt's recorded checker hash b5527f0c..., so it is the preserved attempt-04 checker behavior."
+    },
+    "attempt_04_workset_command": "build/phase17/attempt-05/tools/t64-result-check.b5527f0c real-run build/phase17/attempt-04/result.json build/phase17/attempt-04/t64phase17.kgpqmJ/child-report build/phase17/attempt-04/t64phase17.kgpqmJ/capture",
+    "attempt_04_workset_result": "ok build/phase17/attempt-04/result.json (exit 0)",
+    "new_parser_legacy_dma_control": "test_real_run_v1 check 'accepts a legacy dma object with only the three original keys' passes; 70/70 v1 controls pass",
+    "identity_binding_note": "The standalone checker's expected identity is its own compile-time core revision and runner build/source fingerprints. A checker rebuilt at the current HEAD therefore rejects the preserved attempt-04 envelope on identity, not on schema. The preserved workset is rechecked with the reconstructed preserved checker (identical hash), and the additive-schema compatibility is covered by the v1 legacy-dma control."
+  },
+  "standalone_checker": {
+    "command": "build/phase17/local/runner/t64-result-check real-run build/phase17/attempt-05/result.json build/phase17/attempt-05/t64phase17.br01Wp/child-report build/phase17/attempt-05/t64phase17.br01Wp/capture",
+    "report_path": "build/phase17/attempt-05/result.json",
+    "child_report_path": "build/phase17/attempt-05/t64phase17.br01Wp/child-report",
+    "capture_path": "build/phase17/attempt-05/t64phase17.br01Wp/capture",
+    "workset_path": "build/phase17/attempt-05/t64phase17.br01Wp",
+    "exit_code": 0,
+    "classification": "ok",
+    "stdout": "ok build/phase17/attempt-05/result.json",
+    "stdout_sha256": "8b087f8adc4aed7da4b749e91c2cfa8de7cdfd854b6b7ce702d9ec4f615c2697",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "note": "T64_REAL_KEEP_WORKSET=1 preserved the child report and capture, so the standalone strict recheck is valid. The classification is a valid non-passing envelope, not a guest pass."
+  },
+  "invocation": {
+    "argv": [
+      "build/phase17/local/runner/t64-supervisor",
+      "--real-run-v1",
+      "--identity",
+      "real",
+      "--result",
+      "build/phase17/attempt-05/result.json",
+      "--meta",
+      "build/phase17/attempt-05/run.meta",
+      "--work-dir",
+      "build/phase17/attempt-05",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "600000",
+      "--log-limit",
+      "4096",
+      "--fixture-id",
+      "phase16-libdragon-guest",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--fixture-sha256",
+      "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "--profile",
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "--input",
+      "build/phase17/attempt-05/input.json",
+      "--input-size",
+      "54",
+      "--input-sha256",
+      "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    ],
+    "mode_selectors": ["--real-run-v1"],
+    "capture_out_present": false,
+    "fixture_id_present": true,
+    "fixture_sha256_present": true,
+    "input_size_present": true,
+    "input_sha256_present": true,
+    "t64_real_keep_workset": "1",
+    "child_created": true,
+    "child_exit": "0",
+    "report_valid": true,
+    "process_exit_code": 1,
+    "process_signal": null,
+    "workset_retained": true,
+    "workset_path": "build/phase17/attempt-05/t64phase17.br01Wp",
+    "exit_meaning": "supervisor exit 1 because the strict checker accepted the report and the guest verdict is fail (not pass)"
+  },
+  "guest_progress": {
+    "guest_ticks": "600000",
+    "retired": "529523",
+    "trace_lost": false,
+    "milestones": [
+      {
+        "name": "prepared-ipl3-entry",
+        "pc": "ffffffffa4000040",
+        "tick": "0"
+      },
+      {
+        "instruction": "3044d236",
+        "name": "ipl3-first-retire",
+        "pc": "ffffffffa4000040",
+        "tick": "1"
+      }
+    ],
+    "first_failure": {
+      "bus": {
+        "address": "67109212",
+        "kind": "read32",
+        "value": "3158900752"
+      },
+      "cause": null,
+      "dma": {
+        "cart_address": "268439888",
+        "dram_address": "2151676792",
+        "expected_sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+        "length_register": "1159",
+        "step": "0",
+        "transfer_sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+        "transfer_unavailable": "0"
+      },
+      "epc": null,
+      "kind": "stage2-dma-mismatch",
+      "opcode": "bc490010",
+      "pc": "ffffffffa400015c",
+      "tick": "529554"
+    },
+    "completion": null,
+    "expected_output": {
+      "bytes": 23,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "transcript": "tendies64 libdragon 21\n",
+      "observed": false
+    }
+  },
+  "first_failure_decoded": {
+    "kind": "stage2-dma-mismatch",
+    "tick": "529554",
+    "failure_stage": "PI completion validation: the failure tick equals the PI_ISSUE tick (528973) plus the 581-tick PI duration for a 0x488-byte transfer (1 + 0x488/2)",
+    "pc": "0xffffffffa400015c",
+    "opcode": "0xbc490010 (cache 0x12, 0x10($a0))",
+    "bus_read32_address": "0x0400015c (SP DMEM instruction fetch)",
+    "bus_read32_value": "0xbc490010",
+    "dma_cart_address": "0x10001150 (stage2 data offset 0x1150)",
+    "dma_dram_address": "0x803ffb78 (KSEG0 form; PI model masks to physical 0x003ffb78)",
+    "dma_length_register": "0x487 (1159; transfer 0x488 bytes)",
+    "dma_register_values_match_sealed_pins": true,
+    "pi_complete_probe": {
+      "step": 0,
+      "expected_step": 4,
+      "transfer_unavailable": false,
+      "observed_transfer_sha": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+      "expected_transfer_sha": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0"
+    },
+    "isolated_sub_reason": "step-state",
+    "completion_absent": "no stage2-entry, embedded-elf-load, stage3-entry, elf-entry, completion-break, transcript, or code-13 completion was observed",
+    "observer_progress_vs_attempt_04": "Attempt 04 raised stage2-dma-mismatch at the PI completion validation without recording which sub-check failed. Attempt 05's instrumented observer records the probe: the transferred-RDRAM digest equals the sealed pin, and the step state is 0 instead of 4. The guest trace is deterministic and unchanged; the new evidence isolates the step-state sub-check."
+  },
+  "raw_result": {
+    "path": "build/phase17/attempt-05/result.json",
+    "sha256": "aa2f63d8bb626f5354e5b6966466e161a896da110665356fab43b444e0b37c87",
+    "bytes": 1934,
+    "protocol": "t64.real-run v1",
+    "report_valid": true,
+    "host_status": "ok",
+    "host_child_exit": "0",
+    "host_child_signal": null,
+    "guest_verdict": "fail",
+    "guest_stop_kind": "unsupported",
+    "guest_ticks": "600000",
+    "retired": "529523",
+    "capture_bytes": "0",
+    "milestones": [
+      {
+        "name": "prepared-ipl3-entry",
+        "pc": "ffffffffa4000040",
+        "tick": "0"
+      },
+      {
+        "instruction": "3044d236",
+        "name": "ipl3-first-retire",
+        "pc": "ffffffffa4000040",
+        "tick": "1"
+      }
+    ],
+    "identity": {
+      "binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+      "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+      "core_build_sha256": "edf9c522c67a2dfe86af4bcec3f44c3351fc9f4794dc01d4208cee2170b03bd2",
+      "core_source_sha256": "952b1bc6fe7e4fbfe845ef1dd25491b1b795868e6d3f38ca9edcb8c9310dac02",
+      "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+      "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+      "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "runner_build_sha256": "16147a71d3a4b9be03ac45ae500156e9299df3d517a9363306b91e06e5d69d6b",
+      "runner_source_sha256": "af764e8f7e451e43fb769b955bf52f5629ae51044ae356dafe854312544c04e8"
+    },
+    "checker_exit_code": 0,
+    "checker_scope": "supervisor-internal t64-result-check real-run REPORT CHILD CAPTURE; accepted before the envelope was finalized (report_valid=true, host.status=ok)"
+  },
+  "artifacts": {
+    "workset_child_report": {
+      "path": "build/phase17/attempt-05/t64phase17.br01Wp/child-report",
+      "bytes": 1796,
+      "sha256": "a84d261dd64aef3c278191aa715169eab5f0a378c20c669f39923a9c968ff9ef"
+    },
+    "workset_capture": {
+      "path": "build/phase17/attempt-05/t64phase17.br01Wp/capture",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run_meta": {
+      "path": "build/phase17/attempt-05/run.meta",
+      "present": true,
+      "bytes": 89,
+      "sha256": "9079d9178bb277db24c92693e6861927936bb0dca7390d0c85684f20dabf7070",
+      "wait_status": 0,
+      "wall_ms": 106
+    },
+    "supervisor_stdout": {
+      "path": "build/phase17/attempt-05/supervisor.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stderr": {
+      "path": "build/phase17/attempt-05/supervisor.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "input": {
+      "path": "build/phase17/attempt-05/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "checker_stdout": {
+      "path": "build/phase17/attempt-05/checker.stdout",
+      "bytes": 40,
+      "sha256": "8b087f8adc4aed7da4b749e91c2cfa8de7cdfd854b6b7ce702d9ec4f615c2697"
+    },
+    "checker_stderr": {
+      "path": "build/phase17/attempt-05/checker.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "reviewed_inputs": {
+    "rom": {
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "bytes": 131072,
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "rights_scope": "private local use only; font-free; not distributed"
+    },
+    "input": {
+      "path": "build/phase17/attempt-05/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "id": "phase16-empty-t64-input-v1"
+    },
+    "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "run_binding": {
+      "path": "fixtures/phase17/run-binding.json",
+      "sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c"
+    },
+    "boot_policy": {
+      "path": "fixtures/phase17/boot-policy.json",
+      "sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
+    },
+    "binaries": {
+      "supervisor": {
+        "path": "build/phase17/local/runner/t64-supervisor",
+        "sha256": "8ec1197cfc6d9144d00157df93ddca02dad259819f08f07fabbf67e98b0d6aa6"
+      },
+      "runner": {
+        "path": "build/phase17/local/runner/t64-runner-real",
+        "sha256": "1fd7f43012702c1cfb44369cc154633a48b56be9161f837b524b885ec82615a7"
+      },
+      "checker": {
+        "path": "build/phase17/local/runner/t64-result-check",
+        "sha256": "e8af975b3a9da81c57d4db5956179ce606092ddd1a1c6714ce87b2eab8554727"
+      }
+    },
+    "observer_regression": {
+      "path": "build/phase17/local/runner/test_phase17_observe",
+      "sha256": "511c3b4217083610d47fa58f34a8508c07259ef1da1f1e4ed8fac4445064017e",
+      "checks_passed": 14,
+      "exit_code": 0,
+      "note": "Cases C and D pass: the probe records step 0 with the observed/expected digest (step-state), and step 4 with a differing observed digest (transfer-digest)."
+    },
+    "v1_controls": {
+      "path": "build/phase17/local/runner/test_real_run_v1",
+      "sha256": "1e34d6b7ee7eee6d647e99c64c8c80e4e94e7778a7bc8ea9eccbb4eb30afc259",
+      "checks_passed": 70,
+      "exit_code": 0
+    },
+    "source": {
+      "reviewed_revision": "4ec806621f3a201252a4881f50f10dfd044c61cb",
+      "observer_sha256": "5d06da41231053f1d9da2553fe2479a3a7f79d7a13485489199acde27ee7e174",
+      "observer_header_sha256": "41cb9190c9389b53bc999d7830912cf6f3bcb7ec7630095ef1634685fcab025d",
+      "real_run_v1_sha256": "da3712862b904279f18532860996b706bc7edab5b2279eef3df1812efb18e104",
+      "real_run_v1_header_sha256": "1714124d51c3d776e55ba44171a06b00dedba2340a5084d186231ea750c6f7b4",
+      "supervisor_sha256": "eb71160a5f41756f38c26415aee8384a6002683cdb3807f5e1c41978fa152aff",
+      "checker_sha256": "7bdb733349c2a0594d6bb843d296892898a4e2de40d829274e84bcfcf794d47b",
+      "runner_sha256": "5e356b726be37f559006accabd954dcef4e956f17dfdc67315b04d937e756be4"
+    }
+  },
+  "preflight": {
+    "t64_real_keep_workset": "1",
+    "keep_workset_visibility_check": "The inline prefix was set on the one supervisor invocation; the supervisor retained the private workset t64phase17.br01Wp.",
+    "attempt_directory": {
+      "path": "build/phase17/attempt-05",
+      "absent_before": true,
+      "created_mode": "0700"
+    },
+    "input_provisioned": {
+      "path": "build/phase17/attempt-05/input.json",
+      "mode": "0600",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "source": "copied from the reviewed build/phase17/attempt-03/input.json; canonical no-op schedule"
+    },
+    "attempt_05_absent_before": true,
+    "prior_attempts_rehashed_before_run": true,
+    "core_diff_since_f2a1d8c": "empty",
+    "host_load_observations_1m": [2.54, 2.58, 2.85],
+    "host_load_limit": 8.0,
+    "current_tree_pii_findings": 0,
+    "rights_findings": 0,
+    "provenance_errors": 0,
+    "scans": {
+      "pii_tree": {
+        "command": "sh scripts/pii-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree_files=1876 commits=skipped findings=0"
+      },
+      "rights_tree": {
+        "command": "sh scripts/rights-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree=1876 history=skipped findings=0"
+      },
+      "provenance": {
+        "command": "sh scripts/check-provenance.sh",
+        "exit_code": 0,
+        "summary": "files=1876 copied_looking=57 entries=57 errors=0"
+      }
+    },
+    "final_scans_before_commit": {
+      "pii_tree": {
+        "command": "sh scripts/pii-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree_files=1878 commits=skipped findings=0"
+      },
+      "rights_tree": {
+        "command": "sh scripts/rights-scan.sh --tree",
+        "exit_code": 0,
+        "summary": "tree=1878 history=skipped findings=0"
+      },
+      "provenance": {
+        "command": "sh scripts/check-provenance.sh",
+        "exit_code": 0,
+        "summary": "files=1878 copied_looking=57 entries=57 errors=0"
+      }
+    }
+  },
+  "prior_attempts_immutable": {
+    "attempt_01": {
+      "receipt_path": "docs/evidence/phase17-attempt.json",
+      "receipt_sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
+      "unchanged": true
+    },
+    "attempt_02": {
+      "receipt_path": "docs/evidence/phase17-attempt-02.json",
+      "receipt_sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45",
+      "unchanged": true
+    },
+    "attempt_03": {
+      "receipt_path": "docs/evidence/phase17-attempt-03.json",
+      "receipt_sha256": "84fd9f1beec34f8d254425f44f26c10345c91bf857e684df4a271d83bfa0398d",
+      "status_path": "docs/evidence/phase17-attempt-03-status.md",
+      "status_sha256": "001b989f40445ce849c49b3d2d795b7eaaa830960017bcdd39474da3030737a0",
+      "raw_result_path": "build/phase17/attempt-03/result.json",
+      "raw_result_sha256": "7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd",
+      "unchanged": true
+    },
+    "attempt_04": {
+      "receipt_path": "docs/evidence/phase17-attempt-04.json",
+      "receipt_sha256": "be549f3f7af4cf19deb10d03a146dd6902183ff7781c51435779a05fcee7ad50",
+      "status_path": "docs/evidence/phase17-attempt-04-status.md",
+      "status_sha256": "91e09fbbccf039ff6f8ef65e567a77738b9cd3250089c4a6ee477eea786fe3a1",
+      "raw_result_path": "build/phase17/attempt-04/result.json",
+      "raw_result_sha256": "c23e5a44a97a0d4689837231559ead7472c95d82e0220dde7f2757c0a8dc4377",
+      "prelaunch_refusal_path": "build/phase17/attempt-04/prelaunch-refusal.result.json",
+      "prelaunch_refusal_sha256": "2557dfa2404401adbb5a809fa03a08d8f5e35ced77564cbbfb532066858d0694",
+      "unchanged": true
+    }
+  },
+  "source_analysis": {
+    "classification": "guest launched and executed; host ok; guest fail at the stage-2 DMA completion validation on the step-state sub-check",
+    "observed_boot_progress": "prepared IPL3 entry at tick 0 and first IPL3 retire at tick 1; 529523 retired instructions by the bound",
+    "earliest_failure": "stage2-dma-mismatch at tick 529554, pc 0xffffffffa400015c, opcode 0xbc490010; all three DMA register values match the sealed pins",
+    "isolated_sub_reason": "step-state: the PI step machine was 0 at PI_COMPLETE (expected 4); the transferred-RDRAM digest matched the sealed 8fb676da... pin, so the digest sub-check passed",
+    "no_retry_reason": "Plan 16 records one candidate invocation. The run produced a guest outcome; any further candidate run is a new evidence-backed plan.",
+    "limits_preserved": "30,000 ms wall, 600,000 guest ticks, 4,096 log limit, 54-byte input",
+    "requirement_status": "No requirement is marked complete. BOOT-05 stays blocked; RUN-08, RUN-09, and CORE-08 keep their prior status; Phase 18 stays gated."
+  }
+}
