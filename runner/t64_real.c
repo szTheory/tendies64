@@ -33,6 +33,7 @@
 #define T64_REAL_FIXTURE_MAX_BYTES (1u << 20)
 #define T64_REAL_OUTPUT_CAPACITY 4096u
 #define T64_REAL_TRACE_STEP UINT64_C(16)
+#define T64_REAL_TRACE_DUMP_MAX_RECORDS 1024u
 #define T64_REAL_TEST_MAX_ADVANCE_STEP UINT64_C(32)
 #define T64_REAL_MAX_RESOURCE_YIELDS 64u
 #define T64_REAL_VIDEO_MAX_BYTES (320u * 240u * 4u)
@@ -2346,8 +2347,60 @@ cleanup:
 }
 
 #ifdef T64_ENABLE_PHASE17_LOCAL
+/* A fixed rolling ring of the most recent trace records, used only for the
+ * bounded terminal-trace diagnostic dump. Memory stays bounded regardless of
+ * run length. */
+typedef struct {
+  t64_trace_record records[T64_REAL_TRACE_DUMP_MAX_RECORDS];
+  size_t start;
+  size_t count;
+} phase17_trace_ring;
+
+static void phase17_trace_ring_add(phase17_trace_ring *ring,
+                                   const t64_trace_record *record) {
+  size_t slot;
+  if (ring == NULL || record == NULL) return;
+  if (ring->count < T64_REAL_TRACE_DUMP_MAX_RECORDS) {
+    slot = (ring->start + ring->count) % T64_REAL_TRACE_DUMP_MAX_RECORDS;
+    ring->records[slot] = *record;
+    ring->count++;
+    return;
+  }
+  slot = ring->start;
+  ring->records[slot] = *record;
+  ring->start = (ring->start + 1u) % T64_REAL_TRACE_DUMP_MAX_RECORDS;
+}
+
+/* Write the retained ring tail to the diagnostic workset file named by
+ * T64_REAL_TRACE_DUMP, one record per line as TICK|DEVICE|KIND|VALUE. The dump
+ * is best-effort storage only: it never changes the child report, the guest
+ * verdict, or the exit code, and a failure to open or write is ignored. */
+static void phase17_maybe_dump_trace(const phase17_trace_ring *ring) {
+  const char *path = getenv("T64_REAL_TRACE_DUMP");
+  char line[96];
+  int fd;
+  size_t i;
+  if (path == NULL || path[0] == '\0' || ring == NULL) return;
+  fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
+  if (fd < 0) return;
+  for (i = 0u; i < ring->count; i++) {
+    const t64_trace_record *record =
+        &ring->records[(ring->start + i) % T64_REAL_TRACE_DUMP_MAX_RECORDS];
+    int length = snprintf(line, sizeof line, "%llu|%u|%u|%llu\n",
+                          (unsigned long long)record->tick,
+                          (unsigned)record->device, (unsigned)record->kind,
+                          (unsigned long long)record->value);
+    if (length <= 0 || (size_t)length >= sizeof line ||
+        !write_all(fd, (const uint8_t *)line, (size_t)length)) {
+      break;
+    }
+  }
+  (void)close(fd);
+}
+
 static bool phase17_drain_trace(t64_machine *machine,
                                 t64_phase17_observer *observer,
+                                phase17_trace_ring *ring,
                                 bool *trace_lost) {
   t64_trace_record records[T64_TRACE_RECORD_CAPACITY];
   size_t count = 0u;
@@ -2363,6 +2416,7 @@ static bool phase17_drain_trace(t64_machine *machine,
   if (dropped != 0u || saturated) *trace_lost = true;
   for (i = 0u; i < count; i++) {
     (void)t64_phase17_observe_trace(observer, machine, &records[i]);
+    phase17_trace_ring_add(ring, &records[i]);
   }
   return true;
 }
@@ -2404,6 +2458,9 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
   const t64_profile_descriptor *profile = NULL;
   t64_machine *machine = NULL;
   t64_stop_result stop = T64_STOP_RESULT_INIT_WITH(UINT32_MAX, UINT64_MAX);
+  t64_cpu_stop_detail stop_detail = T64_CPU_STOP_DETAIL_INIT;
+  bool have_stop_detail = false;
+  phase17_trace_ring trace_ring = {{0}, 0u, 0u};
   t64_status status;
   uint8_t output[T64_REAL_OUTPUT_CAPACITY] = {0};
   size_t output_length = 0u;
@@ -2463,7 +2520,8 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
   }
   t64_phase17_observer_init(&observer, &expected);
   observer_ready = true;
-  if (!phase17_drain_trace(machine, &observer, &trace_lost)) goto finalize;
+  if (!phase17_drain_trace(machine, &observer, &trace_ring, &trace_lost))
+    goto finalize;
   while (current_tick < expected.guest_bound) {
     const uint64_t remaining = expected.guest_bound - current_tick;
     const uint64_t target = remaining > T64_REAL_TRACE_STEP
@@ -2477,7 +2535,7 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
         &stop);
     if (status != T64_STATUS_OK || stop.tick < current_tick ||
         stop.tick > target || !phase17_drain_trace(machine, &observer,
-                                                   &trace_lost) ||
+                                                   &trace_ring, &trace_lost) ||
         !drain_output(machine, output, &output_length, &output_total,
                       &output_lost, &output_total_exact)) {
       goto finalize;
@@ -2507,7 +2565,7 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
     }
     break;
   }
-  if (!phase17_drain_trace(machine, &observer, &trace_lost) ||
+  if (!phase17_drain_trace(machine, &observer, &trace_ring, &trace_lost) ||
       !drain_output(machine, output, &output_length, &output_total,
                     &output_lost, &output_total_exact) ||
       !output_total_exact) {
@@ -2516,9 +2574,13 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
   if (observer.saw_completion) {
     current_tick = observer.completion_tick;
   }
+  have_stop_detail =
+      t64_machine_cpu_stop_detail(machine, &stop_detail) == T64_STATUS_OK;
   if (!t64_phase17_observer_finish(&observer, machine, output, output_length,
                                   current_tick, observer.child.retired,
-                                  trace_lost, &child)) {
+                                  trace_lost, stop.reason, stop.tick,
+                                  have_stop_detail ? &stop_detail : NULL,
+                                  &child)) {
     goto finalize;
   }
   if (output_lost) {
@@ -2534,11 +2596,11 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
     child.guest.completion_pc[0] = '\0';
     child.guest.completion_opcode[0] = '\0';
   }
+  phase17_maybe_dump_trace(&trace_ring);
   if (!phase17_write_child(&child, &expected) ||
       !write_all(STDERR_FILENO, output, output_length)) {
     goto finalize;
-  }
-  t64_machine_destroy(machine);
+  }  t64_machine_destroy(machine);
   t64_input_schedule_destroy(schedule);
   free(fixture.bytes);
   free(input.bytes);
@@ -2546,9 +2608,13 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
 
 finalize:
   if (observer_ready && machine != NULL &&
-      t64_phase17_observer_finish(&observer, machine, output, output_length,
+      (have_stop_detail = (t64_machine_cpu_stop_detail(machine, &stop_detail) ==
+                           T64_STATUS_OK),
+       t64_phase17_observer_finish(&observer, machine, output, output_length,
                                   current_tick, observer.child.retired,
-                                  trace_lost, &child)) {
+                                  trace_lost, stop.reason, stop.tick,
+                                  have_stop_detail ? &stop_detail : NULL,
+                                  &child))) {
     if (output_lost) {
       child.guest.stop_kind = T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW;
       child.guest.has_completion = false;
@@ -2569,6 +2635,7 @@ finalize:
   if (schedule != NULL) t64_input_schedule_destroy(schedule);
   free(fixture.bytes);
   free(input.bytes);
+  phase17_maybe_dump_trace(&trace_ring);
   return phase17_write_child(&child, &expected) ? 0 : 2;
 }
 #endif

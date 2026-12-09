@@ -1276,6 +1276,7 @@ typedef struct {
   char dir[4096];
   char report[4200];
   char capture[4200];
+  char trace[4096];
   char out[4200];
   char err[4200];
   int made_dir;
@@ -1292,6 +1293,7 @@ static void workset_cleanup(workset *ws) {
   }
   unlink(ws->report);
   unlink(ws->capture);
+  unlink(ws->trace);
   unlink(ws->out);
   unlink(ws->err);
   rmdir(ws->dir);
@@ -2164,6 +2166,12 @@ static int real_phase17_supervise(const sup_args *args,
   ws.made_dir = 1;
   (void)snprintf(ws.report, sizeof ws.report, "%s/child-report", ws.dir);
   (void)snprintf(ws.capture, sizeof ws.capture, "%s/capture", ws.dir);
+  /* The bounded terminal-trace dump lands in the ignored workset. Set the env
+   * var before the fork so the child inherits it through execv; a retained
+   * workset (T64_REAL_KEEP_WORKSET=1) keeps the trace-ring file for the
+   * diagnostic receipt, and workset_cleanup removes it otherwise. */
+  (void)snprintf(ws.trace, sizeof ws.trace, "%s/trace-ring", ws.dir);
+  (void)setenv("T64_REAL_TRACE_DUMP", ws.trace, 1);
   report_fd = create_private(ws.report);
   capture_fd = create_private(ws.capture);
   if (report_fd < 0 || capture_fd < 0) {
