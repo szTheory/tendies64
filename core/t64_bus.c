@@ -32,6 +32,7 @@
 #define T64_DOMAIN1_C_END UINT32_C(0x80000000)
 #define T64_PIF_BASE UINT32_C(0x1fc00000)
 #define T64_PIF_END UINT32_C(0x1fc00800)
+#define T64_PIF_RAM_BASE UINT32_C(0x1fc007c0)
 
 typedef enum {
   T64_BUS_REGION_UNMAPPED = 0,
@@ -51,7 +52,8 @@ typedef enum {
   T64_BUS_REGION_ISVIEWER,
   T64_BUS_REGION_ABSENT_RDRAM_PROBE,
   T64_BUS_REGION_SI,
-  T64_BUS_REGION_SAVE_SRAM
+  T64_BUS_REGION_SAVE_SRAM,
+  T64_BUS_REGION_PIF_RAM
 } t64_bus_region;
 
 bool t64_cpu_compat_zero_data_range(const t64_machine *machine,
@@ -168,6 +170,15 @@ static t64_bus_region decode_region(const t64_machine *machine,
   if (t64_has_rdp_vi_profile(machine) && address >= T64_VI_BASE &&
       address < T64_VI_BASE + UINT32_C(0x38)) {
     return T64_BUS_REGION_VI;
+  }
+  /* Plan 17-24: the Phase 17 profile alone models the 64-byte PIF RAM window
+   * (0x1fc007c0..0x1fc007ff) as readable/writable scratch backed by
+   * machine->si.pif_ram. Gated on the exact profile id + canonical hash, never
+   * the shared (14,22,27) tuple; the PIF ROM half below stays unsupported for
+   * every profile. */
+  if (address >= T64_PIF_RAM_BASE && address < T64_PIF_END &&
+      is_phase17_profile(&machine->profile)) {
+    return T64_BUS_REGION_PIF_RAM;
   }
   if ((address >= T64_DP_BASE && address < T64_MI_BASE) ||
       (address >= T64_VI_BASE &&
@@ -302,6 +313,10 @@ static const uint8_t *region_bytes(const t64_machine *machine,
     offset = (size_t)(address - T64_SP_IMEM_BASE);
     *remaining_out = sizeof machine->sp_imem - offset;
     return machine->sp_imem + offset;
+  case T64_BUS_REGION_PIF_RAM:
+    offset = (size_t)(address - T64_PIF_RAM_BASE);
+    *remaining_out = sizeof machine->si.pif_ram - offset;
+    return machine->si.pif_ram + offset;
   case T64_BUS_REGION_CARTRIDGE:
     offset = (size_t)(address - T64_CART_BASE);
     if (!machine->has_image || offset >= machine->image_length) {
@@ -736,6 +751,11 @@ t64_status t64_bus_write(t64_machine *machine, uint32_t address,
     remaining = sizeof machine->sp_imem - offset;
     bytes = machine->sp_imem + offset;
     break;
+  case T64_BUS_REGION_PIF_RAM:
+    offset = (size_t)(address - T64_PIF_RAM_BASE);
+    remaining = sizeof machine->si.pif_ram - offset;
+    bytes = machine->si.pif_ram + offset;
+    break;
   case T64_BUS_REGION_CARTRIDGE:
   case T64_BUS_REGION_UNMAPPED:
   case T64_BUS_REGION_UNSUPPORTED:
@@ -841,6 +861,7 @@ t64_status t64_bus_write_masked(t64_machine *machine, uint32_t address,
   case T64_BUS_REGION_ISVIEWER:
   case T64_BUS_REGION_ABSENT_RDRAM_PROBE:
   case T64_BUS_REGION_SI:
+  case T64_BUS_REGION_PIF_RAM:
     break;
   case T64_BUS_REGION_SAVE_SRAM:
     return T64_STATUS_BUS_UNSUPPORTED;
@@ -937,6 +958,7 @@ static t64_status cache_writeback_destination(
   case T64_BUS_REGION_ISVIEWER:
   case T64_BUS_REGION_ABSENT_RDRAM_PROBE:
   case T64_BUS_REGION_SI:
+  case T64_BUS_REGION_PIF_RAM:
   case T64_BUS_REGION_SAVE_SRAM:
     return T64_STATUS_BUS_DEVICE_REFUSED;
   }

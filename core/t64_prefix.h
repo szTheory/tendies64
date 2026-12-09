@@ -38,6 +38,7 @@
 #define i32_to_f64 t64i_i32_to_f64
 #define i64_to_f32 t64i_i64_to_f32
 #define i64_to_f64 t64i_i64_to_f64
+#define is_phase17_profile t64i_is_phase17_profile
 #define softfloat_addMagsF32 t64i_softfloat_addMagsF32
 #define softfloat_addMagsF64 t64i_softfloat_addMagsF64
 #define softfloat_approxRecip32_1 t64i_softfloat_approxRecip32_1

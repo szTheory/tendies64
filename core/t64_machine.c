@@ -1707,7 +1707,7 @@ static bool has_phase17_profile_id(const t64_profile_descriptor *profile) {
                             sizeof T64_PHASE17_PROFILE_ID);
 }
 
-static bool is_phase17_profile(const t64_profile_descriptor *profile) {
+bool is_phase17_profile(const t64_profile_descriptor *profile) {
   uint8_t candidate_digest[T64_DIGEST_SIZE];
   uint8_t canonical_digest[T64_DIGEST_SIZE];
 

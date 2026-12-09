@@ -2005,6 +2005,13 @@ t64_status t64_rdram_write(t64_machine *machine, uint32_t address,
 uint64_t t64_rdram_filter_read(const t64_machine *machine, uint32_t address,
                                uint32_t width, uint64_t value);
 bool t64_isviewer_active(const t64_machine *machine);
+/*
+ * Phase 17 profile gate (plan 17-24): true only for the exact registered
+ * ntsc-cart-4m-libdragon-fontfree-v1 id whose canonical hash matches. Declared
+ * here so the bus reuses the id+hash check rather than the shared (14,22,27)
+ * tuple; the si-v3 family carries the same tuple but a different id/hash.
+ */
+bool is_phase17_profile(const t64_profile_descriptor *profile);
 t64_status t64_isviewer_read(const t64_machine *machine, uint32_t address,
                              uint32_t width, uint32_t *value_out);
 t64_status t64_isviewer_write(t64_machine *machine, uint32_t address,
