@@ -148,12 +148,32 @@ Resume file: None
 
 ## Operator Next Steps
 
-Attempt 07 ran the fixed observer and confirmed the 17-18 fix: the completion dispatch is a non-resetting `'d'` entry (`4>4`) and `PI_COMPLETE` is observed at step 4, so the stage-2 DMA completion passes. The guest advanced to `stage2-entry` at the pinned PC `0x803ffb78` and issued the ELF-load DMA sequence (tokens 2–5, ending with a `0x133c6`-byte transfer from cart `0x10001c70` to dram `0x8000a310`, completed at tick 574794). It was still executing in the stage-2 loader at PC `0x803ff918` (opcode `0x00801025`) when the 600,000-tick guest bound was reached. Host status `ok`; guest verdict `timeout` (guest-bound); 599,935 retired; no `embedded-elf-load`, `stage3-entry`, `elf-entry`, transcript, or code-13 completion. The standalone strict recheck of the preserved workset returned `ok` (exit 0), not `R-V1-INVALID`.
+**Attempt-08 was a diagnostic run at 2,000,000 ticks. It did not hit the bound.** The guest
+finished decompressing, transferred control toward the ELF, and the run ended at 1,114,655
+ticks (`unsupported`, 1,114,564 retired). The reported failure at `0xB0001040` is NOT a core
+cartridge refusal — see `.planning/research/phase17-stage3-fanout.md` for the four-lens synthesis.
 
-**Next:** the fifth verification answered the forward-progress question. PC `0x803ff918` maps to ROM offset `0x1acc` (via the token-3 DMA), the bytes there are the recorded `0x00801025`, and disassembly shows a genuine decompression loop (entry `0x803ff8e0`, outer loop `0x803ff8f0…0x803ffa0c`, input pointer advancing, 8-byte LDL/LDR/SDL/SDR copies, `PI_STATUS` wait helper at `0x803ffa40`). After the last DMA completes at tick 574794 the PI is not busy, so the guest is CPU-bound decompressing — real forward progress, not a stall, a wait, or an unimplemented instruction (599,935/600,000 retired, `epc`/`cause` null, `stop_kind guest-bound`).
+Key correction: cartridge CPU reads are already implemented (`decode_region` returns
+`T64_BUS_REGION_CARTRIDGE` for `0x10000000..0x1fc00000`; I-cache and D-cache have cartridge
+backing). Attempt-08's own record shows a SUCCESSFUL `read32` at `0x10001040` returning
+`0x3c03a480`. The recorded `stop_kind:"unsupported"` is synthesized by `observer_finish` from
+any observer failure, and the machine ran six ticks past the recorded failure tick.
 
-The decompressed ELF is 119,160 bytes and the copy loop is roughly one instruction per output byte, against only ~25,206 ticks remaining after the last DMA. Completion beyond the bound is plausible but unmeasured. **Widening the sealed 600,000-tick qualifying bound is an owner/scope decision, not a code fix**; no `core/` or device fix is indicated. Do not widen it or replay the command without the owner's decision.
+**Do not add cartridge CPU reads.** Two real candidates remain: (1) the observer's stage3
+milestone pins `saw_decompress_call` to the cart LINK address `0xb00014ec`, which can never
+match because stage 2 runs relocated at `0x803ffb78` (the call retires near `0x803fff14`);
+(2) the real terminal stop may be the PIF-RAM store at `0x1fc007fc`, which the bus refuses
+for every profile.
 
-The outstanding independent review of the attempt-07 receipt is the natural next gap-closure plan. BOOT-05 stays blocked; RUN-09 and CORE-08 keep their prior status; Phase 18 stays gated.
+**Next: plan 17-22 as a diagnostic-only cycle** — record `t64_machine_cpu_stop_detail` in the
+phase17 child report at finalize (the generic path already does this at
+`runner/t64_real.c:1904-1922`; the phase17 path omits it at `:2510-2523`), fix the observer's
+relocated decompress-call recognition, and drain the trace ring around the terminal stop. No
+core change until the actual refusal is identified. Plan 17-21 (re-pin the bound) is dead: its
+precondition correctly halts (`stalled: true`, `completion_tick: null`).
 
-`workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17 still needs its VALIDATION.md and SECURITY.md before it can be marked complete. Both remain deliberately deferred while the phase is in gaps_found.
+BOOT-05 stays blocked; RUN-08/RUN-09/CORE-08 remain satisfied; Phase 18 stays gated.
+
+`workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17
+still needs its VALIDATION.md and SECURITY.md before it can be marked complete.
+
