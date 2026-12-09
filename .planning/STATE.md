@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-15-PLAN.md
-last_updated: "2026-12-09T06:14:04.958Z"
+stopped_at: Completed 17-16-PLAN.md
+last_updated: "2026-12-09T07:44:42.041Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: 4abf9f388609e1c7c1ac4061bbeed4f3c8ace9e3
+state_head: d731fd7532d82f744c1c41f92c67934086b50c9d
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 23
-  completed_plans: 23
+  total_plans: 24
+  completed_plans: 24
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 15 of 15
+Plan: 16 of 16
 Status: Phase complete — ready for verification
 Last activity: 2026-12-09 — Phase 17 execution started
 
@@ -65,6 +65,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P13 | 2min | 2 tasks | 1 files |
 | Phase 17 P14 | 3min | 2 tasks | 2 files |
 | Phase 17 P15 | 13min | 2 tasks | 2 files |
+| Phase 17 P16 | 20min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,9 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: T64_REAL_KEEP_WORKSET=1 preserved the child report and capture, so the standalone t64-result-check real-run returned ok (exit 0) where attempt 03's envelope-only recheck returned R-V1-INVALID.
 - [Phase 17]: Plan 15 marked no Phase 17 requirement complete; the remaining PI-completion sub-condition (step state vs transferred-RDRAM digest) is left to a further gap-closure plan, BOOT-05 stays blocked, and Phase 18 stays gated.
 - [Phase 17]: A first supervisor call was refused before launch for a mistyped profile token; the refusal is preserved as build/phase17/attempt-04/prelaunch-refusal.result.json and the one candidate launch used the validated intent argv.
+- [Phase 17]: Plan 16 instrumented the PI-completion validation; attempt 05 isolated sub_reason step-state (observed step 0, expected 4) while the transferred-RDRAM digest matched the sealed 8fb676da pin.
+- [Phase 17]: The additive first_failure.dma keys are allowed-but-optional; the legacy three-key object still parses and the preserved attempt-04 workset rechecks ok with the reconstructed preserved checker b5527f0c.
+- [Phase 17]: No Phase 17 requirement is marked complete; BOOT-05 stays blocked and Phase 18 stays gated. The next plan must investigate why pi_write_step is 0 at PI_COMPLETE.
 
 ### Pending Todos
 
@@ -122,8 +126,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T06:14:04.759Z
-Stopped at: Completed 17-15-PLAN.md
+Last session: 2026-12-09T07:44:41.868Z
+Stopped at: Completed 17-16-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
