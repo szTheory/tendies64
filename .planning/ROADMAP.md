@@ -126,7 +126,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: 19/19 plans executed + 7 gap-closure plans (17-13..17-19)
+**Plans**: 19/19 plans executed + 9 gap-closure plans (17-13..17-21)
 **Wave 1**
 - [x] 17-01-PLAN.md — Add the named prepared machine profile.
 
@@ -169,6 +169,8 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 - [x] 17-17-PLAN.md — Capture the ordered PI step-event trace in one instrumented attempt and record, with observed values, exactly why pi_write_step is 0 at PI_COMPLETE (diagnose only).
 - [x] 17-18-PLAN.md — Fix the observer PI-completion classification (completion dispatch + durable machine-state completion gate), locked RED-first.
 - [x] 17-19-PLAN.md — Run attempt-07 with the fixed observer and record the honest new-frontier outcome (ELF handoff or the next real condition).
+- [ ] 17-20-PLAN.md — Add a non-qualifying diagnostic bound and measure the completion tick in one attempt-08 run (owner-authorized measure-then-re-pin).
+- [ ] 17-21-PLAN.md — Re-pin the qualifying bound from the measured tick and run the qualifying attempt 09.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
