@@ -2221,10 +2221,11 @@ static int real_phase17_supervise(const sup_args *args,
 #else
     child_args[argi++] = option_v1;
 #endif
+    child_args[argi++] = option_one;
     if (args->diagnostic) {
       child_args[argi++] = option_diagnostic;
+      child_args[argi++] = option_one;
     }
-    child_args[argi++] = option_one;
     child_args[argi] = NULL;
     (void)snprintf(option_profile_id, sizeof option_profile_id, "%s",
                    expected.identity.profile_id);
