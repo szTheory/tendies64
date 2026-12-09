@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-18-PLAN.md
-last_updated: "2026-12-09T16:36:52.027Z"
+stopped_at: Completed 17-19-PLAN.md
+last_updated: "2026-12-09T16:48:40.682Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: cea6c074807e1d6aa97e3a1dfa0a9456b9cb5e15
+state_head: f5fea79f724bdbea74259854e1ddd90e5f9183aa
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 27
-  completed_plans: 25
+  completed_plans: 27
   percent: 33
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 18 of 19 (gap closure)
-Status: Gaps found (3/4). Plan 17-18 applied the cycle-4 observer fix: a post-issue kind-1 PI record is now classified as the scheduler completion dispatch (logged as a non-resetting `'d'` entry, step preserved), and the stage-2 DMA completion gate is derived from latched machine state (masked DRAM `0x003ffb78`, cart `0x10001150`, length `0x487`) plus the unchanged sealed transferred-RDRAM digest instead of `pi_write_step`. RED `0a237f1`, GREEN `cea6c07`; `test_phase17_observe` 18/18 and `test_real_run_v1` 70/70. No core change; no requirement marked complete. Attempt 07 (the bounded re-run) belongs to plan 17-19.
-Last activity: 2026-12-09 — Plan 18 fixed the observer PI-completion classification and the machine-state completion gate
+Plan: 19 of 19 (gap closure)
+Status: Gaps found (3/4). Plan 17-18 fixed the observer PI-completion classification and the machine-state stage-2 completion gate. Plan 17-19 ran the bounded attempt-07 with that fix: host `ok`, guest `timeout` (guest-bound). The fix held — the completion dispatch is a non-resetting `'d'` entry (`4>4`) and `PI_COMPLETE` is seen at step 4, so the stage-2 DMA completion passes. The guest reached `stage2-entry` at the pinned PC `0x803ffb78` and issued the ELF-load DMA sequence (ending with a `0x133c6`-byte transfer completed at tick 574794), but was still executing in the stage-2 loader at PC `0x803ff918` when the 600,000-tick bound was reached. No `embedded-elf-load`, transcript, or code-13 completion. Standalone strict recheck `ok`; attempts 01-06 unchanged; `core/` untouched; no requirement marked complete. The blocker has moved from an observer defect to the guest not completing the handoff within the pinned bound.
+Last activity: 2026-12-09 — Plan 19 ran attempt 07 with the fixed observer and recorded the honest guest-bound outcome
 
 Progress: [███░░░░░░░] 33%
 
@@ -68,6 +68,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P16 | 20min | 3 tasks | 9 files |
 | Phase 17 P17 | 20min | 3 tasks | 9 files |
 | Phase 17 P18 | 8min | 2 tasks | 2 files |
+| Phase 17 P19 | 7min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -112,6 +113,9 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Classify a post-issue kind-1 PI record as the scheduler completion dispatch: leave pi_write_step unchanged and log a non-resetting 'd' entry (from == to).
 - [Phase 17]: Derive the stage-2 DMA completion milestone from latched machine state (masked DRAM, cart, length) at PI_COMPLETE; pi_write_step remains a diagnostic and the issue-order gate, and the transferred-RDRAM digest check is unchanged.
 - [Phase 17]: Runner-only fix: no core/, profile, sealed-pin, serializer, or spec change. No Phase 17 requirement is marked complete; BOOT-05 stays blocked and Phase 18 stays gated.
+- [Phase 17]: Attempt 07 confirmed the 17-18 observer fix: the scheduler completion dispatch is a non-resetting 'd' entry (4>4) and PI_COMPLETE is evaluated at step 4, so the stage-2 DMA completion passes.
+- [Phase 17]: The guest reached stage2-entry at 0x803ffb78 and issued the ELF-load DMA sequence, but hit the 600,000-tick guest bound in the stage-2 loader (PC 0x803ff918, opcode 00801025); honest verdict is guest timeout (guest-bound), not a pass.
+- [Phase 17]: No requirement marked complete: BOOT-05 stays blocked, RUN-09 and CORE-08 keep their prior status, and Phase 18 stays gated; the new condition routes to further gap closure, not a replay.
 
 ### Pending Todos
 
@@ -134,16 +138,14 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T16:36:51.833Z
-Stopped at: Completed 17-18-PLAN.md
+Last session: 2026-12-09T16:48:40.490Z
+Stopped at: Completed 17-19-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-Attempt 06 captured the ordered PI step-event log for the stage-2 DMA. The register sequence is the clean `0>1, 1>2, 2>3, 3>4`, and the transferred RDRAM still hashes to the sealed `8fb676da…` (cart `0x10001150`, DRAM `0x803ffb78`, length `0x487`, `transfer_unavailable: 0`). The step is 0 at `PI_COMPLETE` because a second `i`-shaped record at the completion tick (value `0x488`) drives the observer step from 4 to 0 before the real `PI_COMPLETE`.
+Attempt 07 ran the fixed observer and confirmed the 17-18 fix: the completion dispatch is a non-resetting `'d'` entry (`4>4`) and `PI_COMPLETE` is observed at step 4, so the stage-2 DMA completion passes. The guest advanced to `stage2-entry` at the pinned PC `0x803ffb78` and issued the ELF-load DMA sequence (tokens 2–5, ending with a `0x133c6`-byte transfer from cart `0x10001c70` to dram `0x8000a310`, completed at tick 574794). It was still executing in the stage-2 loader at PC `0x803ff918` (opcode `0x00801025`) when the 600,000-tick guest bound was reached. Host status `ok`; guest verdict `timeout` (guest-bound); 599,935 retired; no `embedded-elf-load`, `stage3-entry`, `elf-entry`, transcript, or code-13 completion. The standalone strict recheck of the preserved workset returned `ok` (exit 0), not `R-V1-INVALID`.
 
-**Cause:** that second record is the scheduler's PI completion dispatch trace, not a guest write. In the core, `T64_PI_EVENT_COMPLETE` is `1`, the same numeric value as `T64_TRACE_KIND_PI_ISSUE`, and `T64_DEVICE_PI` equals `T64_TRACE_DEVICE_PI` (`3`); `core/t64_scheduler.c` `dispatch_front` emits the event trace with the event's own device/kind/value, so the observer's PI_ISSUE branch reads the completion dispatch as a second issue. The deterministic classification is `other-step-machine-defect`.
-
-Next: plan 17-18 applies the fix (the trace is now in hand; do not re-run attempts 01–06). After the fix, re-run the bounded candidate and then `/gsd-verify-work 17`. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
+**Next:** the blocker has moved from an observer classification defect to the guest not completing the ELF handoff within the pinned 600,000-tick bound. The next gap-closure plan should investigate whether the stage-2 loader makes forward progress (decompression) or stalls after the large ELF-load DMA, using the captured `step_log` and PC/opcode facts. Do not widen the bound or replay this command blindly. BOOT-05 stays blocked; RUN-09 and CORE-08 keep their prior status; Phase 18 stays gated.
 
 `workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17 still needs its VALIDATION.md and SECURITY.md before it can be marked complete. Both remain deliberately deferred while the phase is in gaps_found.
