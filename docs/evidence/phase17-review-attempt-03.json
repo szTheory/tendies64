@@ -2,7 +2,7 @@
   "schema": "t64.phase17-attempt-review",
   "schema_version": 1,
   "review_id": "attempt-03",
-  "review_stage": "observed-facts",
+  "review_stage": "complete",
   "reviewed_at": "2026-12-09T05:50:00Z",
   "reviewer": {
     "agent_type": "gsd-executor",
@@ -202,6 +202,87 @@
       "unchanged": true
     }
   },
+  "root_cause": {
+    "classification": "observer-harness-defect",
+    "summary": "The stage2 DMA was issued by the PI device model; the observer failed to recognize it for two independent reasons in runner/t64_phase17_observe.c. The PI model masked the guest's KSEG0 DRAM write to the physical 24-bit register value, while the observer compared the raw KSEG0 value against the physical pin. Independently, the PI_ISSUE trace is emitted from inside t64_pi_write_register before the length-write BUS_WRITE32 trace, so the observer's PI_ISSUE handler can never see pi_write_step == 3.",
+    "defects": [
+      {
+        "id": "OBS-01",
+        "category": "observer address-mask defect",
+        "location": [
+          "runner/t64_phase17_observe.c:380-383",
+          "runner/t64_phase17_observe.c:408-410"
+        ],
+        "issue": "The observer compares the raw PI DRAM bus-write value against T64_PHASE17_RUN_STAGE2_DMA_DRAM (the physical pin 0x003ffb78) without applying the 24-bit PI DRAM address mask. The guest writes the KSEG0 form 0x803ffb78, and the PI device model stores value & 0x00ffffff = 0x003ffb78, so the observer never recognizes the write and leaves pi_write_step at 0.",
+        "evidence": [
+          "core/t64_pi.c:8 defines T64_PI_DRAM_ADDRESS_MASK as 0x00ffffff",
+          "core/t64_pi.c:229 stores pi->dram_address = value & T64_PI_DRAM_ADDRESS_MASK",
+          "build/phase17/t64_phase17_run_v1_pins.h:23 pins T64_PHASE17_RUN_STAGE2_DMA_DRAM to 0x003ffb78",
+          "build/phase17/attempt-03/result.json first_failure.dma.dram_address is 2151676792 = 0x803ffb78",
+          "build/phase16/intake/sdk-fontfree/boot/loader.c:62 writes (uint32_t)dram_addr, a KSEG0 pointer"
+        ],
+        "required_correction": "Apply the 24-bit PI DRAM mask (or compare against the KSEG0 form) consistently in the DRAM write-step and PI_ISSUE equality checks. Plan 14 chooses the exact form.",
+        "consequence_in_attempt_03": "pi_write_step stayed 0 after the 0x04600000 write, so the PI_ISSUE branch failed with stage2-dma-mismatch."
+      },
+      {
+        "id": "OBS-02",
+        "category": "observer trace-ordering defect",
+        "location": [
+          "core/t64_bus.c:661-669",
+          "core/t64_pi.c:141-142",
+          "runner/t64_phase17_observe.c:393-400",
+          "runner/t64_phase17_observe.c:406-421"
+        ],
+        "issue": "The PI region write calls t64_pi_write_register before trace_bus. For the 0x0460000c length write, t64_pi_write_register reaches start_dma, which emits T64_TRACE_KIND_PI_ISSUE before returning. The observer only advances pi_write_step to 3 while processing the later BUS_WRITE32 record for 0x0460000c, but its PI_ISSUE handler requires pi_write_step == 3. At PI_ISSUE time pi_write_step can therefore be at most 2, and the == 3 gate is unreachable.",
+        "evidence": [
+          "core/t64_bus.c:665 calls t64_pi_write_register; core/t64_bus.c:667 calls trace_bus only after it returns",
+          "core/t64_pi.c:241-248 routes offset 0x0c to start_dma",
+          "core/t64_pi.c:141-142 emits T64_TRACE_KIND_PI_ISSUE from start_dma before the bus write trace",
+          "runner/t64_phase17_observe.c:396-400 sets pi_write_step to 3 only on the 0x0460000c BUS_WRITE32",
+          "runner/t64_phase17_observe.c:408 requires pi_write_step == 3 in the PI_ISSUE handler",
+          "build/phase17/attempt-03/result.json first_failure.dma.length_register is null, consistent with the observer never processing the length-write record"
+        ],
+        "required_correction": "Restructure the observer's PI step machine so issuance is recognized under the real trace order (for example, validate the length write after PI_ISSUE or treat PI_ISSUE as the issuance marker and validate register values from the preceding writes). Plan 14 chooses the exact form; the sealed expectations do not change.",
+        "consequence_in_attempt_03": "Even with OBS-01 fixed, the PI_ISSUE handler would still fall to its else branch and record stage2-dma-mismatch."
+      }
+    ],
+    "positive_evidence_dma_was_issued": "start_dma emits PI_ISSUE only after the length, alignment, range, token, and scheduling checks pass and the completion event is committed (core/t64_pi.c:87-143). The presence of the PI_ISSUE record that triggered the observer failure therefore proves the PI device model validated and accepted the stage2 transfer."
+  },
+  "device_model_assessment": {
+    "result": "correct-no-change",
+    "checks": [
+      "core/t64_pi.c:241-248 maps the 0x0460000c write to start_dma with T64_PI_DIRECTION_ROM_TO_RDRAM for this non-SRAM cart address",
+      "core/t64_pi.c:8,229 apply the 24-bit PI DRAM address mask 0x00ffffff",
+      "core/t64_pi.c:73,247 mask the raw length and add one, so a guest write of 0x487 becomes 0x488 bytes",
+      "core/t64_pi.c:31-46 accept the request: 0x003ffb78 + 0x488 = 0x400000, exactly the 4 MiB RDRAM boundary, and cart 0x10001150 + 0x488 stays inside the 131072-byte image",
+      "core/t64_pi.c:286-345 copy from the cartridge image at cart_offset 0x1150 at completion and invalidate RDP/CPU link coverage for the destination",
+      "fixtures/phase17/run-binding.json stage2 data_offset 4432 (0x1150), data_bytes 1160 (0x488), entry_pc 0x803ffb78, sha256 8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0 matches the observer transfer pin"
+    ],
+    "conclusion": "The PI device model handles this transfer correctly. No device-model fix is warranted."
+  },
+  "guest_ipl3_assessment": {
+    "result": "correct-no-change",
+    "checks": [
+      "build/phase16/intake/sdk-fontfree/boot/loader.c:59-65 pi_read_async writes PI_DRAM_ADDR from a KSEG0 pointer, PI_CART_ADDR from the cart address, and PI_WR_LEN as len-1, which is the standard hardware contract",
+      "The raw envelope captured cart 0x10001150 and KSEG0 DRAM 0x803ffb78, matching the sealed stage2 binding",
+      "The length write 0x487 is inferred from loader.c:64 and the 0x488 binding span; it is not captured in the failure record because OBS-02 prevents the observer from processing that write",
+      "The last retired instruction is 0xffffffffa4000140; the sealed stage2 DMA PC is 0xa4000144, so the store that triggers start_dma was in flight when PI_ISSUE was observed"
+    ],
+    "conclusion": "The guest/IPL3 writes are correct for this route. No guest/IPL3 fix is warranted."
+  },
+  "next_step": "observer-correction",
+  "next_step_rationale": "Both independent defects are in runner/t64_phase17_observe.c. The PI device model correctly masked and accepted the transfer, and the guest/IPL3 wrote the correct KSEG0/cart/length values. Correcting the observer is the only next step supported by the re-derived evidence. Plan 14 must re-assert this decision before touching code.",
+  "verdict": "pass",
+  "verdict_meaning": "The independent review completed and its findings were re-derived from the raw envelope and cited source. This is not a guest pass.",
+  "attempt_verdict": "fail",
+  "phase17_pass_claim": false,
+  "review_integrity": {
+    "verdict": "pass",
+    "open_blockers": []
+  },
+  "phase_status": "blocked",
+  "phase18_released": false,
+  "requirement_status_changed": false,
   "candidate_action": {
     "launch": false,
     "replay": false,
