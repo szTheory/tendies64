@@ -1,0 +1,212 @@
+{
+  "schema": "t64.phase17-attempt-review",
+  "schema_version": 1,
+  "review_id": "attempt-03",
+  "review_stage": "observed-facts",
+  "reviewed_at": "2026-12-09T05:50:00Z",
+  "reviewer": {
+    "agent_type": "gsd-executor",
+    "independent_of_plan12_executor": true,
+    "review_scope": "Plan 13 independent review of the committed attempt-03 receipt, the ignored local raw envelope, and the committed observer/PI/bus source; no candidate launch, replay, or code change"
+  },
+  "reviewed_artifacts": {
+    "portable_attempt_receipt": {
+      "path": "docs/evidence/phase17-attempt-03.json",
+      "sha256": "84fd9f1beec34f8d254425f44f26c10345c91bf857e684df4a271d83bfa0398d",
+      "bytes": 14292
+    },
+    "status": {
+      "path": "docs/evidence/phase17-attempt-03-status.md",
+      "sha256": "001b989f40445ce849c49b3d2d795b7eaaa830960017bcdd39474da3030737a0"
+    },
+    "raw_result": {
+      "path": "build/phase17/attempt-03/result.json",
+      "sha256": "7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd",
+      "bytes": 1724,
+      "protocol": "t64.real-run v1"
+    },
+    "run_meta": {
+      "path": "build/phase17/attempt-03/run.meta",
+      "sha256": "2d879d13c45671548abf5c245e7b75af773d0c3f375c3ec66815915334dd3849",
+      "bytes": 89,
+      "wait_status": 0,
+      "wall_ms": 110,
+      "core_identity": "tendies64-core-stub",
+      "host_os": "Darwin"
+    }
+  },
+  "source_artifacts": {
+    "observer": {
+      "path": "runner/t64_phase17_observe.c",
+      "sha256": "f53138bf24db98de2585473f8e36ff6ab81812c352090b6c4795108cc70f1c28"
+    },
+    "observer_header": {
+      "path": "runner/t64_phase17_observe.h",
+      "sha256": "f11148308a323798452bcf00d8dc30dee513c7349153c54ba915e5bf4eac4f40"
+    },
+    "pi_device_model": {
+      "path": "core/t64_pi.c",
+      "sha256": "2aec61cef17e50420f8c0525eb43f3a3d1599a648a31d9faec7b5824d292613e"
+    },
+    "bus_trace_ordering": {
+      "path": "core/t64_bus.c",
+      "sha256": "25cde5833468947322d389fe4c713e2578c7d6f71f0db9e324141c9695ac36d4"
+    },
+    "boot_pins": {
+      "path": "core/t64_phase17_boot_pins.h",
+      "sha256": "dcacdb9f71744e3b82fa4a0b6501c3c5443167aa4a04a6fcb6949489031cdbef"
+    },
+    "run_v1_pins": {
+      "path": "build/phase17/t64_phase17_run_v1_pins.h",
+      "sha256": "866bdbecfc0182a2996e2eb1c341ab46be0c16d3ae237e2e465cf08c51c05956"
+    },
+    "stage2_loader_source": {
+      "path": "build/phase16/intake/sdk-fontfree/boot/loader.c",
+      "sha256": "9bbb77bf6d978a13c3f0b169968e259ae87b478c350bbd854f0275c5286c0552"
+    },
+    "guest_source": {
+      "path": "fixtures/phase16/guest.c",
+      "sha256": "72519becb9a37a70c8a8e9cdfe7d111e14d843d267f03ea852b571bb4140d726"
+    }
+  },
+  "observed_facts_re_derived": {
+    "source": "build/phase17/attempt-03/result.json (sha256 7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd); every value below was read from that raw envelope, not from the receipt summary",
+    "host": {
+      "status": "ok",
+      "child_exit": "0",
+      "child_signal": null,
+      "report_valid": true
+    },
+    "guest": {
+      "verdict": "fail",
+      "stop_kind": "unsupported",
+      "completion": null,
+      "log_bytes": "0",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "progress": {
+      "guest_ticks": "600000",
+      "retired": "528942",
+      "trace_lost": false,
+      "milestones": [
+        {
+          "name": "prepared-ipl3-entry",
+          "pc": "ffffffffa4000040",
+          "tick": "0"
+        },
+        {
+          "name": "ipl3-first-retire",
+          "pc": "ffffffffa4000040",
+          "tick": "1",
+          "instruction": "3044d236"
+        }
+      ]
+    },
+    "first_failure": {
+      "kind": "stage2-dma-mismatch",
+      "tick": "528973",
+      "pc": "ffffffffa4000140",
+      "opcode": "2442ffff",
+      "epc": null,
+      "cause": null,
+      "bus": {
+        "kind": "read32",
+        "address": "67109188",
+        "value": "2896297996"
+      },
+      "dma": {
+        "cart_address": "268439888",
+        "dram_address": "2151676792",
+        "length_register": null
+      }
+    }
+  },
+  "observed_facts_decoded": {
+    "first_failure_pc": "0xffffffffa4000140",
+    "first_failure_opcode": "0x2442ffff (addiu v0, v0, -1)",
+    "bus_read32_address": "0x04000144 (SP DMEM)",
+    "bus_read32_value": "0xaca2000c",
+    "dma_cart_address": "0x10001150 (0x10000000 cart base + stage2 data_offset 0x1150)",
+    "dma_dram_address": "0x803ffb78 (KSEG0 form of the sealed stage2 entry_pc 0x803ffb78)",
+    "dma_length_register": null,
+    "milestone_ticks": "prepared-ipl3-entry tick 0; ipl3-first-retire tick 1; failure tick 528973 after 528942 retired instructions",
+    "completion_absent": "no stage2-entry, embedded-elf-load, stage3-entry, elf-entry, completion-break, transcript, or code-13 completion was observed"
+  },
+  "identity_pins_match": {
+    "raw_result_identity": {
+      "binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+      "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+      "core_build_sha256": "edf9c522c67a2dfe86af4bcec3f44c3351fc9f4794dc01d4208cee2170b03bd2",
+      "core_source_sha256": "f0d81ba7f68fd315978c725198aecfda54bbb1b53d4b6b5329153216758c9190",
+      "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+      "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+      "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "runner_build_sha256": "9908236f0515569002b99a6fc3b2595d6cfee33a897fc94bec138b2b2314d36a",
+      "runner_source_sha256": "65feb8d2e056887e2cd2dbf5ee901e3ec98e66f63f4f487dacc6da05792c46d2"
+    },
+    "on_disk_match": {
+      "run_binding_file": {
+        "path": "fixtures/phase17/run-binding.json",
+        "sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+        "matches_raw_identity": true
+      },
+      "boot_policy_file": {
+        "path": "fixtures/phase17/boot-policy.json",
+        "sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+        "matches_raw_identity": true
+      },
+      "rom_file": {
+        "path": "build/phase16/guest/libdragon-guest.z64",
+        "bytes": 131072,
+        "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+        "matches_raw_identity": true
+      },
+      "input_file": {
+        "path": "build/phase17/attempt-03/input.json",
+        "bytes": 54,
+        "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+        "matches_raw_identity": true
+      },
+      "profile_and_executable_identity_note": "profile_sha256 and the two build identities are carried from the sealed run pins and the raw envelope; this review did not rebuild or re-run any executable"
+    },
+    "stage2_binding_cross_check": {
+      "binding_stage2": {
+        "descriptor_offset": 4424,
+        "descriptor_bytes": 8,
+        "data_offset": 4432,
+        "data_bytes": 1160,
+        "sha256": "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0",
+        "entry_pc": "0x803ffb78"
+      },
+      "derived_dma_expectation": {
+        "cart_address": "0x10001150",
+        "dram_address_physical": "0x003ffb78",
+        "length_register_raw": "0x487",
+        "transfer_bytes": "0x488"
+      },
+      "matches_observer_pins": true
+    }
+  },
+  "prior_attempts_immutable": {
+    "attempt_01": {
+      "path": "docs/evidence/phase17-attempt.json",
+      "sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
+      "expected_sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
+      "unchanged": true
+    },
+    "attempt_02": {
+      "path": "docs/evidence/phase17-attempt-02.json",
+      "sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45",
+      "expected_sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45",
+      "unchanged": true
+    }
+  },
+  "candidate_action": {
+    "launch": false,
+    "replay": false,
+    "rebuild": false,
+    "machine_advance": false,
+    "another_attempt": false
+  }
+}
