@@ -1,0 +1,22 @@
+{
+  "schema": "t64.phase17-pif-continuity.portable.v1",
+  "status": "pass",
+  "comparison": {
+    "differences": 0,
+    "head_only": 0,
+    "shared": 2763
+  },
+  "legacy_profiles": 29,
+  "head_registry_policy": "superset",
+  "phase15_base": {
+    "commit": "00fd12eabc26a86b1166d5126ff9a836f43cbf53",
+    "tree": "55156179222858ff87ad83ee7ec1c975f954f97f"
+  },
+  "reviewed_head": {
+    "commit": "0b9a967152317908340b5f64ccccd5d9fdb4b5b0",
+    "tree": "f6edaadead5230266882bdb89cc7768d0c4b0c6d"
+  },
+  "actual_receipt_path": "build/phase16/sweep/run-pif-continuity-20261209T215646Z/receipt.json",
+  "actual_receipt_sha256": "9006104ac23154ed0138581a6b2b9aeabbd07aaa63a73609bb59c152003c557a",
+  "claim_scope": "CORE-08 PIF-RAM continuity sweep: the shipped 29-profile roster reports differences 0 after the profile-gated PIF RAM window core change at the exact committed source head; this is not guest execution, hardware accuracy, or broad compatibility evidence."
+}
