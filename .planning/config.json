@@ -1,6 +1,6 @@
 {
-  "runtime": "codex",
-  "mode": "yolo",
+  "runtime": "claude",
+  "mode": "interactive",
   "granularity": "standard",
   "parallelization": false,
   "commit_docs": true,
@@ -39,9 +39,9 @@
   },
   "model_profile_overrides": {
     "claude": {
-      "opus": "claude-sonnet-5-5",
-      "sonnet": "claude-sonnet-5-5",
-      "haiku": "claude-haiku-5-5"
+      "haiku": "haiku",
+      "sonnet": "sonnet",
+      "opus": "opus"
     },
     "codex": {
       "opus": "gpt-6.2-sol",
@@ -51,10 +51,11 @@
   },
   "effort": {
     "routing_tier_defaults": {
-      "light": "xhigh",
-      "standard": "xhigh",
+      "light": "low",
+      "standard": "medium",
       "heavy": "high"
-    }
+    },
+    "default": "medium"
   },
   "preferences": {
     "autonomous_operation": "owner-directed 2026-11-09; see .planning/AUTONOMY.md",
@@ -93,5 +94,6 @@
         "template": "- Product owner approval pending for {phase_name}."
       }
     ]
-  }
+  },
+  "resolve_model_ids": false
 }
