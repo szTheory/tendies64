@@ -2,139 +2,21 @@
   "schema": "t64.phase17-attempt",
   "schema_version": 1,
   "attempt_id": "attempt-03",
-  "status": "pre-use-validated",
-  "launch_state": "pre-use-validated; no candidate launched in this task",
+  "status": "non-passing",
   "authorization": "Owner standing authorization for repeated bounded local candidate runs within the reviewed font-free ROM, profile, input, bounds, and local-only rights scope, without per-run approval. No hosted run, publication, physical hardware, rights change, or widened machine behavior.",
-  "invocation_count": 0,
-  "total_candidate_invocations": 2,
-  "host_load_limit": 8.0,
-  "host_load_observations_1m": [3.02, 3.59],
-  "host_load_observation_times_local": ["23:07", "23:09"],
-  "host_load_note": "Dispatch-time reading was 3.88. Both readings taken before launch were below 8; no wait was required.",
-  "reviewed_inputs": {
-    "attempt_01_receipt": {
-      "path": "docs/evidence/phase17-attempt.json",
-      "sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
-      "host_status": "invalid-report",
-      "guest_progress": null
-    },
-    "attempt_02_receipt": {
-      "path": "docs/evidence/phase17-attempt-02.json",
-      "sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45",
-      "host_status": "refused",
-      "guest_verdict": "not-observed"
-    },
-    "attempt_review_receipt": {
-      "path": "docs/evidence/phase17-review-attempt-02.json",
-      "sha256": "99eeea4b174e3adf19d21f8a7ca8ce3be302552bd75c217ee9263247fa0c5eb2",
-      "verdict": "pass",
-      "phase_status": "blocked"
-    },
-    "source_preuse_receipt": {
-      "path": "docs/evidence/phase17-review-wave-5.json",
-      "sha256": "72178fb6776d83b76a16b9694f93061eb84c25f3972261f313f658837bb9d3a5",
-      "reviewed_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
-      "verdict": "pass"
-    },
-    "attempt_review_wave_7": {
-      "path": "docs/evidence/phase17-review-wave-7.json",
-      "sha256": "d021548a4317e2b34ab6f985661f26835bf881df96e43004a4b7a77666987a5f",
-      "verdict": "pass"
-    },
-    "prior_sweep_receipt": {
-      "path": "docs/evidence/phase17-prior-sweep.json",
-      "sha256": "34b41ee6f803dabaa757bcbe626591110f95415e9fef5aa6ce794a6dec285726",
-      "roster_count": 29,
-      "added_profiles": ["ntsc-cart-4m-libdragon-fontfree-v1"],
-      "changed_old_profiles": 0
-    },
-    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
-    "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
-    "phase16_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
-    "phase17_run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
-    "phase17_boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
-    "root_manifest_sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc",
-    "oracle_authority_sha256": "1dfee79c70c72b111971dcf890b80a8dd23d33d66d7a88b6b75975147b99b52e",
-    "rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
-    "linked_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
-    "linked_member_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc",
-    "binary_sha256": {
-      "checker": "474f92bd85ecfedf26fa7fb618d133bd9b54f2ed47f14733342e9ca5acd732f5",
-      "runner": "7bbe001d407b4ee2746b96c9bad3a6dd7141e23475188ac3ad7758632b463847",
-      "supervisor": "ea8eb321381d326ceab268474c881298c73affc1b4188ed623b5c6993f9066d9"
-    },
-    "rom": {
-      "path": "build/phase16/guest/libdragon-guest.z64",
-      "bytes": 131072,
-      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
-      "rights_scope": "private local use only; font-free; not distributed"
-    },
-    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
-    "input": {
-      "id": "phase16-empty-t64-input-v1",
-      "bytes": 54,
-      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
-    },
-    "expected_output": {
-      "bytes": 23,
-      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
-      "transcript": "tendies64 libdragon 21\n"
-    },
-    "limits": {
-      "wall_ms": 30000,
-      "guest_tick_cap": 600000,
-      "log_limit": 4096
-    }
+  "invocation_count": 1,
+  "total_candidate_invocations": 3,
+  "host_status": "ok",
+  "guest_verdict": "fail",
+  "guest_tick_cap": 600000,
+  "wall_ms": 30000,
+  "classification": {
+    "phase17_pass_claim": false,
+    "guest_boot_or_completion_claim": false,
+    "result": "non-passing guest run: host status ok; the guest launched, reached prepared IPL3 entry and the first IPL3 retire, then the observer recorded a stage2 DMA mismatch; stop_kind unsupported; no transcript, ELF handoff, or completion",
+    "next_action": "Independent review in a following plan; no retry within Plan 12. Phase 17 requirements stay partial/open and Phase 18 stays gated."
   },
-  "preflight": {
-    "candidate_free_admission": {
-      "command": "T64_TEST_IPL3_PATH=build/fixtures/ipl3_compat.z64 build/phase17/native/core/test_phase17_admission --candidate build/phase16/guest/libdragon-guest.z64",
-      "checks": 208,
-      "failures": 0,
-      "machine_advance": false
-    },
-    "current_tree_pii_findings": 0,
-    "history_findings": 9,
-    "history_disposition": "Known historical private workspace links; no history rewrite under scanner rule; owner directed continuation if not safely removable.",
-    "rights_findings": 0,
-    "provenance_errors": 0,
-    "provenance_copied_looking": 57,
-    "source_unchanged_since": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
-    "boot_pin_header_unchanged_since": "f2a1d8cb25e91b2582d657e1bf490ef394ae284a",
-    "attempt03_directory_absent": true,
-    "pins_byte_identical_to_reviewed_plan12_preflight": true,
-    "logs": {
-      "admission.log": {
-        "path": "build/phase17/preflight-plan12-verify/admission.log",
-        "sha256": "30e303d8fd702d2df4be81459b49ad555358cc49b59823c286c775370c45247c"
-      },
-      "pii-tree.log": {
-        "path": "build/phase17/preflight-plan12-verify/pii-tree.log",
-        "sha256": "975324c7684ffdb30f64a1e390c1369a9e2df540da6e38336dea020a6f4ddfbc"
-      },
-      "pins.log": {
-        "path": "build/phase17/preflight-plan12-verify/pins.log",
-        "sha256": "f31769aefbd91d2dd26d5d467ef4c6396d4704e2a75e56effa0394ce00fe4127"
-      },
-      "profile-hash.log": {
-        "path": "build/phase17/preflight-plan12-verify/profile-hash.log",
-        "sha256": "10754086bb4a2cac1970f56585e16bb50d431ed0028ca970eff0a79e1d3a34e5"
-      },
-      "provenance.log": {
-        "path": "build/phase17/preflight-plan12-verify/provenance.log",
-        "sha256": "0129ac47ce2a8aa9f8e1cd673e54d3e7ad99118d20a96af809081338501a7901"
-      },
-      "rights-tree.log": {
-        "path": "build/phase17/preflight-plan12-verify/rights-tree.log",
-        "sha256": "c0186f157be1603cb84798626e0bb4560e6832cda54995f3c14d158f7f5c5e57"
-      },
-      "pin-check.log": {
-        "path": "build/phase17/preflight-plan12-verify/pin-check.log",
-        "sha256": "464bb4db8cd394494f642905f0a26b24b9e57f91e71d035f98c8315bbd21f750"
-      }
-    }
-  },
-  "planned_invocation": {
+  "invocation": {
     "argv": [
       "build/phase17/local/runner/t64-supervisor",
       "--real-run-v1",
@@ -173,7 +55,254 @@
     "fixture_sha256_present": true,
     "input_size_present": true,
     "input_sha256_present": true,
-    "limits_unchanged": true
+    "child_created": true,
+    "child_exit": "0",
+    "report_valid": true,
+    "intent_path": "build/phase17/attempt-03/intent.json",
+    "intent_sha256": "39855b353e44d14289d149d68db9ac453edf93df7c1575ef18fe451fb03b7f52",
+    "process_exit_code": 1,
+    "process_signal": null,
+    "process_observation_path": "build/phase17/attempt-03/supervisor-process.json",
+    "process_observation_sha256": "2dc718bcac796e801d0a3b88f466393a982dc7e76b36bcf24140f9aaebfa464f",
+    "process_tree_reaped": true,
+    "exit_meaning": "supervisor exit 1 because the strict checker accepted the report and the guest verdict is fail (not pass)"
+  },
+  "guest_progress": {
+    "guest_ticks": "600000",
+    "retired": "528942",
+    "trace_lost": false,
+    "milestones": [
+      {
+        "name": "prepared-ipl3-entry",
+        "pc": "ffffffffa4000040",
+        "tick": "0"
+      },
+      {
+        "instruction": "3044d236",
+        "name": "ipl3-first-retire",
+        "pc": "ffffffffa4000040",
+        "tick": "1"
+      }
+    ],
+    "first_failure": {
+      "bus": {
+        "address": "67109188",
+        "kind": "read32",
+        "value": "2896297996"
+      },
+      "cause": null,
+      "dma": {
+        "cart_address": "268439888",
+        "dram_address": "2151676792",
+        "length_register": null
+      },
+      "epc": null,
+      "kind": "stage2-dma-mismatch",
+      "opcode": "2442ffff",
+      "pc": "ffffffffa4000140",
+      "tick": "528973"
+    }
+  },
+  "first_failure_decoded": {
+    "kind": "stage2-dma-mismatch",
+    "tick": "528973",
+    "pc": "0xffffffffa4000140",
+    "opcode": "0x2442ffff (addiu v0, v0, -1)",
+    "bus_read32_address": "0x04000144 (SP DMEM)",
+    "bus_read32_value": "0xaca2000c",
+    "dma_cart_address": "0x10001150 (stage2 data offset 4432)",
+    "dma_dram_address": "0x803ffb78 (stage2 entry pc from the binding)",
+    "dma_length_register": null
+  },
+  "raw_result": {
+    "path": "build/phase17/attempt-03/result.json",
+    "sha256": "7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd",
+    "bytes": 1724,
+    "protocol": "t64.real-run v1",
+    "report_valid": true,
+    "host_status": "ok",
+    "host_child_exit": "0",
+    "host_child_signal": null,
+    "host_report_valid_field": true,
+    "guest_verdict": "fail",
+    "guest_stop_kind": "unsupported",
+    "guest_ticks": "600000",
+    "retired": "528942",
+    "capture_bytes": "0",
+    "milestones": [
+      {
+        "name": "prepared-ipl3-entry",
+        "pc": "ffffffffa4000040",
+        "tick": "0"
+      },
+      {
+        "instruction": "3044d236",
+        "name": "ipl3-first-retire",
+        "pc": "ffffffffa4000040",
+        "tick": "1"
+      }
+    ],
+    "checker_exit_code": 0,
+    "checker_scope": "supervisor-internal t64-result-check real-run REPORT CHILD CAPTURE; accepted before the envelope was finalized (report_valid=true, host.status=ok)",
+    "checker_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "checker_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "standalone_envelope_only_check_exit_code": 1,
+    "standalone_envelope_only_check_stderr_sha256": "b68555ea7eb6fbfe841ecd1f29d46e967a0054c9d02c0381df09be81a9dd0acd",
+    "standalone_envelope_only_check_note": "R-V1-INVALID: report_valid=true requires the companion child report and capture, which the default supervisor workset cleanup removed; this is not a schema failure of the saved envelope"
+  },
+  "artifacts": {
+    "guest_capture": {
+      "path": "build/phase17/attempt-03/guest.log",
+      "present": false,
+      "reason": "--capture-out is forbidden by the reviewed v1 argv; the supervisor's internal capture was cleaned with the workset"
+    },
+    "run_meta": {
+      "path": "build/phase17/attempt-03/run.meta",
+      "present": true,
+      "bytes": 89,
+      "sha256": "2d879d13c45671548abf5c245e7b75af773d0c3f375c3ec66815915334dd3849",
+      "wait_status": 0,
+      "wall_ms": 110
+    },
+    "supervisor_stdout": {
+      "path": "build/phase17/attempt-03/supervisor.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stderr": {
+      "path": "build/phase17/attempt-03/supervisor.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "intent": {
+      "path": "build/phase17/attempt-03/intent.json",
+      "sha256": "39855b353e44d14289d149d68db9ac453edf93df7c1575ef18fe451fb03b7f52"
+    },
+    "input": {
+      "path": "build/phase17/attempt-03/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "checker_stdout": {
+      "path": "build/phase17/attempt-03/checker.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "checker_stderr": {
+      "path": "build/phase17/attempt-03/checker.stderr",
+      "bytes": 89,
+      "sha256": "b68555ea7eb6fbfe841ecd1f29d46e967a0054c9d02c0381df09be81a9dd0acd"
+    }
+  },
+  "reviewed_inputs": {
+    "attempt_01_receipt": {
+      "path": "docs/evidence/phase17-attempt.json",
+      "sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1",
+      "host_status": "invalid-report",
+      "guest_progress": null
+    },
+    "attempt_02_receipt": {
+      "path": "docs/evidence/phase17-attempt-02.json",
+      "sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45",
+      "host_status": "refused",
+      "guest_verdict": "not-observed"
+    },
+    "attempt_review_receipt": {
+      "path": "docs/evidence/phase17-review-attempt-02.json",
+      "sha256": "99eeea4b174e3adf19d21f8a7ca8ce3be302552bd75c217ee9263247fa0c5eb2",
+      "verdict": "pass",
+      "phase_status": "blocked"
+    },
+    "source_preuse_receipt": {
+      "path": "docs/evidence/phase17-review-wave-5.json",
+      "sha256": "72178fb6776d83b76a16b9694f93061eb84c25f3972261f313f658837bb9d3a5",
+      "reviewed_commit": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+      "verdict": "pass"
+    },
+    "prior_sweep_receipt": {
+      "path": "docs/evidence/phase17-prior-sweep.json",
+      "sha256": "34b41ee6f803dabaa757bcbe626591110f95415e9fef5aa6ce794a6dec285726",
+      "roster_count": 29,
+      "added_profiles": ["ntsc-cart-4m-libdragon-fontfree-v1"],
+      "changed_old_profiles": 0
+    },
+    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "phase16_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+    "phase17_run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "phase17_boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+    "root_manifest_sha256": "7dbe981010ece3cad7afe6191129f9a9499d4be8f8f20c4ba253b6ca654c67fc",
+    "oracle_authority_sha256": "1dfee79c70c72b111971dcf890b80a8dd23d33d66d7a88b6b75975147b99b52e",
+    "rights_ledger_sha256": "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9",
+    "linked_member_ledger_sha256": "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197",
+    "linked_member_markdown_sha256": "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc",
+    "binary_sha256": {
+      "checker": "474f92bd85ecfedf26fa7fb618d133bd9b54f2ed47f14733342e9ca5acd732f5",
+      "runner": "7bbe001d407b4ee2746b96c9bad3a6dd7141e23475188ac3ad7758632b463847",
+      "supervisor": "ea8eb321381d326ceab268474c881298c73affc1b4188ed623b5c6993f9066d9"
+    },
+    "rom": {
+      "path": "build/phase16/guest/libdragon-guest.z64",
+      "bytes": 131072,
+      "sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "rights_scope": "private local use only; font-free; not distributed"
+    },
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "expected_output": {
+      "bytes": 23,
+      "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+      "transcript": "tendies64 libdragon 21\n",
+      "observed": false
+    }
+  },
+  "preflight": {
+    "candidate_free_admission": {
+      "command": "T64_TEST_IPL3_PATH=build/fixtures/ipl3_compat.z64 build/phase17/native/core/test_phase17_admission --candidate build/phase16/guest/libdragon-guest.z64",
+      "checks": 208,
+      "failures": 0,
+      "machine_advance": false
+    },
+    "current_tree_pii_findings": 0,
+    "history_findings": 9,
+    "history_disposition": "Known historical private workspace links; no history rewrite under scanner rule; owner directed continuation if not safely removable.",
+    "rights_findings": 0,
+    "provenance_errors": 0,
+    "source_unchanged_since": "b2b156f2b9c015c426d56da41b938aa6efae4f3f",
+    "boot_pin_header_unchanged_since": "f2a1d8cb25e91b2582d657e1bf490ef394ae284a",
+    "attempt03_directory_absent_before_launch": true,
+    "pins_byte_identical_to_reviewed_plan12_preflight": true,
+    "host_load_observations_1m": [3.02, 3.59, 5.64],
+    "host_load_limit": 8.0,
+    "logs": {
+      "admission.log": {
+        "path": "build/phase17/preflight-plan12-verify/admission.log",
+        "sha256": "30e303d8fd702d2df4be81459b49ad555358cc49b59823c286c775370c45247c"
+      },
+      "pii-tree.log": {
+        "path": "build/phase17/preflight-plan12-verify/pii-tree.log",
+        "sha256": "975324c7684ffdb30f64a1e390c1369a9e2df540da6e38336dea020a6f4ddfbc"
+      },
+      "pins.log": {
+        "path": "build/phase17/preflight-plan12-verify/pins.log",
+        "sha256": "f31769aefbd91d2dd26d5d467ef4c6396d4704e2a75e56effa0394ce00fe4127"
+      },
+      "profile-hash.log": {
+        "path": "build/phase17/preflight-plan12-verify/profile-hash.log",
+        "sha256": "10754086bb4a2cac1970f56585e16bb50d431ed0028ca970eff0a79e1d3a34e5"
+      },
+      "provenance.log": {
+        "path": "build/phase17/preflight-plan12-verify/provenance.log",
+        "sha256": "0129ac47ce2a8aa9f8e1cd673e54d3e7ad99118d20a96af809081338501a7901"
+      },
+      "rights-tree.log": {
+        "path": "build/phase17/preflight-plan12-verify/rights-tree.log",
+        "sha256": "c0186f157be1603cb84798626e0bb4560e6832cda54995f3c14d158f7f5c5e57"
+      },
+      "pin-check.log": {
+        "path": "build/phase17/preflight-plan12-verify/pin-check.log",
+        "sha256": "464bb4db8cd394494f642905f0a26b24b9e57f91e71d035f98c8315bbd21f750"
+      }
+    }
   },
   "prior_attempts_immutable": {
     "attempt_01": {
@@ -191,10 +320,11 @@
       "unchanged": true
     }
   },
-  "guest_progress": null,
-  "guest_verdict": "not-observed",
-  "host_status": "not-run",
-  "invocation": null,
-  "raw_result": null,
-  "artifacts": null
+  "source_analysis": {
+    "classification": "guest launched and executed; host ok; guest fail at the stage2 DMA observation",
+    "observed_boot_progress": "prepared IPL3 entry at tick 0 and first IPL3 retire at tick 1; 528942 retired instructions by the bound",
+    "earliest_failure": "stage2-dma-mismatch at tick 528973, pc 0xffffffffa4000140, opcode 0x2442ffff",
+    "no_retry_reason": "Plan 12 records exactly one invocation. The run did not fail before launch; it produced a guest outcome. Any further candidate run is a new evidence-backed plan after independent review.",
+    "limits_preserved": "30,000 ms wall, 600,000 guest ticks, 4,096 log limit, 54-byte input"
+  }
 }
