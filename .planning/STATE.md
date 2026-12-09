@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: executing
-stopped_at: Completed 17-13-PLAN.md
-last_updated: "2026-12-09T05:52:00.619Z"
+stopped_at: Completed 17-14-PLAN.md
+last_updated: "2026-12-09T05:57:31.981Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: c04dfb94f8f312cf1b6491adaf0ef9dadc7c6566
+state_head: 9d0e527391cf8cee6866805772d676079e266b06
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 23
-  completed_plans: 21
+  completed_plans: 22
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 14 of 15
+Plan: 15 of 15
 Status: Ready to execute
 Last activity: 2026-12-09 — Phase 17 execution started
 
@@ -63,6 +63,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P10 | 32m | 2 tasks | 2 files |
 | Phase 17 P12 | 9min | 2 tasks | 2 files |
 | Phase 17 P13 | 2min | 2 tasks | 1 files |
+| Phase 17 P14 | 3min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -93,6 +94,7 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Plan 12 recorded exactly one invocation and did not retry; independent review of the attempt-03 receipt is required before any requirement or phase status changes.
 - [Phase 17]: The attempt-03 stage2-dma-mismatch is an observer-harness defect: the DRAM write-step compares the raw KSEG0 value without the 24-bit PI mask, and the PI_ISSUE trace precedes the length-write BUS_WRITE32 so pi_write_step never reaches 3 at PI_ISSUE.
 - [Phase 17]: Plan 13 next_step is observer-correction; the PI device model and guest/IPL3 writes are correct; BOOT-05 stays blocked and Phase 18 stays gated.
+- [Phase 17]: Plan 14 corrected the observer stage-2 DMA detection: the DRAM write is masked with 0x00ffffff and the PI step machine follows the real DRAM->CART->PI_ISSUE->LENGTH order; the synthetic regression failed first (checks 6,7,9) and passes after (12/12). BOOT-05 stays blocked and Phase 18 stays gated.
 
 ### Pending Todos
 
@@ -115,8 +117,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T05:52:00.308Z
-Stopped at: Completed 17-13-PLAN.md
+Last session: 2026-12-09T05:57:31.772Z
+Stopped at: Completed 17-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
