@@ -5,15 +5,15 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-17-PLAN.md
-last_updated: "2026-12-09T15:52:02.374Z"
+stopped_at: Completed 17-18-PLAN.md
+last_updated: "2026-12-09T16:36:52.027Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: f1f6b2ceeb3d8ab63c5c7e765ce0e7cbb6a98510
+state_head: cea6c074807e1d6aa97e3a1dfa0a9456b9cb5e15
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 25
+  total_plans: 27
   completed_plans: 25
   percent: 33
 ---
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 17 of 17
-Status: Gaps found (3/4). Attempt 06 captured the ordered PI step-event log and classified the step-state mismatch as `other-step-machine-defect`: the scheduler's PI completion dispatch record (`T64_PI_EVENT_COMPLETE == 1 == T64_TRACE_KIND_PI_ISSUE`) is misread as a second PI_ISSUE and resets the observer step from 4 to 0 before `PI_COMPLETE`. The transferred digest still equals the sealed `8fb676da…`; the guest still never reaches the ELF handoff, transcript, or completion.
-Last activity: 2026-12-09 — Plan 17 captured and classified the ordered PI trace (attempt 06)
+Plan: 18 of 19 (gap closure)
+Status: Gaps found (3/4). Plan 17-18 applied the cycle-4 observer fix: a post-issue kind-1 PI record is now classified as the scheduler completion dispatch (logged as a non-resetting `'d'` entry, step preserved), and the stage-2 DMA completion gate is derived from latched machine state (masked DRAM `0x003ffb78`, cart `0x10001150`, length `0x487`) plus the unchanged sealed transferred-RDRAM digest instead of `pi_write_step`. RED `0a237f1`, GREEN `cea6c07`; `test_phase17_observe` 18/18 and `test_real_run_v1` 70/70. No core change; no requirement marked complete. Attempt 07 (the bounded re-run) belongs to plan 17-19.
+Last activity: 2026-12-09 — Plan 18 fixed the observer PI-completion classification and the machine-state completion gate
 
 Progress: [███░░░░░░░] 33%
 
@@ -67,6 +67,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P15 | 13min | 2 tasks | 2 files |
 | Phase 17 P16 | 20min | 3 tasks | 9 files |
 | Phase 17 P17 | 20min | 3 tasks | 9 files |
+| Phase 17 P18 | 8min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -108,6 +109,9 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Plan 17 captured the ordered PI step-event log and classified the step-state mismatch as other-step-machine-defect: the scheduler PI completion dispatch record (kind 1 == PI_ISSUE) resets the observer step from 4 to 0 before PI_COMPLETE.
 - [Phase 17]: The trace log is additive and allowed-but-optional; the legacy three-key dma object still parses and the transferred-RDRAM digest still equals the sealed 8fb676da pin.
 - [Phase 17]: No Phase 17 requirement is marked complete; BOOT-05 stays blocked and Phase 18 stays gated; the fix is deferred to plan 17-18.
+- [Phase 17]: Classify a post-issue kind-1 PI record as the scheduler completion dispatch: leave pi_write_step unchanged and log a non-resetting 'd' entry (from == to).
+- [Phase 17]: Derive the stage-2 DMA completion milestone from latched machine state (masked DRAM, cart, length) at PI_COMPLETE; pi_write_step remains a diagnostic and the issue-order gate, and the transferred-RDRAM digest check is unchanged.
+- [Phase 17]: Runner-only fix: no core/, profile, sealed-pin, serializer, or spec change. No Phase 17 requirement is marked complete; BOOT-05 stays blocked and Phase 18 stays gated.
 
 ### Pending Todos
 
@@ -130,8 +134,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T15:52:02.177Z
-Stopped at: Completed 17-17-PLAN.md
+Last session: 2026-12-09T16:36:51.833Z
+Stopped at: Completed 17-18-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
