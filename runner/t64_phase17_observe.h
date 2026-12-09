@@ -77,7 +77,9 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
                                  t64_machine *machine,
                                  const uint8_t *output, size_t output_length,
                                  uint64_t guest_ticks, uint64_t retired,
-                                 bool trace_lost,
+                                 bool trace_lost, uint32_t stop_reason,
+                                 uint64_t stop_tick,
+                                 const t64_cpu_stop_detail *stop_detail,
                                  t64_real_run_v1_child *child_out);
 
 #endif

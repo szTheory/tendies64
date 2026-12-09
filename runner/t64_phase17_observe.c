@@ -22,6 +22,16 @@
 /* The PI device model stores the DRAM register masked to 24 bits
  * (core/t64_pi.c); the guest writes the KSEG0 form. */
 #define T64_PHASE17_PI_DRAM_MASK UINT32_C(0x00ffffff)
+/* Stage 2 runs relocated into RDRAM: its DMA cart base is the cart link base
+ * aliased through KSEG1 (0x10001150 -> 0xb0001150). The decompress call's
+ * retired PC is derived from the existing pins — stage2-entry run PC plus the
+ * link delta from the cart base to the decompress-call link PC — so a future
+ * pin edit cannot desync it from a second hardcoded literal. */
+#define T64_PHASE17_STAGE2_LINK_BASE \
+  (T64_PHASE17_RUN_STAGE2_DMA_CART | UINT32_C(0xa0000000))
+#define T64_PHASE17_RUN_ELF_DECOMPRESS_RUN_PC \
+  (T64_PHASE17_RUN_STAGE2_ENTRY_PC + \
+   (T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC - T64_PHASE17_STAGE2_LINK_BASE))
 
 static const uint8_t expected_log[] = "tendies64 libdragon 21\n";
 
@@ -427,7 +437,10 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
           strcmp(loaded_sha, T64_PHASE17_RUN_DECODED_ELF_SHA256) != 0 ||
           !append_stage(observer, T64_REAL_RUN_V1_STAGE_EMBEDDED_ELF_LOAD,
                         record->tick, T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC)) {
-        fail_observation(observer, T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION,
+        /* This is the observer's own invariant — elf magic, decompress-call
+         * recognition, and the decoded-ELF digest — not a core instruction
+         * refusal. */
+        fail_observation(observer, T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT,
                          record->tick);
         return false;
       }
@@ -441,7 +454,7 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       if (!append_stage(observer, T64_REAL_RUN_V1_STAGE_ELF_ENTRY,
                         record->tick, pc)) return false;
     }
-    if (pc == T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC &&
+    if (pc == T64_PHASE17_RUN_ELF_DECOMPRESS_RUN_PC &&
         observer->child.stage_count >= 4u) {
       observer->saw_decompress_call = true;
       observer->decompress_tick = record->tick;
@@ -653,11 +666,43 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
   return true;
 }
 
+/* Record the machine's authoritative terminal stop in the additive core_stop
+ * object. Only a known numeric core stop reason (T64_STOP_REASON_BOUND through
+ * T64_STOP_REASON_GUEST_COMPLETION) is recorded; the UINT32_MAX sentinel seeded
+ * by T64_STOP_RESULT_INIT_WITH before any advance leaves core_stop absent, so
+ * the writer's core_stop_reason_names[] is never indexed out of range. */
+static void record_core_stop(t64_phase17_observer *observer,
+                             uint32_t stop_reason, uint64_t stop_tick,
+                             const t64_cpu_stop_detail *stop_detail,
+                             uint64_t retired) {
+  t64_real_run_v1_core_stop *core_stop;
+  if (observer == NULL) return;
+  if (stop_reason < T64_STOP_REASON_BOUND ||
+      stop_reason > T64_STOP_REASON_GUEST_COMPLETION) {
+    return;
+  }
+  core_stop = &observer->child.guest.core_stop;
+  observer->child.guest.has_core_stop = true;
+  memset(core_stop, 0, sizeof *core_stop);
+  core_stop->reason = stop_reason;
+  core_stop->tick = stop_tick;
+  core_stop->retired = stop_detail != NULL ? stop_detail->retired_instructions
+                                           : retired;
+  if (stop_detail != NULL) {
+    core_stop->has_pc = true;
+    core_stop->pc = stop_detail->pc;
+    core_stop->has_opcode = true;
+    core_stop->opcode = stop_detail->opcode;
+  }
+}
+
 bool t64_phase17_observer_finish(t64_phase17_observer *observer,
                                  t64_machine *machine,
                                  const uint8_t *output, size_t output_length,
                                  uint64_t guest_ticks, uint64_t retired,
-                                 bool trace_lost,
+                                 bool trace_lost, uint32_t stop_reason,
+                                 uint64_t stop_tick,
+                                 const t64_cpu_stop_detail *stop_detail,
                                  t64_real_run_v1_child *child_out) {
   uint32_t fetched = 0u;
   char output_sha[T64_SHA256_HEX_SIZE];
@@ -680,7 +725,12 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
                                       : T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT,
                            guest_ticks);
     }
-    observer->child.guest.stop_kind = T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+    record_core_stop(observer, stop_reason, stop_tick, stop_detail, retired);
+    /* A lost trace is unchanged; an observer validation failure is a distinct
+     * observer-error, never a synthesized core instruction refusal. */
+    observer->child.guest.stop_kind =
+        trace_lost ? T64_REAL_RUN_V1_STOP_UNSUPPORTED
+                   : T64_REAL_RUN_V1_STOP_OBSERVER_ERROR;
     observer->child.guest.has_completion = false;
     *child_out = observer->child;
     return true;
@@ -749,17 +799,17 @@ bool t64_phase17_observer_finish(t64_phase17_observer *observer,
     completion->detail.completion.break_code =
         T64_PHASE17_RUN_COMPLETION_BREAK_CODE;
   } else {
+    const bool bound = stop_reason == T64_STOP_REASON_BOUND;
+    record_core_stop(observer, stop_reason, stop_tick, stop_detail, retired);
     observer->child.guest.stop_kind =
-        guest_ticks >= observer->child.guest_bound
-            ? T64_REAL_RUN_V1_STOP_GUEST_BOUND
-            : T64_REAL_RUN_V1_STOP_UNSUPPORTED;
+        bound ? T64_REAL_RUN_V1_STOP_GUEST_BOUND
+              : T64_REAL_RUN_V1_STOP_UNSUPPORTED;
     if (!observer->child.guest.first_failure.present) {
       const t64_real_run_v1_failure_kind kind =
-          guest_ticks >= observer->child.guest_bound
-              ? T64_REAL_RUN_V1_FAILURE_GUEST_BOUND
-              : observer->saw_exception
-                    ? T64_REAL_RUN_V1_FAILURE_COMPLETION_EXCEPTION
-                    : T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION;
+          bound ? T64_REAL_RUN_V1_FAILURE_GUEST_BOUND
+                : observer->saw_exception
+                      ? T64_REAL_RUN_V1_FAILURE_COMPLETION_EXCEPTION
+                      : T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION;
       retain_first_failure(observer, kind, guest_ticks);
     }
   }

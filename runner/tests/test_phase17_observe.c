@@ -39,12 +39,24 @@ static t64_trace_record record(uint64_t tick, uint32_t device, uint32_t kind,
   return result;
 }
 
+static bool finish_failure_stop(t64_phase17_observer *observer,
+                                t64_machine *machine, uint64_t guest_ticks,
+                                uint64_t retired, uint32_t stop_reason,
+                                uint64_t stop_tick,
+                                const t64_cpu_stop_detail *stop_detail,
+                                t64_real_run_v1_child *child) {
+  return t64_phase17_observer_finish(observer, machine, NULL, 0u, guest_ticks,
+                                     retired, false, stop_reason, stop_tick,
+                                     stop_detail, child);
+}
+
 static bool finish_failure(t64_phase17_observer *observer,
                            t64_machine *machine,
                            uint64_t guest_ticks, uint64_t retired,
                            t64_real_run_v1_child *child) {
-  return t64_phase17_observer_finish(observer, machine, NULL, 0u, guest_ticks,
-                                     retired, false, child);
+  return finish_failure_stop(observer, machine, guest_ticks, retired,
+                             T64_STOP_REASON_CPU_UNSUPPORTED, guest_ticks,
+                             NULL, child);
 }
 
 /* Drive the real stage-2 order through the PI_ISSUE and the DMA-PC
@@ -169,7 +181,7 @@ int main(void) {
             child.guest.first_failure.has_opcode &&
             strcmp(child.guest.first_failure.pc, "ffffffffa4000044") == 0 &&
             strcmp(child.guest.first_failure.opcode, "3044d237") == 0 &&
-            child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
+            child.guest.stop_kind == T64_REAL_RUN_V1_STOP_OBSERVER_ERROR);
 
   t64_phase17_observer_init(&observer, &expected);
   trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
@@ -406,6 +418,98 @@ int main(void) {
             child.guest.first_failure.cause == 0u &&
             child.guest.first_failure.has_epc &&
             strcmp(child.guest.first_failure.epc, epc) == 0);
+
+  /* Case F: the decompress call is recognized at its relocated run PC, derived
+   * from the existing pins, and not at the bare cart link address. */
+  {
+    const uint32_t link_base =
+        T64_PHASE17_RUN_STAGE2_DMA_CART | UINT32_C(0xa0000000);
+    const uint32_t relocated =
+        T64_PHASE17_RUN_STAGE2_ENTRY_PC +
+        (T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC - link_base);
+    t64_phase17_observer_init(&observer, &expected);
+    trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
+                   T64_PHASE17_RUN_PREPARED_PC);
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    trace = record(1u, T64_TRACE_DEVICE_MACHINE,
+                   T64_TRACE_KIND_CPU_RETIREMENT,
+                   retirement(T64_PHASE17_RUN_FIRST_RETIRE_PC,
+                              T64_PHASE17_RUN_FIRST_RETIRE_OPCODE));
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    observer.child.stage_count = 4u;
+    trace = record(2u, T64_TRACE_DEVICE_MACHINE,
+                   T64_TRACE_KIND_CPU_RETIREMENT,
+                   retirement(relocated, UINT32_C(0x0320f809)));
+    check("recognizes the decompress call at its relocated PC",
+          relocated == UINT32_C(0x803fff14) &&
+              t64_phase17_observe_trace(&observer, machine, &trace) &&
+              observer.saw_decompress_call && observer.decompress_tick == 2u);
+
+    t64_phase17_observer_init(&observer, &expected);
+    trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
+                   T64_PHASE17_RUN_PREPARED_PC);
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    trace = record(1u, T64_TRACE_DEVICE_MACHINE,
+                   T64_TRACE_KIND_CPU_RETIREMENT,
+                   retirement(T64_PHASE17_RUN_FIRST_RETIRE_PC,
+                              T64_PHASE17_RUN_FIRST_RETIRE_OPCODE));
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    observer.child.stage_count = 4u;
+    trace = record(2u, T64_TRACE_DEVICE_MACHINE,
+                   T64_TRACE_KIND_CPU_RETIREMENT,
+                   retirement(T64_PHASE17_RUN_ELF_DECOMPRESS_CALL_PC, 0u));
+    check("does not recognize the bare cart link address as the decompress call",
+          t64_phase17_observe_trace(&observer, machine, &trace) &&
+              !observer.saw_decompress_call);
+  }
+
+  /* Case G: a stage3-entry validation failure is the observer's own invariant,
+   * never a core unsupported-execution refusal, and yields observer-error. */
+  t64_phase17_observer_init(&observer, &expected);
+  observer.child.stage_count = 4u;
+  observer.saw_elf_magic = true;
+  observer.saw_decompress_call = true;
+  trace = record(5u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_RETIREMENT,
+                 retirement(T64_PHASE17_RUN_STAGE3_ENTRY_PC,
+                            UINT32_C(0x3c03a480)));
+  check("stage3-entry digest mismatch fails the trace",
+        !t64_phase17_observe_trace(&observer, machine, &trace));
+  check("relabels the stage3-entry failure as observer-invariant and observer-error",
+        finish_failure_stop(&observer, machine, 5u, 1u,
+                            T64_STOP_REASON_CPU_UNSUPPORTED, 5u, NULL, &child) &&
+            child.guest.first_failure.kind ==
+                T64_REAL_RUN_V1_FAILURE_OBSERVER_INVARIANT &&
+            child.guest.first_failure.kind !=
+                T64_REAL_RUN_V1_FAILURE_UNSUPPORTED_EXECUTION &&
+            child.guest.stop_kind == T64_REAL_RUN_V1_STOP_OBSERVER_ERROR);
+
+  /* Case H: core_stop and stop_kind separate a genuine core stop from the
+   * observer-error kind, and the sentinel stop reason leaves core_stop absent. */
+  {
+    t64_cpu_stop_detail detail = T64_CPU_STOP_DETAIL_INIT;
+    detail.retired_instructions = 4u;
+    detail.pc = UINT32_C(0xb0001058);
+    detail.opcode = UINT32_C(0xdeadbeef);
+    t64_phase17_observer_init(&observer, &expected);
+    check("records core_stop for a real cpu-unsupported stop",
+          finish_failure_stop(&observer, machine, 5u, 3u,
+                              T64_STOP_REASON_CPU_UNSUPPORTED, 5u, &detail,
+                              &child) &&
+              child.guest.has_core_stop &&
+              child.guest.core_stop.reason == T64_STOP_REASON_CPU_UNSUPPORTED &&
+              child.guest.core_stop.tick == 5u &&
+              child.guest.core_stop.retired == 4u &&
+              child.guest.core_stop.has_pc &&
+              child.guest.core_stop.pc == UINT32_C(0xb0001058) &&
+              child.guest.core_stop.has_opcode &&
+              child.guest.core_stop.opcode == UINT32_C(0xdeadbeef) &&
+              child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
+    t64_phase17_observer_init(&observer, &expected);
+    check("leaves core_stop absent on the sentinel stop reason",
+          finish_failure_stop(&observer, machine, 5u, 3u, UINT32_MAX,
+                              UINT64_MAX, NULL, &child) &&
+              !child.guest.has_core_stop);
+  }
 
   t64_machine_destroy(machine);
   check("synthetic machine storage released", allocation.outstanding == 0u);
