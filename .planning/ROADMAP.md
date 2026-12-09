@@ -126,7 +126,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: 17/17 plans executed + 5 gap-closure plans (17-13..17-17)
+**Plans**: 17/17 plans executed + 7 gap-closure plans (17-13..17-19)
 **Wave 1**
 - [x] 17-01-PLAN.md — Add the named prepared machine profile.
 
@@ -167,6 +167,8 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 - [x] 17-15-PLAN.md — Re-run the corrected-observer candidate as attempt 04 with T64_REAL_KEEP_WORKSET=1 and preserve the honest outcome.
 - [x] 17-16-PLAN.md — Instrument the observer PI-completion validation and run attempt 05 to isolate the step-state vs transferred-RDRAM digest sub-condition with observed vs expected values.
 - [x] 17-17-PLAN.md — Capture the ordered PI step-event trace in one instrumented attempt and record, with observed values, exactly why pi_write_step is 0 at PI_COMPLETE (diagnose only).
+- [ ] 17-18-PLAN.md — Fix the observer PI-completion classification (completion dispatch + durable machine-state completion gate), locked RED-first.
+- [ ] 17-19-PLAN.md — Run attempt-07 with the fixed observer and record the honest new-frontier outcome (ELF handoff or the next real condition).
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
