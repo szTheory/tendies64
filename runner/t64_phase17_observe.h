@@ -61,6 +61,13 @@ typedef struct {
 } t64_phase17_observer;
 
 bool t64_phase17_expected_init(t64_real_run_v1_expected *expected);
+/* Build the non-pass-eligible diagnostic contract: qualifying false, the
+ * caller-supplied bound, and allow_longer_nonqualifying_bound set exactly when
+ * the bound is strictly longer than T64_REAL_RUN_V1_GUEST_TICKS. Every sealed
+ * identity, boot-stage, transcript, and completion pin is identical to the
+ * qualifying builder. */
+bool t64_phase17_expected_init_diagnostic(t64_real_run_v1_expected *expected,
+                                          uint64_t guest_bound);
 void t64_phase17_observer_init(t64_phase17_observer *observer,
                                const t64_real_run_v1_expected *expected);
 bool t64_phase17_observe_trace(t64_phase17_observer *observer,

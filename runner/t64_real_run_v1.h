@@ -18,6 +18,7 @@
 #define T64_REAL_RUN_V1_STEP_LOG_SIZE 2048u
 #define T64_REAL_RUN_V1_MAX_DMA_BYTES (64u * 1024u * 1024u)
 #define T64_REAL_RUN_V1_GUEST_TICKS UINT64_C(600000)
+#define T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP UINT64_C(4000000)
 #define T64_REAL_RUN_V1_WALL_MS UINT64_C(30000)
 
 typedef struct {
@@ -200,6 +201,10 @@ typedef struct {
   t64_real_run_v1_identity identity;
   bool qualifying;
   bool allow_shorter_nonqualifying_bound;
+  /* Caller-config only, never serialized: a longer (diagnostic) bound above
+   * T64_REAL_RUN_V1_GUEST_TICKS, up to T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP,
+   * is accepted only when this is true and qualifying is false. */
+  bool allow_longer_nonqualifying_bound;
   uint64_t guest_bound;
   uint64_t wall_ms;
   /* Independent transcript literal supplied by the caller. The SHA-256 is

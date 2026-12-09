@@ -821,7 +821,9 @@ if(T64_ENABLE_PHASE17_LOCAL)
   add_executable(test_phase17_observe tests/test_phase17_observe.c
     t64_phase17_observe.c)
   target_compile_definitions(test_phase17_observe PRIVATE ${T64_HOST_DEFS}
-    T64_ENABLE_PHASE17_LOCAL=1)
+    T64_ENABLE_PHASE17_LOCAL=1
+    T64_RUNNER_BUILD_ID="t64-runner-v1-${T64_RUNNER_TEST_BUILD_FINGERPRINT}"
+    T64_RUNNER_SOURCE_SHA256="${T64_RUNNER_SOURCE_FINGERPRINT}")
   target_include_directories(test_phase17_observe PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR} ${T64_PHASE17_GENERATED_DIR}
     ${CMAKE_SOURCE_DIR}/core)

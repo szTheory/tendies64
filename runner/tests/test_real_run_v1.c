@@ -883,6 +883,99 @@ int main(void) {
     }
   }
 
+  {
+    t64_real_run_v1_expected diagnostic;
+    t64_real_run_v1_report diagnostic_report;
+    char longer[24];
+    char child_buffer[T64_REAL_RUN_V1_MAX_BYTES];
+    char step_buffer[T64_REAL_RUN_V1_MAX_BYTES];
+    char qual_buffer[T64_REAL_RUN_V1_MAX_BYTES];
+    char outer_buffer[T64_REAL_RUN_V1_MAX_BYTES];
+    char pass_buffer[T64_REAL_RUN_V1_MAX_BYTES];
+    size_t child_length = 0u;
+    size_t step_length = 0u;
+    size_t qual_length = 0u;
+    size_t outer_length = 0u;
+    size_t pass_length = 0u;
+    const uint64_t longer_bound =
+        T64_REAL_RUN_V1_GUEST_TICKS + UINT64_C(10000);
+    bool built;
+    expected_init(&diagnostic);
+    diagnostic.qualifying = false;
+    diagnostic.allow_longer_nonqualifying_bound = true;
+    diagnostic.guest_bound = longer_bound;
+    (void)snprintf(longer, sizeof longer, "\"%llu\"",
+                   (unsigned long long)longer_bound);
+    check("longer diagnostic bound is strictly above the qualifying pin",
+          longer_bound > T64_REAL_RUN_V1_GUEST_TICKS &&
+              longer_bound <= T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP);
+    built = replace_once(child_literal, sizeof child_literal - 1u, "\"600000\"",
+                         longer, child_buffer, sizeof child_buffer,
+                         &child_length) &&
+            replace_once(positive_literal, sizeof positive_literal - 1u,
+                         "\"600000\"", longer, step_buffer, sizeof step_buffer,
+                         &step_length) &&
+            replace_once(step_buffer, step_length, "\"qualifying\":true",
+                         "\"qualifying\":false", qual_buffer,
+                         sizeof qual_buffer, &qual_length) &&
+            replace_once(qual_buffer, qual_length, "\"verdict\":\"pass\"",
+                         "\"verdict\":\"fail\"", outer_buffer,
+                         sizeof outer_buffer, &outer_length);
+    check("accepts a longer nonqualifying diagnostic as a valid nonpass",
+          built &&
+              t64_real_run_v1_read((const uint8_t *)outer_buffer, outer_length,
+                                   &diagnostic, (const uint8_t *)child_buffer,
+                                   child_length, diagnostic.expected_log,
+                                   diagnostic.expected_log_bytes,
+                                   &diagnostic_report) &&
+              diagnostic_report.verdict == T64_REAL_RUN_V1_VERDICT_FAIL);
+    check("rejects a pass verdict on a nonqualifying diagnostic",
+          built &&
+              replace_once(outer_buffer, outer_length, "\"verdict\":\"fail\"",
+                           "\"verdict\":\"pass\"", pass_buffer,
+                           sizeof pass_buffer, &pass_length) &&
+              !t64_real_run_v1_read((const uint8_t *)pass_buffer, pass_length,
+                                    &diagnostic, (const uint8_t *)child_buffer,
+                                    child_length, diagnostic.expected_log,
+                                    diagnostic.expected_log_bytes,
+                                    &diagnostic_report));
+  }
+
+  {
+    t64_real_run_v1_expected qualifying;
+    expected_init(&qualifying);
+    qualifying.allow_longer_nonqualifying_bound = true;
+    check("rejects a qualifying expected with the longer flag",
+          !read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                             &qualifying, &report));
+    expected_init(&qualifying);
+    qualifying.guest_bound = T64_REAL_RUN_V1_GUEST_TICKS + UINT64_C(10000);
+    check("rejects a qualifying expected with a longer bound",
+          !read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                             &qualifying, &report));
+  }
+
+  {
+    t64_real_run_v1_expected diagnostic;
+    expected_init(&diagnostic);
+    diagnostic.qualifying = false;
+    diagnostic.allow_longer_nonqualifying_bound = true;
+    diagnostic.guest_bound = T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP + 1u;
+    check("rejects a diagnostic bound above the long cap",
+          !read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                             &diagnostic, &report));
+    expected_init(&diagnostic);
+    diagnostic.qualifying = false;
+    diagnostic.guest_bound = T64_REAL_RUN_V1_GUEST_TICKS + UINT64_C(10000);
+    check("rejects a longer nonqualifying bound without the flag",
+          !read_expected_log(positive_literal, sizeof positive_literal - 1u,
+                             &diagnostic, &report));
+    check("diagnostic bounds derive from the pinned constants",
+          T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP == UINT64_C(4000000) &&
+              T64_REAL_RUN_V1_GUEST_TICKS + UINT64_C(10000) <=
+                  T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP);
+  }
+
   printf("1..%u\n", test_number);
   return failure_count == 0u ? 0 : 1;
 }

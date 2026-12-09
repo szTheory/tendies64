@@ -216,13 +216,19 @@ static bool expected_valid(const t64_real_run_v1_expected *expected) {
   if (expected == NULL || !identity_valid(&expected->identity) ||
       expected->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
       expected->guest_bound == 0u ||
-      expected->guest_bound > T64_REAL_RUN_V1_GUEST_TICKS ||
+      expected->guest_bound > T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP ||
       (expected->qualifying &&
        (expected->guest_bound != T64_REAL_RUN_V1_GUEST_TICKS ||
-        expected->allow_shorter_nonqualifying_bound)) ||
+        expected->allow_shorter_nonqualifying_bound ||
+        expected->allow_longer_nonqualifying_bound)) ||
       (!expected->qualifying &&
        expected->guest_bound < T64_REAL_RUN_V1_GUEST_TICKS &&
        !expected->allow_shorter_nonqualifying_bound) ||
+      (!expected->qualifying &&
+       expected->guest_bound > T64_REAL_RUN_V1_GUEST_TICKS &&
+       !expected->allow_longer_nonqualifying_bound) ||
+      (!expected->qualifying && expected->allow_longer_nonqualifying_bound &&
+       expected->guest_bound <= T64_REAL_RUN_V1_GUEST_TICKS) ||
       expected->expected_log_bytes > T64_REAL_RUN_V1_MAX_LOG_BYTES ||
       (expected->expected_log_bytes > 0u && expected->expected_log == NULL) ||
       expected->expected_log_sha256[64] != '\0' ||

@@ -215,7 +215,9 @@ static bool hash_rdram_range(t64_machine *machine, uint32_t address,
   return true;
 }
 
-bool t64_phase17_expected_init(t64_real_run_v1_expected *expected) {
+static bool expected_init_from(t64_real_run_v1_expected *expected,
+                               bool qualifying, bool allow_longer,
+                               uint64_t guest_bound, uint64_t wall_ms) {
   const char *core_build;
   const char *revision;
   const char *runner_build_prefix = "t64-runner-v1-";
@@ -272,9 +274,10 @@ bool t64_phase17_expected_init(t64_real_run_v1_expected *expected) {
   (void)snprintf(expected->identity.runner_source_sha256,
                  sizeof expected->identity.runner_source_sha256, "%s",
                  T64_RUNNER_SOURCE_SHA256);
-  expected->qualifying = true;
-  expected->guest_bound = T64_REAL_RUN_V1_GUEST_TICKS;
-  expected->wall_ms = T64_REAL_RUN_V1_WALL_MS;
+  expected->qualifying = qualifying;
+  expected->allow_longer_nonqualifying_bound = allow_longer;
+  expected->guest_bound = guest_bound;
+  expected->wall_ms = wall_ms;
   expected->expected_log = expected_log;
   expected->expected_log_bytes = T64_PHASE17_RUN_EXPECTED_LOG_BYTES;
   (void)snprintf(expected->expected_log_sha256,
@@ -313,6 +316,18 @@ bool t64_phase17_expected_init(t64_real_run_v1_expected *expected) {
                  T64_PHASE17_RUN_COMPLETION_OPCODE);
   expected->completion_break_code = T64_PHASE17_RUN_COMPLETION_BREAK_CODE;
   return true;
+}
+
+bool t64_phase17_expected_init(t64_real_run_v1_expected *expected) {
+  return expected_init_from(expected, true, false, T64_REAL_RUN_V1_GUEST_TICKS,
+                            T64_REAL_RUN_V1_WALL_MS);
+}
+
+bool t64_phase17_expected_init_diagnostic(t64_real_run_v1_expected *expected,
+                                          uint64_t guest_bound) {
+  return expected_init_from(expected, false,
+                            guest_bound > T64_REAL_RUN_V1_GUEST_TICKS,
+                            guest_bound, T64_REAL_RUN_V1_WALL_MS);
 }
 
 void t64_phase17_observer_init(t64_phase17_observer *observer,

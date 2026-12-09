@@ -126,6 +126,28 @@ int main(void) {
   }
 
   expected.guest_bound = 100u;
+  {
+    t64_real_run_v1_expected diagnostic = {0};
+    const uint64_t longer = T64_REAL_RUN_V1_GUEST_TICKS + UINT64_C(10000);
+    check("builds a diagnostic expected with a longer bound",
+          t64_phase17_expected_init_diagnostic(&diagnostic, longer));
+    check("diagnostic expected is nonqualifying with the longer flag",
+          !diagnostic.qualifying &&
+              !diagnostic.allow_shorter_nonqualifying_bound &&
+              diagnostic.allow_longer_nonqualifying_bound &&
+              diagnostic.guest_bound == longer &&
+              diagnostic.wall_ms == T64_REAL_RUN_V1_WALL_MS);
+    check("diagnostic expected preserves the sealed identity and pins",
+          strcmp(diagnostic.identity.rom_sha256,
+                 T64_PHASE17_RUN_ROM_SHA256) == 0 &&
+              strcmp(diagnostic.identity.profile_id,
+                     T64_PHASE17_RUN_PROFILE_ID) == 0 &&
+              strcmp(diagnostic.expected_boot_stages[4].detail.elf_sha256,
+                     T64_PHASE17_RUN_DECODED_ELF_SHA256) == 0 &&
+              strcmp(diagnostic.completion_opcode,
+                     T64_PHASE17_RUN_COMPLETION_OPCODE) == 0 &&
+              diagnostic.wall_ms == T64_REAL_RUN_V1_WALL_MS);
+  }
   t64_phase17_observer_init(&observer, &expected);
   trace = record(0u, T64_TRACE_DEVICE_MACHINE, T64_TRACE_KIND_CPU_ENTRY,
                  T64_PHASE17_RUN_PREPARED_PC);
