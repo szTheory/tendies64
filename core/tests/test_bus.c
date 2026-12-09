@@ -1,6 +1,7 @@
 #include "t64_test.h"
 
 #include "t64_internal.h"
+#include "t64_phase17_boot_pins.h"
 #include "tendies64/t64_machine.h"
 
 #include <stdint.h>
@@ -697,10 +698,103 @@ static void test_mi_tick_digest_refusal_and_reset(void) {
   t64_machine_destroy(machine);
 }
 
+/*
+ * Plan 17-24: the Phase 17 profile alone models the 64-byte PIF RAM window
+ * (physical 0x1fc007c0..0x1fc007ff) as readable and writable scratch backed by
+ * machine->si.pif_ram. Every other profile, including the si-v3 family that
+ * shares the 14/22/27 tuple, keeps the existing UNSUPPORTED decode; the PIF
+ * ROM half and the byte past the window stay closed.
+ */
+static void test_phase17_pif_window(void) {
+  const t64_host_allocator allocator =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, NULL);
+  const t64_profile_descriptor *profile = NULL;
+  const t64_profile_descriptor *si_v3 = NULL;
+  t64_machine *machine = NULL;
+  t64_machine *si_v3_machine = NULL;
+  uint32_t value = 0u;
+
+  T64_CHECK_INT(t64_profile_lookup(T64_PHASE17_PROFILE_ID, &profile),
+                T64_STATUS_OK);
+  T64_CHECK(profile != NULL);
+  if (profile != NULL) {
+    T64_CHECK_INT(t64_machine_create(
+                      &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
+                          &allocator, profile),
+                      &machine),
+                  T64_STATUS_OK);
+  }
+
+  if (machine != NULL) {
+    /* The measured attempt-09 store: sw $v1,0x7fc onto 0x1fc007fc. */
+    T64_CHECK_INT(t64_machine_bus_write(machine, UINT32_C(0x1fc007fc), 4u,
+                                        UINT32_C(0x08)),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(t64_machine_bus_read(machine, UINT32_C(0x1fc007fc), 4u,
+                                       &value),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(value, UINT32_C(0x08));
+
+    /* Width 1 at the window base and width 2 at its top. */
+    T64_CHECK_INT(t64_machine_bus_write(machine, UINT32_C(0x1fc007c0), 1u,
+                                        UINT32_C(0x5a)),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(t64_machine_bus_read(machine, UINT32_C(0x1fc007c0), 1u,
+                                       &value),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(value, UINT32_C(0x5a));
+    T64_CHECK_INT(t64_machine_bus_write(machine, UINT32_C(0x1fc007fe), 2u,
+                                        UINT32_C(0x1234)),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(t64_machine_bus_read(machine, UINT32_C(0x1fc007fe), 2u,
+                                       &value),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(value, UINT32_C(0x1234));
+
+    /* validate_access still refuses a misaligned width-4 access. */
+    T64_CHECK_INT(t64_machine_bus_read(machine, UINT32_C(0x1fc007fe), 4u,
+                                       &value),
+                  T64_STATUS_BUS_ALIGNMENT);
+
+    /* The PIF ROM half and the byte just past the window stay closed. */
+    T64_CHECK_INT(t64_machine_bus_read(machine, UINT32_C(0x1fc00000), 4u,
+                                       &value),
+                  T64_STATUS_BUS_UNSUPPORTED);
+    T64_CHECK_INT(t64_machine_bus_read(machine, UINT32_C(0x1fc00800), 1u,
+                                       &value),
+                  T64_STATUS_BUS_UNMAPPED);
+    t64_machine_destroy(machine);
+  }
+
+  /* Isolation is id+hash: the si-v3 profile shares the 14/22/27 tuple but
+   * must still refuse the window. */
+  T64_CHECK_INT(t64_profile_lookup("ntsc-cart-4m-openipl3-rdram-b-t1-si-v3",
+                                   &si_v3),
+                T64_STATUS_OK);
+  T64_CHECK(si_v3 != NULL);
+  if (si_v3 != NULL) {
+    T64_CHECK_INT(t64_machine_create(
+                      &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
+                          &allocator, si_v3),
+                      &si_v3_machine),
+                  T64_STATUS_OK);
+  }
+  if (si_v3_machine != NULL) {
+    T64_CHECK_INT(t64_machine_bus_write(si_v3_machine, UINT32_C(0x1fc007fc),
+                                        4u, UINT32_C(0x11)),
+                  T64_STATUS_BUS_UNSUPPORTED);
+    T64_CHECK_INT(t64_machine_bus_read(si_v3_machine, UINT32_C(0x1fc007fc), 4u,
+                                       &value),
+                  T64_STATUS_BUS_UNSUPPORTED);
+    t64_machine_destroy(si_v3_machine);
+  }
+}
+
 int main(void) {
   test_memory_boundaries();
   test_bus_trace_uses_guest_tick();
   test_mi_commands_and_irq_truth_table();
   test_mi_tick_digest_refusal_and_reset();
+  test_phase17_pif_window();
   return T64_TEST_FINISH("unit.core.bus");
 }
