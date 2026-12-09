@@ -4,17 +4,17 @@ milestone: v1.4
 milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
-status: executing
-stopped_at: "Paused at Phase 17 Plan 12 task 2 of 2: host load stayed above 8 through the 30-minute wait; resume after it clears."
-last_updated: "2026-12-05T19:32:05.576Z"
-last_activity: 2026-12-05
-last_activity_desc: Independent reviews cleared the corrected argv; pre-use scans and artifact hashes match, but host load is above 8 and no guest has launched
-state_head: 1514d413eb6a80d56422e10dbe0c01c6b75cf9b6
+status: verifying
+stopped_at: Completed 17-12-PLAN.md
+last_updated: "2026-12-09T04:16:42.114Z"
+last_activity: 2026-12-08
+last_activity_desc: Phase 17 execution started
+state_head: 1d0663064e4bb349c6298026d6aec4114b920271
 progress:
   total_phases: 3
   completed_phases: 1
   total_plans: 20
-  completed_plans: 19
+  completed_plans: 20
   percent: 33
 ---
 
@@ -31,14 +31,14 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 12 of 12
-Status: Phase 16 verification passed and phase bookkeeping is closed. Phase 17 Plan 12 is ready, but its 30-minute host-load wait expired at 2026-12-05T19:24:52Z with the one-minute average at 8.52; attempt 03 was not launched.
-Last activity: 2026-12-05 — Refreshed Phase 16 verification passed 12/12; corrected Phase 17 argv and pre-use pins are independently checked. The local candidate remains unlaunched because host load stayed above 8 for the full wait window.
+Status: Phase complete — ready for verification
+Last activity: 2026-12-08 — Phase 17 execution started
 
 Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
-- v1.4 has three phases, 19 executed plans, and 20 planned plans. Phase 16 is complete, Phase 17 is executing, and Phase 18 has not started. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
+- v1.4 has three phases, 20 executed plans, and 20 planned plans. Phase 16 is complete, Phase 17 is ready for verification, and Phase 18 has not started. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
 - v1.3 closed with 38 plans. Its 17-plan Phase 13 exception does not carry forward. The final v1.3 cold macOS gate ran in 689 of the 750 allowed seconds. See the [v1.3 audit](milestones/v1.3-MILESTONE-AUDIT.md) and [retrospective](RETROSPECTIVE.md).
 
 **Per-Plan Metrics:**
@@ -61,6 +61,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P08 | 16m | 2 tasks | 3 files |
 | Phase 17 P09 | 52m | 2 tasks | 5 files |
 | Phase 17 P10 | 32m | 2 tasks | 2 files |
+| Phase 17 P12 | 9min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -87,10 +88,12 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Use the exact local executable paths and corrected hashes in the additive binary rebind section of the Plan 07 receipt; the original mismatched values remain recorded there.
 - [Phase 17]: Plan 08's invocation rejected duplicate `--real` and `--real-run-v1` mode flags before child launch. Plan 09 passed its independent review and retained 29-profile continuity. The owner then authorized one separately planned corrected local invocation in Plan 10 (`attempt-02`), removing the redundant `--real`; it was refused before child launch. That one-run ceiling was later superseded by the owner's standing authorization for repeated bounded local attempts within the same approved rights scope and artifact/profile/input bounds, without per-run approval.
 - [Phase 17]: Plan 11 independently passed evidence-integrity review but confirmed no guest execution; Phase 17 stays in progress and Phase 18 stays gated. Plan 12 records a source-checked corrected argv with the fixture ID, ROM digest, and exact input binding, without `--capture-out`, and requires the established one-use intent field names before launch.
+- [Phase 17]: Plan 12 attempt-03 launched the guest: host ok, guest fail at stage2-dma-mismatch (tick 528973), reached prepared IPL3 entry and first IPL3 retire, no transcript or completion. All four Phase 17 requirements stay partial/open; Phase 18 stays gated.
+- [Phase 17]: Plan 12 recorded exactly one invocation and did not retry; independent review of the attempt-03 receipt is required before any requirement or phase status changes.
 
 ### Pending Todos
 
-- Plan 12 is ready under the owner's standing authorization for repeated bounded local runs within the approved rights scope. No attempt-03 directory or process exists. Resume the corrected invocation when the one-minute host-load average is at or below 8; no per-run authorization is needed. Phase 18 remains gated because guest IPL3, ELF handoff, output, and completion are unobserved.
+- Plan 12 attempt 03 completed one corrected local invocation. The guest launched (child exit 0), host status was ok, and the guest verdict was fail at a stage2-dma-mismatch (tick 528973) after reaching prepared IPL3 entry and the first IPL3 retire. No transcript, ELF handoff, or completion was observed. Plan 12 did not retry. An independent review of the attempt-03 receipt and exact failure is the next required step before any requirement or phase status changes; Phase 18 stays gated.
 
 ### Standing Gates
 
@@ -109,10 +112,10 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-05T19:32:05.540Z
-Stopped at: Paused at Phase 17 Plan 12 task 2 of 2: host load stayed above 8 through the 30-minute wait; resume after it clears.
+Last session: 2026-12-09T04:16:42.079Z
+Stopped at: Completed 17-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
 
-Resume Plan 12 once host load is within the existing threshold, using the already validated argv and unchanged 30-second host / 600,000-tick guest limits. Do not ask for per-run authorization within the approved local-only scope. Phase 18 remains gated until Phase 17 guest criteria pass.
+Independently review the attempt-03 receipt and the exact stage2 DMA failure before changing any Phase 17 requirement or phase status. Do not retry Plan 12; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
