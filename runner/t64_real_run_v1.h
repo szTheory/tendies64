@@ -15,6 +15,7 @@
 #define T64_REAL_RUN_V1_PC_SIZE 17u
 #define T64_REAL_RUN_V1_OPCODE_SIZE 9u
 #define T64_REAL_RUN_V1_MAX_LOG_BYTES 4096u
+#define T64_REAL_RUN_V1_STEP_LOG_SIZE 2048u
 #define T64_REAL_RUN_V1_MAX_DMA_BYTES (64u * 1024u * 1024u)
 #define T64_REAL_RUN_V1_GUEST_TICKS UINT64_C(600000)
 #define T64_REAL_RUN_V1_WALL_MS UINT64_C(30000)
@@ -142,6 +143,16 @@ typedef struct {
   bool pi_complete_transfer_unavailable;
   char pi_complete_transfer_sha[T64_REAL_RUN_V1_DIGEST_SIZE];
   char pi_complete_expected_sha[T64_REAL_RUN_V1_DIGEST_SIZE];
+  /* Additive ordered PI step-event log for the unreleased Phase 17 v1
+   * protocol. It records the observer's live pi_write_step around every
+   * PI-range BUS_WRITE32, PI_ISSUE, and PI completion so the cause of a
+   * step-state mismatch is determinable from result.json alone. It is absent
+   * on every earlier failure kind and on reports that predate this
+   * extension. */
+  bool has_step_log;
+  char step_log[T64_REAL_RUN_V1_STEP_LOG_SIZE];
+  bool step_log_overflow;
+  uint64_t pi_range_read_count;
 } t64_real_run_v1_first_failure;
 
 typedef struct {

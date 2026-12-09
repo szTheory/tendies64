@@ -259,6 +259,7 @@ int main(void) {
   t64_phase17_observer_init(&observer, &expected);
   {
     const bool prefix_ok = drive_stage2_issue(&observer, machine);
+    bool finished;
     trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
                    bus_write(UINT32_C(0x0460000c),
                              T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u));
@@ -268,9 +269,9 @@ int main(void) {
     (void)t64_phase17_observe_trace(&observer, machine, &trace);
     trace = record(7u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_COMPLETE, 99u);
     (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    finished = prefix_ok && finish_failure(&observer, machine, 7u, 2u, &child);
     check("records step-state at PI completion mismatch",
-          prefix_ok && finish_failure(&observer, machine, 7u, 2u, &child) &&
-              child.guest.first_failure.present &&
+          finished && child.guest.first_failure.present &&
               child.guest.first_failure.kind ==
                   T64_REAL_RUN_V1_FAILURE_STAGE2_DMA &&
               child.guest.first_failure.has_pi_complete_probe &&
@@ -279,6 +280,10 @@ int main(void) {
               child.guest.first_failure.pi_complete_transfer_sha[0] != '\0' &&
               strcmp(child.guest.first_failure.pi_complete_expected_sha,
                      T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) == 0);
+    check("records the resetting write in the step-event log",
+          finished && child.guest.first_failure.has_step_log &&
+              strstr(child.guest.first_failure.step_log, "04600010") != NULL &&
+              strstr(child.guest.first_failure.step_log, "|4|0") != NULL);
   }
 
   /* Case D: the same valid sequence reaching PI_COMPLETE with no resetting
@@ -287,15 +292,21 @@ int main(void) {
   t64_phase17_observer_init(&observer, &expected);
   {
     const bool prefix_ok = drive_stage2_issue(&observer, machine);
+    bool finished;
     trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
                    bus_write(UINT32_C(0x0460000c),
                              T64_PHASE17_RUN_STAGE2_DMA_BYTES - 1u));
     (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    /* A PI_STATUS poll: a PI-range BUS_READ32 that must increment the read
+     * counter without adding a step-event-log entry. */
+    trace = record(5u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_READ32,
+                   bus_write(UINT32_C(0x04600010), 1u));
+    (void)t64_phase17_observe_trace(&observer, machine, &trace);
     trace = record(6u, T64_TRACE_DEVICE_PI, T64_TRACE_KIND_PI_COMPLETE, 99u);
     (void)t64_phase17_observe_trace(&observer, machine, &trace);
+    finished = prefix_ok && finish_failure(&observer, machine, 6u, 2u, &child);
     check("records transfer-digest at PI completion mismatch",
-          prefix_ok && finish_failure(&observer, machine, 6u, 2u, &child) &&
-              child.guest.first_failure.present &&
+          finished && child.guest.first_failure.present &&
               child.guest.first_failure.kind ==
                   T64_REAL_RUN_V1_FAILURE_STAGE2_DMA &&
               child.guest.first_failure.has_pi_complete_probe &&
@@ -306,6 +317,15 @@ int main(void) {
                      T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) != 0 &&
               strcmp(child.guest.first_failure.pi_complete_expected_sha,
                      T64_PHASE17_RUN_STAGE2_TRANSFER_SHA256) == 0);
+    check("records the ordered PI step-event log",
+          finished && child.guest.first_failure.has_step_log &&
+              strstr(child.guest.first_failure.step_log, "|0|1") != NULL &&
+              strstr(child.guest.first_failure.step_log, "|1|2") != NULL &&
+              strstr(child.guest.first_failure.step_log, "|2|3") != NULL &&
+              strstr(child.guest.first_failure.step_log, "|3|4") != NULL &&
+              strstr(child.guest.first_failure.step_log, "|4|4") != NULL &&
+              !child.guest.first_failure.step_log_overflow &&
+              child.guest.first_failure.pi_range_read_count == 1u);
   }
 
   t64_phase17_observer_init(&observer, &expected);
