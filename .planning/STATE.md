@@ -5,15 +5,15 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-20-PLAN.md
-last_updated: "2026-12-09T18:51:05.845Z"
+stopped_at: Completed 17-22-PLAN.md
+last_updated: "2026-12-09T20:04:40.242Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: ddec554944c3c4415482e42b6b3d2a8b7b762225
+state_head: c6f81ffbe014a7d2e30593c13333cc863b5f2b19
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 29
+  total_plans: 31
   completed_plans: 28
   percent: 33
 ---
@@ -70,6 +70,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 17 P18 | 8min | 2 tasks | 2 files |
 | Phase 17 P19 | 7min | 2 tasks | 2 files |
 | Phase 17 P20 | 10min | 3 tasks | 13 files |
+| Phase 17 P22 | 15 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -120,6 +121,9 @@ Progress: [███░░░░░░░] 33%
 - [Phase 17]: Plan 17-20 adds a non-pass-eligible diagnostic mode: a longer nonqualifying bound (up to 4000000) is accepted only with allow_longer_nonqualifying_bound; the sealed 600000 qualifying path and wire format are unchanged.
 - [Phase 17]: Attempt 08 (diagnostic, bound 2000000) measured an early hard stop, not a bound stall: the guest reached stage3-entry address 0xb0001040 at tick 1114649 and the core reported unsupported-execution (opcode 3c03a480); stopped at 1114655 ticks, 885345 short of the bound, no completion.
 - [Phase 17]: Re-pinning the qualifying bound alone cannot produce a completion; the next gap is executing at 0xb0001040. No requirement marked complete; Phase 18 stays gated.
+- [Phase 17]: core_stop is recorded from t64_machine_cpu_stop_detail and the stop reason/tick, absent on the UINT32_MAX sentinel so the reason-name table is never indexed out of range
+- [Phase 17]: observer-error is emitted only for observer->invalid; a genuine core stop keeps its guest-bound/unsupported/break mapping
+- [Phase 17]: the relocated decompress-call PC 0x803fff14 is derived from the existing pins (stage2-entry 0x803ffb78 plus the 0x10001150->0xb00014ec link delta)
 
 ### Pending Todos
 
@@ -142,8 +146,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T18:51:05.630Z
-Stopped at: Completed 17-20-PLAN.md
+Last session: 2026-12-09T20:04:31.755Z
+Stopped at: Completed 17-22-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
@@ -176,4 +180,3 @@ BOOT-05 stays blocked; RUN-08/RUN-09/CORE-08 remain satisfied; Phase 18 stays ga
 
 `workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17
 still needs its VALIDATION.md and SECURITY.md before it can be marked complete.
-
