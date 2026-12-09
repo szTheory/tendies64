@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
 Plan: 12 of 12
-Status: Phase complete — ready for verification
-Last activity: 2026-12-08 — Phase 17 execution started
+Status: Gaps found (3/4 success criteria). Attempt 03 launched the guest for the first time and produced a valid host-status-ok / guest-verdict-fail report; the guest stopped at stage2-dma-mismatch (tick 528973) with no ELF handoff, transcript, or code-13 completion.
+Last activity: 2026-12-09 — Phase 17 verification recorded gaps_found
 
 Progress: [███░░░░░░░] 33%
 
@@ -113,9 +113,13 @@ Progress: [███░░░░░░░] 33%
 ## Session Continuity
 
 Last session: 2026-12-09T04:16:42.079Z
-Stopped at: Completed 17-12-PLAN.md
+Stopped at: Phase 17 verification returned gaps_found (3/4). Next: plan the gaps.
 Resume file: None
 
 ## Operator Next Steps
 
-Independently review the attempt-03 receipt and the exact stage2 DMA failure before changing any Phase 17 requirement or phase status. Do not retry Plan 12; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
+Verification recorded one gap: the guest-visible progress lacks ELF handoff. Attempt 03 is the first real guest launch — it reached `prepared-ipl3-entry` and `ipl3-first-retire`, retired 528,942 instructions, then hit `stage2-dma-mismatch` at tick 528973 and stopped. BOOT-05 stays blocked; RUN-08, RUN-09 and CORE-08 are satisfied.
+
+Next: `/gsd-plan-phase 17 --gaps`. Independently review the attempt-03 receipt and the exact stage2 DMA failure as part of that work before changing any Phase 17 requirement or phase status. Do not retry Plan 12; any further candidate run is a new evidence-backed plan under the owner's standing local-only authorization. Phase 18 remains gated until every Phase 17 guest criterion is observed and independently verified.
+
+`workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17 still needs its VALIDATION.md and SECURITY.md before it can be marked complete. Both were deliberately deferred while the phase is in gaps_found.
