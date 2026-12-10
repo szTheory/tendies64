@@ -5,11 +5,11 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: "Plan 17-27 halted: L6 blocked by pre-existing runner/t64_result_check.c gate defect; tasks 1-3 complete and L1-L5 green"
-last_updated: "2026-12-10T02:58:18.921Z"
+stopped_at: "Pushed and reconciled 2026-12-10. Gate enumerates 454 tests; four pre-existing guard-inventory failures remain. Next: fix those, then attempt 12."
+last_updated: "2026-12-10T16:00:00.000Z"
 last_activity: 2026-12-09
-last_activity_desc: Phase 17 execution started
-state_head: 3911a2bfd8685d8f9845e7cb380b9146994f6b85
+last_activity_desc: Reconciled and pushed; gate made honest at 454 tests
+state_head: 4b4baeddceda44935cc705dcbf8979dc5258bd03
 progress:
   total_phases: 3
   completed_phases: 1
@@ -30,15 +30,15 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 25 of 25 (17-21 superseded, no summary)
-Status: Gaps found. Plan 17-24 modeled the 64-byte PIF RAM window for the Phase 17 profile. Plan 17-25 ran the single diagnostic attempt-10 (bound 2,000,000, wall 30 s, keep-workset) with that core rebuilt in: the attempt-09 PIF store at physical `0x1fc007fc` is now served, so the guest passes tick 1,114,655 and reaches tick **1,116,477** (retired 1,116,391). The new terminal stop is `core_stop.reason = cpu-unsupported` at PC `0xffffffffb0001108`, opcode `0xac650008` (`sw $a1,0x8($a2)`); with `a2 = 0xa4040000` the target is the SP read-DMA length register `0xa4040008`, and the trace records `SP_REFUSED reason=19 (T64_STATUS_BUS_DEVICE_REFUSED) offset=0x08`. `SP_DMA_FULL` read 0 both before and after the refused write, so queue occupancy, descriptor span and RSP admission remain to be discriminated by the next CORE-08 diagnostic plan. Standalone diagnostic recheck `ok`; trace ring 1024 records sha256 `91a44c3b…`; attempts 01-09 unchanged; one prelaunch parse refusal (plan ROM-hash typo) preserved as a non-candidate. No requirement marked complete; BOOT-05 blocked; Phase 18 gated.
+Plan: 28 of 28 (17-21 superseded; 17-28 not yet run)
+Status: Gaps found. Attempt 11 measured the SP read-DMA refusal (descriptor span: payload 4080 at DRAM 0x00802000, above 4 MiB RDRAM). Plan 17-27 implemented the faithful per-beat zero-read model gated to this profile, with four sites wired, a 0xA5-sentinel mutation ladder, an ASan heap-buffer-overflow at the allocation boundary, and the 29-profile digest sweep at 0 differences. Attempt 12 (plan 17-28) has not run. Gate enumerates 454 tests; four pre-existing guard-inventory failures remain. No requirement marked complete; BOOT-05 blocked; Phase 18 gated.
 Last activity: 2026-12-09 — Plan 25 ran attempt 10; the PIF window cleared and the SP_RD_LEN refusal is the new measured stop
 
 Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
-- v1.4 has three phases, 20 executed plans, and 20 planned plans. Phase 16 is complete, Phase 17 is ready for verification, and Phase 18 has not started. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
+- v1.4 has three phases, 34 executed plans of 36 planned. Phase 16 is complete; Phase 17 is in gaps_found with 28 plans against a 15-plan cap (no exception recorded); Phase 18 has not started. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
 - v1.3 closed with 38 plans. Its 17-plan Phase 13 exception does not carry forward. The final v1.3 cold macOS gate ran in 689 of the 750 allowed seconds. See the [v1.3 audit](milestones/v1.3-MILESTONE-AUDIT.md) and [retrospective](RETROSPECTIVE.md).
 
 **Per-Plan Metrics:**
