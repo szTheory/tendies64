@@ -30,7 +30,13 @@ distribution-cleared demo ROM and all notices.
 4. A local smoke launch of the artifact shows the expected 128x96 navy panel and the 16x16
    orange square, with no private path or hostname in the artifact.
 
-**Plans:** TBD
+**Plans:** 4 plans
+
+Plans:
+- [ ] 19-01-PLAN.md — Static-SDL3 Linux build, title ROM and dummy-driver smoke; pin SDL3 and record the redistribution assessment.
+- [ ] 19-02-PLAN.md — New `phase12-title-demo-release` rights row and identity checker; preserve the build-only row.
+- [ ] 19-03-PLAN.md — Launcher, README and NOTICE, repeatable tarball assembly and artifact verifier.
+- [ ] 19-04-PLAN.md — Independent scratch-tree rebuild and review; commit the phase artifact evidence.
 
 ### Phase 20: Prerelease workflow, Deck/ES-DE docs and claim
 
@@ -102,6 +108,6 @@ no shippable artifact.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 19. Linux artifact and distribution-cleared demo | 0/TBD | Not started | - |
+| 19. Linux artifact and distribution-cleared demo | 0/4 | Planned | - |
 | 20. Prerelease workflow, docs and claim | 0/TBD | Not started | - |
 | 21. First prerelease and Deck verification | 0/TBD | Not started | - |
