@@ -26,6 +26,7 @@ Usage:
   python3 -B scripts/digest-sweep.py --selftest
   python3 -B scripts/digest-sweep.py --selftest-roster
   python3 -B scripts/digest-sweep.py --portable-from build/phase16/sweep/INVOCATION/receipt.json
+                                     [--portable-out PATH]
 
 --base accepts only a full 40-hex lowercase commit id that resolves to a
 commit; HEAD, branch and tag names and short hashes are refused (exit 2), so a
@@ -68,6 +69,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SWEEP_ROOT = "build/10-sweep"
 REPORT_ROOT = "build/gate/10-sweep"
 PHASE16_SWEEP_ROOT = "build/phase16/sweep"
+PORTABLE_DEFAULT_OUTPUT = os.path.join("docs", "evidence", "phase16-prior-sweep.json")
 FIXTURES = "build/fixtures"
 FIXTURE_MANIFEST = "fixtures/manifest.json"
 SWEEP_SOURCE = "tools/digest-sweep/t64_digest_sweep.c"
@@ -569,6 +571,35 @@ def checked_path(path, description):
                                  else os.path.join(ROOT, path))
     if os.path.commonpath([ROOT, candidate]) != ROOT:
         raise SweepError("%s must stay inside the repository" % description)
+    return candidate
+
+
+def checked_portable_out(value):
+    """Validate an explicit portable-output destination; return its absolute path.
+
+    The destination is additive evidence for one Phase 18-style receipt. It must
+    be a nonempty repository-relative ``.json`` path beneath an existing
+    directory, and it may never be absolute or traverse out of the repository.
+    """
+    if not value:
+        raise SweepError("--portable-out requires a nonempty destination path")
+    if os.path.isabs(value):
+        raise SweepError("--portable-out must be repository-relative, not absolute")
+    normalized = os.path.normpath(value)
+    if (normalized in ("", ".") or normalized == ".."
+            or normalized.startswith(".." + os.sep)):
+        raise SweepError("--portable-out must not traverse outside the repository")
+    if not normalized.endswith(".json"):
+        raise SweepError("--portable-out destination must be a .json file")
+    parent = os.path.dirname(normalized) or "."
+    parent_path = os.path.join(ROOT, parent)
+    if not os.path.isdir(parent_path):
+        raise SweepError("--portable-out parent directory does not exist under the repository")
+    candidate = os.path.realpath(os.path.join(ROOT, normalized))
+    if os.path.commonpath([ROOT, os.path.realpath(parent_path)]) != ROOT:
+        raise SweepError("--portable-out parent must stay inside the repository")
+    if os.path.commonpath([ROOT, candidate]) != ROOT:
+        raise SweepError("--portable-out destination must stay inside the repository")
     return candidate
 
 
@@ -1134,8 +1165,10 @@ def committed_file_sha256(commit, relative):
     return sha256_bytes(done.stdout)
 
 
-def portable_receipt(actual_receipt_path):
+def portable_receipt(actual_receipt_path, output_path=None):
     """Validate the private run against its artifacts and write portable evidence."""
+    destination = (checked_portable_out(output_path) if output_path is not None
+                   else os.path.join(ROOT, PORTABLE_DEFAULT_OUTPUT))
     actual_path = checked_path(actual_receipt_path, "actual receipt path")
     actual_relative = os.path.relpath(actual_path, ROOT)
     if not actual_relative.startswith(PHASE16_SWEEP_ROOT + os.sep):
@@ -1169,7 +1202,9 @@ def portable_receipt(actual_receipt_path):
     if (source_tree_identity(base) != base_source
             or source_tree_identity(head) != head_source):
         raise SweepError("actual source tree identity differs from Git")
-    authority = check_roster_authority(roster, base, head, False)
+    authority = check_roster_authority(
+        roster, base, head,
+        actual.get("roster_authority", {}).get("head_registry_policy") == "superset")
     if actual.get("roster_authority") != authority:
         raise SweepError("actual receipt registry/archive authority differs from source")
 
@@ -1336,6 +1371,10 @@ def portable_receipt(actual_receipt_path):
         "raw_output_hashes_sorted": raw_hashes,
         "sorted_output_hashes_sorted": sorted_hashes,
         "comparison": comparison,
+        "legacy_profiles": len(roster),
+        "changed_old_profiles": differences,
+        "phase15_base": dict(base_source),
+        "reviewed_head": dict(head_source),
         "checks": {
             "source_and_tree_identities": "pass",
             "phase15_roster_and_four_descriptor14_ids": "pass",
@@ -1362,10 +1401,9 @@ def portable_receipt(actual_receipt_path):
             "phase18": ["W1 qualification", "W3 qualification", "W4 documentation"],
         },
     }
-    output_path = os.path.join(ROOT, "docs", "evidence", "phase16-prior-sweep.json")
-    with open(output_path, "w", encoding="utf-8", newline="") as handle:
+    with open(destination, "w", encoding="utf-8", newline="") as handle:
         handle.write(json.dumps(portable, sort_keys=True, indent=2) + "\n")
-    os.chmod(output_path, 0o644)
+    os.chmod(destination, 0o644)
     log("portable receipt: PASS (29 IDs per tree, 0 differences)")
     return 0
 
@@ -1420,6 +1458,7 @@ def main(argv):
     parser.add_argument("--receipt")
     parser.add_argument("--allow-head-registry-superset", action="store_true")
     parser.add_argument("--portable-from")
+    parser.add_argument("--portable-out")
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--selftest-roster", action="store_true")
     try:
@@ -1434,8 +1473,10 @@ def main(argv):
             if (args.base or args.head or args.head_extra_id or args.roster
                     or args.receipt or args.allow_head_registry_superset
                     or args.selftest or args.selftest_roster):
-                raise SweepError("--portable-from takes no other option")
-            return portable_receipt(args.portable_from)
+                raise SweepError("--portable-from takes no other option except --portable-out")
+            return portable_receipt(args.portable_from, args.portable_out)
+        if args.portable_out:
+            raise SweepError("--portable-out requires --portable-from")
         if args.selftest:
             if (args.base or args.head or args.head_extra_id or args.roster
                     or args.receipt or args.allow_head_registry_superset
@@ -1726,6 +1767,27 @@ def selftest():
     else:
         log("selftest: FAIL symbolic base exit %d" % done.returncode)
         ok = False
+
+    invalid_destinations = [
+        "", "/tmp/portable.json", "../portable.json",
+        "docs/evidence", "docs/evidence/portable.txt",
+        "no/such/directory/portable.json",
+    ]
+    refused = 0
+    for value in invalid_destinations:
+        try:
+            checked_portable_out(value)
+        except SweepError as error:
+            if "portable" in str(error).lower():
+                refused += 1
+    if refused == len(invalid_destinations):
+        log("selftest: invalid portable destinations refused (%d)"
+            % refused)
+    else:
+        log("selftest: FAIL only %d of %d portable destinations refused"
+            % (refused, len(invalid_destinations)))
+        ok = False
+
     log("selftest: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
