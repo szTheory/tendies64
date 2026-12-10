@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 17
 current_phase_name: Exact ROM Boot and Bounded Result
 status: verifying
-stopped_at: Completed 17-25-PLAN.md
-last_updated: "2026-12-09T23:04:22.128Z"
+stopped_at: "Plan 17-27 halted: L6 blocked by pre-existing runner/t64_result_check.c gate defect; tasks 1-3 complete and L1-L5 green"
+last_updated: "2026-12-10T02:58:18.921Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 17 execution started
-state_head: 9232c950f87b27d3e496df9cd97562cd9a90e761
+state_head: 3911a2bfd8685d8f9845e7cb380b9146994f6b85
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 33
-  completed_plans: 32
+  total_plans: 36
+  completed_plans: 34
   percent: 33
 ---
 
@@ -154,8 +154,8 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-09T23:04:21.911Z
-Stopped at: Completed 17-25-PLAN.md
+Last session: 2026-12-10T02:58:17.986Z
+Stopped at: Plan 17-27 halted: L6 blocked by pre-existing runner/t64_result_check.c gate defect; tasks 1-3 complete and L1-L5 green
 Resume file: None
 
 ## Operator Next Steps
@@ -188,3 +188,7 @@ BOOT-05 stays blocked; RUN-08/RUN-09 and CORE-08 keep their prior status; Phase 
 
 `workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17
 still needs its VALIDATION.md and SECURITY.md before it can be marked complete.
+
+### Blockers
+
+- Plan 17-27 L6 blocked: pre-existing -Werror unused-function defect in runner/t64_result_check.c (real_run_parse_bound only used under T64_ENABLE_PHASE17_LOCAL, which the gate preset leaves OFF). Reproduced identically at plan base 4ca07e5. Needs a new numbered fix plan; plan 27 tasks 1-3 complete and L1-L5 green.
