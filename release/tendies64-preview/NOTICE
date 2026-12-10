@@ -1,0 +1,33 @@
+Tendies64 developer preview — notices
+
+1. Tendies64 authored source
+   The Tendies64 project source, including the authored demo ROM source
+   (fixtures/title/title.S), is licensed under the Apache License, Version 2.0
+   (Apache-2.0). The repository LICENSE text is included in this artifact as LICENSE.
+
+2. SDL3
+   This artifact statically links SDL3 3.4.10.
+   SDL3 is distributed under the zlib license, SPDX identifier Zlib.
+   Copyright (C) 1997-2026 Sam Lantinga
+   Official source: https://github.com/libsdl-org/SDL/releases/download/release-3.4.10/SDL3-3.4.10.tar.gz
+   Recorded SHA-256: 12b34280415ec8418c864408b93d008a20a6530687ee613d60bfbd20411f2785
+
+   zlib license text:
+   This software is provided 'as-is', without any express or implied warranty. In no event
+   will the authors be held liable for any damages arising from the use of this software.
+   Permission is granted to anyone to use this software for any purpose, including commercial
+   applications, and to alter it and redistribute it freely, subject to the following
+   restrictions:
+   1. The origin of this software must not be misrepresented; you must not claim that you wrote
+      the original software. If you use this software in a product, an acknowledgment in the
+      product documentation would be appreciated but is not required.
+   2. Altered source versions must be plainly marked as such, and must not be misrepresented as
+      being the original software.
+   3. This notice may not be removed or altered from any source distribution.
+
+3. Open IPL3
+   The embedded open IPL3 payload is Unlicense at the n64brew/libdragon revision recorded in
+   fixtures/manifest.json.
+
+The demo ROM is the authored title fixture built from fixtures/title/title.S and covered by the
+phase12-title-demo-release manifest row.

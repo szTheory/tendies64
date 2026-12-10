@@ -37,6 +37,10 @@ CORE_BUILD=$RELEASE_DIR/core-build
 SDL_SRC=$RELEASE_DIR/sdl3-src
 SDL_BUILD=$RELEASE_DIR/sdl3-build
 HOST_BUILD=$RELEASE_DIR/host-build
+STAGE=$RELEASE_DIR/stage/tendies64-preview
+DIST=$RELEASE_DIR/dist
+PREVIEW_N=${PREVIEW_N:-1}
+PACKAGE_NAME=tendies64-preview-linux-x86_64-v1.5.0-preview.$PREVIEW_N.tar.gz
 SDL_BUILD_CONFIG_HEADER=$SDL_BUILD/include-config-release/build_config/SDL_build_config.h
 TITLE_ROM=$ROOT/build/fixtures/phase12-title-s32k.z64
 
@@ -50,7 +54,7 @@ note() {
 }
 
 usage() {
-  echo "usage: sh scripts/release/build-linux.sh --fetch-sdl3|--verify-lock|--build|--smoke|--all" >&2
+  echo "usage: sh scripts/release/build-linux.sh --fetch-sdl3|--verify-lock|--build|--package|--smoke|--verify|--all" >&2
   exit 2
 }
 
@@ -281,6 +285,11 @@ write_build_info() {
     printf 'title_rom_sha256=%s\n' "$(sha256_file "$TITLE_ROM")"
     printf 'title_rom_size=%s\n' "$(file_size "$TITLE_ROM")"
     printf 't64h_sdl_sha256=%s\n' "$(sha256_file "$HOST_BUILD/t64h_sdl")"
+    if [ -f "$DIST/$PACKAGE_NAME" ]; then
+      printf 'artifact_name=%s\n' "$PACKAGE_NAME"
+      printf 'artifact_sha256=%s\n' "$(sha256_file "$DIST/$PACKAGE_NAME")"
+      printf 'artifact_size=%s\n' "$(file_size "$DIST/$PACKAGE_NAME")"
+    fi
   } > "$RELEASE_DIR/build-info.txt"
 }
 
@@ -293,9 +302,11 @@ cmd_smoke() {
   [ -x "$HOST_BUILD/t64h_sdl_smoke" ] || die "the shell smoke is absent; run --build first"
   [ -x "$HOST_BUILD/t64h_tests" ] || die "the host test executable is absent; run --build first"
   [ -f "$TITLE_ROM" ] || die "the title ROM is absent; run --build first"
+  _rom=$TITLE_ROM
+  if [ -f "$STAGE/demo.z64" ]; then _rom=$STAGE/demo.z64; fi
   note "running the dummy-driver shell smoke"
   if ! SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
-    "$HOST_BUILD/t64h_sdl_smoke" --rom "$TITLE_ROM" >"$LOG_DIR/smoke.out" 2>"$LOG_DIR/smoke.err"; then
+    "$HOST_BUILD/t64h_sdl_smoke" --rom "$_rom" >"$LOG_DIR/smoke.out" 2>"$LOG_DIR/smoke.err"; then
     grep -E '^\[host-sdl\] [A-Za-z0-9 ./:_-]{1,60}$' "$LOG_DIR/smoke.out" || true
     die "the shell smoke exited nonzero (raw log: ${LOG_DIR#"$ROOT"/}/smoke.err)"
   fi
@@ -305,7 +316,7 @@ cmd_smoke() {
   note "running the committed title oracle comparison"
   _tokens=$(smoke_oracle_tokens) || die "cannot read the committed title fixtures"
   # shellcheck disable=SC2086 # tokens hold no space or glob character
-  if ! (cd "$ROOT" && "$HOST_BUILD/t64h_tests" --case script --rom "$TITLE_ROM" $_tokens) \
+  if ! (cd "$ROOT" && "$HOST_BUILD/t64h_tests" --case script --rom "$_rom" $_tokens) \
     >"$LOG_DIR/title-oracle.out" 2>&1; then
     cat "$LOG_DIR/title-oracle.out" >&2 || true
     die "the title oracle case failed (raw log: ${LOG_DIR#"$ROOT"/}/title-oracle.out)"
@@ -323,14 +334,67 @@ cmd_smoke() {
   note "smoke ok: [host-sdl] PASS, title oracle passed, static SDL3 confirmed"
 }
 
+cmd_package() {
+  require_linux_x86_64 package
+  need tar
+  need gzip
+  [ -x "$HOST_BUILD/t64h_sdl" ] || die "the host binary is absent; run --build first"
+  [ -f "$TITLE_ROM" ] || die "the title ROM is absent; run --build first"
+  for _f in run-tendies64.sh README.md NOTICE; do
+    [ -f "$ROOT/release/tendies64-preview/$_f" ] || die "release payload is missing: $_f"
+  done
+  [ -f "$ROOT/LICENSE" ] || die "the repository LICENSE is missing"
+  mkdir -p "$DIST"
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE"
+  cp "$HOST_BUILD/t64h_sdl" "$STAGE/t64h_sdl"
+  cp "$TITLE_ROM" "$STAGE/demo.z64"
+  cp "$ROOT/release/tendies64-preview/run-tendies64.sh" "$STAGE/run-tendies64.sh"
+  cp "$ROOT/release/tendies64-preview/README.md" "$STAGE/README.md"
+  cp "$ROOT/release/tendies64-preview/NOTICE" "$STAGE/NOTICE"
+  cp "$ROOT/LICENSE" "$STAGE/LICENSE"
+  chmod 0755 "$STAGE/run-tendies64.sh" "$STAGE/t64h_sdl"
+  chmod 0644 "$STAGE/demo.z64" "$STAGE/README.md" "$STAGE/NOTICE" "$STAGE/LICENSE"
+  : > "$STAGE/SHA256SUMS"
+  for _f in LICENSE NOTICE README.md demo.z64 run-tendies64.sh t64h_sdl; do
+    printf '%s  %s\n' "$(sha256_file "$STAGE/$_f")" "$_f" >> "$STAGE/SHA256SUMS"
+  done
+  chmod 0644 "$STAGE/SHA256SUMS"
+  _tmp1=$DIST/.$PACKAGE_NAME.1
+  _tmp2=$DIST/.$PACKAGE_NAME.2
+  rm -f "$_tmp1" "$_tmp2"
+  tar --sort=name --format=gnu --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+    -C "$RELEASE_DIR/stage" -cf - tendies64-preview | gzip -n -9 > "$_tmp1"
+  tar --sort=name --format=gnu --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+    -C "$RELEASE_DIR/stage" -cf - tendies64-preview | gzip -n -9 > "$_tmp2"
+  [ "$(sha256_file "$_tmp1")" = "$(sha256_file "$_tmp2")" ] \
+    || die "two packaging runs produced different tarballs"
+  mv "$_tmp1" "$DIST/$PACKAGE_NAME"
+  rm -f "$_tmp2"
+  printf 'artifact_name=%s\nartifact_sha256=%s\nartifact_size=%s\n' \
+    "$PACKAGE_NAME" "$(sha256_file "$DIST/$PACKAGE_NAME")" \
+    "$(file_size "$DIST/$PACKAGE_NAME")" >> "$RELEASE_DIR/build-info.txt"
+  note "packaged $PACKAGE_NAME"
+}
+
+cmd_verify() {
+  require_linux_x86_64 verify
+  [ -f "$DIST/$PACKAGE_NAME" ] || die "the artifact is absent; run --package first"
+  sh "$ROOT/scripts/release/verify-artifact.sh" "$DIST/$PACKAGE_NAME" "$ROOT"
+}
+
 case "${1:-}" in
   --fetch-sdl3) cmd_fetch_sdl3 ;;
   --verify-lock) cmd_verify_lock ;;
   --build) cmd_build ;;
+  --package) cmd_package ;;
   --smoke) cmd_smoke ;;
+  --verify) cmd_verify ;;
   --all)
     cmd_build
+    cmd_package
     cmd_smoke
+    cmd_verify
     ;;
   *) usage ;;
 esac
