@@ -492,6 +492,19 @@ repo.qtri-check
 repo.qtri-controls
 repo.claim-wording'
 
+# Phase 16 names (audited guest build and first run): the phase registers no
+# standalone CTest. Its checks live in scripts/tests/test_phase16_contract.py
+# and the qualification scripts, so this block stays empty and in phase order.
+PHASE16_TESTS=''
+
+# Phase 17 names (exact ROM boot and bounded result): both are registered
+# unconditionally. runner.phase17-observe is omitted because it exists only
+# under T64_ENABLE_PHASE17_LOCAL, and test_phase17_pif_admission is
+# intentionally not a default CTest. One name per line, closing quote on the
+# last name.
+PHASE17_TESTS='unit.core.phase17-admission
+runner.real-run-v1'
+
 CPU_COVERAGE_OPCODES='ADD
 ADDU
 SUB
@@ -593,7 +606,7 @@ expected_names() {
     *) echo "unsupported preset: $_preset" >&2; return 2 ;;
   esac
   {
-    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$PHASE14_TESTS" "$PHASE15_TESTS" "$_extra"
+    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$PHASE14_TESTS" "$PHASE15_TESTS" "$PHASE16_TESTS" "$PHASE17_TESTS" "$_extra"
   } | awk 'NF' | sort
 }
 
