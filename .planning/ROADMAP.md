@@ -282,4 +282,4 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 |-------|----------------|--------|-----------|
 | 16. Audited Guest Build and First Run | 8/8 | Complete    | 2026-12-05 |
 | 17. Exact ROM Boot and Bounded Result | 24/25 | In Progress | - |
-| 18. Qualification and Claim Boundaries | 0/12 | Not started | - |
+| 18. Qualification and Claim Boundaries | 0/15 | Not started | - |
