@@ -271,9 +271,11 @@ High-signal takeaways adopted into future milestone work:
    picture. The visible path today is the Phase 12 title fixture in the SDL
    host. Decide the v1.5 "visible output" scope before Phase 18 rather than by
    default.
-3. **State performance as a measured number, not an adjective.** The ~0.1x
-   real-time figure is unmeasured in this repo; measure emulated ticks per
-   real second on a named runner before quoting it as a budget.
+3. **State performance as a measured number, not an adjective.** Measured
+   2026-12-10 with `scripts/perf-baseline.py --runs 3`: qtrace 0.090x and qmix
+   0.123x of model time (5.6–7.7M guest ticks/host second) with the observer
+   attached, on Darwin arm64 for one build. Quote that range, with the
+   harness's own scope caveat, instead of "~0.1x".
 4. **Refresh the adapter fit against the current header before prototyping.**
    The LibFuturo API now exposes RGB24 video, S16 audio, bounded work units,
    frame time and snapshots, but still has no N64 profile and no stable ABI;

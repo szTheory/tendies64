@@ -83,14 +83,10 @@ first, then prototype once the visible path is settled.
 
 ## 4. Performance baseline (measured 2026-12-10)
 
-The attempt-12 run is a measured baseline: **1,124,127 guest ticks in 178 ms
-wall** (`build/phase17/attempt-12/run.meta`), i.e. about **6.3M ticks/s**. The
-tick unit is `model-rsp-cycle` (`core/t64_machine.c`), and the RSP clock is
-62.5 MHz, so this is roughly **0.10x real time** (about 10x slower than
-hardware) for this short boot. Caveats: the run is short and likely dominated
-by process startup, and "0.10x" is an order-of-magnitude figure, not a
-steady-state benchmark. A steady-state number should be measured on a longer
-run before it is quoted as a budget. What it implies: a human-visible result
-on a real application is realistic for correctness, but not for interactive
-real-time play at 10x slower than hardware until the interpreter is optimised.
+Two independent measurements:
+- **Attempt-12 boot:** 1,124,127 guest ticks in 178 ms wall (`build/phase17/attempt-12/run.meta`), about 6.3M ticks/s. The tick unit is `model-rsp-cycle` (`core/t64_machine.c`).
+- **`scripts/perf-baseline.py --runs 3`** (pinned, observer attached): qtrace median 0.127 s, 5,607,651 guest ticks/host second, **ratio to model time 0.090**; qmix median 0.187 s, 7,698,181 ticks/s, **ratio 0.123**. Both agree with the boot figure.
+
+So the real-time budget is **~0.09–0.12x real time (about 8–11x slower than hardware)** with the observer attached, measured on Darwin arm64 for one build. The harness explicitly scopes this to "observer plus core ... one build on one host; not a performance, compatibility or hardware claim." What it implies: a human-visible result on a real application is realistic for correctness, but interactive real-time play is not until the interpreter is optimised; the profile shows `compress` (12.9%), profile-predicate and CP0-time functions dominating, which is where optimisation would start.
+
 
