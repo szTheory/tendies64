@@ -1,0 +1,229 @@
+{
+  "schema": "t64.phase18-controls",
+  "schema_version": 1,
+  "binding": "manual",
+  "gate_registered": false,
+  "note": "Production v1 supervisor admission/lifecycle controls exercised against an authored noncandidate test binding. These controls are manual evidence: they are not registered in the CTest gate, and no gate coverage is claimed for them. Raw captures stay under the ignored build/ tree; this file records the exact commands and the observed outcomes.",
+  "suites": {
+    "lifecycle": {
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "argv": [
+        "python3",
+        "-B",
+        "runner/tests/test_phase17_controls.py",
+        "--lifecycle-only",
+        "--evidence-dir",
+        "build/phase17/local/evidence/phase18"
+      ],
+      "gate_registered": false
+    },
+    "admission": {
+      "command": "python3 -B runner/tests/test_phase17_controls.py --admission-only --evidence-dir build/phase17/local/evidence/phase18",
+      "argv": [
+        "python3",
+        "-B",
+        "runner/tests/test_phase17_controls.py",
+        "--admission-only",
+        "--evidence-dir",
+        "build/phase17/local/evidence/phase18"
+      ],
+      "gate_registered": false
+    }
+  },
+  "preconditions": {
+    "empty_input_json": {
+      "path": "build/phase16/empty.input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    },
+    "plain_supervisor": "build/phase17/local/runner/t64-supervisor",
+    "plain_checker": "build/phase17/local/runner/t64-result-check"
+  },
+  "classes": [
+    {
+      "class": "guest-failure",
+      "control_id": "v1-lifecycle:valid-nonpass",
+      "suite": "lifecycle",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "valid-nonpass",
+      "cases": ["valid-nonpass"],
+      "observed": {
+        "host_status": "ok",
+        "guest_verdict": "fail",
+        "stop_kind": "unsupported",
+        "completion": null
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/phase17-v1-authored-noncandidate-lifecycle/run-1796937691898807000/valid-nonpass/outer.json"
+    },
+    {
+      "class": "wrong-output",
+      "control_id": "v1-lifecycle:output-mismatch",
+      "suite": "lifecycle",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "output-mismatch",
+      "cases": ["output-mismatch"],
+      "observed": {
+        "host_status": "invalid-report",
+        "guest_verdict": "not-observed",
+        "stop_kind": "none",
+        "completion": null
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/phase17-v1-authored-noncandidate-lifecycle/run-1796937691898807000/output-mismatch/outer.json"
+    },
+    {
+      "class": "missing-output-or-completion",
+      "control_id": "v1-lifecycle:valid-nonpass-no-completion",
+      "suite": "lifecycle",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "valid-nonpass",
+      "cases": ["valid-nonpass", "malformed", "truncated", "oversized", "output-mismatch"],
+      "observed": {
+        "host_status": "ok",
+        "guest_verdict": "fail",
+        "stop_kind": "unsupported",
+        "completion": null
+      },
+      "case_outcomes": {
+        "valid-nonpass": {"host_status": "ok", "guest_verdict": "fail", "stop_kind": "unsupported", "completion": null},
+        "malformed": {"host_status": "invalid-report", "guest_verdict": "not-observed", "stop_kind": "none", "completion": null},
+        "truncated": {"host_status": "invalid-report", "guest_verdict": "not-observed", "stop_kind": "none", "completion": null},
+        "oversized": {"host_status": "invalid-report", "guest_verdict": "not-observed", "stop_kind": "none", "completion": null},
+        "output-mismatch": {"host_status": "invalid-report", "guest_verdict": "not-observed", "stop_kind": "none", "completion": null}
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/phase17-v1-authored-noncandidate-lifecycle/run-1796937691898807000/valid-nonpass/outer.json"
+    },
+    {
+      "class": "deterministic-guest-tick-timeout",
+      "control_id": "v1-lifecycle:guest-bound",
+      "suite": "lifecycle",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "guest-bound",
+      "cases": ["guest-bound"],
+      "observed": {
+        "host_status": "ok",
+        "guest_verdict": "timeout",
+        "stop_kind": "guest-bound",
+        "completion": null,
+        "guest_ticks": "64",
+        "guest_bound": "64"
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/phase17-v1-authored-noncandidate-lifecycle/run-1796937691898807000/guest-bound/outer.json"
+    },
+    {
+      "class": "admission-or-execution-refusal",
+      "control_id": "v1-admission:refusals",
+      "suite": "admission",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --admission-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "admission-only",
+      "cases": [
+        "wrong-profile",
+        "wrong-fixture-id",
+        "wrong-fixture-digest",
+        "wrong-fixture-content",
+        "malformed-rom-magic",
+        "truncated-fixture",
+        "oversized-fixture",
+        "wrong-input-content",
+        "invalid-input",
+        "wrong-input-digest",
+        "wrong-input-size",
+        "truncated-input",
+        "oversized-input"
+      ],
+      "observed": {
+        "host_status": "refused",
+        "guest_verdict": "not-observed",
+        "stop_kind": "refused",
+        "completion": null,
+        "guest_ticks": "0"
+      },
+      "case_outcomes": {
+        "wrong-profile": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "wrong-fixture-id": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "wrong-fixture-digest": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "wrong-fixture-content": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "malformed-rom-magic": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "truncated-fixture": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "oversized-fixture": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "wrong-input-content": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "invalid-input": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "wrong-input-digest": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "wrong-input-size": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "truncated-input": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"},
+        "oversized-input": {"host_status": "refused", "guest_verdict": "not-observed", "stop_kind": "refused"}
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/admission-cases/wrong-profile/outer.json"
+    },
+    {
+      "class": "output-overflow",
+      "control_id": "v1-lifecycle:output-overflow",
+      "suite": "lifecycle",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "output-overflow",
+      "cases": ["output-overflow"],
+      "observed": {
+        "host_status": "output-overflow",
+        "guest_verdict": "fail",
+        "stop_kind": "output-overflow",
+        "completion": null
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/phase17-v1-authored-noncandidate-lifecycle/run-1796937691898807000/output-overflow/outer.json"
+    },
+    {
+      "class": "malformed-report",
+      "control_id": "v1-lifecycle:malformed-truncated-oversized",
+      "suite": "lifecycle",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "malformed",
+      "cases": ["malformed", "truncated", "oversized"],
+      "observed": {
+        "host_status": "invalid-report",
+        "guest_verdict": "not-observed",
+        "stop_kind": "none",
+        "completion": null
+      },
+      "case_outcomes": {
+        "malformed": {"host_status": "invalid-report", "guest_verdict": "not-observed", "stop_kind": "none"},
+        "truncated": {"host_status": "invalid-report", "guest_verdict": "not-observed", "stop_kind": "none"},
+        "oversized": {"host_status": "invalid-report", "guest_verdict": "not-observed", "stop_kind": "none"}
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/phase17-v1-authored-noncandidate-lifecycle/run-1796937691898807000/malformed/outer.json"
+    },
+    {
+      "class": "process-or-wall-time-harness-failure",
+      "control_id": "v1-lifecycle:nonzero-signal-wall",
+      "suite": "lifecycle",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase17/local/evidence/phase18",
+      "mode": "nonzero-exit",
+      "cases": ["nonzero-exit", "signal-exit", "wall-timeout"],
+      "observed": {
+        "host_status": "child-exit",
+        "guest_verdict": "fail",
+        "stop_kind": "unsupported",
+        "completion": null
+      },
+      "case_outcomes": {
+        "nonzero-exit": {"host_status": "child-exit", "guest_verdict": "fail", "stop_kind": "unsupported", "child_exit": "17"},
+        "signal-exit": {"host_status": "child-exit", "guest_verdict": "not-observed", "stop_kind": "none", "child_signal": "15"},
+        "wall-timeout": {"host_status": "wall-timeout", "guest_verdict": "not-observed", "stop_kind": "none", "child_signal": "9"}
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "archived_output": "phase17/local/evidence/phase18/phase17-v1-authored-noncandidate-lifecycle/run-1796937691898807000/nonzero-exit/outer.json"
+    }
+  ]
+}
