@@ -43,6 +43,17 @@ The owner chose to:
 Phase 18 (v1.4 qualification and claim boundaries) is **paused at 8/15 plans**, all committed,
 on owner direction. Resume with `/gsd-autonomous --from 18` when the demo work is done.
 
+## Release cadence (owner clarification, 2026-12-10)
+
+The owner wants a **consistent cadence**: release to GitHub at the **end of every milestone**,
+after the milestone is audited, completed and cleaned up and main is green. The release is cut
+from the exact tested artifact, with its checksum and the milestone's claim/limits. This is the
+default close step for every milestone, not a one-off for v1.5. A milestone that produces no
+shippable artifact (for example, a local-only evidence milestone) records why no release was
+cut; it does not skip the question silently. Additional prereleases are allowed mid-milestone
+when an installable artifact is ready, but the milestone close is the guaranteed cadence.
+
+
 ## Next milestones
 
 - **v1.5 Steam Deck Developer Preview** — Linux x86_64 title-fixture host artifact, checksum,

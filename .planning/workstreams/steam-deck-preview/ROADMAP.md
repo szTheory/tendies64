@@ -57,7 +57,7 @@ with an honest claim.
 ### Phase 21: First prerelease and Deck verification
 
 **Goal:** Publish `v1.5.0-preview.1`, verify the downloaded artifact, and establish the
-frequent-prerelease cadence.
+standing milestone-close release cadence.
 
 **Depends on:** Phase 20
 
@@ -71,9 +71,14 @@ frequent-prerelease cadence.
    SteamOS-like system; the owner's Deck launch result is recorded as owner-attested evidence.
 3. The ES-DE command is exercised with the bundled demo ROM.
 4. The release receipt binds the tag, artifact digest, source revision, build identity and CI
-   run ID, and the next prerelease can reuse the same workflow.
+   run ID, and the next milestone can reuse the same workflow as its close step.
 
 **Plans:** TBD
+
+**Cadence note:** the owner's 2026-12-10 direction makes a GitHub release the standing
+milestone-close step. Phase 21 is the first application; later milestones reuse the workflow
+after their own audit, complete and cleanup, and record why no release was cut when they have
+no shippable artifact.
 
 ## Guardrails
 

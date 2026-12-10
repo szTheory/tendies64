@@ -469,6 +469,13 @@ and release channel are decided, routine releases may proceed without a new
 approval each time when content rights, tests, package readiness and authority
 pass. A blocked release must retain its specific owner and next action without
 blocking unrelated authorized work.
+  - Owner direction, 2026-12-10: a GitHub release is a **standing milestone-close
+    step**, not a one-off. After audit → complete → cleanup and a green main,
+    cut the release from the exact tested artifact with its checksum and the
+    milestone's claim/limits. If the milestone has no shippable artifact, record
+    why no release was cut. Additional prereleases may be cut mid-milestone when
+    an installable artifact is ready; the milestone close is the guaranteed
+    cadence. See `.planning/decisions/2026-12-10-steam-deck-release.md`.
 
 ## 4. Explicit owner stops
 
