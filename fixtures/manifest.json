@@ -1231,6 +1231,35 @@
       }
     },
     {
+      "id": "phase12-title-demo-release",
+      "source": {
+        "repo": "https://github.com/szTheory/tendies64",
+        "revision": "7b962961fcb8e1c1600dc84dae8a67f0c88dce26",
+        "path": "fixtures/title/title.S"
+      },
+      "build": {
+        "recipe": "Same authored source, linker script and pinned GNU Binutils 2.45 recipe as phase12-title-s32k with no source change (source-content SHA-256 0946b6391a5cdd56b2ffd8d594e5c4bb3d14f14d88266befb116813f5bd56c2a); build with sh scripts/build-boot-fixtures.sh --build then sh scripts/build-title-fixture.sh --build. This row is the release-distribution rights record for the identical authored bytes.",
+        "toolchain": ["GNU Binutils 2.45"]
+      },
+      "sha256": "dfe77f5856aa2069d7f44671770c336e0958d03e7ec2bca31b0ad89383a7d684",
+      "size": 7568,
+      "profile": "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k",
+      "source_rights": "authored-here",
+      "binary_rights": "cleared",
+      "distribution": ["artifact"],
+      "rights_evidence": "The assembly, linker script, specification and oracle are authored here under Apache-2.0 (LICENSE). The release artifact statically links SDL3 3.4.10 under the zlib license (SPDX identifier Zlib) with its notice in the artifact NOTICE file. The embedded open IPL3 payload is the separately recorded Unlicense asset and exact 4032-byte payload. The artifact channel is the release channel used here; the schema has no release value.",
+      "notices": [
+        "Authored source is Apache-2.0; see LICENSE.",
+        "The embedded open IPL3 payload is Unlicense at the separately pinned n64brew/libdragon revision.",
+        "The release artifact statically links SDL3 3.4.10 under the zlib license with its notice in the artifact NOTICE file."
+      ],
+      "expected": {
+        "kind": "spec-derived",
+        "source": "Checkpoint frame, audio, save and transcript digests from fixtures/title/title_oracle.py, written from fixtures/title/title-spec.md before the guest and committed as fixtures/title/title.expected.json. Policy self-consistency only.",
+        "revision": "sha256:26ec0fb8702b2fa9cad0b3671361274e52a18beb7ef43a671d4f8b76ab347de8"
+      }
+    },
+    {
       "id": "phase12-title-refused-s32k",
       "source": {
         "repo": "https://github.com/szTheory/tendies64",
