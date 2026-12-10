@@ -1,0 +1,149 @@
+{
+  "schema": "t64.phase18-case-inventory",
+  "schema_version": 1,
+  "source": "Authored before the Phase 18 qualifying run from runner/tests/test_phase17_controls.py, runner/tests/test_real_controls.c and fixtures/phase16/contract.json. Expected classes are planned outcomes; every entry is a distinct non-pass.",
+  "classes": [
+    {
+      "class": "guest-failure",
+      "control_id": "controls.real.unsupported-opcode",
+      "command": "ctest --test-dir build/phase18/local -R '^controls\\.real\\.unsupported-opcode$' --output-on-failure",
+      "expected": {
+        "host_status": "ok",
+        "guest_verdict": "fail",
+        "stop_kind": "unsupported"
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    },
+    {
+      "class": "wrong-output",
+      "control_id": "v1-lifecycle:output-mismatch",
+      "command": "T64_PHASE17_TEST_CHILD_MODE=output-mismatch python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase18/local/evidence/phase18",
+      "expected": {
+        "host_status": "invalid-report",
+        "guest_verdict": "not-observed",
+        "stop_kind": "none"
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    },
+    {
+      "class": "missing-output-or-completion",
+      "control_id": "v1-lifecycle:valid-nonpass",
+      "command": "T64_PHASE17_TEST_CHILD_MODE=valid-nonpass python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase18/local/evidence/phase18",
+      "expected": {
+        "host_status": "ok",
+        "guest_verdict": "fail",
+        "stop_kind": "unsupported",
+        "completion": null
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    },
+    {
+      "class": "deterministic-guest-tick-timeout",
+      "control_id": "v1-lifecycle:guest-bound",
+      "command": "T64_PHASE17_TEST_CHILD_MODE=guest-bound python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase18/local/evidence/phase18",
+      "expected": {
+        "host_status": "ok",
+        "guest_verdict": "timeout",
+        "stop_kind": "guest-bound"
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    },
+    {
+      "class": "admission-or-execution-refusal",
+      "control_id": "v1-lifecycle:admission-refusals",
+      "command": "python3 -B runner/tests/test_phase17_controls.py --admission-only --evidence-dir build/phase18/local/evidence/phase18",
+      "cases": [
+        "wrong-profile",
+        "wrong-fixture-id",
+        "wrong-fixture-digest",
+        "wrong-fixture-content",
+        "malformed-rom-magic",
+        "truncated-fixture",
+        "oversized-fixture",
+        "wrong-input-content",
+        "invalid-input",
+        "wrong-input-digest",
+        "wrong-input-size",
+        "truncated-input",
+        "oversized-input"
+      ],
+      "expected": {
+        "host_status": "refused",
+        "guest_verdict": "not-observed",
+        "stop_kind": "refused"
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    },
+    {
+      "class": "output-overflow",
+      "control_id": "v1-lifecycle:output-overflow",
+      "command": "T64_PHASE17_TEST_CHILD_MODE=output-overflow python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase18/local/evidence/phase18",
+      "expected": {
+        "host_status": "output-overflow",
+        "guest_verdict": "fail",
+        "stop_kind": "output-overflow"
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    },
+    {
+      "class": "malformed-report",
+      "control_id": "v1-lifecycle:malformed-truncated-oversized",
+      "command": "T64_PHASE17_TEST_CHILD_MODE=malformed python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase18/local/evidence/phase18",
+      "cases": [
+        "malformed",
+        "truncated",
+        "oversized"
+      ],
+      "expected": {
+        "host_status": "invalid-report",
+        "guest_verdict": "not-observed",
+        "stop_kind": "none"
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    },
+    {
+      "class": "process-or-wall-time-harness-failure",
+      "control_id": "v1-lifecycle:nonzero-signal-wall",
+      "command": "T64_PHASE17_TEST_CHILD_MODE=nonzero-exit python3 -B runner/tests/test_phase17_controls.py --lifecycle-only --evidence-dir build/phase18/local/evidence/phase18",
+      "cases": [
+        "nonzero-exit",
+        "signal-exit",
+        "wall-timeout"
+      ],
+      "expected": {
+        "nonzero-exit": {
+          "host_status": "child-exit",
+          "guest_verdict": "fail",
+          "stop_kind": "unsupported"
+        },
+        "signal-exit": {
+          "host_status": "child-exit",
+          "guest_verdict": "not-observed",
+          "stop_kind": "none"
+        },
+        "wall-timeout": {
+          "host_status": "wall-timeout",
+          "guest_verdict": "not-observed",
+          "stop_kind": "none"
+        }
+      },
+      "pass_eligible": false,
+      "gate_registered": false,
+      "binding": "manual"
+    }
+  ]
+}

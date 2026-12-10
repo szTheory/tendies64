@@ -1,0 +1,64 @@
+{
+  "schema": "t64.phase18-qualification-contract",
+  "schema_version": 1,
+  "target": {
+    "model_rsp_clock_hz": 62500000,
+    "ns_per_tick": 16,
+    "guest_time_target_ms": 50,
+    "guest_time_target_ns": 50000000,
+    "bound_ticks": 3125000,
+    "derivation": "Independent hand arithmetic: the 62.5 MHz model RSP cycle is 16 ns per tick; a 50 ms guest-time target is 50,000,000 ns / 16 ns = 3,125,000 ticks. The measured diagnostic completion of 1,124,127 ticks is 17.986 ms, so the 3,125,000-tick bound leaves 2.78x headroom (about 32.0 ms spare), below the existing 4,000,000-tick long cap.",
+    "measured_completion_ticks": 1124127,
+    "measured_completion_ms": 17.986,
+    "headroom_ratio": 2.78,
+    "existing_long_cap_ticks": 4000000
+  },
+  "supported_bounds": [
+    600000,
+    3125000
+  ],
+  "limits": {
+    "guest_tick_cap": 3125000,
+    "wall_ms": 30000,
+    "interactive_cap": 600000,
+    "long_cap": 4000000
+  },
+  "identity": {
+    "sealed": {
+      "phase16_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+      "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+      "phase17_run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+      "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+      "sdk_lock_sha256": "287026069f3b29ce229285b88b70de1f2749169439c6ccaefea7579f3a6de4ee",
+      "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+      "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
+    },
+    "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "fixture_id": "phase16-libdragon-guest",
+    "input_size": 54
+  },
+  "expected": {
+    "prepared_entry_pc": "ffffffffa4000040",
+    "transcript": "tendies64 libdragon 21\n",
+    "transcript_bytes": 23,
+    "transcript_sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "completion_pc": "ffffffff8000e9a8",
+    "completion_opcode": "000d000d",
+    "completion_break_code": 13,
+    "decoded_elf_sha256": "786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f",
+    "source": "Sealed Phase 16/17 authored literals carried forward unchanged; not derived from a runner observation."
+  },
+  "case_inventory": {
+    "path": "fixtures/phase18/case-inventory.json",
+    "sha256": "80bbbe4f2b88d89dc20e1db90507abaf93548f38d780cb0a2f435dbae55d4315",
+    "classes": 8
+  },
+  "attempt_policy": {
+    "first_outcome": "For every listed Phase 18 control, preserve its earliest outcome with its exact command and verified observations. Do not replace it with a later launch.",
+    "expectation_updates": "Observed runner output may be checked against this contract but cannot amend its pre-registered expectation or case inventory.",
+    "inventory_scope": "The Phase 18 controls are the eight-class fixtures/phase18/case-inventory.json, not the Phase 16 two-case inventory, which explicitly excludes Phase 18 qualification controls.",
+    "sealed_reference_only": "The sealed Phase 16/17 files are referenced by digest and are never edited or copied into this contract."
+  }
+}
