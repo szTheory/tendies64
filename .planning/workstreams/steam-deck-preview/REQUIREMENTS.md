@@ -8,7 +8,7 @@ build and a reproducible, rights-cleared guest result.
 
 ### Release artifact
 
-- [ ] **REL-01**: A Linux x86_64 build of the `t64h_sdl` title-fixture host is produced
+- [x] **REL-01**: A Linux x86_64 build of the `t64h_sdl` title-fixture host is produced
   reproducibly from a pinned recipe, with SDL3 statically linked from an audited pinned source
   and its license/notice recorded.
 - [ ] **REL-02**: The release artifact contains the host binary, the distribution-cleared
@@ -61,7 +61,7 @@ Deferred until the general-compatibility milestone:
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REL-01 | Phase 19 | Pending |
+| REL-01 | Phase 19 | Complete |
 | REL-02 | Phase 19 | Pending |
 | DEMO-01 | Phase 19 | Pending |
 | REL-03 | Phase 20 | Pending |
