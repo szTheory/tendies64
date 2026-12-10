@@ -1,0 +1,145 @@
+{
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "attempt_id": "phase17-attempt-12",
+  "status": "completion-diagnostic",
+  "diagnostic": true,
+  "qualifying": false,
+  "phase17_pass_claim": false,
+  "authorization": "owner standing local-run authorization",
+  "reviewed_revision": "d32ef332b8aa4084ec5e76ce855b859a095463ee",
+  "core_source_sha256": "b40fc5e002e40ec0525ccabd2412680c9dbc60890c174eb3ef194c533673ea3d",
+  "core_source_note": "sha256 of the build-time HEAD 40-hex string; the local targets were built at d32ef33 and the two later commits (031f1d3, a59bd8d) change no core or runner source.",
+  "invocation_count": 1,
+  "candidate_invocations": 1,
+  "prelaunch_refusal_count": 0,
+  "total_candidate_invocations": 1,
+  "host_status": "ok",
+  "report_valid": true,
+  "guest_verdict": "fail",
+  "guest_verdict_note": "The envelope verdict is 'fail' because the run is diagnostic and non-qualifying; the guest itself completed with break 13 and the exact transcript.",
+  "guest_tick_cap": 2000000,
+  "wall_ms": 30000,
+  "completion_tick": 1124127,
+  "stalled": false,
+  "stalled_scope": null,
+  "core_stop": null,
+  "observer_outcome": {
+    "source": "completion",
+    "stop_kind": "break",
+    "first_failure_kind": null,
+    "tick": 1124127,
+    "pc": "ffffffff8000e9a8",
+    "opcode": "000d000d",
+    "note": "No first-failure trace exists; the guest completed. The absence of a refusal is recorded rather than forcing a failure shape."
+  },
+  "guest_progress": {
+    "guest_ticks": "1124127",
+    "retired": "1124020",
+    "trace_lost": false,
+    "milestones": [
+      {
+        "name": "prepared-ipl3-entry",
+        "pc": "ffffffffa4000040",
+        "tick": "0"
+      },
+      {
+        "instruction": "3044d236",
+        "name": "ipl3-first-retire",
+        "pc": "ffffffffa4000040",
+        "tick": "1"
+      },
+      {
+        "cart_address": "268439888",
+        "dram_address": "4193144",
+        "length": "1160",
+        "name": "stage2-dma",
+        "pc": "ffffffffa4000144",
+        "tick": "528973"
+      },
+      {
+        "name": "stage2-entry",
+        "pc": "ffffffff803ffb78",
+        "tick": "530794"
+      },
+      {
+        "elf_sha256": "786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f",
+        "name": "embedded-elf-load",
+        "pc": "ffffffffb00014ec",
+        "tick": "1114649"
+      },
+      {
+        "name": "stage3-entry",
+        "pc": "ffffffffb0001040",
+        "tick": "1114649"
+      },
+      {
+        "name": "elf-entry",
+        "pc": "ffffffff80000400",
+        "tick": "1121103"
+      },
+      {
+        "break_code": "13",
+        "name": "completion-break",
+        "opcode": "000d000d",
+        "pc": "ffffffff8000e9a8",
+        "tick": "1124127"
+      }
+    ],
+    "elf_entry_reached": true,
+    "completion_break_reached": true,
+    "milestone_note": "elf-entry reached at tick 1121103; completion-break at tick 1124127 with break code 13."
+  },
+  "transcript": {
+    "bytes": 23,
+    "sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "text": "tendies64 libdragon 21\n",
+    "expected_sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "matches": true
+  },
+  "sp_trace": {
+    "source_note": "Completion outcome: there is no refusal window to record. The SP log still reports the first read and a bounded tail when a refusal exists; none exists here.",
+    "overflow": null,
+    "read_count": null,
+    "first_read_present": null
+  },
+  "standalone_checker": {
+    "command": "build/phase17/local/runner/t64-result-check real-run --diagnostic 2000000 build/phase17/attempt-12/result.json <workset>/child-report <workset>/capture",
+    "exit_code": 0,
+    "classification": "ok"
+  },
+  "artifacts": {
+    "workset": "build/phase17/attempt-12/t64phase17.rzpx2p",
+    "result_json_sha256": "0d983357e0a7aad61aad195541f455006edf8954f1e3e2735a80282362777b83",
+    "run_meta_sha256": "058b735cb4a3283f1301c3a9b26a25d2574edfb1fe764d8376920b9d957d5ab4",
+    "child_report_sha256": "49ba349d0d00ee31e2b73d3752005173e1a7c11ce0703b0ec0d389384867c9d0",
+    "capture_sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "trace_ring_sha256": "3c3cfc5a03664a50d619c876a2c59e741aaa633cc91db9903a33d084f09d28a7"
+  },
+  "identity": {
+    "binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+    "core_build_sha256": "42a7e6fc02a6396e75cca7e51bd207748c6157b9d37028b8cc0ea7fec3fd1875",
+    "core_source_sha256": "b40fc5e002e40ec0525ccabd2412680c9dbc60890c174eb3ef194c533673ea3d",
+    "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+    "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+    "runner_build_sha256": "9da1d9fa781be548d231d1d9443f88b48af8128128b896ae206a86d4bde43424",
+    "runner_source_sha256": "4604d2722418ee941534cbbc88aa8feba9b476b7dafec2f79d0934dbeabe8061"
+  },
+  "prior_attempts": {
+    "attempts": "01..11",
+    "worksets": "unrecoverable (deleted with build/; receipts and hashes survive)",
+    "committed_receipts_unchanged": true
+  },
+  "requirements_completed": [],
+  "boot05_status": "blocked pending the owner's qualifying-bound decision and independent verification of this diagnostic completion",
+  "phase18_gated": true,
+  "scans": {
+    "pii": 0,
+    "rights": 0,
+    "provenance": 0
+  },
+  "next_step": "Owner decides the qualifying tick bound (see .planning/decisions/2026-12-10-owner-decisions.md); then a qualifying run within that bound."
+}
