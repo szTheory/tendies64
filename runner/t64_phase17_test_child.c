@@ -101,6 +101,17 @@ int main(int argc, char **argv) {
     capture_length = sizeof large_capture;
     child.guest.stop_kind = T64_REAL_RUN_V1_STOP_OUTPUT_OVERFLOW;
   }
+  if (strcmp(mode, "guest-bound") == 0) {
+    /* A deterministic supervisor-level guest-tick timeout: the guest reaches
+     * the test bound without completing, so the supervisor must classify it
+     * timeout and never pass. Ticks and retirement equal the bound, and the
+     * first failure names the guest-bound stop at the same tick. */
+    child.guest_ticks = expected.guest_bound;
+    child.retired = expected.guest_bound;
+    child.guest.stop_kind = T64_REAL_RUN_V1_STOP_GUEST_BOUND;
+    child.guest.first_failure.kind = T64_REAL_RUN_V1_FAILURE_GUEST_BOUND;
+    child.guest.first_failure.tick = expected.guest_bound;
+  }
   child.guest.log_bytes = (uint64_t)capture_length;
   set_sha(capture, capture_length, child.guest.log_sha256);
   if (strcmp(mode, "output-mismatch") == 0) {

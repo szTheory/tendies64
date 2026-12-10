@@ -34,6 +34,7 @@
 #include "t64_save_flags.h"
 #include "t64_sha256.h"
 #include "t64_verified_input.h"
+#include "t64_real_run_v1.h"
 #include "tendies64/t64_facade.h"
 #include "tendies64/t64_machine.h"
 #ifdef T64_ENABLE_PHASE17_LOCAL

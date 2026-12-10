@@ -345,6 +345,7 @@ def run_v1_authored_lifecycle_controls(evidence: Path) -> None:
         ("oversized", "invalid-report", False, "not-observed", "none"),
         ("output-mismatch", "invalid-report", False, "not-observed", "none"),
         ("output-overflow", "output-overflow", True, "fail", "output-overflow"),
+        ("guest-bound", "ok", True, "timeout", "guest-bound"),
         ("nonzero-exit", "child-exit", True, "fail", "unsupported"),
         ("signal-exit", "child-exit", False, "not-observed", "none"),
         ("wall-timeout", "wall-timeout", False, "not-observed", "none"),
@@ -425,6 +426,19 @@ def run_v1_authored_lifecycle_controls(evidence: Path) -> None:
             else:
                 require(outer["progress"] is None,
                         f"{mode}: adverse report retained progress")
+            if mode == "guest-bound":
+                require(outer["guest"]["verdict"] == "timeout",
+                        "guest-bound: outer verdict was not timeout")
+                require(outer["guest"]["verdict"] != "pass",
+                        "guest-bound: deterministic timeout produced pass")
+                require(outer["guest"]["stop_kind"] == "guest-bound",
+                        "guest-bound: stop kind was not guest-bound")
+                require(outer["progress"] is not None and
+                        outer["progress"]["guest_ticks"] ==
+                        outer["limits"]["guest_ticks"],
+                        "guest-bound: guest_ticks did not equal the bound")
+                require(outer["guest"]["completion"] is None,
+                        "guest-bound: timeout child claimed completion")
             if mode == "nonzero-exit":
                 require(outer["host"]["child_exit"] == "17",
                         "nonzero-exit: exact child exit was not preserved")
@@ -478,7 +492,7 @@ def run_v1_authored_lifecycle_controls(evidence: Path) -> None:
             require(checked.returncode == 0,
                     f"{mode}: strict v1 checker rejected report: {checked.stderr}")
 
-    print("PASS v1 lifecycle-only: production supervisor path handled authored nonpass, report faults, capture mismatch/overflow, exit/signal, and fixed wall timeout/reap without guest advancement")
+    print("PASS v1 lifecycle-only: production supervisor path handled authored nonpass, report faults, capture mismatch/overflow, exit/signal, deterministic guest-bound timeout, and fixed wall timeout/reap without guest advancement")
 
 
 def main() -> int:
