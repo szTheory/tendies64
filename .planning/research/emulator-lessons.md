@@ -1,10 +1,9 @@
 # Cross-emulator lessons (second brain) — 2026-12-09
 
-Source: read-only fan-out across sibling projects in `~/projects`, four lenses:
-N64-adjacent (`libfuturo`, `console-ecosystem`), small/mid emulators
-(`nesturbator`, `gabbaboy`, `chip8go`, `lynxplosion`), complex consoles
-(`gamecubicle`, `virtuasaturn`, `dreamblast`, `superfriendo`), and
-recompilation (`earthbound-recomp`, `oddytwo`).
+Source: read-only fan-out across the owner's other emulator projects, four
+lenses: N64-adjacent adapter work, small/mid console cores, complex console
+cores, and recompilation approaches. Project identities are deliberately not
+named here.
 
 Re-read this before planning a phase that adds device behavior, changes a
 digest, or builds an evidence harness. Ranked by how much it would have saved
@@ -13,7 +12,7 @@ this project during the Phase 17 boot-chain work.
 ---
 
 ## 1. A refusal is a typed, preflighted, atomic event — never a generic error
-All four lenses converge here. `libfuturo` splits `LF_INVALID_ARGUMENT` /
+All four lenses converge here. One adapter contract splits `LF_INVALID_ARGUMENT` /
 `LF_UNSUPPORTED` / `LF_LIMIT_EXCEEDED` / `LF_RESOURCE_EXHAUSTED` and requires a
 documented postcondition per status. VirtuaSaturn's SCU distinguishes
 `SCU_UNADMITTED` / `SCU_ACCESS_WIDTH` / `SCU_WRITE_PROTECTED` /
@@ -145,7 +144,7 @@ flag. Add SP-DMA capability on a **new** profile revision (new hash,
 No I/O or allocation in the core; caller-owned buffers; every public struct
 begins with a size; integer-only timing (a no-float text scan in CI); output
 buffers must not alias the instance; ABI version separate from release;
-status codes append-only; errors change no state. The `chip8go` counterexample
+status codes append-only; errors change no state. One small-core counterexample
 shows the cost of skipping this: panics in the core, an off-by-one bounds
 check, an unseeded global RNG, and arithmetic bugs that survive because the
 tests assert the wrong variable.
@@ -168,8 +167,8 @@ tests assert the wrong variable.
    do not stub a service to advance the boot chain.
 
 ## Also worth importing
-`virtuasaturn/.planning/wiki/emulator-lessons-2026-12.md` already distils
-cross-project lessons including Tendies64; read it before the next milestone.
+A sibling project keeps a living cross-project lessons wiki that already
+includes Tendies64; the owner can point to it directly.
 
 ---
 
@@ -224,9 +223,9 @@ authority.
 - **Claim ladder / evidence tiers** — already present in spirit
   (typed refusal, `first_failure`/`core_stop`, 29-profile digest sweep). Keep,
   but stop letting the ladder drive plan count.
-- **libfuturo fit** — the pinned checkout has moved; refresh before trusting
-  the fit document. Prototype a thin adapter on the authored ROM once the boot
-  path is visible.
+- **Adapter fit** — the pinned upstream checkout has moved; refresh the fit
+  document before trusting it. Prototype a thin adapter on the authored ROM
+  once the boot path is visible.
 
 ## Rejected / not applicable
 - **"Use released reference-emulator binaries as oracles."** Conflicts with
