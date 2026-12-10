@@ -160,35 +160,35 @@ Resume file: None
 
 ## Operator Next Steps
 
-**Attempt-09 was a diagnostic run at 2,000,000 ticks; it did not hit the bound.** With the
-17-22 fixed recognition the guest reached `embedded-elf-load` (digest `786caf5e…`) and
-`stage3-entry` (`0xb0001040`) at tick 1,114,649, then hard-stopped at tick 1,114,655 with the
-machine's authoritative `core_stop.reason = cpu-unsupported` at PC `0xffffffffb0001058`,
-opcode `0xac4307fc` (`sw $v1,0x7fc($v0)`).
+**Pushed and clean as of 2026-12-10.** `origin/main` = `15379e6`. PII scans (tree/history/range) are
+0. The build tree was rebuilt after an accidental deletion and every artifact is hash-verified.
+Gate now enumerates 454 tests; four pre-existing guard-inventory failures remain.
 
-**The real terminal stop is the PIF-window store, not an observer defect and not a cart read.**
-The trace shows every cartridge CPU `read32` succeeding up to the `0xac4307fc` fetch at physical
-`0x10001058`, and it retires the previously suspect `0x3c03a480` at `0xb0001040`. `lui v0,0xbfc0`
-(PC `0xb0001050`) and `addiu v1,zero,8` (PC `0xb0001054`) set up the store `sw $v1,0x7fc($v0)` at
-PC `0xb0001058`, whose target is `0xbfc007fc` → physical `0x1fc007fc`, inside the PIF window that
-`decode_region` refuses for every profile (`core/t64_bus.c:172-177`, `test_bus.c:274-275`). The
-observer's `stop_kind: unsupported` and `first_failure` agree exactly with `core_stop`.
+### Ordered next steps to close v1.4
 
-**Plan 17-21 (bound re-pin) is SUPERSEDED.** Attempt 08 recorded `stalled: true` and
-`completion_tick: null` (an early hard stop, not a completion), so the measured-tick re-pin
-precondition always halts; re-pinning the bound cannot produce a completion.
+1. **Fix the four gate failures** (mechanical; guard inventories lag legitimate Phase 17 additions):
+   `repo.rsp-no-hle` (SP function inventory changed by 17-27), `repo.si-membership-sites` (adds
+   `is_phase17_profile`), `harness.phase09-qualification` and `harness.audio-qualification`
+   (unresolved `t64_phase17_observe.h`, `t64_real_run_v1.h`, `t64_phase17_run_v1_pins.h` in the
+   runner build inputs). Target: `sh scripts/gate.sh` fully green.
+2. **Run attempt 12** (plan 17-28) with the 17-27 zero-read fix. Expect the guest to pass the SP
+   DMEM clear, finish stage3, and reach the ELF entry, printing `tendies64 libdragon 21\n` and the
+   code-13 completion. Record whatever actually happens.
+3. **Decide the bound.** The sealed 600,000-tick qualifying bound is below the ~1.12M ticks already
+   reached, so a qualifying pass needs an evidence-backed re-pin from a measured completion tick
+   (plan 17-21 was superseded because attempt 08 stalled). This is an OWNER decision.
+4. **Verify Phase 17** and mark it complete if the evidence supports it.
+5. **Then hand Phase 18 + milestone closeout to autonomous:** `/clear` then
+   `/gsd-autonomous --from 18`. Do NOT launch autonomous at Phase 17 — it would replan a phase that
+   already has 28 plans (cap is 15).
 
-**Next: a later, core-touching plan** to model the PIF RAM window (physical
-`0x1fc00000..0x1fc007ff`) for `ntsc-cart-4m-libdragon-fontfree-v1`, gated by profile id+hash (not
-the shared si-v3 tuple) and reusing the SI `pif_ram` model where possible (~50-150 LOC per the
-stage3-fanout recommendation #5). This is a legitimate CORE-08 first-observed-refusal trigger. No
-core change was made by this diagnostic plan.
+### Strategic question to decide before Phase 18
+The authored Phase 16/17 guest is ISViewer text only and can never show video. The repo's visible
+path is the Phase 12 title fixture (`build/host-sdl/t64h_sdl --rom build/fixtures/phase12-title-s32k.z64`).
+Decide deliberately whether v1.5 is "visible output" rather than letting it happen by default.
+See `.planning/research/emulator-lessons.md`.
 
-BOOT-05 stays blocked; RUN-08/RUN-09 and CORE-08 keep their prior status; Phase 18 stays gated.
+### Standing constraints
+BOOT-05 stays blocked until observed and independently verified. Phase 18 stays gated. Attempts
+01-11 worksets are unrecoverable (receipts survive). No tag, no release (D6).
 
-`workflow.nyquist_validation` and `workflow.security_enforcement` are both enabled, so Phase 17
-still needs its VALIDATION.md and SECURITY.md before it can be marked complete.
-
-### Blockers
-
-- Plan 17-27 L6 blocked: pre-existing -Werror unused-function defect in runner/t64_result_check.c (real_run_parse_bound only used under T64_ENABLE_PHASE17_LOCAL, which the gate preset leaves OFF). Reproduced identically at plan base 4ca07e5. Needs a new numbered fix plan; plan 27 tasks 1-3 complete and L1-L5 green.
