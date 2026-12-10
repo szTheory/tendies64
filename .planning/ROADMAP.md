@@ -197,7 +197,19 @@ Apply only the semantics required by the next reached operation. If a compliant 
 3. The before-and-after sweep checks all 29 prior registered profile IDs and preserves their pinned identity and digest behavior. Fresh ASan/UBSan records cover changed core, admission and parser paths before qualification. Cheap actual-entry checks and local Linux `act` preflight precede hosted CI, and the cold macOS gate stays within 750 seconds.
 4. Active claims and profile limits reflect the exact new prepared-entry profile, tested artifact, build and software evidence tier. They record R-1 (the composite guest draws no pixels on the si-v3 family and the differential compares audio/save only after the first video packet) and R-2 (triangle evidence covers edge-only opcode `0x08`). The state-container spec accurately states that the runner does not expose state-27 export.
 
-**Plans**: TBD
+**Plans**: 12 plans
+- [ ] [18-01-PLAN.md](phases/18-qualification-and-claim-boundaries/18-01-PLAN.md) — Pre-register the long-form contract and obtain one qualifying guest result.
+- [ ] [18-02-PLAN.md](phases/18-qualification-and-claim-boundaries/18-02-PLAN.md) — Independently review the tracer in a scratch clone.
+- [ ] [18-03-PLAN.md](phases/18-qualification-and-claim-boundaries/18-03-PLAN.md) — Add the supervisor-level guest-bound control and bind all eight classes.
+- [ ] [18-04-PLAN.md](phases/18-qualification-and-claim-boundaries/18-04-PLAN.md) — Add the portable sweep output and capture the before 29-ID receipt.
+- [ ] [18-05-PLAN.md](phases/18-qualification-and-claim-boundaries/18-05-PLAN.md) — Run the changed-path ASan/UBSan subset with a detection control.
+- [ ] [18-06-PLAN.md](phases/18-qualification-and-claim-boundaries/18-06-PLAN.md) — Independently review the controls, continuity, and sanitizer evidence.
+- [ ] [18-07-PLAN.md](phases/18-qualification-and-claim-boundaries/18-07-PLAN.md) — Build and register the strict qualification receipt validator.
+- [ ] [18-08-PLAN.md](phases/18-qualification-and-claim-boundaries/18-08-PLAN.md) — Correct the active claims, profile limits, and stale documentation.
+- [ ] [18-09-PLAN.md](phases/18-qualification-and-claim-boundaries/18-09-PLAN.md) — Independently review the validator and claim corrections.
+- [ ] [18-10-PLAN.md](phases/18-qualification-and-claim-boundaries/18-10-PLAN.md) — Run the local preflight/act check and record the warm hosted pair and cold projection.
+- [ ] [18-11-PLAN.md](phases/18-qualification-and-claim-boundaries/18-11-PLAN.md) — Run the after sweep, write the complete receipt, measure the cold gate, and audit final HEAD.
+- [ ] [18-12-PLAN.md](phases/18-qualification-and-claim-boundaries/18-12-PLAN.md) — Perform the final independent review and source audit.
 
 Qualification uses a local guest lane until its rights record authorizes a specific hosted route. In the local-only case, retain the exact guest result locally and use the permitted hosted regression jobs as separately identified evidence. If measured cost exceeds the gate, narrow or move eligible work before push while retaining every required control. At close, audit final HEAD, confirm main is green and triage open PRs. D6 governs release from the exact tested artifact.
 
@@ -267,4 +279,4 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 |-------|----------------|--------|-----------|
 | 16. Audited Guest Build and First Run | 8/8 | Complete    | 2026-12-05 |
 | 17. Exact ROM Boot and Bounded Result | 24/25 | In Progress | - |
-| 18. Qualification and Claim Boundaries | 0/TBD | Not started | - |
+| 18. Qualification and Claim Boundaries | 0/12 | Not started | - |
