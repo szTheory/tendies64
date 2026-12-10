@@ -37,6 +37,8 @@ distribution-cleared demo ROM and all notices.
 **Goal:** Make the prerelease repeatable and document the supported Deck and ES-DE commands
 with an honest claim.
 
+**Depends on:** Phase 19
+
 **Requirements:** REL-03, REL-04, REL-05, REL-06, REL-07
 
 **Success Criteria** (what must be TRUE):
@@ -56,6 +58,8 @@ with an honest claim.
 
 **Goal:** Publish `v1.5.0-preview.1`, verify the downloaded artifact, and establish the
 frequent-prerelease cadence.
+
+**Depends on:** Phase 20
 
 **Requirements:** REL-03, REL-04, REL-05 (verification)
 
