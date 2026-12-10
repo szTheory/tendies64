@@ -126,7 +126,7 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 3. The supervised run reports a pass only when independently expected output and a build-bound completion event both occur within a guest-tick cap. The versioned contract reports guest progress, guest verdict and host/runner status separately and preserves existing result meanings, including v2.
 4. Any CPU or OS change traces to the first reached refusal and an independently checked, reached operation. Changed machine behavior is isolated to the new profile, whose boot and device policy strings identify the actual behavior. Older profile identities, behavior and ABI remain stable.
 
-**Plans**: 24/25 plans executed total — 12 initial (17-01..17-12) + 13 gap-closure (17-13..17-25; 17-21 superseded; 17-25 pending)
+**Plans**: 24/28 plans executed total — 12 initial (17-01..17-12) + 16 gap-closure (17-13..17-28; 17-21 superseded; 17-26 halted; 17-27/17-28 planned)
 - [ ] 17-21-PLAN.md
 **Wave 1**
 - [x] 17-01-PLAN.md — Add the named prepared machine profile.
@@ -177,6 +177,8 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 - [x] 17-24-PLAN.md — Model the profile-gated PIF-RAM window (0x1fc007c0..0x1fc007ff) for the Phase 17 profile; first CORE-08 core change.
 - [x] 17-25-PLAN.md — Run bounded attempt 10 with the PIF-RAM window and record the honest next stop.
 - [ ] 17-26-PLAN.md — Diagnose the SP read-DMA refusal with a runner-side ordered SP trace and one bounded attempt-11 (diagnostic only, no core change).
+- [ ] 17-27-PLAN.md — Implement the faithful per-beat zero-read model for the Phase 17 profile and fix the SP-log tail instrumentation.
+- [ ] 17-28-PLAN.md — Rebuild, run the cheap ladder, and make one bounded diagnostic attempt-12.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 
