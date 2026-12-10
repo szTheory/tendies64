@@ -44,7 +44,8 @@ static const char *const failure_dma_keys[] = {
     "cart_address", "dram_address", "length_register"};
 static const char *const failure_dma_allowed_keys[] = {
     "cart_address", "dram_address", "expected_sha256", "length_register",
-    "pi_range_read_count", "step", "step_log", "step_log_overflow",
+    "pi_range_read_count", "sp_range_read_count", "sp_step_log",
+    "sp_step_log_overflow", "step", "step_log", "step_log_overflow",
     "transfer_sha256", "transfer_unavailable"};
 static const char *const host_keys[] = {
     "child_exit", "child_signal", "report_valid", "status"};
@@ -141,6 +142,26 @@ static bool digest_cstr(const char *s) {
 static bool hex_cstr(const char *s, size_t text_size, size_t digits) {
   return s != NULL && digits + 1u <= text_size &&
          cstr_len(s, text_size) == digits && lower_hex_bytes(s, digits);
+}
+
+/* A diagnostic trace log must be printable ASCII and NUL-terminated within its
+ * capacity. This keeps a raw binary/control byte from entering a committed
+ * receipt through an escaped-but-nonprintable JSON string. */
+static bool printable_cstr(const char *s, size_t capacity) {
+  size_t i;
+  if (s == NULL) {
+    return false;
+  }
+  for (i = 0u; i < capacity; i++) {
+    const unsigned char c = (unsigned char)s[i];
+    if (c == 0u) {
+      return true;
+    }
+    if (c < 0x20u || c > 0x7eu) {
+      return false;
+    }
+  }
+  return false;
 }
 
 static bool profile_id_cstr(const char *s) {
@@ -518,6 +539,10 @@ static bool parse_first_failure(const t64_json_node *node,
     bool has_step_log = false;
     bool has_overflow = false;
     bool has_count = false;
+    bool has_sp_log = false;
+    bool has_sp_overflow = false;
+    bool has_sp_count = false;
+    uint64_t sp_overflow_value = 0u;
     if (t64_json_check_keys(dma, failure_dma_allowed_keys,
                             ARRAY_LEN(failure_dma_allowed_keys),
                             failure_dma_keys, ARRAY_LEN(failure_dma_keys),
@@ -585,11 +610,24 @@ static bool parse_first_failure(const t64_json_node *node,
     }
     failure->pi_range_read_count = value;
     failure->has_step_log = has_step_log;
+    if (!parse_optional_string_member(dma, "sp_step_log", &has_sp_log,
+                                      failure->sp_step_log,
+                                      sizeof failure->sp_step_log) ||
+        !parse_optional_u64_member(dma, "sp_step_log_overflow",
+                                   &has_sp_overflow, &sp_overflow_value) ||
+        (has_sp_overflow && sp_overflow_value > 1u) ||
+        !parse_optional_u64_member(dma, "sp_range_read_count", &has_sp_count,
+                                   &failure->sp_range_read_count)) {
+      return false;
+    }
+    failure->has_sp_step_log = has_sp_log;
+    failure->sp_step_log_overflow = has_sp_overflow && sp_overflow_value != 0u;
     /* A dma object must carry at least one legacy value, the PI-completion
-     * probe, or the trace log. */
+     * probe, the PI trace log, or the SP trace log. */
     if (!failure->has_dma_dram_address && !failure->has_dma_cart_address &&
         !failure->has_dma_length_register &&
-        !failure->has_pi_complete_probe && !failure->has_step_log) {
+        !failure->has_pi_complete_probe && !failure->has_step_log &&
+        !failure->has_sp_step_log) {
       return false;
     }
     if (failure->has_pi_complete_probe) {
@@ -608,6 +646,17 @@ static bool parse_first_failure(const t64_json_node *node,
         return false;
       }
     } else if (has_overflow || has_count) {
+      return false;
+    }
+    /* The SP trace log's two companions travel with it, and the log must be
+     * printable ASCII. */
+    if (failure->has_sp_step_log) {
+      if (!has_sp_overflow || !has_sp_count ||
+          !printable_cstr(failure->sp_step_log,
+                          sizeof failure->sp_step_log)) {
+        return false;
+      }
+    } else if (has_sp_overflow || has_sp_count) {
       return false;
     }
   }
@@ -899,7 +948,10 @@ static bool progress_and_guest_valid(
           failure->pi_complete_transfer_sha[0] != '\0' ||
           failure->pi_complete_expected_sha[0] != '\0' ||
           failure->has_step_log || failure->step_log[0] != '\0' ||
-          failure->step_log_overflow || failure->pi_range_read_count != 0u) {
+          failure->step_log_overflow || failure->pi_range_read_count != 0u ||
+          failure->has_sp_step_log || failure->sp_step_log[0] != '\0' ||
+          failure->sp_step_log_overflow ||
+          failure->sp_range_read_count != 0u) {
         return false;
       }
     } else {
@@ -945,6 +997,13 @@ static bool progress_and_guest_valid(
           (!failure->has_step_log &&
            (failure->step_log[0] != '\0' || failure->step_log_overflow ||
             failure->pi_range_read_count != 0u)) ||
+          (!failure->has_sp_step_log &&
+           (failure->sp_step_log[0] != '\0' ||
+            failure->sp_step_log_overflow ||
+            failure->sp_range_read_count != 0u)) ||
+          (failure->has_sp_step_log &&
+           !printable_cstr(failure->sp_step_log,
+                           sizeof failure->sp_step_log)) ||
           (failure->kind == T64_REAL_RUN_V1_FAILURE_GUEST_BOUND &&
            (guest->stop_kind != T64_REAL_RUN_V1_STOP_GUEST_BOUND ||
             guest_ticks != guest_bound)) ||
@@ -1333,7 +1392,11 @@ static bool first_failure_equal(const t64_real_run_v1_first_failure *a,
          a->has_step_log == b->has_step_log &&
          strcmp(a->step_log, b->step_log) == 0 &&
          a->step_log_overflow == b->step_log_overflow &&
-         a->pi_range_read_count == b->pi_range_read_count;
+         a->pi_range_read_count == b->pi_range_read_count &&
+         a->has_sp_step_log == b->has_sp_step_log &&
+         strcmp(a->sp_step_log, b->sp_step_log) == 0 &&
+         a->sp_step_log_overflow == b->sp_step_log_overflow &&
+         a->sp_range_read_count == b->sp_range_read_count;
 }
 
 static bool core_stop_equal(const t64_real_run_v1_core_stop *a,
@@ -1599,7 +1662,8 @@ static bool write_first_failure(
                        failure->has_dma_cart_address ||
                        failure->has_dma_length_register ||
                        failure->has_pi_complete_probe ||
-                       failure->has_step_log;
+                       failure->has_step_log ||
+                       failure->has_sp_step_log;
   if (!failure->present) {
     return t64_jsonw_null(writer) == T64_JSONW_OK;
   }
@@ -1642,6 +1706,15 @@ static bool write_first_failure(
         !write_key(writer, "pi_range_read_count") ||
         !write_optional_u64(writer, failure->has_step_log,
                             failure->pi_range_read_count) ||
+        !write_key(writer, "sp_range_read_count") ||
+        !write_optional_u64(writer, failure->has_sp_step_log,
+                            failure->sp_range_read_count) ||
+        !write_key(writer, "sp_step_log") ||
+        !write_optional_string(writer, failure->has_sp_step_log,
+                               failure->sp_step_log) ||
+        !write_key(writer, "sp_step_log_overflow") ||
+        !write_optional_u64(writer, failure->has_sp_step_log,
+                            failure->sp_step_log_overflow ? 1u : 0u) ||
         !write_key(writer, "step") ||
         !write_optional_u64(writer, failure->has_pi_complete_probe,
                             (uint64_t)failure->pi_complete_step) ||

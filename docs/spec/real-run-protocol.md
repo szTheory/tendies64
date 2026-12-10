@@ -100,11 +100,20 @@ ordered-trace diagnostic adds the allowed-but-optional keys `step_log`,
 `step_log_overflow`, and `pi_range_read_count`: `step_log` is a bounded
 printable-ASCII string of `TICK|KIND|ADDR|VAL|FROM|TO` entries joined by `;`
 (at most 2048 bytes), `step_log_overflow` is `0` or `1`, and
-`pi_range_read_count` is a u64 decimal string. A report that omits any additive
-key is accepted; when `step_log` is present, `step_log_overflow` and
-`pi_range_read_count` must also be present. Objects still reject unknown keys
-or missing required keys. The record is bounded by the same 8192-byte report
-limit.
+`pi_range_read_count` is a u64 decimal string. The additive ordered SP-trace
+diagnostic adds the allowed-but-optional keys `sp_step_log`,
+`sp_step_log_overflow`, and `sp_range_read_count` inside the same `dma` object:
+`sp_step_log` is a bounded printable-ASCII string of six-field
+`TICK|KIND|ADDR|VAL|0|0` entries joined by `;` (at most 1536 bytes), matching the
+PI writer shape with zero from/to fields. The kinds are `w`/`R` for SP register
+writes/reads, `i`/`c`/`p`/`x` for SP issue/complete/promote/drop, and `r` for an
+SP refusal carrying the register offset as ADDR and the refusal status as VAL.
+`sp_step_log_overflow` is `0` or `1`, and `sp_range_read_count` is a u64 decimal
+string. A report that omits any additive key is accepted; when `sp_step_log` is
+present, `sp_step_log_overflow` and `sp_range_read_count` must also be present,
+and the log must contain only printable ASCII (0x20..0x7e). Objects still reject
+unknown keys or missing required keys. The record is bounded by the same
+8192-byte report limit.
 
 The observer records the earliest known mismatch and never replaces it with a
 later event. It includes CPU retirement, Cause/EPC, bus read/write, and PI

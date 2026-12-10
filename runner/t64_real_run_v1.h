@@ -16,6 +16,7 @@
 #define T64_REAL_RUN_V1_OPCODE_SIZE 9u
 #define T64_REAL_RUN_V1_MAX_LOG_BYTES 4096u
 #define T64_REAL_RUN_V1_STEP_LOG_SIZE 2048u
+#define T64_REAL_RUN_V1_SP_STEP_LOG_SIZE 1536u
 #define T64_REAL_RUN_V1_MAX_DMA_BYTES (64u * 1024u * 1024u)
 #define T64_REAL_RUN_V1_GUEST_TICKS UINT64_C(600000)
 #define T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP UINT64_C(4000000)
@@ -157,6 +158,18 @@ typedef struct {
   char step_log[T64_REAL_RUN_V1_STEP_LOG_SIZE];
   bool step_log_overflow;
   uint64_t pi_range_read_count;
+  /* Additive ordered SP register/DMA-event log for the unreleased Phase 17 v1
+   * protocol, recorded inside the existing dma object. It is the bounded,
+   * tick-ordered counterpart of step_log for the SP register file: 'w'/'R'
+   * are SP register writes/reads, 'i'/'c'/'p'/'x' are SP issue/complete/
+   * promote/drop, and 'r' is a refusal carrying the register offset as ADDR
+   * and the refusal status as VAL. The two companion keys travel with the
+   * log; all three are absent on earlier failure kinds and pre-extension
+   * reports. */
+  bool has_sp_step_log;
+  char sp_step_log[T64_REAL_RUN_V1_SP_STEP_LOG_SIZE];
+  bool sp_step_log_overflow;
+  uint64_t sp_range_read_count;
 } t64_real_run_v1_first_failure;
 
 /* The machine's authoritative terminal stop, as recorded in the additive

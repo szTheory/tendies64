@@ -22,6 +22,14 @@
 #define TRANSFER_SHA \
   "8fb676da73ed25c97a250ee7fdc1c20f1d89ca6ee400220fbabdae16dd030cd0"
 
+/* The additive ordered SP register/DMA trace, in the observer's wire shape:
+ * TICK|KIND|ADDR|VAL|0|0 entries joined by ';'. */
+#define SP_TRACE_LOG                                                          \
+  "1116461|w|04040000|a4001000|0|0;1116463|w|04040004|003f8000|0|0;"          \
+  "1116466|w|0404000c|0001f3ff|0|0;1116466|i|00000000|0000000a|0|0;"          \
+  "1116472|w|04040000|a4000010|0|0;1116475|w|04040004|00802000|0|0;"          \
+  "1116477|r|00000008|00000013|0|0"
+
 /* The additive core_stop object, in canonical key order. */
 #define CORE_STOP_JSON                                                        \
   "\"core_stop\":{\"opcode\":\"00000000\",\"pc\":\"ffffffffb0001058\","      \
@@ -491,6 +499,10 @@ int main(void) {
                  "4|i|00000000|00000063|2|3;5|w|0460000c|00000487|3|4");
     failure->step_log_overflow = false;
     failure->pi_range_read_count = 2u;
+    failure->has_sp_step_log = true;
+    (void)strcpy(failure->sp_step_log, SP_TRACE_LOG);
+    failure->sp_step_log_overflow = false;
+    failure->sp_range_read_count = 2u;
 
     failed_report = pass_report;
     failed_report.progress_known = true;
@@ -530,6 +542,11 @@ int main(void) {
                     0 &&
                 !child.guest.first_failure.step_log_overflow &&
                 child.guest.first_failure.pi_range_read_count == 2u &&
+                child.guest.first_failure.has_sp_step_log &&
+                strcmp(child.guest.first_failure.sp_step_log,
+                       SP_TRACE_LOG) == 0 &&
+                !child.guest.first_failure.sp_step_log_overflow &&
+                child.guest.first_failure.sp_range_read_count == 2u &&
                 child.guest.stop_kind == T64_REAL_RUN_V1_STOP_UNSUPPORTED);
     }
     check("supervisor binds first failure to the companion child",
@@ -557,6 +574,11 @@ int main(void) {
                   0 &&
               !report.guest.first_failure.step_log_overflow &&
               report.guest.first_failure.pi_range_read_count == 2u &&
+              report.guest.first_failure.has_sp_step_log &&
+              strcmp(report.guest.first_failure.sp_step_log,
+                     SP_TRACE_LOG) == 0 &&
+              !report.guest.first_failure.sp_step_log_overflow &&
+              report.guest.first_failure.sp_range_read_count == 2u &&
               report.host_status == T64_REAL_RUN_V1_HOST_OK &&
               report.verdict == T64_REAL_RUN_V1_VERDICT_FAIL);
     check("pass cannot carry a first-failure record",
@@ -597,6 +619,121 @@ int main(void) {
               !t64_real_run_v1_read_child(
                   (const uint8_t *)mutated, mutated_length, &expected,
                   &child));
+
+    /* Test C: an SP trace requires both companions and printable content. */
+    check("rejects an SP trace without its overflow companion",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "\"sp_step_log_overflow\":\"0\",", "", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+    check("rejects an SP trace without its read-count companion",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "\"sp_range_read_count\":\"2\",", "", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+    check("rejects SP companions without the log",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "\"sp_step_log\":\"" SP_TRACE_LOG "\",", "", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+    check("rejects an SP log overflow other than 0 or 1",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "\"sp_step_log_overflow\":\"0\"",
+                       "\"sp_step_log_overflow\":\"2\"", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+    check("rejects a non-printable byte in the SP log",
+          replace_once(failed_child_bytes, failed_child_length, "1116461",
+                       "111646\x7f", mutated, sizeof mutated,
+                       &mutated_length) &&
+              !t64_real_run_v1_read_child(
+                  (const uint8_t *)mutated, mutated_length, &expected,
+                  &child));
+
+    /* Test D: the outer-to-child bind covers all three SP values, so an
+     * altered trace cannot cross the layer boundary. */
+    check("rejects a child SP log that differs from the outer",
+          replace_once(failed_child_bytes, failed_child_length, "1116461",
+                       "1116462", mutated, sizeof mutated,
+                       &mutated_length) &&
+              !t64_real_run_v1_read(
+                  (const uint8_t *)failed_outer_bytes, failed_outer_length,
+                  &expected, (const uint8_t *)mutated, mutated_length,
+                  empty_capture, 0u, &report));
+    check("rejects a child SP overflow that differs from the outer",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "\"sp_step_log_overflow\":\"0\"",
+                       "\"sp_step_log_overflow\":\"1\"", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read(
+                  (const uint8_t *)failed_outer_bytes, failed_outer_length,
+                  &expected, (const uint8_t *)mutated, mutated_length,
+                  empty_capture, 0u, &report));
+    check("rejects a child SP read count that differs from the outer",
+          replace_once(failed_child_bytes, failed_child_length,
+                       "\"sp_range_read_count\":\"2\"",
+                       "\"sp_range_read_count\":\"3\"", mutated,
+                       sizeof mutated, &mutated_length) &&
+              !t64_real_run_v1_read(
+                  (const uint8_t *)failed_outer_bytes, failed_outer_length,
+                  &expected, (const uint8_t *)mutated, mutated_length,
+                  empty_capture, 0u, &report));
+
+    /* Test E: a full PI step log and a full SP step log still fit the bounded
+     * report and round-trip. */
+    {
+      t64_real_run_v1_child big = failed_child;
+      size_t big_length = 0u;
+      memset(big.guest.first_failure.step_log, 'a',
+             T64_REAL_RUN_V1_STEP_LOG_SIZE - 1u);
+      big.guest.first_failure.step_log[T64_REAL_RUN_V1_STEP_LOG_SIZE - 1u] =
+          '\0';
+      memset(big.guest.first_failure.sp_step_log, 'b',
+             T64_REAL_RUN_V1_SP_STEP_LOG_SIZE - 1u);
+      big.guest.first_failure
+          .sp_step_log[T64_REAL_RUN_V1_SP_STEP_LOG_SIZE - 1u] = '\0';
+      big.guest.first_failure.step_log_overflow = false;
+      big.guest.first_failure.sp_step_log_overflow = false;
+      check("bounds a full PI log and a full SP log within the report",
+            t64_real_run_v1_write_child(&big, &expected, output,
+                                         sizeof output, &big_length) &&
+                t64_real_run_v1_read_child((const uint8_t *)output,
+                                            big_length, &expected, &child) &&
+                child.guest.first_failure.has_sp_step_log &&
+                strlen(child.guest.first_failure.step_log) ==
+                    T64_REAL_RUN_V1_STEP_LOG_SIZE - 1u &&
+                strlen(child.guest.first_failure.sp_step_log) ==
+                    T64_REAL_RUN_V1_SP_STEP_LOG_SIZE - 1u);
+    }
+  }
+  {
+    /* The additive ordered SP trace is allowed-but-optional inside the dma
+     * diagnostic. This literal is canonical JSON (sorted dma keys) carrying
+     * the three companion keys together; before the extension the reader
+     * rejects sp_* as unknown dma keys. */
+    static const char sp_child[] =
+        "{\"guest\":{\"completion\":null,\"first_failure\":{\"bus\":null,"
+        "\"cause\":null,\"dma\":{\"cart_address\":\"1048576\","
+        "\"dram_address\":\"0\",\"length_register\":\"1159\","
+        "\"sp_range_read_count\":\"2\",\"sp_step_log\":\"" SP_TRACE_LOG "\","
+        "\"sp_step_log_overflow\":\"0\"},\"epc\":null,"
+        "\"kind\":\"stage2-dma-mismatch\",\"opcode\":null,\"pc\":null,"
+        "\"tick\":\"5\"},\"log_bytes\":\"0\",\"log_sha256\":\"" EMPTY_SHA
+        "\",\"stop_kind\":\"unsupported\"},\"guest_bound\":\"600000\","
+        "\"identity\":" ID_JSON ",\"progress\":{\"guest_ticks\":\"5\","
+        "\"milestones\":[],\"retired\":\"3\",\"trace_lost\":false},"
+        "\"schema\":\"t64.real-run-child\",\"schema_version\":1}\n";
+    check("accepts an ordered SP trace inside the dma diagnostic",
+          t64_real_run_v1_read_child((const uint8_t *)sp_child,
+                                     sizeof sp_child - 1u, &expected, &child));
   }
   {
     /* The preserved attempt-04 envelope's dma object carries exactly the three
@@ -619,6 +756,7 @@ int main(void) {
               sizeof legacy_dma_child - 1u, &expected, &child) &&
               !child.guest.first_failure.has_pi_complete_probe &&
               !child.guest.first_failure.has_step_log &&
+              !child.guest.first_failure.has_sp_step_log &&
               !child.guest.has_core_stop &&
               child.guest.first_failure.dma_length_register ==
                   UINT32_C(0x00000487));
