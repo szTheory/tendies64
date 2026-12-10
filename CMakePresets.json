@@ -23,6 +23,19 @@
         "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined"
       }
+    },
+    {
+      "name": "asan-phase18",
+      "description": "AddressSanitizer and UBSan changed-path subset with the Phase 17 local observer compiled; not part of the gate",
+      "inherits": "gate",
+      "binaryDir": "${sourceDir}/build/asan-phase18",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "T64_WERROR": "ON",
+        "T64_ENABLE_PHASE17_LOCAL": "ON",
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined"
+      }
     }
   ],
   "buildPresets": [
