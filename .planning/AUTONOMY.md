@@ -481,6 +481,11 @@ blocking unrelated authorized work.
 - The release channel remains an explicit project decision. Research and local
   implementation continue while it is open; after the owner resolves it, follow
   the release policy above without per-release prompts.
+  - Resolved by the owner on 2026-12-10: the release channel is **GitHub
+    prereleases**. Public prerelease tags and releases are authorized without a
+    new approval each time once the exact artifact passes the rights, PII,
+    provenance, test and CI gates; stable tags and releases remain owner-gated.
+    See `.planning/decisions/2026-12-10-steam-deck-release.md`.
 - Resolved by the owner on 2026-11-09: the project license is Apache-2.0, and
   the repository is public under the szTheory GitHub account (creation and first
   push authorized). Routine pushes to it proceed without new approval. The
@@ -615,7 +620,7 @@ At every `/gsd-new-milestone`, without being asked: (1) clean up first (consume 
 | `gaps_found` after verification | One automatic fix plan and re-verify; then record as tech debt and continue unless it is a must-have |
 | `human_needed` (visual or physical check) | Record as a non-blocking owner-attested item; never stop the run; never a must-have |
 | Milestone audit `tech_debt` | Accept, list in the audit and RETROSPECTIVE, continue to complete and cleanup |
-| Git tag creation | Never (`git.create_tag` is false; D6) |
+| Git tag creation | Prerelease tags only, per the owner's 2026-12-10 GitHub-prerelease decision; stable tags/releases remain owner-gated (`git.create_tag` is false) |
 | Oracle-request identity rebind | Not approved for v1.3. Avoid the pinned inputs; if one change is unavoidable, defer that item, continue independent work and batch the question |
 | "Research before planning?" or missing CONTEXT.md | Research first; run the fan-out discussion, write CONTEXT.md, take the synthesized recommendation |
 | AI-SPEC, API-coverage or UI prompts | Skip ("AI" here means Audio Interface) |
