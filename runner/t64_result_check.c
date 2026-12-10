@@ -2103,7 +2103,7 @@ static int real_run_report_valid_flag(const uint8_t *bytes, size_t length,
 
 static int cmd_real_run_v1(const char *report_path, const char *child_path,
                            const char *capture_path, bool diagnostic,
-                           uint64_t bound) {
+                           bool long_form, uint64_t bound) {
   t64_real_run_v1_expected expected;
   t64_real_run_v1_report parsed;
   uint8_t *report = NULL;
@@ -2116,12 +2116,15 @@ static int cmd_real_run_v1(const char *report_path, const char *child_path,
   int valid;
 #ifdef T64_PHASE17_TESTING
   (void)diagnostic;
+  (void)long_form;
   (void)bound;
   if (!t64_phase17_test_expected_init(&expected) ||
 #else
-  if ((diagnostic
-           ? !t64_phase17_expected_init_diagnostic(&expected, bound)
-           : !t64_phase17_expected_init(&expected)) ||
+  if ((long_form
+           ? !t64_phase18_expected_init_longform(&expected)
+           : diagnostic
+                 ? !t64_phase17_expected_init_diagnostic(&expected, bound)
+                 : !t64_phase17_expected_init(&expected)) ||
 #endif
       !load_input(report_path, T64_REAL_RUN_V1_MAX_BYTES, &report,
                   &report_length)) {
@@ -2195,17 +2198,26 @@ int main(int argc, char **argv) {
   }
 #ifdef T64_ENABLE_PHASE17_LOCAL
   if (strcmp(argv[1], "real-run") == 0 && argc == 3 && argv[2][0] != '-') {
-    return cmd_real_run_v1(argv[2], NULL, NULL, false, 0u);
+    return cmd_real_run_v1(argv[2], NULL, NULL, false, false, 0u);
   }
   if (strcmp(argv[1], "real-run") == 0 && argc == 5 && argv[2][0] != '-' &&
       argv[3][0] != '-' && argv[4][0] != '-') {
-    return cmd_real_run_v1(argv[2], argv[3], argv[4], false, 0u);
+    return cmd_real_run_v1(argv[2], argv[3], argv[4], false, false, 0u);
+  }
+  if (strcmp(argv[1], "real-run") == 0 && argc == 4 &&
+      strcmp(argv[2], "--qualifying-long-form") == 0 && argv[3][0] != '-') {
+    return cmd_real_run_v1(argv[3], NULL, NULL, false, true, 0u);
+  }
+  if (strcmp(argv[1], "real-run") == 0 && argc == 6 &&
+      strcmp(argv[2], "--qualifying-long-form") == 0 && argv[3][0] != '-' &&
+      argv[4][0] != '-' && argv[5][0] != '-') {
+    return cmd_real_run_v1(argv[3], argv[4], argv[5], false, true, 0u);
   }
   if (strcmp(argv[1], "real-run") == 0 && argc == 5 &&
       strcmp(argv[2], "--diagnostic") == 0 && argv[4][0] != '-') {
     uint64_t bound = 0u;
     if (real_run_parse_bound(argv[3], &bound)) {
-      return cmd_real_run_v1(argv[4], NULL, NULL, true, bound);
+      return cmd_real_run_v1(argv[4], NULL, NULL, true, false, bound);
     }
     return usage();
   }
@@ -2214,7 +2226,7 @@ int main(int argc, char **argv) {
       argv[5][0] != '-' && argv[6][0] != '-') {
     uint64_t bound = 0u;
     if (real_run_parse_bound(argv[3], &bound)) {
-      return cmd_real_run_v1(argv[4], argv[5], argv[6], true, bound);
+      return cmd_real_run_v1(argv[4], argv[5], argv[6], true, false, bound);
     }
     return usage();
   }

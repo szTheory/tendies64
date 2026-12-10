@@ -539,6 +539,8 @@ typedef struct {
   int real_run_v1;
   int diagnostic;
   int seen_diagnostic;
+  int long_form;
+  int seen_long_form;
 #ifdef T64_PHASE17_TESTING
   int real_run_v1_test;
 #endif
@@ -814,6 +816,16 @@ static int parse_args(int argc, char **argv, sup_args *a) {
       i++;
       continue;
     }
+    if (strcmp(argv[i], "--qualifying-long-form") == 0) {
+      if (a->seen_long_form) {
+        bad = 1;
+        break;
+      }
+      a->seen_long_form = 1;
+      a->long_form = 1;
+      i++;
+      continue;
+    }
 #endif
 #ifdef T64_PHASE17_TESTING
     if (strcmp(argv[i], "--real-run-v1-test") == 0) {
@@ -1070,8 +1082,10 @@ static int parse_args(int argc, char **argv, sup_args *a) {
       bad = 1;
     }
     if (!bad && a->diagnostic && !a->real_run_v1) bad = 1;
+    if (!bad && a->long_form && (!a->real_run_v1 || a->diagnostic)) bad = 1;
 #ifdef T64_PHASE17_TESTING
     if (!bad && a->diagnostic && a->real_run_v1_test) bad = 1;
+    if (!bad && a->long_form && a->real_run_v1_test) bad = 1;
 #endif
 #ifdef T64_ENABLE_PHASE17_LOCAL
     if (!bad && a->real_run_v1) {
@@ -1094,8 +1108,10 @@ static int parse_args(int argc, char **argv, sup_args *a) {
       {
         bad_binding = a->profile == NULL ||
             strcmp(a->profile, T64_PHASE17_RUN_PROFILE_ID) != 0 ||
-            (!a->diagnostic && a->bound != T64_REAL_RUN_V1_GUEST_TICKS) ||
-            (a->diagnostic &&
+            (a->long_form && a->bound != T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM) ||
+            (!a->long_form && !a->diagnostic &&
+             a->bound != T64_REAL_RUN_V1_GUEST_TICKS) ||
+            (!a->long_form && a->diagnostic &&
              (a->bound <= T64_REAL_RUN_V1_GUEST_TICKS ||
               a->bound > T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP)) ||
             a->wall_ms != T64_REAL_RUN_V1_WALL_MS ||
@@ -1381,14 +1397,19 @@ static int real_checker_accepts(char *checker, char *report) {
 
 #ifdef T64_ENABLE_PHASE17_LOCAL
 static int real_phase17_expected_init(t64_real_run_v1_expected *expected,
-                                      int diagnostic, uint64_t bound) {
+                                      int diagnostic, int long_form,
+                                      uint64_t bound) {
 #ifdef T64_PHASE17_TESTING
-  /* --diagnostic is refused in test mode, so the authored binding is the
-   * only expected contract this target builds. */
+  /* --diagnostic and --qualifying-long-form are refused in test mode, so the
+   * authored binding is the only expected contract this target builds. */
   (void)diagnostic;
+  (void)long_form;
   (void)bound;
   return t64_phase17_test_expected_init(expected) ? 1 : 0;
 #else
+  if (long_form) {
+    return t64_phase18_expected_init_longform(expected) ? 1 : 0;
+  }
   if (diagnostic && bound > 0u) {
     return t64_phase17_expected_init_diagnostic(expected, bound) ? 1 : 0;
   }
@@ -1905,12 +1926,14 @@ static int real_v1_write_outer(const char *path,
 
 static int real_v1_checker_accepts(char *checker, char *report,
                                    char *child, char *capture,
-                                   int diagnostic, uint64_t bound) {
+                                   int diagnostic, int long_form,
+                                   uint64_t bound) {
   pid_t pid = fork();
   int status = 0;
   if (pid == 0) {
     char result_mode[] = "real-run";
     char option_diagnostic[] = "--diagnostic";
+    char option_long_form[] = "--qualifying-long-form";
     char bound_text[24];
     if (diagnostic) {
       char *const args[] = {checker,      result_mode, option_diagnostic,
@@ -1920,6 +1943,18 @@ static int real_v1_checker_accepts(char *checker, char *report,
       (void)snprintf(bound_text, sizeof bound_text, "%llu",
                      (unsigned long long)bound);
       null_fd = open("/dev/null", O_WRONLY);
+      if (null_fd >= 0) {
+        (void)dup2(null_fd, STDOUT_FILENO);
+        (void)dup2(null_fd, STDERR_FILENO);
+      }
+      execv(checker, args);
+      _exit(127);
+    }
+    if (long_form) {
+      char *const args[] = {checker,    result_mode, option_long_form,
+                            report,     child,       capture,
+                            NULL};
+      int null_fd = open("/dev/null", O_WRONLY);
       if (null_fd >= 0) {
         (void)dup2(null_fd, STDOUT_FILENO);
         (void)dup2(null_fd, STDERR_FILENO);
@@ -1955,7 +1990,8 @@ static int real_v1_write_refusal(const sup_args *args, const char *path) {
   size_t length = 0u;
   memset(&report, 0, sizeof report);
   if (path == NULL || args == NULL ||
-      !real_phase17_expected_init(&expected, args->diagnostic, args->bound)) {
+      !real_phase17_expected_init(&expected, args->diagnostic,
+                                  args->long_form, args->bound)) {
     fprintf(stderr, "phase17 refusal: unavailable expected build identity\n");
     return -1;
   }
@@ -2093,7 +2129,8 @@ static int real_phase17_supervise(const sup_args *args,
   memset(&child, 0, sizeof child);
   if (args == NULL || args->result == NULL || args->meta == NULL ||
       args->work_dir == NULL ||
-      !real_phase17_expected_init(&expected, args->diagnostic, args->bound)) {
+      !real_phase17_expected_init(&expected, args->diagnostic,
+                                  args->long_form, args->bound)) {
     return 1;
   }
   {
@@ -2207,6 +2244,7 @@ static int real_phase17_supervise(const sup_args *args,
     char option_ticks[] = "--guest-ticks";
     char option_v1[] = "--real-run-v1";
     char option_diagnostic[] = "--diagnostic";
+    char option_long_form[] = "--qualifying-long-form";
 #ifdef T64_PHASE17_TESTING
     char option_test_v1[] = "--real-run-v1-test";
 #endif
@@ -2232,6 +2270,10 @@ static int real_phase17_supervise(const sup_args *args,
     child_args[argi++] = option_one;
     if (args->diagnostic) {
       child_args[argi++] = option_diagnostic;
+      child_args[argi++] = option_one;
+    }
+    if (args->long_form) {
+      child_args[argi++] = option_long_form;
       child_args[argi++] = option_one;
     }
     child_args[argi] = NULL;
@@ -2381,7 +2423,7 @@ static int real_phase17_supervise(const sup_args *args,
                           capture_valid ? capture_length : 0u) != 0 ||
       !real_v1_checker_accepts(checker_path, result_path_text,
                                ws.report, ws.capture, args->diagnostic,
-                               args->bound)) {
+                               args->long_form, args->bound)) {
     real_v1_report_init(&report, &expected);
     report.host_status = T64_REAL_RUN_V1_HOST_INVALID_REPORT;
     real_v1_report_clear_guest(&report, capture_valid ? capture : NULL,
@@ -2391,7 +2433,7 @@ static int real_phase17_supervise(const sup_args *args,
                             capture_valid ? capture_length : 0u) == 0 &&
         real_v1_checker_accepts(checker_path, result_path_text,
                                 ws.report, ws.capture, args->diagnostic,
-                                args->bound)) {
+                                args->long_form, args->bound)) {
       exit_code = 1;
     }
   } else {
@@ -2644,6 +2686,8 @@ static int real_run_mode(const sup_args *args, const char *self_path) {
   }
 #endif
   if (!args->diagnostic &&
+      !(args->long_form &&
+        args->bound == T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM) &&
       args->bound > t64_real_fixture_tick_cap(fixture_identity)) {
     /* The per-row cap is checked only after the fixture is identified: the
      * parse-time bound is the ceiling, and only a named long row may use it.

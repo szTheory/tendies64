@@ -2444,7 +2444,8 @@ static void phase17_empty_child(t64_real_run_v1_child *child,
 
 static int run_phase17_v1(int fixture_fd, int input_fd,
                           const char *requested_profile,
-                          uint64_t guest_ticks, bool diagnostic) {
+                          uint64_t guest_ticks, bool diagnostic,
+                          bool long_form) {
   static const t64_host_allocator allocator =
       T64_HOST_ALLOCATOR_INIT(allocator_allocate, allocator_release, NULL);
   t64_real_run_v1_expected expected;
@@ -2473,9 +2474,11 @@ static int run_phase17_v1(int fixture_fd, int input_fd,
   char profile_sha[T64_SHA256_HEX_SIZE];
   char boot_policy_sha[T64_SHA256_HEX_SIZE];
 
-  if (diagnostic
-          ? !t64_phase17_expected_init_diagnostic(&expected, guest_ticks)
-          : !t64_phase17_expected_init(&expected)) {
+  if (long_form
+          ? !t64_phase18_expected_init_longform(&expected)
+          : diagnostic
+                ? !t64_phase17_expected_init_diagnostic(&expected, guest_ticks)
+                : !t64_phase17_expected_init(&expected)) {
     return 2;
   }
   phase17_empty_child(&child, &expected);
@@ -2681,6 +2684,7 @@ int main(int argc, char **argv) {
 #ifdef T64_ENABLE_PHASE17_LOCAL
   bool seen_phase17_v1 = false;
   bool seen_diagnostic = false;
+  bool seen_long_form = false;
 #endif
 #ifdef T64_REAL_RUNNER_TESTING
   bool seen_advance_step = false;
@@ -2700,6 +2704,9 @@ int main(int argc, char **argv) {
     } else if (strcmp(option, "--diagnostic") == 0 && !seen_diagnostic &&
                strcmp(value, "1") == 0) {
       seen_diagnostic = true;
+    } else if (strcmp(option, "--qualifying-long-form") == 0 &&
+               !seen_long_form && strcmp(value, "1") == 0) {
+      seen_long_form = true;
     } else
 #endif
     if (strcmp(option, "--fixture-fd") == 0 && !seen_fixture &&
@@ -2813,12 +2820,17 @@ int main(int argc, char **argv) {
   if (seen_diagnostic && !seen_phase17_v1) {
     return emit_prelaunch("usage", "not-started", guest_ticks, 2);
   }
+  if (seen_long_form && (!seen_phase17_v1 || seen_diagnostic)) {
+    return emit_prelaunch("usage", "not-started", guest_ticks, 2);
+  }
   if (seen_phase17_v1) {
     t64_real_run_v1_expected expected;
     t64_real_run_v1_child refused;
-    if (seen_diagnostic
-            ? !t64_phase17_expected_init_diagnostic(&expected, guest_ticks)
-            : !t64_phase17_expected_init(&expected)) {
+    if (seen_long_form
+            ? !t64_phase18_expected_init_longform(&expected)
+            : seen_diagnostic
+                  ? !t64_phase17_expected_init_diagnostic(&expected, guest_ticks)
+                  : !t64_phase17_expected_init(&expected)) {
       return 2;
     }
     if (guest_ticks != expected.guest_bound ||
@@ -2834,7 +2846,7 @@ int main(int argc, char **argv) {
       return phase17_write_child(&refused, &expected) ? 0 : 2;
     }
     return run_phase17_v1(fixture_fd, input_fd, profile_id, guest_ticks,
-                          seen_diagnostic);
+                          seen_diagnostic, seen_long_form);
   }
 #endif
   if ((seen_raw_capture_max_bytes && !seen_raw_capture_dir) ||
