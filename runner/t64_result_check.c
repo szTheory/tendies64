@@ -2166,6 +2166,7 @@ invalid:
 }
 #endif
 
+#ifdef T64_ENABLE_PHASE17_LOCAL
 static int real_run_parse_bound(const char *text, uint64_t *out) {
   char *end = NULL;
   unsigned long long value;
@@ -2180,6 +2181,7 @@ static int real_run_parse_bound(const char *text, uint64_t *out) {
   *out = (uint64_t)value;
   return 1;
 }
+#endif
 
 int main(int argc, char **argv) {
   if (argc < 2) {
