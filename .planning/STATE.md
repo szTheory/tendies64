@@ -162,15 +162,16 @@ Resume file: None
 
 **Pushed and clean as of 2026-12-10.** `origin/main` = `15379e6`. PII scans (tree/history/range) are
 0. The build tree was rebuilt after an accidental deletion and every artifact is hash-verified.
-Gate now enumerates 454 tests; four pre-existing guard-inventory failures remain.
+Gate now enumerates 454 tests and is fully green: 454/454 pass, `sh scripts/gate.sh` PASS.
 
 ### Ordered next steps to close v1.4
 
-1. **Fix the four gate failures** (mechanical; guard inventories lag legitimate Phase 17 additions):
-   `repo.rsp-no-hle` (SP function inventory changed by 17-27), `repo.si-membership-sites` (adds
-   `is_phase17_profile`), `harness.phase09-qualification` and `harness.audio-qualification`
-   (unresolved `t64_phase17_observe.h`, `t64_real_run_v1.h`, `t64_phase17_run_v1_pins.h` in the
-   runner build inputs). Target: `sh scripts/gate.sh` fully green.
+1. ~~**Fix the four gate failures.**~~ **Done (2026-12-10).** `repo.rsp-no-hle` refreshed the seven
+   Phase 17 bus/SP body pins and registered `phase17_zero_read_transfer` (plus nine mutation
+   controls); `repo.si-membership-sites` regenerated with the `is_phase17_profile` row;
+   `harness.phase09-qualification` now reads the conditional `list(APPEND T64_RUNNER_BUILD_INPUTS)`
+   block; `harness.audio-qualification` drops the `T64_ENABLE_PHASE17_LOCAL` guarded includes the
+   gcc13 closure never defines. Full gate green (454/454).
 2. **Run attempt 12** (plan 17-28) with the 17-27 zero-read fix. Expect the guest to pass the SP
    DMEM clear, finish stage3, and reach the ELF entry, printing `tendies64 libdragon 21\n` and the
    code-13 completion. Record whatever actually happens.
