@@ -108,7 +108,11 @@ diagnostic adds the allowed-but-optional keys `sp_step_log`,
 PI writer shape with zero from/to fields. The kinds are `w`/`R` for SP register
 writes/reads, `i`/`c`/`p`/`x` for SP issue/complete/promote/drop, and `r` for an
 SP refusal carrying the register offset as ADDR and the refusal status as VAL.
-`sp_step_log_overflow` is `0` or `1`, and `sp_range_read_count` is a u64 decimal
+The log is a bounded tail: when it is full, older entries are dropped so the
+newest entries survive. `sp_range_read_count` counts every SP-range read,
+`sp_step_log` records only the first such read, and `sp_step_log_overflow` is
+`0` or `1`, `1` when one or more older entries were dropped to retain the tail
+of the log. `sp_range_read_count` is a u64 decimal
 string. A report that omits any additive key is accepted; when `sp_step_log` is
 present, `sp_step_log_overflow` and `sp_range_read_count` must also be present,
 and the log must contain only printable ASCII (0x20..0x7e). Objects still reject

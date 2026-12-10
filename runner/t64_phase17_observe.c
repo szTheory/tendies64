@@ -100,19 +100,42 @@ static void step_log_add(t64_phase17_observer *observer, uint64_t tick,
   observer->step_log[observer->step_log_length] = '\0';
 }
 
+/* Drop the oldest entry from the bounded SP step-event log: the bytes through
+ * the first ';', or the whole buffer when no ';' remains. The remainder moves
+ * down, the length shrinks by the removed span, the buffer stays
+ * NUL-terminated, and both the drop counter and the overflow flag record the
+ * loss. */
+static void sp_step_log_drop_oldest(t64_phase17_observer *observer) {
+  const char *separator;
+  size_t span;
+  if (observer == NULL || observer->sp_step_log_length == 0u) return;
+  separator = memchr(observer->sp_step_log, ';',
+                     observer->sp_step_log_length);
+  span = separator != NULL
+             ? (size_t)(separator - observer->sp_step_log) + 1u
+             : observer->sp_step_log_length;
+  memmove(observer->sp_step_log, observer->sp_step_log + span,
+          observer->sp_step_log_length - span);
+  observer->sp_step_log_length -= span;
+  observer->sp_step_log[observer->sp_step_log_length] = '\0';
+  observer->sp_step_log_drop_count++;
+  observer->sp_step_log_overflow = true;
+}
+
 /* Append one printable-ASCII entry to the bounded ordered SP step-event log.
  * The entry shape matches step_log_add, but the from/to fields are always
  * zero. KIND is 'w'/'R' (SP register write/read), 'i'/'c'/'p'/'x' (SP issue/
  * complete/promote/drop), or 'r' (SP refusal; ADDR is the register offset and
- * VAL is the refusal status). Entries are joined by ';'. When the next entry
- * would exceed the buffer, the overflow marker is set and appending stops;
- * the buffer stays NUL-terminated. */
+ * VAL is the refusal status). Entries are joined by ';'. The log is a bounded
+ * tail: when the entry plus separator does not fit, the oldest entries are
+ * dropped (and counted) until it does, so the newest entries always survive.
+ * The buffer stays NUL-terminated within its capacity. */
 static void sp_step_log_add(t64_phase17_observer *observer, uint64_t tick,
                             char kind, uint32_t address, uint32_t value) {
   char entry[96];
   int entry_length;
   size_t separator;
-  if (observer == NULL || observer->sp_step_log_overflow) return;
+  if (observer == NULL) return;
   entry_length = snprintf(entry, sizeof entry,
                           "%" PRIu64 "|%c|%08" PRIx32 "|%08" PRIx32 "|0|0",
                           tick, kind, address, value);
@@ -121,10 +144,16 @@ static void sp_step_log_add(t64_phase17_observer *observer, uint64_t tick,
     return;
   }
   separator = observer->sp_step_log_length > 0u ? 1u : 0u;
-  if (observer->sp_step_log_length + separator + (size_t)entry_length >=
-      T64_REAL_RUN_V1_SP_STEP_LOG_SIZE) {
-    observer->sp_step_log_overflow = true;
-    return;
+  while (observer->sp_step_log_length + separator + (size_t)entry_length >=
+         T64_REAL_RUN_V1_SP_STEP_LOG_SIZE) {
+    if (observer->sp_step_log_length == 0u) {
+      /* A single entry cannot fit even in an empty buffer: record the loss
+       * and return without corrupting the buffer. */
+      observer->sp_step_log_overflow = true;
+      return;
+    }
+    sp_step_log_drop_oldest(observer);
+    separator = observer->sp_step_log_length > 0u ? 1u : 0u;
   }
   if (separator != 0u) {
     observer->sp_step_log[observer->sp_step_log_length++] = ';';
@@ -577,9 +606,14 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     if ((read_address >= UINT32_C(0x04040000) &&
          read_address < UINT32_C(0x04040020)) ||
         read_address == UINT32_C(0x04080000)) {
+      const bool first_read = observer->sp_range_read_count == 0u;
       observer->sp_range_read_count++;
-      sp_step_log_add(observer, record->tick, 'R', read_address,
-                      (uint32_t)record->value);
+      /* Count every SP-range read, but log only the first: the boot polling
+       * would otherwise consume the bounded log before the terminal record. */
+      if (first_read) {
+        sp_step_log_add(observer, record->tick, 'R', read_address,
+                        (uint32_t)record->value);
+      }
     }
   }
   if (record->device == T64_TRACE_DEVICE_SP) {
