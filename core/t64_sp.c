@@ -41,7 +41,8 @@ static bool phase17_zero_read_transfer(const t64_machine *machine,
          is_phase17_profile(&machine->profile);
 }
 
-static bool dma_busy(const t64_sp_state *sp) {  return sp->active.valid || sp->pending.valid;
+static bool dma_busy(const t64_sp_state *sp) {
+  return sp->active.valid || sp->pending.valid;
 }
 
 static bool dma_full(const t64_sp_state *sp) {

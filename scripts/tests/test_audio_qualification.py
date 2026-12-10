@@ -703,12 +703,42 @@ class AudioQualificationTests(unittest.TestCase):
             line = next(item for item in script.splitlines() if item.startswith(name + "="))
             return re.findall(r"-I(\S+)", line)
 
+        def drop_phase17_local_blocks(text: str) -> str:
+            """Blank #ifdef T64_ENABLE_PHASE17_LOCAL regions before the scan.
+
+            The gcc13 closure compiles with only the fixed -D flags above, so it
+            never defines T64_ENABLE_PHASE17_LOCAL: a header included inside that
+            guard is inert there. Dropping the (possibly nested) block avoids a
+            false missing-include; every other conditional is left untouched.
+            """
+            out: list[str] = []
+            depth = 0
+            skipping = False
+            for line in text.splitlines():
+                stripped = line.strip()
+                if not skipping and stripped.startswith("#ifdef T64_ENABLE_PHASE17_LOCAL"):
+                    skipping = True
+                    depth = 1
+                    out.append("")
+                    continue
+                if skipping:
+                    if stripped.startswith("#if"):
+                        depth += 1
+                    elif stripped.startswith("#endif"):
+                        depth -= 1
+                        if depth == 0:
+                            skipping = False
+                    out.append("")
+                    continue
+                out.append(line)
+            return "\n".join(out)
+
         def unresolved(group_flags: dict[str, list[str]]) -> list[tuple[str, str]]:
             missing: list[tuple[str, str]] = []
             for source in sources:
                 group = ("test_flags" if source.startswith("core/tests/") else
                          "core_flags" if source.startswith("core/") else "runner_flags")
-                text = (ROOT / source).read_text(encoding="utf-8")
+                text = drop_phase17_local_blocks((ROOT / source).read_text(encoding="utf-8"))
                 for include in re.findall(r'^#include "([^"]+)"', text, re.MULTILINE):
                     candidates = [(ROOT / source).parent / include] + [
                         ROOT / directory / include for directory in group_flags[group]]

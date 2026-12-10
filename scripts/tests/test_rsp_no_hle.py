@@ -126,6 +126,15 @@ MUTATION_SEEDS = (
     "SRAM DMA LL-link invalidation call removed",
     "SI RD64B coverage invalidation call removed",
     "SI RD64B LL-link invalidation call removed",
+    "Phase 17 decode_region injected-effect mutation",
+    "Phase 17 t64_bus_write injected-effect mutation",
+    "Phase 17 t64_bus_write_masked injected-effect mutation",
+    "Phase 17 decode_descriptor injected-effect mutation",
+    "Phase 17 t64_sp_rsp_dma_preflight injected-effect mutation",
+    "Phase 17 t64_sp_rsp_dma_commit injected-effect mutation",
+    "Phase 17 t64_sp_complete injected-effect mutation",
+    "Phase 17 phase17_zero_read_transfer injected-effect mutation",
+    "Phase 17 PIF RAM branch removed from decode_region",
 )
 
 # Plan 09-03 pins: the bus bodies edited for the SI region and the two sources
@@ -1173,6 +1182,62 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
         "fetched-path review is required",
     )
     raster_path.write_text(original_raster, encoding="utf-8")
+    seeds_run += 1
+
+    # Plans 17-24 and 17-27: the Phase 17 PIF RAM window (bus) and the per-beat
+    # zero-read model (SP) carry refreshed pins. One injected statement in each
+    # refreshed body must still fail the checker naming that body, so a pin that
+    # silently stops tracking the body is caught.
+    phase17_bodies = (
+        ("core/t64_bus.c", "decode_region"),
+        ("core/t64_bus.c", "t64_bus_write"),
+        ("core/t64_bus.c", "t64_bus_write_masked"),
+        ("core/t64_sp.c", "decode_descriptor"),
+        ("core/t64_sp.c", "t64_sp_rsp_dma_preflight"),
+        ("core/t64_sp.c", "t64_sp_rsp_dma_commit"),
+        ("core/t64_sp.c", "t64_sp_complete"),
+        ("core/t64_sp.c", "phase17_zero_read_transfer"),
+    )
+    for relative, function_name in phase17_bodies:
+        path = source_root / relative
+        original = path.read_text(encoding="utf-8")
+        span = _function_definition_span(original, function_name)
+        if span is None:
+            raise AssertionError(f"Phase 17 {function_name} anchor no longer exists")
+        body_at = original.index("{", span[0]) + 1
+        path.write_text(
+            original[:body_at] + "\n  (void)0;\n" + original[body_at:],
+            encoding="utf-8",
+        )
+        _must_reject_naming(
+            f"Phase 17 {function_name} injected-effect mutation",
+            source_root,
+            f"{relative} :: {function_name}: executable body changed; "
+            "fetched-path review is required",
+        )
+        path.write_text(original, encoding="utf-8")
+        seeds_run += 1
+
+    # Removing the Phase 17 PIF RAM branch from decode_region leaves the
+    # pre-17-24 body, which no longer equals the refreshed pin.
+    pif_branch = (
+        "  if (address >= T64_PIF_RAM_BASE && address < T64_PIF_END &&\n"
+        "      is_phase17_profile(&machine->profile)) {\n"
+        "    return T64_BUS_REGION_PIF_RAM;\n"
+        "  }\n"
+    )
+    bus_path = source_root / "core" / "t64_bus.c"
+    original_bus = bus_path.read_text(encoding="utf-8")
+    if original_bus.count(pif_branch) != 1:
+        raise AssertionError("Phase 17 PIF RAM branch anchor is not unique")
+    bus_path.write_text(original_bus.replace(pif_branch, "", 1), encoding="utf-8")
+    _must_reject_naming(
+        "Phase 17 PIF RAM branch removed from decode_region",
+        source_root,
+        "core/t64_bus.c :: decode_region: executable body changed; "
+        "fetched-path review is required",
+    )
+    bus_path.write_text(original_bus, encoding="utf-8")
     seeds_run += 1
 
     missing_pipeline_source, missing_pipeline_build = _copy_clean_fixture(

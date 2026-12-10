@@ -58,6 +58,7 @@ core/t64_machine.c :: has_pinned_openipl3_profile_id :: has_rdp_vi_filter_v9_ai_
 core/t64_machine.c :: is_ai_family_profile :: is_ai_profile,is_si_profile
 core/t64_machine.c :: is_ai_profile :: descriptor_version,has_rdp_vi_filter_v9_ai_v1_profile_id
 core/t64_machine.c :: is_openipl3_profile :: descriptor_version
+core/t64_machine.c :: is_phase17_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_machine.c :: is_rdram_a_t1_profile :: descriptor_version
 core/t64_machine.c :: is_rdram_b_t1_profile :: descriptor_version,has_rdp_vi_filter_v9_ai_v1_profile_id,has_si_family_profile_id
 core/t64_machine.c :: is_rsp_functional_profile :: descriptor_version

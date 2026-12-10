@@ -142,6 +142,7 @@ REVIEWED_SP_FUNCTIONS = (
             "start_dma", "start_rsp_dma", "write_rsp_status",
             "t64_sp_complete", "t64_sp_peek_register", "t64_sp_read_register",
             "t64_sp_reset_machine_state", "t64_sp_write_register",
+            "phase17_zero_read_transfer",
         }
     )
 )
@@ -242,9 +243,9 @@ REVIEWED_AI_FUNCTIONS = frozenset(
 # review and digest refresh; static definition additions/removals also fail the
 # inventory check below.
 REVIEWED_BODY_DIGESTS = {
-    "core/t64_bus.c :: decode_region": "2d7897dd4c1b28b787b0dd627b4944bada27569294d23bb57cfc49b2be98562d",
-    "core/t64_bus.c :: t64_bus_write": "c4569fc658790ea4f482b4853d55ca80f582a6274376002d0d748e50d9896baf",
-    "core/t64_bus.c :: t64_bus_write_masked": "54d8061a476f3ca3c6d43cbf1967622d2b6977f18e2f9d3c7e05efee49bf068f",
+    "core/t64_bus.c :: decode_region": "eb6e8f1de4ee960ce286704961acb16a8a893bcf63df0fa313989e665378052c",
+    "core/t64_bus.c :: t64_bus_write": "bfdb83e5714b72a80c8ff4eff5af7cb6c9cece1fa3304c1d04ee34050c1282a6",
+    "core/t64_bus.c :: t64_bus_write_masked": "8765170b0fa71cb6e7ae8daa7ad89e00d90868b139f801a265ec434b4a035df5",
     "core/t64_bus.c :: t64_bus_writeback_cache_line": "00b198913012b79e8ff87fdc40822b2096e7d6f1ba9d9f8033f6e468e0621e80",
     "core/t64_scheduler.c :: event_can_dispatch": "44dbeef3042a917d47eae797b5c005280573cc7adbada6331fdfab923939c711",
     "core/t64_scheduler.c :: t64_schedule_cancel": "1be0f92eede2acb74e76498c87205e8c4cc9f99de742da23449a20a371eff2f5",
@@ -274,7 +275,7 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_sp.c :: t64_sp_reset_machine_state": "f410fa77785c8b063cde69306ced58702d70dae4c5bca62af2b8adf08529670a",
     "core/t64_sp.c :: t64_sp_read_register": "495be610b9df612b2637f74356824f1a4c6970981041d87dfb666a2f56946e5e",
     "core/t64_sp.c :: t64_sp_peek_register": "8e061feec47e6809739915b64f8e832cba96a8705521eb7b6e2a0cea2d7d4e5d",
-    "core/t64_sp.c :: t64_sp_complete": "205cfdf05cdf127cbdf1a51c7dac2fc4a35972889260913a8b54768ef1ead9d9",
+    "core/t64_sp.c :: t64_sp_complete": "e0ad79735b9199b9de73a9dc4fc2ecb872947a358d49bf32d2ad0df1b42e257b",
     "core/t64_sp.c :: start_dma": "e960624eb7510895ae8c1721620b8dc3aa948c0d1c4cc6298aa9c43f1f0f7fae",
     "core/t64_sp.c :: t64_sp_rsp_guest_status_write": "aa575856b41e3be20241aee8db88efd7d2def2007cad2cb9cd0424c11417beb6",
     "core/t64_sp.c :: t64_rsp_validate_status_command": "1d0b4ee42123a34ab9b9db34fc334c633a74505b12d8595b6529ae26f1cfecf6",
@@ -306,7 +307,7 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_rsp.c :: t64_rsp_issue_event": "5a2c73c45f68d577a511e92d0a3b09615f8430422973c7353968f4799484e9ab",
     "core/t64_rsp.c :: t64_rsp_schedule_next": "7bceb405fe698a622902fd136009ac272c585eb62288c1371db49b42fa1bc339",
     "core/t64_rsp.c :: t64_rsp_start": "844ab432a1a02296d0f0d768dab18a5c60d9ee167bc2959637214b304e6e1ef1",
-    "core/t64_sp.c :: decode_descriptor": "bb8ebf0fa2a9c2161076806566f090449af9c20d7de8d74bba461d4503c53352",
+    "core/t64_sp.c :: decode_descriptor": "eb2cf4f3e85685f1bc84c519833290dee9683200f004453a60b87e9759ea62e6",
     "core/t64_sp.c :: dma_busy": "ef1efda4327bde7a879ae04b7d7947457b10c13263c0f5cb40547fd02b203cfe",
     "core/t64_sp.c :: dma_full": "92dc417b13b19cfe01ce1c1bfdb61c35bb952b69f07950c34920518dddd50bba",
     "core/t64_sp.c :: refuse": "14c52d2fb1695e35a264c9face6e0ee3fce0a62d44e8fbf621a75584904cf475",
@@ -316,10 +317,11 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_sp.c :: t64_sp_rsp_dma_admission_commit": "8e52fa80dd6ae74fc13d8d7a46d64b802ce68aa8c3744cd10eb79e0d7fab4eff",
     "core/t64_sp.c :: t64_sp_rsp_dma_admission_preflight": "63d6631c0e409082581aebb7778c0298ca12459b5e4f8e6fd71a8e829f6ba18e",
     "core/t64_sp.c :: t64_sp_rsp_dma_admission_refuse": "1e014801570acaa111ae5e932ea0260840aa6fb5d37f27bcf3018759550a5c3c",
-    "core/t64_sp.c :: t64_sp_rsp_dma_commit": "c0b226ae170deb3c7ce4ab539b78d358165e3af447db5ca091e5945e96768231",
-    "core/t64_sp.c :: t64_sp_rsp_dma_preflight": "c05350d6a249097d1f73a6992943b221ddec7e1df822a377abf421e8c8b4e315",
+    "core/t64_sp.c :: t64_sp_rsp_dma_commit": "b59e5fa25327cedcd1a81e518777af4796a08ed7a2035d3a20e3aa2253d45aaa",
+    "core/t64_sp.c :: t64_sp_rsp_dma_preflight": "45e29c57d73a319e6ff76c26f723230dfea90a936affb905e20a729105cb76d9",
     "core/t64_sp.c :: trace_refusal": "d142faecf8d4f78e427aa40e7454d0a24cc05c20ca433e225bed118982517dfc",
     "core/t64_sp.c :: warm_zero_source_sp_transfer": "46b55d7252273228780a497b4f34180b53dc93676f6bac901aaff9fae6d86508",
+    "core/t64_sp.c :: phase17_zero_read_transfer": "5b1d9992bd214598901d6a4e683a93e823ae0ef2c1d15ec7764f1e7d6da5e5c9",
     "core/t64_sp.c :: write_rsp_status": "91e74faee85974b4625f8b1b707815132e812c482c9f1497671497745fa5f310",
     "core/t64_rdp.c :: apply_pending_command": "acfde53dff856c48f42d9a2736c1a134e62a02294ec58c25151e9feb91377757",
     "core/t64_rdp.c :: expand5_u8": "ceac39882b1c7c81ee50b7bedf89cce86e3908b8c5d02fd0186769a093699142",

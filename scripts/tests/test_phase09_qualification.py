@@ -420,8 +420,18 @@ def runner_build_input_gaps(cmake_text: str) -> list[str]:
     """
     listed_block = re.search(r"set\(T64_RUNNER_BUILD_INPUTS\n(.*?)\)\n", cmake_text, re.DOTALL)
     assert listed_block is not None, "T64_RUNNER_BUILD_INPUTS is missing"
+    # Plan 17-27: the Phase 17 runner files are appended to the build id when
+    # T64_ENABLE_PHASE17_LOCAL is on. The guard models the union of both
+    # configurations, so it must read the conditional list(APPEND) too; an
+    # unconditional omission from either block is still a gap.
+    listed_text = listed_block.group(1) + "".join(
+        match.group(1)
+        for match in re.finditer(
+            r"list\(APPEND T64_RUNNER_BUILD_INPUTS\n(.*?)\)\n", cmake_text, re.DOTALL
+        )
+    )
     listed = set(re.findall(r"\$\{CMAKE_CURRENT_SOURCE_DIR\}/([A-Za-z0-9_.]+)",
-                            listed_block.group(1)))
+                            listed_text))
     target = re.search(r"add_executable\(t64-runner-real\s+([^)]*)\)", cmake_text)
     assert target is not None, "t64-runner-real is missing"
     pending = target.group(1).split()
@@ -2798,6 +2808,14 @@ class Phase09Qualification(unittest.TestCase):
             self.assertIn(entry, cmake_text)
             self.assertEqual(runner_build_input_gaps(cmake_text.replace(entry, "", 1)),
                              [omitted])
+        # Plan 17-27: the conditional Phase 17 append is read too, so dropping a
+        # header from it is still reported as a gap.
+        phase17_entry = "    ${CMAKE_CURRENT_SOURCE_DIR}/t64_phase17_observe.h\n"
+        self.assertIn(phase17_entry, cmake_text)
+        self.assertEqual(
+            runner_build_input_gaps(cmake_text.replace(phase17_entry, "", 1)),
+            ["t64_phase17_observe.h"],
+        )
         in_git = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT,
                                 capture_output=True, text=True, check=False)
         for relative in paths:
