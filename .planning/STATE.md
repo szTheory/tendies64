@@ -172,13 +172,20 @@ Gate now enumerates 454 tests and is fully green: 454/454 pass, `sh scripts/gate
    `harness.phase09-qualification` now reads the conditional `list(APPEND T64_RUNNER_BUILD_INPUTS)`
    block; `harness.audio-qualification` drops the `T64_ENABLE_PHASE17_LOCAL` guarded includes the
    gcc13 closure never defines. Full gate green (454/454).
-2. **Run attempt 12** (plan 17-28) with the 17-27 zero-read fix. Expect the guest to pass the SP
-   DMEM clear, finish stage3, and reach the ELF entry, printing `tendies64 libdragon 21\n` and the
-   code-13 completion. Record whatever actually happens.
-3. **Decide the bound.** The sealed 600,000-tick qualifying bound is below the ~1.12M ticks already
-   reached, so a qualifying pass needs an evidence-backed re-pin from a measured completion tick
-   (plan 17-21 was superseded because attempt 08 stalled). This is an OWNER decision.
-4. **Verify Phase 17** and mark it complete if the evidence supports it.
+2. ~~**Run attempt 12** (plan 17-28).~~ **Done (2026-12-10): the guest completed.** The exact
+   libdragon guest booted through IPL3, stage 2, stage 3, the embedded ELF load and `elf-entry`,
+   printed `tendies64 libdragon 21\n` (23 bytes, expected digest), and reached the contract
+   completion break (code 13) at tick 1,124,127, retired 1,124,020. The former `SP_RD_LEN` stop at
+   1,116,477 was passed. Evidence: `docs/evidence/phase17-attempt-12.json` and `-status.md`
+   (commit `91c9ba5`). This is a **diagnostic** completion, not a qualifying pass: it used the
+   2,000,000-tick diagnostic ceiling, so `qualifying` is false and `phase17_pass_claim` is false.
+3. **Decide the bound.** The sealed 600,000-tick qualifying bound is below the measured completion
+   tick (1,124,127), so a qualifying pass needs an evidence-backed re-pin. Decision memo:
+   `.planning/decisions/2026-12-10-owner-decisions.md` (recommendation: keep 600,000 as the
+   interactive bound and add a long-form bound fixed from a stated latency target before the
+   qualifying run). This is an OWNER decision.
+4. **Verify Phase 17** and mark it complete if the evidence supports it. The completion is observed
+   but not yet qualifying or independently verified; BOOT-05 stays blocked until then.
 5. **Then hand Phase 18 + milestone closeout to autonomous:** `/clear` then
    `/gsd-autonomous --from 18`. Do NOT launch autonomous at Phase 17 — it would replan a phase that
    already has 28 plans (cap is 15).
