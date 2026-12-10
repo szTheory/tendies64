@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 18
 current_phase_name: Qualification and Claim Boundaries
 status: executing
-stopped_at: Completed 18-03-PLAN.md
-last_updated: "2026-12-10T21:24:30.000Z"
+stopped_at: Completed 18-04-PLAN.md
+last_updated: "2026-12-10T21:37:34.000Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 18 execution started
-state_head: d2d0d1b
+state_head: 6618ba0dd137ef8f9e82c8ed61a3048f48087135
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 51
-  completed_plans: 37
+  completed_plans: 38
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 18 (Qualification and Claim Boundaries) — EXECUTING
-Plan: 4 of 15
+Plan: 5 of 15
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 18 execution started
 
@@ -77,6 +77,7 @@ Progress: [███████░░░] 67%
 | Phase 18 P01 | ~25min | 4 tasks | 12 files |
 | Phase 18 P02 | ~20min | 2 tasks | 1 files |
 | Phase 18 P03 | ~18min | 2 tasks | 4 files |
+| Phase 18 P04 | ~25min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -139,6 +140,9 @@ Progress: [███████░░░] 67%
 - [Phase 18]: All eight QUAL-01 classes are exercised by named controls and none yields a pass; the v1 supervisor lifecycle matrix is bound as manual evidence with `gate_registered: false`, not as gate coverage.
 - [Phase 18]: A supervisor-level deterministic guest-bound timeout now exists (`T64_PHASE17_TEST_CHILD_MODE=guest-bound`), classified `timeout` with `guest_ticks == guest_bound` and no completion.
 - [Phase 18]: The plain native supervisor lane required an unconditional `t64_real_run_v1.h` include to build the 18-01 long-form row-cap reference; fixed without touching sealed Phase 16/17 files.
+- [Phase 18]: The strict sweep now accepts an additive `--portable-out PATH` only with `--portable-from`; the default `docs/evidence/phase16-prior-sweep.json` is unchanged for existing callers.
+- [Phase 18]: The before continuity sweep from the fixed Phase 15 base `00fd12e…` to the Phase 18 base `c07a452…` observed all 29 roster IDs with 0 changed old profiles and 0 differences; the portable receipt is `docs/evidence/phase18-before-sweep.json`.
+- [Phase 18]: The portable rebuild honours the strict receipt's recorded head-registry policy, so the 30-ID superset head publishes with the exact 29-ID comparison; QUAL-02 stays open pending the after sweep and sanitizer evidence.
 
 ### Pending Todos
 
@@ -161,8 +165,8 @@ Progress: [███████░░░] 67%
 
 ## Session Continuity
 
-Last session: 2026-12-10T21:24:30.000Z
-Stopped at: Completed 18-03-PLAN.md
+Last session: 2026-12-10T21:37:34.000Z
+Stopped at: Completed 18-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
