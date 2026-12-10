@@ -572,6 +572,16 @@ int main(void) {
               strstr(observer.sp_step_log, "ac650008") == NULL);
   }
 
+  /* Case K: the scheduler dispatches its RSP-issue opportunity as device SP,
+   * kind 2 (which equals SP_REFUSED), value 0. That is not a refusal and must
+   * not enter the log; a genuine refusal carries a nonzero status. */
+  t64_phase17_observer_init(&observer, &expected);
+  trace = record(1u, T64_TRACE_DEVICE_SP, T64_TRACE_KIND_SP_REFUSED, 0u);
+  check("ignores a zero-valued scheduler RSP-issue trace",
+        t64_phase17_observe_trace(&observer, machine, &trace) &&
+            observer.sp_step_log_length == 0u &&
+            observer.sp_step_log_overflow == false);
+
   /* Case J: appending past the bounded SP log sets the overflow flag, stops
    * appending, and leaves the buffer NUL-terminated within its capacity. */
   t64_phase17_observer_init(&observer, &expected);

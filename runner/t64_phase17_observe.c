@@ -606,6 +606,12 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       sp_value = (uint32_t)record->value;
       break;
     case T64_TRACE_KIND_SP_REFUSED:
+      /* The scheduler dispatches its RSP-issue opportunity as
+       * (T64_DEVICE_SP, T64_SP_EVENT_RSP_ISSUE == 2, value 0), which collides
+       * with the explicit SP_REFUSED kind. A refusal always carries a nonzero
+       * t64_status in the upper 32 bits, so a zero value is the scheduler
+       * trace, not a refusal. */
+      if ((record->value >> 32) == UINT64_C(0)) break;
       sp_kind = 'r';
       sp_address = (uint32_t)record->value;
       sp_value = (uint32_t)(record->value >> 32);
