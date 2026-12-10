@@ -539,6 +539,10 @@ int main(void) {
     trace = record(13u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_READ32,
                    bus_write(UINT32_C(0x04040014), UINT32_C(0)));
     ok = t64_phase17_observe_trace(&observer, machine, &trace) && ok;
+    /* A second SP-range read must bump the count but stay out of the log. */
+    trace = record(13u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_READ32,
+                   bus_write(UINT32_C(0x04080000), UINT32_C(0)));
+    ok = t64_phase17_observe_trace(&observer, machine, &trace) && ok;
     trace = record(13u, T64_TRACE_DEVICE_BUS, T64_TRACE_KIND_BUS_WRITE32,
                    bus_write(UINT32_C(0x04040000), UINT32_C(0xa4000010)));
     ok = t64_phase17_observe_trace(&observer, machine, &trace) && ok;
@@ -565,7 +569,7 @@ int main(void) {
                      "14|w|04040004|00802000|0|0;"
                      "15|r|00000008|00000013|0|0") == 0 &&
               !child.guest.first_failure.sp_step_log_overflow &&
-              child.guest.first_failure.sp_range_read_count == 1u);
+              child.guest.first_failure.sp_range_read_count == 2u);
     check("keeps PI-range and CPU records out of the SP log",
           strstr(observer.sp_step_log, "0460000c") == NULL &&
               strstr(observer.sp_step_log, "80002000") == NULL &&
@@ -582,13 +586,13 @@ int main(void) {
             observer.sp_step_log_length == 0u &&
             observer.sp_step_log_overflow == false);
 
-  /* Case J: appending past the bounded SP log sets the overflow flag, stops
-   * appending, and leaves the buffer NUL-terminated within its capacity. */
+  /* Case J: appending more entries than the bounded SP log holds retains the
+   * newest tail, drops the oldest entries, and counts the drops while the
+   * buffer stays NUL-terminated within its capacity. */
   t64_phase17_observer_init(&observer, &expected);
   {
     unsigned k;
     bool ok = true;
-    size_t frozen = 0u;
     for (k = 0u; k < 200u && ok; k++) {
       trace = record(100u + k, T64_TRACE_DEVICE_BUS,
                      T64_TRACE_KIND_BUS_WRITE32,
@@ -596,7 +600,6 @@ int main(void) {
                                UINT32_C(0x1000) + (uint32_t)k));
       ok = t64_phase17_observe_trace(&observer, machine, &trace);
     }
-    frozen = observer.sp_step_log_length;
     for (k = 0u; k < 50u && ok; k++) {
       trace = record(400u + k, T64_TRACE_DEVICE_BUS,
                      T64_TRACE_KIND_BUS_WRITE32,
@@ -604,21 +607,29 @@ int main(void) {
                                UINT32_C(0x2000) + (uint32_t)k));
       ok = t64_phase17_observe_trace(&observer, machine, &trace);
     }
-    check("flags SP-log overflow and stops appending",
-          ok && observer.sp_step_log_overflow && frozen > 0u &&
-              observer.sp_step_log_length == frozen &&
+    check("retains the SP-log tail and drops the oldest entries",
+          ok && observer.sp_step_log_overflow &&
+              observer.sp_step_log_drop_count > 0u &&
+              observer.sp_step_log_length > 0u &&
               observer.sp_step_log_length <
                   T64_REAL_RUN_V1_SP_STEP_LOG_SIZE &&
-              observer.sp_step_log[observer.sp_step_log_length] == '\0');
-    trace = record(500u, T64_TRACE_DEVICE_MACHINE,
-                   T64_TRACE_KIND_CPU_UNSUPPORTED,
-                   retirement(UINT32_C(0xb0001108), UINT32_C(0xac650008)));
-    (void)t64_phase17_observe_trace(&observer, machine, &trace);
-    check("retains the overflowed SP log on a non-passing stop",
-          finish_failure(&observer, machine, 500u, 1u, &child) &&
-              child.guest.first_failure.has_sp_step_log &&
-              child.guest.first_failure.sp_step_log_overflow &&
-              strlen(child.guest.first_failure.sp_step_log) == frozen);
+              observer.sp_step_log[observer.sp_step_log_length] == '\0' &&
+              strstr(observer.sp_step_log,
+                     "449|w|04040004|00002031|0|0") != NULL &&
+              strstr(observer.sp_step_log,
+                     "|w|04040000|00001000|0|0") == NULL);
+    {
+      const size_t retained = observer.sp_step_log_length;
+      trace = record(500u, T64_TRACE_DEVICE_MACHINE,
+                     T64_TRACE_KIND_CPU_UNSUPPORTED,
+                     retirement(UINT32_C(0xb0001108), UINT32_C(0xac650008)));
+      (void)t64_phase17_observe_trace(&observer, machine, &trace);
+      check("retains the overflowed SP log tail on a non-passing stop",
+            finish_failure(&observer, machine, 500u, 1u, &child) &&
+                child.guest.first_failure.has_sp_step_log &&
+                child.guest.first_failure.sp_step_log_overflow &&
+                strlen(child.guest.first_failure.sp_step_log) == retained);
+    }
   }
 
   t64_machine_destroy(machine);

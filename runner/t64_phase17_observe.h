@@ -40,11 +40,15 @@ typedef struct {
   uint64_t pi_range_read_count;
   /* Bounded, tick-ordered SP counterpart of the PI step log: TICK|KIND|
    * ADDR|VAL|0|0 entries joined by ';', appended from the live trace and
-   * never reconstructed. It records every SP register write/read and every
-   * SP issue/complete/promote/drop/refusal event. */
+   * never reconstructed. It receives SP register writes and SP DMA events,
+   * and only the first SP-range read. It is a bounded tail: when full, the
+   * oldest entry is dropped so the newest entries always survive; dropped
+   * entries are counted in sp_step_log_drop_count and sp_step_log_overflow
+   * is set to true. */
   char sp_step_log[T64_REAL_RUN_V1_SP_STEP_LOG_SIZE];
   size_t sp_step_log_length;
   bool sp_step_log_overflow;
+  uint64_t sp_step_log_drop_count;
   uint64_t sp_range_read_count;
   bool has_last_cpu;
   uint32_t last_cpu_pc;
