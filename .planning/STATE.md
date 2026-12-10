@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 18
 current_phase_name: Qualification and Claim Boundaries
 status: executing
-stopped_at: Completed 18-05-PLAN.md
-last_updated: "2026-12-10T21:45:39.512Z"
+stopped_at: Completed 18-06-PLAN.md
+last_updated: "2026-12-10T21:52:57.113Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 18 execution started
-state_head: a49bd039b935d3fe8731ce003c19b59e5d297621
+state_head: 7e03970d963f3ac9e98e98a49b02f16a9ae73d24
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 51
-  completed_plans: 39
+  completed_plans: 40
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 18 (Qualification and Claim Boundaries) — EXECUTING
-Plan: 6 of 15
+Plan: 7 of 15
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 18 execution started
 
@@ -79,6 +79,7 @@ Progress: [███████░░░] 67%
 | Phase 18 P03 | ~18min | 2 tasks | 4 files |
 | Phase 18 P04 | ~25min | 2 tasks | 2 files |
 | Phase 18 P05 | ~5min | 2 tasks | 3 files |
+| Phase 18 P06 | ~15min | 2 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -144,6 +145,7 @@ Progress: [███████░░░] 67%
 - [Phase 18]: The strict sweep now accepts an additive `--portable-out PATH` only with `--portable-from`; the default `docs/evidence/phase16-prior-sweep.json` is unchanged for existing callers.
 - [Phase 18]: The before continuity sweep from the fixed Phase 15 base `00fd12e…` to the Phase 18 base `c07a452…` observed all 29 roster IDs with 0 changed old profiles and 0 differences; the portable receipt is `docs/evidence/phase18-before-sweep.json`.
 - [Phase 18]: The portable rebuild honours the strict receipt's recorded head-registry policy, so the 30-ID superset head publishes with the exact 29-ID comparison; QUAL-02 stays open pending the after sweep and sanitizer evidence.
+- [Phase 18]: The wave-2 review independently rebuilt the exact committed-tree lanes and re-read fresh outer reports; it found all eight QUAL-01 classes non-pass, the guest-bound timeout confirmed, the before sweep 29/0/0 with intact Phase 16/17 receipts, and the sanitizer subset 13/13 with a working detection control. Verdict: PASS.
 
 ### Pending Todos
 
@@ -166,8 +168,8 @@ Progress: [███████░░░] 67%
 
 ## Session Continuity
 
-Last session: 2026-12-10T21:45:39.210Z
-Stopped at: Completed 18-05-PLAN.md
+Last session: 2026-12-10T21:52:56.593Z
+Stopped at: Completed 18-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
