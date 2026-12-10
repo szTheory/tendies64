@@ -14,10 +14,10 @@ Requirements for milestone v1.4, **Libdragon ROM Runner**. Scope and evidence ra
 
 ### Boot and Runner
 
-- [ ] **BOOT-05**: The production runner admits only the exact canonical ROM fixture under one additive named profile and executes its production IPL3/embedded-ELF path from a named prepared IPL3-entry state; it does not host-load the ELF or claim PIF/cold-console boot.
-- [ ] **RUN-08**: Wrong, malformed, oversized, or wrong-profile content is refused before guest progress and leaves machine state unchanged.
-- [ ] **RUN-09**: The supervised run has a guest-tick bound and a versioned guest-result contract requiring independently expected output plus an explicit terminal completion event; guest progress, guest verdict, and host/runner failures remain separate outcomes.
-- [ ] **CORE-08**: Any CPU or OS behavior added for the guest is justified by its first observed refusal and is isolated to a new profile where behavior differs; shipped profile behavior remains unchanged.
+- [x] **BOOT-05**: The production runner admits only the exact canonical ROM fixture under one additive named profile and executes its production IPL3/embedded-ELF path from a named prepared IPL3-entry state; it does not host-load the ELF or claim PIF/cold-console boot.
+- [x] **RUN-08**: Wrong, malformed, oversized, or wrong-profile content is refused before guest progress and leaves machine state unchanged.
+- [x] **RUN-09**: The supervised run has a guest-tick bound and a versioned guest-result contract requiring independently expected output plus an explicit terminal completion event; guest progress, guest verdict, and host/runner failures remain separate outcomes.
+- [x] **CORE-08**: Any CPU or OS behavior added for the guest is justified by its first observed refusal and is isolated to a new profile where behavior differs; shipped profile behavior remains unchanged.
 
 ### Evidence and Qualification
 
@@ -61,10 +61,10 @@ Each v1 requirement has one owning phase. The [roadmap](ROADMAP.md#phase-details
 |-------------|-------|--------|
 | TOOL-01 | Phase 16 | Complete |
 | RIGHTS-01 | Phase 16 | Complete |
-| BOOT-05 | Phase 17 | Pending |
-| RUN-08 | Phase 17 | Pending |
-| RUN-09 | Phase 17 | Pending |
-| CORE-08 | Phase 17 | Pending |
+| BOOT-05 | Phase 17 | Complete |
+| RUN-08 | Phase 17 | Complete |
+| RUN-09 | Phase 17 | Complete |
+| CORE-08 | Phase 17 | Complete |
 | EVID-01 | Phase 18 | Pending |
 | QUAL-01 | Phase 18 | Pending |
 | QUAL-02 | Phase 18 | Pending |

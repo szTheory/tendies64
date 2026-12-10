@@ -68,7 +68,7 @@ Full phase details, success criteria and plan lists: [v1.3 archive](milestones/v
 </details>
 
 - [x] **Phase 16: Audited Guest Build and First Run** - Build and audit one authored ROM, then record its first bounded result or refusal through the production runner. (completed 2026-12-05)
-- [ ] **Phase 17: Exact ROM Boot and Bounded Result** - Run that ROM through its guest IPL3 path on one additive profile and return a bounded guest verdict.
+- [x] **Phase 17: Exact ROM Boot and Bounded Result** - Run that ROM through its guest IPL3 path on one additive profile and return a bounded guest verdict.
 - [ ] **Phase 18: Qualification and Claim Boundaries** - Verify exact results, negative controls, prior-profile continuity and CI cost, then bind the claim to its evidence.
 
 ## Phase Details
@@ -176,9 +176,9 @@ The schema-checked phase-local manifest, run binding and build ledger record the
 - [x] 17-23-PLAN.md — Run diagnostic attempt 09 with the core-stop/trace instrumentation and record the real terminal stop.
 - [x] 17-24-PLAN.md — Model the profile-gated PIF-RAM window (0x1fc007c0..0x1fc007ff) for the Phase 17 profile; first CORE-08 core change.
 - [x] 17-25-PLAN.md — Run bounded attempt 10 with the PIF-RAM window and record the honest next stop.
-- [ ] 17-26-PLAN.md — Diagnose the SP read-DMA refusal with a runner-side ordered SP trace and one bounded attempt-11 (diagnostic only, no core change).
-- [ ] 17-27-PLAN.md — Implement the faithful per-beat zero-read model for the Phase 17 profile and fix the SP-log tail instrumentation.
-- [ ] 17-28-PLAN.md — Rebuild, run the cheap ladder, and make one bounded diagnostic attempt-12.
+- [x] 17-26-PLAN.md — Diagnose the SP read-DMA refusal with a runner-side ordered SP trace and one bounded attempt-11 (diagnostic only, no core change).
+- [x] 17-27-PLAN.md — Implement the faithful per-beat zero-read model for the Phase 17 profile and fix the SP-log tail instrumentation.
+- [x] 17-28-PLAN.md — Rebuild, run the cheap ladder, and make one bounded diagnostic attempt-12.
 
 Apply only the semantics required by the next reached operation. If a compliant run reaches the contract without core changes, qualify that path. If a real refusal calls for scope outside the accepted milestone or its limits, retain the evidence and surface the scope decision before widening work.
 

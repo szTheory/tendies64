@@ -80,3 +80,17 @@ first, then prototype once the visible path is settled.
   semantics are core-specific.
 - **Tendies64-side blockers:** visible output currently limited to a 128x96
   synthetic fixture; no completed boot of a real application.
+
+## 4. Performance baseline (measured 2026-12-10)
+
+The attempt-12 run is a measured baseline: **1,124,127 guest ticks in 178 ms
+wall** (`build/phase17/attempt-12/run.meta`), i.e. about **6.3M ticks/s**. The
+tick unit is `model-rsp-cycle` (`core/t64_machine.c`), and the RSP clock is
+62.5 MHz, so this is roughly **0.10x real time** (about 10x slower than
+hardware) for this short boot. Caveats: the run is short and likely dominated
+by process startup, and "0.10x" is an order-of-magnitude figure, not a
+steady-state benchmark. A steady-state number should be measured on a longer
+run before it is quoted as a budget. What it implies: a human-visible result
+on a real application is realistic for correctness, but not for interactive
+real-time play at 10x slower than hardware until the interpreter is optimised.
+

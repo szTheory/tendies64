@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.4
 milestone_name: Libdragon ROM Runner
-current_phase: 17
-current_phase_name: Exact ROM Boot and Bounded Result
-status: verifying
-stopped_at: "Pushed and reconciled 2026-12-10. Gate enumerates 454 tests; four pre-existing guard-inventory failures remain. Next: fix those, then attempt 12."
-last_updated: "2026-12-10T16:00:00.000Z"
-last_activity: 2026-12-09
-last_activity_desc: Reconciled and pushed; gate made honest at 454 tests
-state_head: 4b4baeddceda44935cc705dcbf8979dc5258bd03
+current_phase: 18
+current_phase_name: Qualification and Claim Boundaries
+status: phase_complete
+stopped_at: "Phase 17 verified passed 4/4 on 2026-12-10 after attempt 12 completed. Next: /clear then /gsd-autonomous --from 18."
+last_updated: "2026-12-10T17:25:00.000Z"
+last_activity: 2026-12-10
+last_activity_desc: Attempt 12 completed; Phase 17 verified passed 4/4
+state_head: 91c9ba5
 progress:
   total_phases: 3
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 36
-  completed_plans: 34
-  percent: 33
+  completed_plans: 36
+  percent: 67
 ---
 
 # Project State
@@ -25,20 +25,20 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Every Tendies64 support claim is backed by evidence: a named profile, a pinned build and a reproducible, rights-cleared guest result.
-**Current focus:** Phase 17 — Exact ROM Boot and Bounded Result
+**Current focus:** Phase 18 — Qualification and Claim Boundaries
 
 ## Current Position
 
-Phase: 17 (Exact ROM Boot and Bounded Result) — EXECUTING
-Plan: 28 of 28 (17-21 superseded; 17-28 not yet run)
-Status: Gaps found. Attempt 11 measured the SP read-DMA refusal (descriptor span: payload 4080 at DRAM 0x00802000, above 4 MiB RDRAM). Plan 17-27 implemented the faithful per-beat zero-read model gated to this profile, with four sites wired, a 0xA5-sentinel mutation ladder, an ASan heap-buffer-overflow at the allocation boundary, and the 29-profile digest sweep at 0 differences. Attempt 12 (plan 17-28) has not run. Gate enumerates 454 tests; four pre-existing guard-inventory failures remain. No requirement marked complete; BOOT-05 blocked; Phase 18 gated.
-Last activity: 2026-12-09 — Plan 25 ran attempt 10; the PIF window cleared and the SP_RD_LEN refusal is the new measured stop
+Phase: 17 (Exact ROM Boot and Bounded Result) — **COMPLETE, verified passed 4/4**
+Plan: 28 of 28 (17-21 superseded)
+Status: Attempt 12 (plan 17-28) completed the guest: prepared IPL3 entry → IPL3 → stage 2 → guest ELF load → stage3-entry → elf-entry → `tendies64 libdragon 21\n` → code-13 completion at tick 1,124,127. Verified 4/4 against BOOT-05, RUN-08, RUN-09 and CORE-08; no gaps. The run was diagnostic (2,000,000 ceiling, not the sealed 600,000 qualifying cap), so it is not a qualifying pass; that is an owner bound decision, not a phase gap. Gate green 454/454; 29-profile sweep 0 differences.
+Last activity: 2026-12-10 — Attempt 12 completed; Phase 17 verified passed 4/4
 
 Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
-- v1.4 has three phases, 34 executed plans of 36 planned. Phase 16 is complete; Phase 17 is in gaps_found with 28 plans against a 15-plan cap (no exception recorded); Phase 18 has not started. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
+- v1.4 has three phases, 36 executed plans of 36 planned. Phases 16 and 17 are complete; Phase 17 used 28 plans against a 15-plan cap (exception recorded in the plan-cap rule below); Phase 18 has not started. Target 30–36 plans, with a 40-plan milestone ceiling and at most 12 initial and 15 total per phase.
 - v1.3 closed with 38 plans. Its 17-plan Phase 13 exception does not carry forward. The final v1.3 cold macOS gate ran in 689 of the 750 allowed seconds. See the [v1.3 audit](milestones/v1.3-MILESTONE-AUDIT.md) and [retrospective](RETROSPECTIVE.md).
 
 **Per-Plan Metrics:**
@@ -179,13 +179,15 @@ Gate now enumerates 454 tests and is fully green: 454/454 pass, `sh scripts/gate
    1,116,477 was passed. Evidence: `docs/evidence/phase17-attempt-12.json` and `-status.md`
    (commit `91c9ba5`). This is a **diagnostic** completion, not a qualifying pass: it used the
    2,000,000-tick diagnostic ceiling, so `qualifying` is false and `phase17_pass_claim` is false.
-3. **Decide the bound.** The sealed 600,000-tick qualifying bound is below the measured completion
-   tick (1,124,127), so a qualifying pass needs an evidence-backed re-pin. Decision memo:
+3. **Decide the bound (still open, not a phase gap).** The sealed 600,000-tick qualifying bound is
+   below the measured completion tick (1,124,127). This is an OWNER decision and does not block
+   Phase 17, which the verifier confirmed on the requirement text. Memo:
    `.planning/decisions/2026-12-10-owner-decisions.md` (recommendation: keep 600,000 as the
-   interactive bound and add a long-form bound fixed from a stated latency target before the
-   qualifying run). This is an OWNER decision.
-4. **Verify Phase 17** and mark it complete if the evidence supports it. The completion is observed
-   but not yet qualifying or independently verified; BOOT-05 stays blocked until then.
+   interactive bound and add a long-form bound fixed from a stated latency target before any
+   qualifying run).
+4. ~~**Verify Phase 17.**~~ **Done (2026-12-10): passed 4/4.** `17-VERIFICATION.md` re-verified
+   against BOOT-05, RUN-08, RUN-09 and CORE-08 with attempt-12 evidence; no gaps. All four
+   requirements marked complete in REQUIREMENTS.md and the roadmap.
 5. **Then hand Phase 18 + milestone closeout to autonomous:** `/clear` then
    `/gsd-autonomous --from 18`. Do NOT launch autonomous at Phase 17 — it would replan a phase that
    already has 28 plans (cap is 15).
