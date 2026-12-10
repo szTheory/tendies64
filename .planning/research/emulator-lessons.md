@@ -170,3 +170,79 @@ tests assert the wrong variable.
 ## Also worth importing
 `virtuasaturn/.planning/wiki/emulator-lessons-2026-12.md` already distils
 cross-project lessons including Tendies64; read it before the next milestone.
+
+---
+
+# Owner-supplied cross-project advice, 2026-12-09 — verified dispositions
+
+Provenance: owner passed a read-only meta-analysis of ~20 sibling emulator
+projects. Verified against this repo's git and planning records by three
+read-only subagent lenses the same day. Recorded as hypotheses checked, not as
+authority.
+
+## Confirmed (with evidence)
+- **Documentation dominates.** 923 `docs` vs 353 `feat` commits all-time
+  (~2.6x). ~52% of the last 30 days' commits touch `.planning/`; the five most
+  frequently changed non-source files are STATE.md (310), ROADMAP.md (299),
+  docs/ci-reviews/LOG.md (104), AUTONOMY.md (57), a PIN-IMPACT.md (46).
+- **No release ever shipped.** `git tag` has only three lightweight phase-09
+  tags; no version tags, no dist/release dirs. v1.0–v1.3 audits say so
+  explicitly.
+- **Phase 17 is 28 plans against a 15-plan cap**, with no recorded exception
+  (AUTONOMY.md:601, ROADMAP.md:259 G5).
+- **STATE.md contradicts itself**: "25 of 25" vs 28 plan files; "20 executed
+  plans" vs 36 planned; status simultaneously `verifying`, `EXECUTING` and
+  "Plan 17-27 halted".
+- **192 unpushed commits.** origin/main was last pushed at the v1.3 close
+  (2026-12-02); all of Phase 16 and 17 is local-only.
+- **Test code is ~3.7x production source** (139,994 vs 67,421 lines);
+  `scripts/` alone is 83k lines.
+- **`build/` is 37 GB** (private-base-diagnostic 20G, gate 5.1G). Gitignored.
+- **The full gate has in fact been red.** It stops at `test-inventory`:
+  "unexpected test: runner.real-run-v1". `scripts/check-test-inventory.sh`
+  registers phases 01–15 only; no Phase 16 or 17 names were ever added. The
+  "green gate" cited in earlier summaries did not include v1.4 tests.
+- **Stale worktree** in a leftover /tmp worktree (detached, 2026-12-09).
+
+## Adopted
+1. **End with something visible.** After the current boot path reaches the ELF
+   entry, pivot to a human-visible result before more qualification ceremony.
+2. **Diagnosis lane.** Keep bounded local runs as the fast diagnostic lane;
+   do not require a rights-clean evidence bundle for every investigation.
+3. **Log the last N events, not the first N.** 17-27 already converted the SP
+   log to a bounded tail ring with a drop counter — adopt the same shape for
+   any future observer log.
+4. **Real-time budget.** Set an explicit throughput target and measure it;
+   current rate is ~0.1x real time with the observer attached.
+5. **Process brakes.** Cap evidence ceremony; fix inside the step rather than
+   spawning a prerequisite plan (already applied once: the `real_run_parse_bound`
+   guard was fixed directly instead of planning a cycle).
+6. **Hygiene.** Push (owner decides when), prune the 37 GB build tree, remove
+   the stale worktree, reconcile STATE.md counts.
+
+## Adapted
+- **Claim ladder / evidence tiers** — already present in spirit
+  (typed refusal, `first_failure`/`core_stop`, 29-profile digest sweep). Keep,
+  but stop letting the ladder drive plan count.
+- **libfuturo fit** — the pinned checkout has moved; refresh before trusting
+  the fit document. Prototype a thin adapter on the authored ROM once the boot
+  path is visible.
+
+## Rejected / not applicable
+- **"Use released reference-emulator binaries as oracles."** Conflicts with
+  this project's provenance rules for anything evidential; acceptable only as
+  an uncommitted triage aid.
+- **"Ban attempt quotas / qualification campaigns" wholesale** — the bounded
+  local-run discipline is working; what needs to stop is *plan per attempt*,
+  not measurement.
+
+## Not verified
+- Perf figures (0.09–0.13x real time) were not independently measured here.
+- The sibling projects' internal claims were not audited; only this repo's
+  facts were checked.
+
+## Immediate blocker at time of writing
+`scripts/gate.sh` fails at `test-inventory` because Phase 16/17 CTest names
+were never registered in `scripts/check-test-inventory.sh`. This is
+pre-existing and unrelated to the SP zero-read work, but it means the gate
+cannot pass until the inventory is extended for v1.4.
