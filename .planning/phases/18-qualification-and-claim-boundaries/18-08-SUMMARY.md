@@ -106,3 +106,13 @@ None - no external service configuration required.
 ---
 *Phase: 18-qualification-and-claim-boundaries*
 *Completed: 2026-12-10*
+
+## Self-Check: PASSED
+
+- FOUND: docs/claims/v14.md
+- FOUND: docs/profile-limits.md
+- FOUND: docs/spec/state-container.md
+- FOUND: docs/evidence/phase17-attempt-12-status.md
+- FOUND: a865f8a
+- FOUND: 489fb1d
+- FOUND: d7c507d
