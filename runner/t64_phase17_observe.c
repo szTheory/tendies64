@@ -100,6 +100,41 @@ static void step_log_add(t64_phase17_observer *observer, uint64_t tick,
   observer->step_log[observer->step_log_length] = '\0';
 }
 
+/* Append one printable-ASCII entry to the bounded ordered SP step-event log.
+ * The entry shape matches step_log_add, but the from/to fields are always
+ * zero. KIND is 'w'/'R' (SP register write/read), 'i'/'c'/'p'/'x' (SP issue/
+ * complete/promote/drop), or 'r' (SP refusal; ADDR is the register offset and
+ * VAL is the refusal status). Entries are joined by ';'. When the next entry
+ * would exceed the buffer, the overflow marker is set and appending stops;
+ * the buffer stays NUL-terminated. */
+static void sp_step_log_add(t64_phase17_observer *observer, uint64_t tick,
+                            char kind, uint32_t address, uint32_t value) {
+  char entry[96];
+  int entry_length;
+  size_t separator;
+  if (observer == NULL || observer->sp_step_log_overflow) return;
+  entry_length = snprintf(entry, sizeof entry,
+                          "%" PRIu64 "|%c|%08" PRIx32 "|%08" PRIx32 "|0|0",
+                          tick, kind, address, value);
+  if (entry_length <= 0 || (size_t)entry_length >= sizeof entry) {
+    observer->sp_step_log_overflow = true;
+    return;
+  }
+  separator = observer->sp_step_log_length > 0u ? 1u : 0u;
+  if (observer->sp_step_log_length + separator + (size_t)entry_length >=
+      T64_REAL_RUN_V1_SP_STEP_LOG_SIZE) {
+    observer->sp_step_log_overflow = true;
+    return;
+  }
+  if (separator != 0u) {
+    observer->sp_step_log[observer->sp_step_log_length++] = ';';
+  }
+  memcpy(observer->sp_step_log + observer->sp_step_log_length, entry,
+         (size_t)entry_length);
+  observer->sp_step_log_length += (size_t)entry_length;
+  observer->sp_step_log[observer->sp_step_log_length] = '\0';
+}
+
 static void retain_first_failure(t64_phase17_observer *observer,
                                  t64_real_run_v1_failure_kind kind,
                                  uint64_t tick) {
@@ -158,6 +193,13 @@ static void retain_first_failure(t64_phase17_observer *observer,
                    observer->step_log);
     failure->step_log_overflow = observer->step_log_overflow;
     failure->pi_range_read_count = observer->pi_range_read_count;
+  }
+  if (observer->sp_step_log_length > 0u) {
+    failure->has_sp_step_log = true;
+    (void)snprintf(failure->sp_step_log, sizeof failure->sp_step_log, "%s",
+                   observer->sp_step_log);
+    failure->sp_step_log_overflow = observer->sp_step_log_overflow;
+    failure->sp_range_read_count = observer->sp_range_read_count;
   }
 }
 
@@ -516,6 +558,13 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
       const uint8_t before = observer->pi_write_step;
       observer->pi_write_step = 0u;
       step_log_add(observer, record->tick, 'w', address, value, before, 0u);
+    } else if ((address >= UINT32_C(0x04040000) &&
+                address < UINT32_C(0x04040020)) ||
+               address == UINT32_C(0x04080000)) {
+      /* An accepted SP register/PC write: SP registers 0x04040000..0x0404001f
+       * and SP_PC 0x04080000. A refused write never reaches trace_bus and is
+       * recorded instead as an SP_REFUSED 'r' entry. */
+      sp_step_log_add(observer, record->tick, 'w', address, value);
     }
   }
   if (record->device == T64_TRACE_DEVICE_BUS &&
@@ -524,6 +573,48 @@ bool t64_phase17_observe_trace(t64_phase17_observer *observer,
     if (read_address >= UINT32_C(0x04600000) &&
         read_address <= UINT32_C(0x04600030)) {
       observer->pi_range_read_count++;
+    }
+    if ((read_address >= UINT32_C(0x04040000) &&
+         read_address < UINT32_C(0x04040020)) ||
+        read_address == UINT32_C(0x04080000)) {
+      observer->sp_range_read_count++;
+      sp_step_log_add(observer, record->tick, 'R', read_address,
+                      (uint32_t)record->value);
+    }
+  }
+  if (record->device == T64_TRACE_DEVICE_SP) {
+    /* Filter by device before kind: the SP kind numbers (1..5) collide with
+     * the BUS and PI kind numbers. */
+    char sp_kind = '\0';
+    uint32_t sp_address = 0u;
+    uint32_t sp_value = 0u;
+    switch (record->kind) {
+    case T64_TRACE_KIND_SP_ISSUE:
+      sp_kind = 'i';
+      sp_value = (uint32_t)record->value;
+      break;
+    case T64_TRACE_KIND_SP_COMPLETE:
+      sp_kind = 'c';
+      sp_value = (uint32_t)record->value;
+      break;
+    case T64_TRACE_KIND_SP_PROMOTE:
+      sp_kind = 'p';
+      sp_value = (uint32_t)record->value;
+      break;
+    case T64_TRACE_KIND_SP_DROP:
+      sp_kind = 'x';
+      sp_value = (uint32_t)record->value;
+      break;
+    case T64_TRACE_KIND_SP_REFUSED:
+      sp_kind = 'r';
+      sp_address = (uint32_t)record->value;
+      sp_value = (uint32_t)(record->value >> 32);
+      break;
+    default:
+      break;
+    }
+    if (sp_kind != '\0') {
+      sp_step_log_add(observer, record->tick, sp_kind, sp_address, sp_value);
     }
   }
   if (record->device == T64_TRACE_DEVICE_PI &&

@@ -38,6 +38,14 @@ typedef struct {
   size_t step_log_length;
   bool step_log_overflow;
   uint64_t pi_range_read_count;
+  /* Bounded, tick-ordered SP counterpart of the PI step log: TICK|KIND|
+   * ADDR|VAL|0|0 entries joined by ';', appended from the live trace and
+   * never reconstructed. It records every SP register write/read and every
+   * SP issue/complete/promote/drop/refusal event. */
+  char sp_step_log[T64_REAL_RUN_V1_SP_STEP_LOG_SIZE];
+  size_t sp_step_log_length;
+  bool sp_step_log_overflow;
+  uint64_t sp_range_read_count;
   bool has_last_cpu;
   uint32_t last_cpu_pc;
   uint32_t last_cpu_opcode;
