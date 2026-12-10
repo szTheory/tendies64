@@ -14,7 +14,7 @@ build and a reproducible, rights-cleared guest result.
 - [ ] **REL-02**: The release artifact contains the host binary, the distribution-cleared
   authored demo ROM, a launcher script, README, LICENSE/NOTICE and `SHA256SUMS`; it runs on a
   SteamOS-like system without a separately installed SDL3.
-- [ ] **DEMO-01**: The authored demo ROM is covered by a new manifest row and rights record
+- [x] **DEMO-01**: The authored demo ROM is covered by a new manifest row and rights record
   that explicitly permit release distribution (the existing `phase12-title-s32k` row is
   `build-only` and must not be reused).
 
@@ -63,7 +63,7 @@ Deferred until the general-compatibility milestone:
 |-------------|-------|--------|
 | REL-01 | Phase 19 | Complete |
 | REL-02 | Phase 19 | Pending |
-| DEMO-01 | Phase 19 | Pending |
+| DEMO-01 | Phase 19 | Complete |
 | REL-03 | Phase 20 | Pending |
 | REL-04 | Phase 20 | Pending |
 | REL-05 | Phase 20 | Pending |
