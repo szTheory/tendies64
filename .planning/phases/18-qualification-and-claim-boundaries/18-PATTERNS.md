@@ -19,6 +19,7 @@ for each is tracked.
 | `runner/t64_real_run_v1.c` (modify) | parser/validator | request-response | same file, `expected_valid` + `report_valid_model` | exact (in-place extension) |
 | `runner/t64_phase17_observe.c` (modify) | service/factory | transform | same file, `expected_init_from` + diagnostic entry point | exact (in-place extension) |
 | `runner/t64_supervisor.c` (modify) | controller/CLI | request-response | same file, `--diagnostic` parse + binding + row-cap branches | exact (in-place extension) |
+| `runner/t64_real.c` (modify) | runner child CLI | request-response | same file, option parse and `run_phase17_v1` expected-init selection | exact (in-place extension) |
 | `runner/t64_result_check.c` (modify) | utility/checker | request-response | same file, `cmd_real_run_v1` + `--diagnostic` argv | exact (in-place extension) |
 | `runner/t64_phase17_test_child.c` (modify) | test utility | event-driven / report emission | same file, existing mode switch | exact (in-place extension) |
 | `runner/tests/test_real_run_v1.c` (modify) | test | unit | same file, diagnostic-bound test block | exact (in-place extension) |
@@ -1081,10 +1082,13 @@ Do not cite the full sanitizer lane (F-017, line 177) as the Phase 18 plan.
 
 ### One expected-init factory, three modes
 **Source:** `runner/t64_phase17_observe.c:299-412`.
-**Apply to:** `t64_supervisor.c`, `t64_result_check.c`, `t64_phase17_test_child.c`.
+**Apply to:** `t64_supervisor.c`, `t64_real.c`, `t64_result_check.c`, `t64_phase17_test_child.c`.
 
 - The pins live only in `expected_init_from`; new modes pass `(qualifying,
   allow_longer, guest_bound, wall_ms)` into it.
+- The supervisor forwards the selected mode to the child; `runner/t64_real.c`
+  parses `--qualifying-long-form` and selects the factory at both the
+  `run_phase17_v1` choice and the main `--real-run-v1` dispatch site.
 - The sealed path passes `(true, false, 600000, 30000)`; diagnostic passes
   `(false, bound>600000, bound, 30000)`; long-form passes
   `(true, false, 3125000, 30000)`.
