@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 18
 current_phase_name: Qualification and Claim Boundaries
 status: executing
-stopped_at: Completed 18-07-PLAN.md
-last_updated: "2026-12-10T21:58:50.354Z"
+stopped_at: Completed 18-08-PLAN.md
+last_updated: "2026-12-10T22:02:59.002Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 18 execution started
-state_head: 9233bcd28ff72b74323cd62be23743d3e56596b2
+state_head: d7c507dfbfee82c6f501a0c2b252eadc8a9eda43
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 51
-  completed_plans: 41
+  completed_plans: 42
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 18 (Qualification and Claim Boundaries) — EXECUTING
-Plan: 8 of 15
+Plan: 9 of 15
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 18 execution started
 
@@ -81,6 +81,7 @@ Progress: [███████░░░] 67%
 | Phase 18 P05 | ~5min | 2 tasks | 3 files |
 | Phase 18 P06 | ~15min | 2 tasks | 1 files |
 | Phase 18 P07 | ~30min | 2 tasks | 3 files |
+| Phase 18 P08 | 3min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -148,6 +149,9 @@ Progress: [███████░░░] 67%
 - [Phase 18]: The portable rebuild honours the strict receipt's recorded head-registry policy, so the 30-ID superset head publishes with the exact 29-ID comparison; QUAL-02 stays open pending the after sweep and sanitizer evidence.
 - [Phase 18]: The wave-2 review independently rebuilt the exact committed-tree lanes and re-read fresh outer reports; it found all eight QUAL-01 classes non-pass, the guest-bound timeout confirmed, the before sweep 29/0/0 with intact Phase 16/17 receipts, and the sanitizer subset 13/13 with a working detection control. Verdict: PASS.
 - [Phase 18]: The receipt validator defines the EVID-01 field set (no SPEC enumerates it) and reads the preserved contract/preflight/attempt-12 digests instead of trusting the receipt.
+- [Phase 18]: v14 is validated by scripts/check-claims.sh and repo.claim-wording; it is deliberately not added to check-claim-wording.py RECORDS because that guard's sentence is the Phase 13-15 RSP-microcode wording. Reversal: a future guest wording mode.
+- [Phase 18]: State-27 runner export/import is documented as parser-accepts / branch-exists / real-runner-unreachable and core-level only; no runner support implemented or removed.
+- [Phase 18]: The v14 build_id is the qualifying-run core build sha and the oracle revision is the fixtures/phase18/contract.json sha; R-1 and R-2 are carried on both docs/claims/v14.md and docs/profile-limits.md with the v13 block preserved.
 
 ### Pending Todos
 
@@ -170,8 +174,8 @@ Progress: [███████░░░] 67%
 
 ## Session Continuity
 
-Last session: 2026-12-10T21:58:49.840Z
-Stopped at: Completed 18-07-PLAN.md
+Last session: 2026-12-10T22:02:58.556Z
+Stopped at: Completed 18-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
