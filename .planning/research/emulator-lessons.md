@@ -245,3 +245,39 @@ authority.
 were never registered in `scripts/check-test-inventory.sh`. This is
 pre-existing and unrelated to the SP zero-read work, but it means the gate
 cannot pass until the inventory is extended for v1.4.
+
+## Owner-supplied cross-project advice, 2026-12-10 — verified on-track check
+
+Provenance: owner-supplied follow-up meta-analysis (outside read of planning
+records and git history only). Every countable claim was re-checked against
+this repo on 2026-12-10 and matched; the disposition below is this project's.
+
+Confirmed on re-check: 2 unpushed commits (`origin/main` at `ec3c975`); `build/`
+is 1.2 GB; Phase 17 has 28 plans against the 15-plan cap; since 2026-12-09 the
+commit mix is 42 docs / 10 feat / 6 fix / 4 test; attempt 11 measured
+`guest_ticks=1116477`; the sealed qualifying cap is 600,000 while the
+diagnostic ceiling is 2,000,000; the libfuturo fit document is still pinned to
+`4177a43e`; the sibling LibFuturo header has since grown from 158 to 355 lines.
+
+High-signal takeaways adopted into future milestone work:
+1. **Stop "plan per attempt".** Plan 17-28 is the last per-attempt plan; run
+   attempt 12 and any immediate follow-ups under one bounded interactive
+   session with the owner's standing local-run authorization, and record one
+   outcome record per attempt instead of a new plan. Keep the 15-plan cap
+   meaningful by requiring an explicit recorded exception if a phase exceeds
+   it; do not let the cap be silently exceeded again.
+2. **Prioritise owner-visible output over more qualification ceremony.** The
+   Phase 16/17 guest is ISViewer text only; even a Phase 17 pass shows no
+   picture. The visible path today is the Phase 12 title fixture in the SDL
+   host. Decide the v1.5 "visible output" scope before Phase 18 rather than by
+   default.
+3. **State performance as a measured number, not an adjective.** The ~0.1x
+   real-time figure is unmeasured in this repo; measure emulated ticks per
+   real second on a named runner before quoting it as a budget.
+4. **Refresh the adapter fit against the current header before prototyping.**
+   The LibFuturo API now exposes RGB24 video, S16 audio, bounded work units,
+   frame time and snapshots, but still has no N64 profile and no stable ABI;
+   the blockers are mostly LibFuturo-side (no N64 profile), not Tendies64-side.
+
+Not reopened: the bounded local-run discipline, the sealed bindings, D1–D8,
+the no-tag/no-release rule, and the CORE-08 profile-isolation rule.

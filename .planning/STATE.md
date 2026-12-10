@@ -189,6 +189,16 @@ path is the Phase 12 title fixture (`build/host-sdl/t64h_sdl --rom build/fixture
 Decide deliberately whether v1.5 is "visible output" rather than letting it happen by default.
 See `.planning/research/emulator-lessons.md`.
 
+**Owner decision memos (2026-12-10):** `.planning/decisions/2026-12-10-owner-decisions.md`
+covers the qualifying-bound re-pin, the v1.5 visible-output scope, and the libfuturo adapter
+timing. These are decisions, not yet made.
+
+**Plan-cap rule.** Phase 17 is at 28 plans against a 15-plan cap with no recorded exception.
+Plan 17-28 is the last per-attempt plan: run attempt 12 and any immediate follow-ups in one
+bounded session under the standing local-run authorization, and record one outcome per attempt
+instead of a new plan. Any future phase that exceeds the cap needs an explicit recorded exception
+here, not a silent overrun.
+
 ### Standing constraints
 BOOT-05 stays blocked until observed and independently verified. Phase 18 stays gated. Attempts
 01-11 worksets are unrecoverable (receipts survive). No tag, no release (D6).
