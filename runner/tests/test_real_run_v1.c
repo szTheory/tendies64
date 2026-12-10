@@ -182,10 +182,18 @@ static bool replace_once(const char *source, size_t source_length,
   {
     size_t prefix = (size_t)(at - source);
     size_t suffix = source_length - prefix - before_length;
-    memcpy(destination, source, prefix);
-    memcpy(destination + prefix, after, after_length);
-    memcpy(destination + prefix + after_length, at + before_length, suffix);
-    *destination_length = prefix + after_length + suffix;
+    size_t staged_length = prefix + after_length + suffix;
+    /* Stage through a separate buffer: some callers replace in place, and a
+     * longer replacement would make the suffix copy overlap the insertion. */
+    char staged[T64_REAL_RUN_V1_MAX_BYTES + 64u];
+    if (staged_length > sizeof staged) {
+      return false;
+    }
+    memcpy(staged, source, prefix);
+    memcpy(staged + prefix, after, after_length);
+    memcpy(staged + prefix + after_length, at + before_length, suffix);
+    memcpy(destination, staged, staged_length);
+    *destination_length = staged_length;
   }
   return true;
 }

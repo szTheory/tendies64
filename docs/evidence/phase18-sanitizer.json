@@ -1,0 +1,88 @@
+{
+  "schema": "t64.phase18-sanitizer",
+  "schema_version": 1,
+  "generated": "2026-12-10",
+  "lane": {
+    "preset": "asan-phase18",
+    "binary_dir": "build/asan-phase18",
+    "description": "AddressSanitizer and UBSan changed-path subset with T64_ENABLE_PHASE17_LOCAL on; not part of the default gate",
+    "inherits": "gate",
+    "build_type": "Debug",
+    "t64_werror": true,
+    "t64_enable_phase17_local": true,
+    "c_flags": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+    "exe_linker_flags": "-fsanitize=address,undefined",
+    "jobs": 4
+  },
+  "cost": {
+    "configure_seconds": 0.72,
+    "build_seconds": 2.90,
+    "ctest_seconds": 6.32,
+    "detection_control_seconds": 0.13,
+    "note": "Measured on the dev host for this plan's named subset. The full historical sanitizer lane is not this plan's cost and is not cited as such."
+  },
+  "host": {
+    "platform": "darwin",
+    "os_version": "26.6.2",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "logical_cores": 18,
+    "load_average_1m_before_run": 5.39
+  },
+  "subset": {
+    "names": [
+      "unit.classify",
+      "runner.real-run-v1",
+      "runner.phase17-observe",
+      "unit.core.phase17-admission",
+      "controls.real.empty-halt",
+      "controls.real.empty-bound",
+      "controls.real.wrong-transcript",
+      "controls.real.unsupported-opcode",
+      "controls.real.output-overflow",
+      "controls.real.identity-mismatch",
+      "controls.real.input-partition",
+      "controls.real.source-replaced",
+      "controls.real.open-ipl3-source-replaced"
+    ],
+    "count": 13,
+    "discovered": 13,
+    "passed": 13,
+    "failed": 0,
+    "jobs": 4,
+    "no_tests_action": "error",
+    "regex": "^(unit\\.classify|runner\\.real-run-v1|runner\\.phase17-observe|unit\\.core\\.phase17-admission|controls\\.real\\.(empty-halt|empty-bound|wrong-transcript|unsupported-opcode|output-overflow|identity-mismatch|input-partition|source-replaced|open-ipl3-source-replaced))$",
+    "command": "ctest --test-dir build/asan-phase18 -j4 --no-tests=error --output-on-failure -R '<regex>'",
+    "result": "100% tests passed out of 13"
+  },
+  "detection_control": {
+    "detected": true,
+    "command": "sh scripts/expect-sanitizer.sh build/asan-phase18/core/sanitizer_fault",
+    "faulty_child": "build/asan-phase18/core/sanitizer_fault",
+    "observations": "expected AddressSanitizer buffer-overflow report and nonzero child exit observed; no-report and zero-exit controls rejected",
+    "exit_code": 0
+  },
+  "excluded": {
+    "reason": "F-017 measured these six shell selftests as the dominant cost of the full sanitizer lane; this plan runs the named changed-path subset instead of the full lane.",
+    "names": [
+      "gov.rights.selftest",
+      "controls.suite-truncated",
+      "controls.suite-dropped",
+      "controls.inventory-drift",
+      "controls.suite",
+      "gov.provenance.selftest"
+    ]
+  },
+  "corrections": [
+    {
+      "found": "runner.real-run-v1 aborted under ASan on the first subset run: memcpy-param-overlap in runner/tests/test_real_run_v1.c replace_once when a caller replaced in place with a longer replacement.",
+      "fix": "Stage the replacement through a separate buffer before copying into the destination.",
+      "status": "fixed before the recorded green run"
+    }
+  ],
+  "claims": {
+    "hardware_accuracy": false,
+    "broad_compatibility": false,
+    "visible_video_output": false
+  }
+}
