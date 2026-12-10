@@ -30,8 +30,18 @@ static bool warm_zero_source_sp_transfer(
          skip == 0u;
 }
 
-static bool dma_busy(const t64_sp_state *sp) {
-  return sp->active.valid || sp->pending.valid;
+/* The Phase 17 profile alone models a read DMA into the unpopulated RDRAM
+ * aperture: the transfer runs through the normal beat machinery and delivers
+ * zero for beats at or above the installed span. Writes and every other
+ * profile keep the full-row refusal. Evaluated once at each of the four sites;
+ * no descriptor or state member is added. */
+static bool phase17_zero_read_transfer(const t64_machine *machine,
+                                       bool dram_to_sp) {
+  return machine != NULL && dram_to_sp &&
+         is_phase17_profile(&machine->profile);
+}
+
+static bool dma_busy(const t64_sp_state *sp) {  return sp->active.valid || sp->pending.valid;
 }
 
 static bool dma_full(const t64_sp_state *sp) {
@@ -80,6 +90,7 @@ static bool decode_descriptor(const t64_machine *machine, bool dram_to_sp,
   uint32_t rsp_ratio_denominator = machine->profile.cpu_rsp_ratio_denominator;
   uint32_t tick_unit_length = 0u;
   bool warm_zero_source;
+  bool phase17_zero_read = phase17_zero_read_transfer(machine, dram_to_sp);
 
   if (descriptor_out == NULL || status_out == NULL) {
     return false;
@@ -110,7 +121,7 @@ static bool decode_descriptor(const t64_machine *machine, bool dram_to_sp,
     }
     dram_end = row_start + (uint64_t)bytes_per_line;
     if (dram_end > (uint64_t)machine->profile.rdram_bytes &&
-        !warm_zero_source) {
+        !warm_zero_source && !phase17_zero_read) {
       *status_out = T64_STATUS_BUS_DEVICE_REFUSED;
       return false;
     }
@@ -464,6 +475,7 @@ t64_status t64_sp_rsp_dma_preflight(t64_machine *machine, bool rsp_fetches,
   uint64_t dram_offset;
   uint32_t internal_offset;
   bool warm_zero_source;
+  bool phase17_zero_read;
   bool bank_conflict;
 
   if (machine == NULL || step_out == NULL ||
@@ -476,6 +488,8 @@ t64_status t64_sp_rsp_dma_preflight(t64_machine *machine, bool rsp_fetches,
                                      : T64_STATUS_OK;
   }
   descriptor = &machine->sp.active;
+  phase17_zero_read =
+      phase17_zero_read_transfer(machine, descriptor->dram_to_sp);
   if (descriptor->token == 0u ||
       machine->rsp.active_dma_token != descriptor->token) {
     return T64_STATUS_BUS_DEVICE_REFUSED;
@@ -525,7 +539,7 @@ t64_status t64_sp_rsp_dma_preflight(t64_machine *machine, bool rsp_fetches,
       descriptor->bytes_per_line, descriptor->line_count, descriptor->skip);
   if (dram_offset + UINT64_C(8) >
           (uint64_t)machine->profile.rdram_bytes &&
-      !warm_zero_source) {
+      !warm_zero_source && !phase17_zero_read) {
     return T64_STATUS_BUS_DEVICE_REFUSED;
   }
   internal_offset =
@@ -594,6 +608,8 @@ void t64_sp_rsp_dma_commit(t64_machine *machine,
         descriptor->raw_mem_address, descriptor->raw_dram_address,
         descriptor->raw_length, descriptor->internal_start,
         descriptor->bytes_per_line, descriptor->line_count, descriptor->skip);
+    bool phase17_zero_read =
+        phase17_zero_read_transfer(machine, descriptor->dram_to_sp);
 
     for (byte = 0u; byte < UINT32_C(8); byte++) {
       uint32_t internal_byte =
@@ -601,9 +617,16 @@ void t64_sp_rsp_dma_commit(t64_machine *machine,
       uint32_t dram_byte = step->dram_offset + byte;
 
       if (step->dram_to_sp) {
-        sp_bank[internal_byte] =
-            warm_zero_source ? 0u : (uint8_t)t64_rdram_filter_read(
-                machine, dram_byte, 1u, machine->ram[dram_byte]);
+        /* A Phase 17 out-of-range beat delivers zero; never index
+         * machine->ram at or above profile.rdram_bytes. */
+        if (phase17_zero_read &&
+            dram_byte >= machine->profile.rdram_bytes) {
+          sp_bank[internal_byte] = 0u;
+        } else {
+          sp_bank[internal_byte] =
+              warm_zero_source ? 0u : (uint8_t)t64_rdram_filter_read(
+                  machine, dram_byte, 1u, machine->ram[dram_byte]);
+        }
         t64_cpu_link_invalidate_range(
             machine,
             (step->imem ? T64_SP_IMEM_BASE : T64_SP_DMEM_BASE) +
@@ -940,6 +963,7 @@ t64_status t64_sp_complete(t64_machine *machine, const t64_event *event) {
   uint32_t payload_offset = 0u;
   uint32_t row;
   bool warm_zero_source;
+  bool phase17_zero_read;
 
   if (machine == NULL || event == NULL || event->device != T64_DEVICE_SP ||
       event->kind != T64_SP_EVENT_COMPLETE) {
@@ -959,6 +983,8 @@ t64_status t64_sp_complete(t64_machine *machine, const t64_event *event) {
       descriptor->raw_length, descriptor->internal_start,
       descriptor->bytes_per_line, descriptor->line_count, descriptor->skip);
   completed_token = descriptor->token;
+  phase17_zero_read =
+      phase17_zero_read_transfer(machine, descriptor->dram_to_sp);
 
   sp_bank = descriptor->imem ? machine->sp_imem : machine->sp_dmem;
   dram_row = (uint64_t)descriptor->aligned_dram_start;
@@ -972,13 +998,21 @@ t64_status t64_sp_complete(t64_machine *machine, const t64_event *event) {
       size_t dram_offset = (size_t)(dram_row + (uint64_t)byte);
 
       if (dram_offset >= (size_t)machine->profile.rdram_bytes &&
-          !warm_zero_source) {
+          !warm_zero_source && !phase17_zero_read) {
         return T64_STATUS_RESOURCE_EXHAUSTED;
       }
       if (descriptor->dram_to_sp) {
-        sp_bank[internal_offset] =
-            warm_zero_source ? 0u : (uint8_t)t64_rdram_filter_read(
-                machine, (uint32_t)dram_offset, 1u, machine->ram[dram_offset]);
+        /* A Phase 17 out-of-range row delivers zero; never index
+         * machine->ram at or above profile.rdram_bytes. */
+        if (phase17_zero_read &&
+            dram_offset >= (size_t)machine->profile.rdram_bytes) {
+          sp_bank[internal_offset] = 0u;
+        } else {
+          sp_bank[internal_offset] =
+              warm_zero_source ? 0u : (uint8_t)t64_rdram_filter_read(
+                  machine, (uint32_t)dram_offset, 1u,
+                  machine->ram[dram_offset]);
+        }
         t64_cpu_link_invalidate_range(
             machine,
             (descriptor->imem ? T64_SP_IMEM_BASE : T64_SP_DMEM_BASE) +
