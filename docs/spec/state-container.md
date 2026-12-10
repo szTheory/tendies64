@@ -400,9 +400,10 @@ independent decoder `fixtures/state/decode_container_v3.py`) and the six mutants
 `state27-active-end-omit-digest`, `-export`, `-import` and `state27-pipe-open-omit-digest`,
 `-export`, `-import` of `scripts/p10-mutants.py`. These are comparisons of the code with
 itself and with a layout and a decoder written from this document; every digest recorded
-on the four provisional ids is a regression pin, never cross-phase evidence. The runner
-admits the pair (27, v3) for a state export; the state import of the runner stays limited
-to state 25.
+on the four provisional ids is a regression pin, never cross-phase evidence. The option
+parser accepts the v3 format token and `state_request_admitted` has a `(27, v3)` branch,
+but `runner/t64_real_fixture.c` admits no si-v3 profile and the requested profile must
+equal the fixture profile, so the path is unreachable in the real runner: state-27 export/import is core-level only. The state import of the runner stays limited to state 25.
 
 ### VER-07 with the microcode running (Phase 14 plan 05)
 

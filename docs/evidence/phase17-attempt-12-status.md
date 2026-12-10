@@ -36,12 +36,19 @@ passed; the zero-read model cleared it and the guest ran to completion.
   own completion break, with the exact expected transcript, deterministically,
   on the current core.
 - **Not established:** a *qualifying* pass. The completion tick (1,124,127) is
-  above the sealed 600,000-tick qualifying bound, so a qualifying run needs the
-  bound re-pinned first. BOOT-05 stays blocked pending that owner decision and
-  independent verification. Phase 18 stays gated. No requirement is marked
-  complete.
+  above the sealed 600,000-tick interactive cap, so a qualifying run needs the
+  bound pinned under the Phase 18 long-form contract. The diagnostic attempt
+  itself did not mark a requirement complete.
+
+**Later status.** Phase 17 was later verified 4/4 against BOOT-05, RUN-08,
+RUN-09 and CORE-08 in
+`.planning/phases/17-exact-rom-boot-and-bounded-result/17-VERIFICATION.md`
+(status passed); that verification is the governing record. Phase 18 is the
+active qualification phase. The diagnostic observation above remains the
+historical record.
 
 ## Next step
 
-Owner decides the qualifying bound (`.planning/decisions/2026-12-10-owner-decisions.md`);
-then run one qualifying attempt within it. Do not replay attempt 12.
+The owner decided the Phase 18 long-form qualifying bound
+(`.planning/decisions/2026-12-10-owner-decisions.md`); the qualifying long-form
+run is Phase 18 work. Do not replay attempt 12.
