@@ -401,24 +401,28 @@ These names are from the actual gate discovery (`ctest -N`: `unit.classify` #345
 | A4 | The `act` workflow preflight can be run explicitly with the installed `act` 0.2.99 and pinned image. | CI | If `act` cannot run the workflow, the preflight stays the docker compile plus `act -l/-n`, and the receipt says so. |
 | A5 | No core source change is required in Phase 18; if one occurs, the sanitizer subset must add the touched core tests. | QUAL-02 | Under-covering changed core paths invalidates the sanitizer claim. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should `docs/claims/v14.md` be added to `check-claim-wording.py` RECORDS?**
+   - **RESOLVED:** No. The v14 claim is covered by `scripts/check-claims.sh`, which scans every Markdown claim block and renders its statement; the decision and its rationale are recorded in `docs/claims/v14.md` prose (plan 18-08 Task 3). `RECORDS` stays Phase 13-15-specific.
    - What we know: `RECORDS` (`scripts/check-claim-wording.py:32-44`) requires every listed file to carry the exact line `unmodified libdragon RSP microcode at a pinned commit, driven by an authored guest` (`WORDING`, line 29). The v14 claim is about a libdragon-built ROM, not an RSP-microcode run.
    - What's unclear: whether the owner wants the RSP wording in v14 or a second wording mode.
    - Recommendation: do **not** add v14 blindly. `scripts/check-claims.sh` already scans every `*.md` and validates the `t64-claim` block/rendering. If the owner insists on the wording guard, add a per-record wording or a guest-specific check and record the decision. Flag to the planner as a decision, not an implementation detail.
 
 2. **How to select the long-form contract: a new flag name.**
+   - **RESOLVED:** Use `--qualifying-long-form`, mutually exclusive with `--diagnostic`, requiring `--bound 3125000`, with both refusal directions tested (plan 18-01 Tasks 2 and 4).
    - What we know: the supervisor already has `--real-run-v1`, `--diagnostic`, `--bound`, `--wall-ms`.
    - What's unclear: `--long-form`, `--qualifying-long-form`, or `--real-run-v1-longform` (Claude's discretion).
    - Recommendation: pick one, make it mutually exclusive with `--diagnostic`, require `--bound 3125000`, and test both refusal directions (no flag + 3125000 refused; flag + 600000 refused).
 
 3. **Can the manual v1 lifecycle matrix be registered without changing CI cost?**
+   - **RESOLVED:** Bind it as manual evidence with `gate_registered: false`, exact commands, and archived JSON; do not add it to the default gate (plan 18-03 Task 2).
    - What we know: `T64_ENABLE_PHASE17_LOCAL` defaults OFF; the phase17 test targets exist only in that build; `test_phase17_controls.py` is manual.
    - What's unclear: whether Phase 18 wants a local-only CTest name in the inventory.
    - Recommendation: bind as manual evidence with exact commands and archived JSON; if registered, register under the phase17-local build only and record that the gate/CI does not run it.
 
 4. **Where do Phase 18 portable sweep receipts live?**
+   - **RESOLVED:** Add an additive `--portable-out PATH` option and write `docs/evidence/phase18-before-sweep.json` and `docs/evidence/phase18-after-sweep.json`; keep `docs/evidence/phase16-prior-sweep.json` byte-identical (plan 18-04).
    - What we know: `--portable-from` writes only `docs/evidence/phase16-prior-sweep.json` (`scripts/digest-sweep.py:1365`).
    - What's unclear: whether to extend the driver or copy outputs.
    - Recommendation: add an additive `--portable-out` option and two Phase 18 files; keep the Phase 17 receipt unchanged.
