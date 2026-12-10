@@ -163,3 +163,11 @@ None - plan-local test-only controls and one evidence JSON; no new network, auth
 ---
 *Phase: 18-qualification-and-claim-boundaries*
 *Completed: 2026-12-10*
+
+## Self-Check: PASSED
+
+- FOUND: docs/evidence/phase18-controls.json
+- FOUND: .planning/phases/18-qualification-and-claim-boundaries/18-03-SUMMARY.md
+- FOUND: 55d59c8
+- FOUND: edb656e
+- FOUND: d2d0d1b

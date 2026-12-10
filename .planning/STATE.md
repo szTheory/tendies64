@@ -5,16 +5,16 @@ milestone_name: Libdragon ROM Runner
 current_phase: 18
 current_phase_name: Qualification and Claim Boundaries
 status: executing
-stopped_at: Completed 18-02-PLAN.md
-last_updated: "2026-12-10T21:17:03.229Z"
+stopped_at: Completed 18-03-PLAN.md
+last_updated: "2026-12-10T21:24:30.000Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 18 execution started
-state_head: a218ab07bf9ba5643773bf8d62391dc074beedbc
+state_head: d2d0d1b
 progress:
   total_phases: 3
   completed_phases: 2
   total_plans: 51
-  completed_plans: 36
+  completed_plans: 37
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 18 (Qualification and Claim Boundaries) — EXECUTING
-Plan: 3 of 15
+Plan: 4 of 15
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 18 execution started
 
@@ -76,6 +76,7 @@ Progress: [███████░░░] 67%
 | Phase 17 P25 | 58 min | 2 tasks | 2 files |
 | Phase 18 P01 | ~25min | 4 tasks | 12 files |
 | Phase 18 P02 | ~20min | 2 tasks | 1 files |
+| Phase 18 P03 | ~18min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -135,6 +136,9 @@ Progress: [███████░░░] 67%
 - [Phase 17]: Plan 17-25 diagnostic attempt-10: the 17-24 PIF RAM window removed the tick-1114655 stop; the guest reached tick 1116477 and hard-stopped on the SP_RD_LEN store at 0xa4040008 (T64_STATUS_BUS_DEVICE_REFUSED, offset 0x08), with SP_DMA_FULL read 0 before and after. The next CORE-08 plan must discriminate queue occupancy vs descriptor span vs RSP admission.
 - [Phase 17]: Plan 17-25's plan body mistranscribes the reviewed ROM SHA-256 (…afef202196… vs sealed …afef602196…). The first supervisor call was refused before launch, preserved as a non-candidate refusal, and the single candidate launch used the sealed pin. No sealed artifact changed.
 - [Phase 18]: Additive 3,125,000-tick long-form qualifying contract accepted and proven by one local guest pass; sealed 600,000 path and Phase 16/17 fixtures unchanged.
+- [Phase 18]: All eight QUAL-01 classes are exercised by named controls and none yields a pass; the v1 supervisor lifecycle matrix is bound as manual evidence with `gate_registered: false`, not as gate coverage.
+- [Phase 18]: A supervisor-level deterministic guest-bound timeout now exists (`T64_PHASE17_TEST_CHILD_MODE=guest-bound`), classified `timeout` with `guest_ticks == guest_bound` and no completion.
+- [Phase 18]: The plain native supervisor lane required an unconditional `t64_real_run_v1.h` include to build the 18-01 long-form row-cap reference; fixed without touching sealed Phase 16/17 files.
 
 ### Pending Todos
 
@@ -157,8 +161,8 @@ Progress: [███████░░░] 67%
 
 ## Session Continuity
 
-Last session: 2026-12-10T21:17:02.776Z
-Stopped at: Completed 18-02-PLAN.md
+Last session: 2026-12-10T21:24:30.000Z
+Stopped at: Completed 18-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
