@@ -94,3 +94,40 @@ model choices and establish no boot or hardware behavior.
 The console target, boot route, profile name, deterministic output, passing
 tests or agreement with another emulator does not qualify the hardware target
 or establish broad compatibility.
+
+## Active limits carried from the v1.3 close
+
+**R-1 (composite guest output on the si-v3 family).** On the si-v3 family the
+Phase 10 composite guest draws no pixels: its two Z triangles produce no covered
+pixel under the family edge rule, so once a video packet has been drained the
+v27 differential compares audio and save bytes only, not the scan-out window.
+Every other relation of the differential is unchanged, and a guest that sends no
+triangle keeps the full comparison (`core/tests/test_profile_v27.c`).
+
+**R-2 (triangle evidence scope).** Triangle evidence covers the edge-only flat
+opcode `0x08` case only: no Z, texture or shaded case is claimed, the packet
+fields and pixel rows pass only within the stated tolerance of
+`docs/spec/triangle-run.md`, and the result is not qualified against hardware.
+
+Both limits are also stated in the active claim `docs/claims/v14.md` `## Limits`
+section; the historical `docs/claims/v13.md` block is preserved unchanged.
+
+## The ntsc-cart-4m-libdragon-fontfree-v1 profile
+
+`ntsc-cart-4m-libdragon-fontfree-v1` is a separate additive profile for the exact
+authored libdragon guest ROM. Its console target stays **unqualified**. Its
+actual behavior is:
+
+- the prepared IPL3 entry `0xffffffffa4000040`, then the guest-executed
+  font-free IPL3, stage 2, stage 3 and the embedded-ELF load, and the guest's
+  own completion break (code 13);
+- ISViewer text only — no video and no audio;
+- 4 MiB RDRAM, no expansion, no peripherals and no save device;
+- local-only distribution: the guest lane is not run on hosted CI, and the
+  hosted regression jobs are separate evidence, not guest execution.
+
+The qualifying contract for this profile is the Phase 18 long-form bound of
+3,125,000 model ticks, derived from a stated 50 ms model guest-time target at
+62.5 MHz (16 ns per tick). The observed completion is tick 1,124,127. The
+artifact does not meet the sealed 600,000-tick interactive cap: that cap stays
+unchanged as a runner capability limit and is not claimed as met here.
