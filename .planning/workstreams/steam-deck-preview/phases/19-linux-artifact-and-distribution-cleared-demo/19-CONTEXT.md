@@ -26,7 +26,8 @@ Phase 20. It does not add general ROM admission or commercial-game compatibility
 ### Demo content and rights
 - Add a NEW manifest row `phase12-title-demo-release` with the same authored source
   (`fixtures/title/title.S`), the same pinned GNU Binutils 2.45 recipe and the same Unlicense
-  IPL3, with `distribution: ["release"]` and a rights record that names the Apache-2.0 source,
+  IPL3, with `distribution: ["artifact"]` (the schema's release-capable channel; the schema has
+  no `release` value) and a rights record that names the Apache-2.0 source,
   the zlib SDL3 notice and the Unlicense IPL3 notice. Preserve the existing build-only
   `phase12-title-s32k` row unchanged. — **Reversibility:** one-way — once a ROM is published
   under a rights record, the distribution basis is part of the public artifact; a later change
