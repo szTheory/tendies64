@@ -1,7 +1,8 @@
 # Phase 18 wave-1 independent review (long-form contract, mode, and first qualifying run)
 
-Status: re-derivation complete. The verdict and the qualifying-receipt checks are
-recorded below after the independent checks in the plan's second task.
+Status: complete. This record contains the independent scratch-clone
+re-derivation, the qualifying-receipt checks, the routed findings, and one
+explicit verdict.
 
 This record is an independent review of the committed Phase 18 tracer slice
 (plan 18-01). It follows from commands and committed source and evidence, not
@@ -139,3 +140,78 @@ are not silently dropped):
    capture because it did not set `T64_REAL_KEEP_WORKSET`; its receipt records
    that limitation explicitly and preserves the validated outer result. This
    is disclosed honestly, so it is not a blocker for the tracer review.
+
+## Qualifying-receipt checks
+
+Source: `docs/evidence/phase18-qualifying-run.json` (sha256
+`4dda7fab4f4f4255eb29e96bbf61eaec65317d01d527fa73577acd8a7b69800f` for the
+referenced run result is recorded inside; the receipt itself is committed as
+shown above).
+
+| Check | Observed in the receipt | Required | Result |
+|---|---|---|---|
+| host status | `observations.host_status = ok` | ok | pass |
+| report valid | `observations.report_valid = true` | true | pass |
+| guest verdict | `observations.guest_verdict = pass` | pass | pass |
+| qualifying | `qualifying = true` | true | pass |
+| break code | `observations.break_code = 13` | 13 | pass |
+| transcript bytes / sha | `23` / `96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563` | 23 / `96d7cb05…` | pass |
+| transcript text | `tendies64 libdragon 21\n` (contract expected) | exact | pass |
+| guest bound / ticks | `3125000` / `1124127` | bound 3,125,000, completion below it | pass |
+| completion pc / opcode | `ffffffff8000e9a8` / `000d000d` | sealed pins | pass |
+
+The exact transcript text is the contract's pre-registered expected literal;
+the run receipt records its byte count and digest, and both match.
+
+Candidate-invocation accounting is honest: `candidate_invocations = 2` at the
+receipt top level, with `invocation_count = 1` under
+`invocation_count_scope = "recorded-run"`. The preflight is labelled
+"candidate invocation 1 of 2" in `docs/evidence/phase18-preflight.json`
+(sha256 `60e293712e6596c0fcf490f28666e3e608b0111ca36077c95801044670d9364c`,
+matching the receipt's recorded digest), and the recorded run is candidate
+invocation 2.
+
+Both wrong-direction launches are recorded as refused with zero guest ticks:
+
+| Direction | Recorded outcome |
+|---|---|
+| `--qualifying-long-form --bound 600000` | `host_status = refused`, `guest_verdict = not-observed`, `stop_kind = refused`, `guest_ticks = 0` |
+| no flag with `--bound 3125000` | `host_status = refused`, `guest_verdict = not-observed`, `stop_kind = refused`, `guest_ticks = 0` |
+
+The standalone checker accepted the long-form report
+(`standalone_checker.classification = ok`, exit 0).
+
+## Sealed-path and diagnostic-path integrity
+
+```
+git diff --stat c07a452..HEAD -- fixtures/phase16 fixtures/phase17
+  -> (empty)
+```
+
+No Phase 16/17 fixture and no `fixtures/phase17/run-binding.sha256` changed
+between the Phase 18 base and the reviewed HEAD. The sealed `600000` constant
+(`T64_REAL_RUN_V1_GUEST_TICKS`), the `4,000,000` long cap, and the three valid
+expected-init modes (sealed / diagnostic / long-form) are unchanged in
+behavior for their existing callers; the long-form mode is additive.
+
+## Scans
+
+- `sh scripts/pii-scan.sh --tree`: `findings=0`.
+- `sh scripts/rights-scan.sh --tree`: clean (no findings).
+- `sh scripts/check-provenance.sh`: clean.
+
+The record uses repo-relative paths only and contains no private absolute
+path, host name, or e-mail address.
+
+## Verdict
+
+Verdict: PASS
+
+The tracer's pre-registration ordering, sealed identities, parser behavior,
+long-form wiring, refusal directions, and preserved candidate-invocation
+accounting are independently re-derived and consistent. No blocker was found;
+the two observations above are non-blocking and are routed to this record for
+later cleanup rather than hidden.
+
+No guest, emulator, hosted run, push, tag, or release was performed by this
+review.
