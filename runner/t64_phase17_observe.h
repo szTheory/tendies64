@@ -80,6 +80,10 @@ bool t64_phase17_expected_init(t64_real_run_v1_expected *expected);
  * qualifying builder. */
 bool t64_phase17_expected_init_diagnostic(t64_real_run_v1_expected *expected,
                                           uint64_t guest_bound);
+/* Build the additive Phase 18 long-form qualifying contract: qualifying true,
+ * T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM (3,125,000) ticks, and every sealed
+ * Phase 17 identity, boot-stage, transcript, and completion pin unchanged. */
+bool t64_phase18_expected_init_longform(t64_real_run_v1_expected *expected);
 void t64_phase17_observer_init(t64_phase17_observer *observer,
                                const t64_real_run_v1_expected *expected);
 bool t64_phase17_observe_trace(t64_phase17_observer *observer,

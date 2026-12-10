@@ -1245,6 +1245,67 @@ int main(void) {
   }
 
   {
+    t64_real_run_v1_expected longform;
+    t64_real_run_v1_report longform_report;
+    char child_buffer[T64_REAL_RUN_V1_MAX_BYTES];
+    char outer_buffer[T64_REAL_RUN_V1_MAX_BYTES];
+    size_t child_length = 0u;
+    size_t outer_length = 0u;
+    bool built;
+    check("long-form bound constant is 3,125,000 ticks",
+          T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM == UINT64_C(3125000) &&
+              T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM >
+                  T64_REAL_RUN_V1_GUEST_TICKS &&
+              T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM <=
+                  T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP);
+    built = replace_once(child_literal, sizeof child_literal - 1u, "\"600000\"",
+                         "\"3125000\"", child_buffer, sizeof child_buffer,
+                         &child_length) &&
+            replace_once(positive_literal, sizeof positive_literal - 1u,
+                         "\"600000\"", "\"3125000\"", outer_buffer,
+                         sizeof outer_buffer, &outer_length);
+    expected_init(&longform);
+    longform.guest_bound = T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM;
+    check("accepts a long-form qualifying pass at 3,125,000 ticks",
+          built &&
+              t64_real_run_v1_read((const uint8_t *)outer_buffer, outer_length,
+                                   &longform, (const uint8_t *)child_buffer,
+                                   child_length, longform.expected_log,
+                                   longform.expected_log_bytes,
+                                   &longform_report) &&
+              longform_report.verdict == T64_REAL_RUN_V1_VERDICT_PASS);
+    check("rejects a 3,125,000 pass without completion",
+          built &&
+              replace_once(outer_buffer, outer_length, PASS_COMPLETION, "null",
+                           changed, sizeof changed, &changed_length) &&
+              !t64_real_run_v1_read((const uint8_t *)changed, changed_length,
+                                    &longform, (const uint8_t *)child_buffer,
+                                    child_length, longform.expected_log,
+                                    longform.expected_log_bytes,
+                                    &longform_report));
+    expected_init(&longform);
+    longform.guest_bound = T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM;
+    longform.allow_longer_nonqualifying_bound = true;
+    check("rejects a long-form qualifying expected with the longer flag",
+          built &&
+              !t64_real_run_v1_read((const uint8_t *)outer_buffer, outer_length,
+                                    &longform, (const uint8_t *)child_buffer,
+                                    child_length, longform.expected_log,
+                                    longform.expected_log_bytes,
+                                    &longform_report));
+    expected_init(&longform);
+    longform.guest_bound = T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM;
+    longform.allow_shorter_nonqualifying_bound = true;
+    check("rejects a long-form qualifying expected with the shorter flag",
+          built &&
+              !t64_real_run_v1_read((const uint8_t *)outer_buffer, outer_length,
+                                    &longform, (const uint8_t *)child_buffer,
+                                    child_length, longform.expected_log,
+                                    longform.expected_log_bytes,
+                                    &longform_report));
+  }
+
+  {
     t64_real_run_v1_expected diagnostic;
     expected_init(&diagnostic);
     diagnostic.qualifying = false;

@@ -411,6 +411,15 @@ bool t64_phase17_expected_init_diagnostic(t64_real_run_v1_expected *expected,
                             guest_bound, T64_REAL_RUN_V1_WALL_MS);
 }
 
+/* The additive Phase 18 long-form qualifying contract: the same sealed Phase 17
+ * pins, qualifying true, and the 3,125,000-tick bound. It is a separate entry
+ * point so the sealed 600,000-tick and diagnostic selections stay unchanged. */
+bool t64_phase18_expected_init_longform(t64_real_run_v1_expected *expected) {
+  return expected_init_from(expected, true, false,
+                            T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM,
+                            T64_REAL_RUN_V1_WALL_MS);
+}
+
 void t64_phase17_observer_init(t64_phase17_observer *observer,
                                const t64_real_run_v1_expected *expected) {
   if (observer == NULL) return;

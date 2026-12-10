@@ -267,7 +267,8 @@ static bool expected_valid(const t64_real_run_v1_expected *expected) {
       expected->guest_bound == 0u ||
       expected->guest_bound > T64_REAL_RUN_V1_GUEST_TICKS_LONG_CAP ||
       (expected->qualifying &&
-       (expected->guest_bound != T64_REAL_RUN_V1_GUEST_TICKS ||
+       ((expected->guest_bound != T64_REAL_RUN_V1_GUEST_TICKS &&
+         expected->guest_bound != T64_REAL_RUN_V1_GUEST_TICKS_LONGFORM) ||
         expected->allow_shorter_nonqualifying_bound ||
         expected->allow_longer_nonqualifying_bound)) ||
       (!expected->qualifying &&
