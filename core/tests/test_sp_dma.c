@@ -12,6 +12,13 @@
 #define TEST_IMEM_BASE UINT32_C(0x04001000)
 #define TEST_PI_BASE UINT32_C(0x04600000)
 
+#define SPDMA_PHASE17_ID "ntsc-cart-4m-libdragon-fontfree-v1"
+#define SPDMA_SI_V3_ID "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3"
+#define SPDMA_RSP_FUNCTIONAL_ID "ntsc-cart-4m-openipl3-rsp-functional-v1"
+#define SPDMA_SENTINEL UINT8_C(0xA5)
+#define SPDMA_RDRAM_BYTES UINT32_C(0x00400000)
+#define SPDMA_EXACT_PAYLOAD 4080u
+
 typedef struct {
   t64_host_allocator allocator;
   t64_machine *machine;
@@ -168,6 +175,239 @@ static bool fixture_enable_synthetic_image(fixture *value) {
   value->machine->image_length = 2u;
   value->machine->has_image = true;
   return true;
+}
+
+/* The style of core/tests/test_rsp_dma_beat.c fx_create: create by id, install
+ * a two-byte synthetic image, reset execution state, clear the RSP and CPU
+ * blocks, and hold the RSP halted. Phase 17 fixtures take the warm device
+ * policy version so the existing warm zero-source shape is exercised, and fill
+ * the three trailing RDP tables (which share the machine->ram allocation right
+ * after the 4 MiB RDRAM) with a nonzero sentinel, so a wrongly permitted
+ * out-of-range read observes the sentinel rather than create-time zeroes. */
+static bool spdma_fixture_prepare(fixture *value, const char *profile_id,
+                                  bool sentinel, bool warm_policy) {
+  if (!fixture_create_profile(value, profile_id) ||
+      !fixture_enable_synthetic_image(value)) {
+    return false;
+  }
+  t64_machine_reset_execution_state(value->machine);
+  (void)memset(&value->machine->rsp, 0, sizeof value->machine->rsp);
+  (void)memset(&value->machine->cpu, 0, sizeof value->machine->cpu);
+  value->machine->rsp.sp_status = T64_RSP_STATUS_HALT;
+  value->machine->mi_pending = 0u;
+  value->machine->mi_mask = 0u;
+  value->machine->mi_irq_line = false;
+  if (warm_policy) {
+    value->machine->guest_devices.policy_version =
+        T64_WARM_DEVICE_POLICY_VERSION;
+  }
+  if (sentinel) {
+    uint32_t rdram_bytes = value->machine->profile.rdram_bytes;
+
+    if (value->machine->rdp_triangle_coverage != NULL) {
+      (void)memset(value->machine->rdp_triangle_coverage, SPDMA_SENTINEL,
+                   T64_RDP_TRIANGLE_COVERAGE_BYTES);
+    }
+    if (value->machine->rdp_memory_coverage != NULL) {
+      (void)memset(value->machine->rdp_memory_coverage, SPDMA_SENTINEL,
+                   T64_RDP_MEMORY_COVERAGE_BYTES(rdram_bytes));
+    }
+    if (value->machine->rdp_depth_hidden != NULL) {
+      (void)memset(value->machine->rdp_depth_hidden, SPDMA_SENTINEL,
+                   T64_RDP_DEPTH_HIDDEN_BYTES(rdram_bytes));
+    }
+  }
+  return true;
+}
+
+static bool phase17_zero_read_exact_transfer_test(void) {
+  fixture value;
+  uint8_t preserved[16];
+  uint32_t status = 0u;
+  uint32_t i;
+  bool passed = spdma_fixture_prepare(&value, SPDMA_PHASE17_ID, true, true);
+
+  if (!passed) {
+    return false;
+  }
+  for (i = 0u; i < sizeof preserved; i++) {
+    preserved[i] = (uint8_t)(UINT8_C(0xC0) + (uint8_t)i);
+    if (t64_machine_bus_write(value.machine, TEST_DMEM_BASE + i, 1u,
+                              preserved[i]) != T64_STATUS_OK) {
+      passed = false;
+    }
+  }
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4000010)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00802000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                            UINT32_C(0x00000fef)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  passed = passed && value.machine->sp.active.valid &&
+           value.machine->sp.active.start_tick == 0u &&
+           value.machine->sp.active.end_tick == UINT64_C(522) &&
+           value.machine->sp.active.end_tick -
+                   value.machine->sp.active.start_tick ==
+               UINT64_C(522);
+  passed = passed &&
+           t64_machine_bus_read(value.machine, TEST_SP_BASE + 0x10u, 4u,
+                                &status) == T64_STATUS_OK &&
+           (status & T64_RSP_STATUS_DMA_BUSY) != 0u;
+  passed = passed && advance_to(value.machine, UINT64_C(521)) &&
+           value.machine->sp.active.valid &&
+           t64_machine_bus_read(value.machine, TEST_SP_BASE + 0x10u, 4u,
+                                &status) == T64_STATUS_OK &&
+           (status & T64_RSP_STATUS_DMA_BUSY) != 0u;
+  passed = passed && advance_to(value.machine, UINT64_C(522)) &&
+           !value.machine->sp.active.valid &&
+           t64_machine_bus_read(value.machine, TEST_SP_BASE + 0x10u, 4u,
+                                &status) == T64_STATUS_OK &&
+           (status & T64_RSP_STATUS_DMA_BUSY) == 0u &&
+           bytes_are_zero(value.machine, TEST_DMEM_BASE + 0x10u,
+                          SPDMA_EXACT_PAYLOAD) &&
+           bytes_equal(value.machine, TEST_DMEM_BASE, preserved,
+                       sizeof preserved);
+  if (!passed) {
+    fprintf(stderr,
+            "phase17 exact transfer failed: active=%u start=%llu end=%llu "
+            "status=0x%08x\n",
+            value.machine->sp.active.valid ? 1u : 0u,
+            (unsigned long long)value.machine->sp.active.start_tick,
+            (unsigned long long)value.machine->sp.active.end_tick, status);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
+static bool phase17_zero_read_partial_crossing_test(void) {
+  fixture value;
+  uint8_t prefix[16];
+  uint32_t i;
+  bool passed = spdma_fixture_prepare(&value, SPDMA_PHASE17_ID, true, true);
+
+  if (!passed) {
+    return false;
+  }
+  for (i = 0u; i < sizeof prefix; i++) {
+    prefix[i] = (uint8_t)(UINT8_C(0x40) + (uint8_t)i);
+    if (t64_machine_bus_write(value.machine,
+                              UINT32_C(0x003ffff0) + i, 1u,
+                              prefix[i]) != T64_STATUS_OK) {
+      passed = false;
+    }
+  }
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4000000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x003ffff0)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                            UINT32_C(0x0000001f)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  passed = passed && value.machine->sp.active.valid &&
+           value.machine->sp.active.end_tick -
+                   value.machine->sp.active.start_tick ==
+               UINT64_C(16);
+  passed = passed && advance_to(value.machine, UINT64_C(16)) &&
+           !value.machine->sp.active.valid &&
+           bytes_equal(value.machine, TEST_DMEM_BASE, prefix,
+                       sizeof prefix) &&
+           bytes_are_zero(value.machine, TEST_DMEM_BASE + 0x10u, 16u);
+  if (!passed) {
+    fprintf(stderr,
+            "phase17 partial crossing failed: active=%u end=%llu\n",
+            value.machine->sp.active.valid ? 1u : 0u,
+            (unsigned long long)value.machine->sp.active.end_tick);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
+static bool phase17_zero_read_direct_completion_test(void) {
+  fixture value;
+  t64_event event = {0};
+  uint8_t preserved[16];
+  uint32_t i;
+  t64_status status = T64_STATUS_OK;
+  bool passed = spdma_fixture_prepare(&value, SPDMA_PHASE17_ID, true, true);
+
+  if (!passed) {
+    return false;
+  }
+  for (i = 0u; i < sizeof preserved; i++) {
+    preserved[i] = (uint8_t)(UINT8_C(0xE0) + (uint8_t)i);
+    if (t64_machine_bus_write(value.machine, TEST_DMEM_BASE + i, 1u,
+                              preserved[i]) != T64_STATUS_OK) {
+      passed = false;
+    }
+  }
+  /* Nonzero DMEM above the preserved prefix proves the completion zeroed it. */
+  (void)memset(value.machine->sp_dmem + UINT32_C(0x10), UINT8_C(0x5A),
+               SPDMA_EXACT_PAYLOAD);
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4000010)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00802000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                            UINT32_C(0x00000fef)) != T64_STATUS_OK ||
+      !value.machine->sp.active.valid) {
+    passed = false;
+  }
+  if (passed) {
+    event.device = T64_DEVICE_SP;
+    event.kind = T64_SP_EVENT_COMPLETE;
+    event.token = value.machine->sp.active.token;
+    event.tick = value.machine->sp.active.end_tick;
+    status = t64_sp_complete(value.machine, &event);
+    passed = status == T64_STATUS_OK &&
+             !value.machine->sp.active.valid &&
+             bytes_are_zero(value.machine, TEST_DMEM_BASE + 0x10u,
+                            SPDMA_EXACT_PAYLOAD) &&
+             bytes_equal(value.machine, TEST_DMEM_BASE, preserved,
+                         sizeof preserved);
+  }
+  if (!passed) {
+    fprintf(stderr,
+            "phase17 direct completion failed: status=%u active=%u\n",
+            (unsigned)status,
+            value.machine->sp.active.valid ? 1u : 0u);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
+static bool phase17_zero_read_allocation_boundary_test(void) {
+  fixture value;
+  bool passed = spdma_fixture_prepare(&value, SPDMA_PHASE17_ID, true, true);
+
+  if (!passed) {
+    return false;
+  }
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4000000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00a00000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                            UINT32_C(0x00000007)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  passed = passed && value.machine->sp.active.valid &&
+           value.machine->sp.active.end_tick -
+                   value.machine->sp.active.start_tick ==
+               UINT64_C(13);
+  passed = passed && advance_to(value.machine, UINT64_C(13)) &&
+           !value.machine->sp.active.valid &&
+           bytes_are_zero(value.machine, TEST_DMEM_BASE, 8u);
+  if (!passed) {
+    fprintf(stderr,
+            "phase17 allocation-boundary read failed: active=%u end=%llu\n",
+            value.machine->sp.active.valid ? 1u : 0u,
+            (unsigned long long)value.machine->sp.active.end_tick);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
 }
 
 static bool rsp_profile_admission_test(void) {
@@ -1774,7 +2014,11 @@ int main(int argc, char **argv) {
       "RSP BREAK leaves queued PI DMA and machine advancement running",
       "SP DMEM SW invalidates overlapping seeded LL/LLD links only",
       "RSP DMA advances independently while HALT stays set",
-      "RSP load readiness and taken branch delay are observable"};
+      "RSP load readiness and taken branch delay are observable",
+      "Phase 17 read DMA completes the measured 522-opportunity zero transfer",
+      "Phase 17 read DMA delivers an in-range prefix and zero tail",
+      "Phase 17 direct completion zero-fills out-of-range rows",
+      "Phase 17 read DMA zero-fills the allocation-boundary row"};
   bool results[sizeof names / sizeof names[0]];
   size_t i;
   bool all_passed = true;
@@ -1834,6 +2078,10 @@ int main(int argc, char **argv) {
   results[17] = rsp_store_preserves_only_nonoverlapping_seeded_links_test();
   results[18] = rsp_halt_independent_dma_progress_test();
   results[19] = rsp_issue_hazards_branch_test();
+  results[20] = phase17_zero_read_exact_transfer_test();
+  results[21] = phase17_zero_read_partial_crossing_test();
+  results[22] = phase17_zero_read_direct_completion_test();
+  results[23] = phase17_zero_read_allocation_boundary_test();
   printf("1..%zu\n", test_count);
   for (i = 0u; i < test_count; i++) {
     printf("%s %zu - %s\n", results[i] ? "ok" : "not ok", i + 1u,
