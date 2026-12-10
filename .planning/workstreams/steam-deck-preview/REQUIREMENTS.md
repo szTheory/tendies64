@@ -11,7 +11,7 @@ build and a reproducible, rights-cleared guest result.
 - [x] **REL-01**: A Linux x86_64 build of the `t64h_sdl` title-fixture host is produced
   reproducibly from a pinned recipe, with SDL3 statically linked from an audited pinned source
   and its license/notice recorded.
-- [ ] **REL-02**: The release artifact contains the host binary, the distribution-cleared
+- [x] **REL-02**: The release artifact contains the host binary, the distribution-cleared
   authored demo ROM, a launcher script, README, LICENSE/NOTICE and `SHA256SUMS`; it runs on a
   SteamOS-like system without a separately installed SDL3.
 - [x] **DEMO-01**: The authored demo ROM is covered by a new manifest row and rights record
@@ -62,7 +62,7 @@ Deferred until the general-compatibility milestone:
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | REL-01 | Phase 19 | Complete |
-| REL-02 | Phase 19 | Pending |
+| REL-02 | Phase 19 | Complete |
 | DEMO-01 | Phase 19 | Complete |
 | REL-03 | Phase 20 | Pending |
 | REL-04 | Phase 20 | Pending |
