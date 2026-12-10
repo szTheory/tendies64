@@ -1568,3 +1568,13 @@ add_test(NAME repo.claim-wording
     ${CMAKE_SOURCE_DIR}/scripts/check-claim-wording.py)
 set_tests_properties(repo.claim-wording PROPERTIES
   LABELS "runner;phase15" TIMEOUT 20 COST 0.04 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
+# Phase 18 (plan 18-07): the receipt validator selftest. The validator is what the gate runs
+# before the qualification receipt exists; the seeded-defect selftest is its own control.
+# Registered at the end of this file so that no earlier registration line moves. Measured
+# well below a second; COST is that rounded up, and TIMEOUT is far above 3.5 times COST.
+add_test(NAME repo.phase18-receipt
+  COMMAND sh -c "python3 -B \"$1\" --selftest" sh
+    ${CMAKE_SOURCE_DIR}/scripts/check-phase18-receipt.py)
+set_tests_properties(repo.phase18-receipt PROPERTIES
+  LABELS "runner;phase18" TIMEOUT 20 COST 0.05 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
