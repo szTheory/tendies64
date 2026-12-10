@@ -1,0 +1,14 @@
+# SDL3 acquisition lock for the Linux release build (Phase 19, plan 19-01).
+#
+# Source: the official SDL3 3.4.10 release archive published by libsdl-org.
+# The full SHA-256 below was derived independently of this lock (a one-time
+# download of SDL3_URL hashed with shasum -a 256) and cross-checked against
+# the installed-package SBOM value recorded in
+# docs/evidence/sdl3-host-dependency-audit.md (prefix 12b34280, suffix 2785).
+# A changed archive is a new dependency decision, not a silent lock edit.
+SDL3_VERSION=3.4.10
+SDL3_URL=https://github.com/libsdl-org/SDL/releases/download/release-3.4.10/SDL3-3.4.10.tar.gz
+SDL3_LICENSE=Zlib
+SDL3_ARCHIVE=SDL3-3.4.10.tar.gz
+SDL3_REQUIRED_BACKENDS="SDL_VIDEO_DRIVER_X11 SDL_VIDEO_DRIVER_WAYLAND SDL_AUDIO_DRIVER_ALSA SDL_AUDIO_DRIVER_PULSEAUDIO"
+SDL3_SHA256=12b34280415ec8418c864408b93d008a20a6530687ee613d60bfbd20411f2785
