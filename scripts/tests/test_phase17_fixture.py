@@ -92,6 +92,15 @@ class Phase17FixtureGeneratorBehavior(unittest.TestCase):
         (target / "fixtures/phase17/run-binding.sha256").write_text(
             hashlib.sha256(binding_path.read_bytes()).hexdigest() + "\n", encoding="ascii"
         )
+        # The v1 pins header path (plan 17-06) requires the wave-3 receipt to pin
+        # the current binding; carry the synthetic binding hash into it.
+        wave3_path = target / "docs/evidence/phase17-review-wave-3.json"
+        if wave3_path.is_file():
+            wave3 = json.loads(wave3_path.read_text(encoding="utf-8"))
+            wave3.setdefault("evidence_hashes", {})["run_binding_sha256"] = hashlib.sha256(
+                binding_path.read_bytes()
+            ).hexdigest()
+            self.write_json(target, "docs/evidence/phase17-review-wave-3.json", wave3)
         return target
 
     def write_json(self, root: pathlib.Path, relative: str, value: object) -> None:
@@ -116,7 +125,7 @@ class Phase17FixtureGeneratorBehavior(unittest.TestCase):
         self.assertEqual(output.read_bytes(), MODULE.validate_tree(tree))
         self.assertTrue(output.is_file())
         self.assertEqual(sorted(path.name for path in output.parent.iterdir()),
-                         ["t64_phase17_fixture.inc"])
+                         ["t64_phase17_fixture.inc", "t64_phase17_run_v1_pins.h"])
 
     def test_output_path_is_not_caller_selectable(self) -> None:
         tree = self.make_tree()

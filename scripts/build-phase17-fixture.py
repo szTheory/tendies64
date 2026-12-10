@@ -29,13 +29,13 @@ PHASE16_BINDING_SHA256 = "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e620
 PHASE16_CONTRACT_SHA256 = "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a"
 PHASE16_ROM_SHA256 = "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979"
 PHASE16_RIGHTS_LEDGER_SHA256 = "fe71949f6409dafe2cb252fff7bad58a40914785f286620d2b34400cd02dd4e9"
-PHASE16_MEMBER_LEDGER_SHA256 = "6a2d320c175f4819ac412747bf746425533fe1ca9042987a43bada76d549a197"
-PHASE16_MEMBER_LEDGER_MD_SHA256 = "37869dc88c867226167aa818707a178a35bc1deeb3e116a92c4b33b53bd469fc"
-PHASE16_COMPOSITION_SHA256 = "f4c4f0a22805de457e9307faa8c6cb4b07845c86db46713c2017e80ad8960e85"
-PHASE16_COMPRESSED_AUDIT_SHA256 = "66284cced05ac70af055a59d11b309018a50a17a7f047399afbdfc558a0db563"
+PHASE16_MEMBER_LEDGER_SHA256 = "474ea31377c701ca988f44275ebff0fe328c25829ecceab98d8c61e41e5d2e36"
+PHASE16_MEMBER_LEDGER_MD_SHA256 = "02634b8f9b9d35702d3e77faa3636373e27b45ef5994080adb8688ee5d4b4969"
+PHASE16_COMPOSITION_SHA256 = "a0c9002733fc9d990a95c6f61598248a988a7de162c4f367279de0206c54c245"
+PHASE16_COMPRESSED_AUDIT_SHA256 = "e38f69fb696662724e7c960f8ce75ce0d718a2a15fa8eed303704fcc1074056b"
 PHASE16_BOOT_NM_SHA256 = "11943e7192831def9fb6f74a863a1376c5ef8c5e82f96c63cedd8f0b6a45b9a7"
-PHASE16_BOOT_DISASSEMBLY_SHA256 = "6bac7db44584a0b6351dac703c3ff4501c187a160c426ee421bf79b519f768bd"
-PHASE16_GUEST_READELF_SHA256 = "5b13a31e37302ffa0c35b45f12120a7a4245758577998bc44e6d65e7ddf884a3"
+PHASE16_BOOT_DISASSEMBLY_SHA256 = "206da35d2628a096880d87be7ddd4515d2b37e620a846e2d6cde3f779b598298"
+PHASE16_GUEST_READELF_SHA256 = "5abbe8c8798e5b148eda00e1a873dc7c6a4f5bf2ad6c4d0bcecdfbc3e22f459f"
 PHASE17_BOOT_POLICY_SHA256 = "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b"
 PHASE17_WAVE1_PROFILE_SHA256 = "b5156d83b3132bc1e836ec0b15458b032e3ce22e4c062fa206e1337bf5143b86"
 PHASE17_WAVE1_REVIEW_SHA256 = "f9afd7f19e1c1ffb16edc03837e65d42c1bbb559132e8691149516c4e71e321b"
@@ -304,27 +304,34 @@ def _verify_correction_review(
              "pin-correction review lacks a full commit and tree identity")
     if verify_git:
         commands = [
-            ["git", "merge-base", "--is-ancestor", commit, "HEAD"],
+            ["git", "cat-file", "-e", f"{commit}^{{commit}}"],
             ["git", "rev-parse", f"{commit}^{{tree}}"],
             ["git", "show", f"{commit}:core/t64_phase17_boot_pins.h"],
             ["git", "show", f"{commit}:core/tests/test_phase17_admission.c"],
+            ["git", "log", "--format=%T", "HEAD"],
         ]
         try:
-            ancestor, tree_result, header_result, test_result = [
+            present, tree_result, header_result, test_result, history = [
                 subprocess.run(command, cwd=root, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               timeout=10, check=False)
+                               timeout=30, check=False)
                 for command in commands
             ]
         except (OSError, subprocess.TimeoutExpired) as error:
             _fail(f"pin-correction review commit could not be verified: {error}")
-        _require(ancestor.returncode == 0 and tree_result.returncode == 0 and
+        # The reviewed commit SHA can be orphaned by a history rewrite that
+        # changes no content; the review binds a tree and source digests. Require
+        # the reviewed commit's tree to appear in HEAD's history instead of the
+        # pre-rewrite SHA being an ancestor, and still hash both reviewed sources.
+        _require(present.returncode == 0 and tree_result.returncode == 0 and
                  tree_result.stdout.strip() == tree.encode("ascii") and
+                 history.returncode == 0 and
+                 tree.encode("ascii") in history.stdout.splitlines() and
                  header_result.returncode == 0 and
                  _sha(header_result.stdout) == header_sha256 and
                  test_result.returncode == 0 and
                  _sha(test_result.stdout) == sources["core/tests/test_phase17_admission.c"],
-                 "pin-correction review is not an ancestor of this tree or reviewed sources differ")
+                 "pin-correction review tree is not in this history or reviewed sources differ")
     return receipt
 
 
