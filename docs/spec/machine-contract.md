@@ -258,6 +258,20 @@ selected internal bank and wrap through its 12-bit address field at 4 KiB.
 That bank-wrap behavior is an explicit address-field inference, not a hardware
 measurement.
 
+On the Phase 17 profile, and only there, a read DMA (RDRAM to SP bank) whose
+aligned DRAM bytes fall at or above the installed RDRAM span completes normally
+instead of being refused: out-of-range beats deliver zero while in-range beats
+copy the real RDRAM bytes, so a row that crosses the boundary yields a real
+prefix followed by a zero tail. The transfer keeps the same deterministic
+`12 + payload_bytes/8` RSP-cycle deadline and one-beat-per-opportunity cadence,
+and `SP_DMA_BUSY` stays set across the whole interval. The write direction keeps
+the full-row refusal, the 4 KiB bank wrap and single-bank addressing are
+unchanged, and every other profile keeps the existing full-row span refusal.
+This is a software-profile model of the documented unpopulated-RDRAM read
+behavior, not a hardware-accuracy claim: no RDRAM device returns the data, and
+the zero is a modeled result. No descriptor field, state member, or digest
+member is added for it.
+
 Each accepted request has an immutable active or pending descriptor and its
 completion event reserved in the bounded scheduler before the corresponding
 busy state becomes visible. The pending request starts at the active request's

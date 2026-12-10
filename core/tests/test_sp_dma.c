@@ -410,6 +410,181 @@ static bool phase17_zero_read_allocation_boundary_test(void) {
   return passed;
 }
 
+/* The same measured span stays refused on every shipped non-Phase-17 profile. */
+static bool phase17_span_refused_on_profile_test(const char *profile_id) {
+  fixture value;
+  uint8_t seeded[8];
+  t64_status length_status = T64_STATUS_OK;
+  uint32_t i;
+  bool passed = spdma_fixture_prepare(&value, profile_id, false, false);
+
+  if (!passed) {
+    return false;
+  }
+  for (i = 0u; i < sizeof seeded; i++) {
+    seeded[i] = (uint8_t)(UINT8_C(0x11) + (uint8_t)i);
+    if (t64_machine_bus_write(value.machine, TEST_DMEM_BASE + i, 1u,
+                              seeded[i]) != T64_STATUS_OK) {
+      passed = false;
+    }
+  }
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4000010)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00802000)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  length_status = t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                                        UINT32_C(0x00000fef));
+  passed = passed && length_status == T64_STATUS_BUS_DEVICE_REFUSED &&
+           !value.machine->sp.active.valid &&
+           !value.machine->sp.pending.valid &&
+           bytes_equal(value.machine, TEST_DMEM_BASE, seeded,
+                       sizeof seeded);
+  if (!passed) {
+    fprintf(stderr, "span refusal failed on %s: status=%u active=%u\n",
+            profile_id, (unsigned)length_status,
+            value.machine->sp.active.valid ? 1u : 0u);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
+static bool phase17_write_direction_refused_test(void) {
+  fixture value;
+  t64_status length_status = T64_STATUS_OK;
+  bool passed = spdma_fixture_prepare(&value, SPDMA_PHASE17_ID, true, true);
+
+  if (!passed) {
+    return false;
+  }
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4000010)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00802000)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  length_status = t64_machine_bus_write(value.machine, TEST_SP_BASE + 12u, 4u,
+                                        UINT32_C(0x00000fef));
+  passed = passed && length_status == T64_STATUS_BUS_DEVICE_REFUSED &&
+           !value.machine->sp.active.valid &&
+           !value.machine->sp.pending.valid &&
+           value.machine->queue_count == 0u;
+  if (!passed) {
+    fprintf(stderr, "phase17 write refusal failed: status=%u active=%u\n",
+            (unsigned)length_status,
+            value.machine->sp.active.valid ? 1u : 0u);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
+static bool phase17_unadmitted_refused_test(void) {
+  fixture value;
+  t64_status length_status = T64_STATUS_OK;
+  bool passed = fixture_create_profile(&value, SPDMA_PHASE17_ID);
+
+  if (!passed) {
+    return false;
+  }
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4000010)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00802000)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  length_status = t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                                        UINT32_C(0x00000fef));
+  passed = passed && length_status == T64_STATUS_NOT_READY &&
+           !value.machine->sp.active.valid &&
+           !value.machine->sp.pending.valid &&
+           value.machine->queue_count == 0u;
+  if (!passed) {
+    fprintf(stderr, "unadmitted phase17 refusal failed: status=%u active=%u\n",
+            (unsigned)length_status,
+            value.machine->sp.active.valid ? 1u : 0u);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
+static bool phase17_warm_imem_zero_fill_test(void) {
+  fixture value;
+  bool passed = spdma_fixture_prepare(&value, SPDMA_PHASE17_ID, true, true);
+
+  if (!passed) {
+    return false;
+  }
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4001000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00802000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                            UINT32_C(0x00000fff)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  passed = passed && value.machine->sp.active.valid &&
+           value.machine->sp.active.end_tick -
+                   value.machine->sp.active.start_tick ==
+               UINT64_C(524);
+  passed = passed &&
+           advance_to(value.machine,
+                      value.machine->sp.active.end_tick) &&
+           !value.machine->sp.active.valid &&
+           bytes_are_zero(value.machine, TEST_IMEM_BASE, 4096u);
+  if (!passed) {
+    fprintf(stderr, "phase17 warm IMEM zero-fill failed: active=%u end=%llu\n",
+            value.machine->sp.active.valid ? 1u : 0u,
+            (unsigned long long)value.machine->sp.active.end_tick);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
+static bool phase17_nonwarm_imem_zero_fill_test(void) {
+  fixture value;
+  uint8_t preserved[16];
+  uint32_t i;
+  bool passed = spdma_fixture_prepare(&value, SPDMA_PHASE17_ID, true, true);
+
+  if (!passed) {
+    return false;
+  }
+  for (i = 0u; i < sizeof preserved; i++) {
+    preserved[i] = (uint8_t)(UINT8_C(0xA0) + (uint8_t)i);
+    if (t64_machine_bus_write(value.machine, TEST_IMEM_BASE + i, 1u,
+                              preserved[i]) != T64_STATUS_OK) {
+      passed = false;
+    }
+  }
+  (void)memset(value.machine->sp_imem + UINT32_C(0x10), UINT8_C(0x5A),
+               SPDMA_EXACT_PAYLOAD);
+  if (t64_machine_bus_write(value.machine, TEST_SP_BASE, 4u,
+                            UINT32_C(0xa4001010)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 4u, 4u,
+                            UINT32_C(0x00802000)) != T64_STATUS_OK ||
+      t64_machine_bus_write(value.machine, TEST_SP_BASE + 8u, 4u,
+                            UINT32_C(0x00000fef)) != T64_STATUS_OK) {
+    passed = false;
+  }
+  passed = passed && value.machine->sp.active.valid &&
+           value.machine->sp.active.end_tick -
+                   value.machine->sp.active.start_tick ==
+               UINT64_C(522);
+  passed = passed && advance_to(value.machine, UINT64_C(522)) &&
+           !value.machine->sp.active.valid &&
+           bytes_are_zero(value.machine, TEST_IMEM_BASE + 0x10u,
+                          SPDMA_EXACT_PAYLOAD) &&
+           bytes_equal(value.machine, TEST_IMEM_BASE, preserved,
+                       sizeof preserved);
+  if (!passed) {
+    fprintf(stderr, "phase17 non-warm IMEM zero-fill failed: active=%u\n",
+            value.machine->sp.active.valid ? 1u : 0u);
+  }
+  t64_machine_destroy(value.machine);
+  return passed;
+}
+
 static bool rsp_profile_admission_test(void) {
   fixture value;
   uint8_t before[T64_DIGEST_SIZE];
@@ -2018,7 +2193,13 @@ int main(int argc, char **argv) {
       "Phase 17 read DMA completes the measured 522-opportunity zero transfer",
       "Phase 17 read DMA delivers an in-range prefix and zero tail",
       "Phase 17 direct completion zero-fills out-of-range rows",
-      "Phase 17 read DMA zero-fills the allocation-boundary row"};
+      "Phase 17 read DMA zero-fills the allocation-boundary row",
+      "Phase 17 zero-read span stays refused on a same-tuple si-v3 profile",
+      "Phase 17 zero-read span stays refused on the rsp-functional profile",
+      "Phase 17 write-direction out-of-range transfer is refused",
+      "Phase 17 unadmitted machine refuses the zero-read transfer",
+      "Phase 17 warm zero-source shape zero-fills all IMEM",
+      "Phase 17 non-warm IMEM read zero-fills the out-of-range tail"};
   bool results[sizeof names / sizeof names[0]];
   size_t i;
   bool all_passed = true;
@@ -2082,6 +2263,12 @@ int main(int argc, char **argv) {
   results[21] = phase17_zero_read_partial_crossing_test();
   results[22] = phase17_zero_read_direct_completion_test();
   results[23] = phase17_zero_read_allocation_boundary_test();
+  results[24] = phase17_span_refused_on_profile_test(SPDMA_SI_V3_ID);
+  results[25] = phase17_span_refused_on_profile_test(SPDMA_RSP_FUNCTIONAL_ID);
+  results[26] = phase17_write_direction_refused_test();
+  results[27] = phase17_unadmitted_refused_test();
+  results[28] = phase17_warm_imem_zero_fill_test();
+  results[29] = phase17_nonwarm_imem_zero_fill_test();
   printf("1..%zu\n", test_count);
   for (i = 0u; i < test_count; i++) {
     printf("%s %zu - %s\n", results[i] ? "ok" : "not ok", i + 1u,
