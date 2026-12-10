@@ -197,12 +197,12 @@ Apply only the semantics required by the next reached operation. If a compliant 
 3. The before-and-after sweep checks all 29 prior registered profile IDs and preserves their pinned identity and digest behavior. Fresh ASan/UBSan records cover changed core, admission and parser paths before qualification. Cheap actual-entry checks and local Linux `act` preflight precede hosted CI, and the cold macOS gate stays within 750 seconds.
 4. Active claims and profile limits reflect the exact new prepared-entry profile, tested artifact, build and software evidence tier. They record R-1 (the composite guest draws no pixels on the si-v3 family and the differential compares audio/save only after the first video packet) and R-2 (triangle evidence covers edge-only opcode `0x08`). The state-container spec accurately states that the runner does not expose state-27 export.
 
-**Plans**: 4/15 plans executed
+**Plans**: 5/15 plans executed
 - [x] 18-01-PLAN.md
 - [x] 18-02-PLAN.md
 - [x] 18-03-PLAN.md
 - [x] 18-04-PLAN.md
-- [ ] 18-05-PLAN.md
+- [x] 18-05-PLAN.md
 - [ ] 18-06-PLAN.md
 - [ ] 18-07-PLAN.md
 - [ ] 18-08-PLAN.md
@@ -297,4 +297,4 @@ Unscheduled work keeps a concrete trigger. VID-11 needs reached rectangles/blits
 |-------|----------------|--------|-----------|
 | 16. Audited Guest Build and First Run | 8/8 | Complete    | 2026-12-05 |
 | 17. Exact ROM Boot and Bounded Result | 24/25 | In Progress | - |
-| 18. Qualification and Claim Boundaries | 4/15 | In Progress | - |
+| 18. Qualification and Claim Boundaries | 5/15 | In Progress | - |
