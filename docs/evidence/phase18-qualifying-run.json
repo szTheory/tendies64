@@ -1,0 +1,157 @@
+{
+  "schema": "t64.phase18-qualifying-run",
+  "schema_version": 1,
+  "local_only": true,
+  "candidate_invocations": 2,
+  "invocation_count_scope": "recorded-run",
+  "invocation_count": 1,
+  "invocation": {
+    "command": "build/phase18/local/runner/t64-supervisor",
+    "argv": [
+      "build/phase18/local/runner/t64-supervisor",
+      "--real-run-v1",
+      "--qualifying-long-form",
+      "--identity",
+      "real",
+      "--result",
+      "build/phase18/qualifying/qualifying-run.json",
+      "--meta",
+      "build/phase18/qualifying/qualifying-run.meta",
+      "--work-dir",
+      "build/phase18/qualifying",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "3125000",
+      "--log-limit",
+      "4096",
+      "--fixture-id",
+      "phase16-libdragon-guest",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--fixture-sha256",
+      "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "--profile",
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "--input",
+      "build/phase18/qualifying/input.json",
+      "--input-size",
+      "54",
+      "--input-sha256",
+      "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    ],
+    "mode_selectors": [
+      "--real-run-v1",
+      "--qualifying-long-form"
+    ],
+    "environment": {
+      "T64_REAL_KEEP_WORKSET": "1"
+    },
+    "bound": 3125000,
+    "wall_ms": 30000,
+    "log_limit": 4096,
+    "capture_out": null,
+    "exit_code": 0
+  },
+  "preflight": {
+    "path": "docs/evidence/phase18-preflight.json",
+    "sha256": "60e293712e6596c0fcf490f28666e3e608b0111ca36077c95801044670d9364c",
+    "role": "candidate invocation 1 of 2",
+    "host_status": "ok",
+    "report_valid": true,
+    "guest_verdict": "pass",
+    "bound": 3125000,
+    "guest_ticks": 1124127,
+    "completion_tick": 1124127,
+    "stop_kind": "break"
+  },
+  "contract": {
+    "path": "fixtures/phase18/contract.json",
+    "sha256": "5ef79102f761a124ba82af03666939442efbd25579f5de3bca68ae804b7f0149"
+  },
+  "case_inventory": {
+    "path": "fixtures/phase18/case-inventory.json",
+    "sha256": "80bbbe4f2b88d89dc20e1db90507abaf93548f38d780cb0a2f435dbae55d4315",
+    "classes": 8
+  },
+  "qualifying": true,
+  "observations": {
+    "host_status": "ok",
+    "report_valid": true,
+    "guest_verdict": "pass",
+    "stop_kind": "break",
+    "break_code": 13,
+    "guest_bound": 3125000,
+    "guest_ticks": 1124127,
+    "retired": 1124020,
+    "trace_lost": false,
+    "completion_tick": 1124127,
+    "completion_pc": "ffffffff8000e9a8",
+    "completion_opcode": "000d000d",
+    "transcript_bytes": 23,
+    "transcript_sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "milestones": [
+      {"name": "prepared-ipl3-entry", "tick": 0, "pc": "ffffffffa4000040"},
+      {"name": "ipl3-first-retire", "tick": 1, "pc": "ffffffffa4000040"},
+      {"name": "stage2-dma", "tick": 528973, "pc": "ffffffffa4000144"},
+      {"name": "stage2-entry", "tick": 530794, "pc": "ffffffff803ffb78"},
+      {"name": "embedded-elf-load", "tick": 1114649, "pc": "ffffffffb00014ec"},
+      {"name": "stage3-entry", "tick": 1114649, "pc": "ffffffffb0001040"},
+      {"name": "elf-entry", "tick": 1121103, "pc": "ffffffff80000400"},
+      {"name": "completion-break", "tick": 1124127, "pc": "ffffffff8000e9a8"}
+    ]
+  },
+  "refusal_directions": {
+    "longform_with_600000": {
+      "host_status": "refused",
+      "guest_verdict": "not-observed",
+      "stop_kind": "refused",
+      "guest_ticks": 0
+    },
+    "no_flag_with_3125000": {
+      "host_status": "refused",
+      "guest_verdict": "not-observed",
+      "stop_kind": "refused",
+      "guest_ticks": 0
+    }
+  },
+  "standalone_checker": {
+    "command": "build/phase18/local/runner/t64-result-check real-run --qualifying-long-form build/phase18/qualifying/qualifying-run.json build/phase18/qualifying/t64phase17.gT0xbH/child-report build/phase18/qualifying/t64phase17.gT0xbH/capture",
+    "exit_code": 0,
+    "classification": "ok"
+  },
+  "runner": {
+    "core_build_id": "t64-build-v1-42a7e6fc02a6396e75cca7e51bd207748c6157b9d37028b8cc0ea7fec3fd1875",
+    "core_build_sha256": "42a7e6fc02a6396e75cca7e51bd207748c6157b9d37028b8cc0ea7fec3fd1875",
+    "runner_build_id": "t64-runner-v1-9f59189296f91b8e30914d008361c9598aca4098d3f3a68385820364a22cb1d9",
+    "runner_build_sha256": "9f59189296f91b8e30914d008361c9598aca4098d3f3a68385820364a22cb1d9",
+    "runner_source_sha256": "be1c6018a881eb2cb6a0ebd3d7d2e74f7aa50f8b5e72040194243eedc91fab10"
+  },
+  "artifacts": {
+    "result_json_path": "build/phase18/qualifying/qualifying-run.json",
+    "result_json_sha256": "4dda7fab4f4f4255eb29e96bbf61eaec65317d01d527fa73577acd8a7b69800f",
+    "child_report_sha256": "64f2129dba86fd0448d58e935bfdaef18bc46d127027a77a9f5a2cf96e6836c8",
+    "capture_sha256": "96d7cb0584792a14719128b35d2ce224367d1ad6c395daf21d9c2a6a88a18563",
+    "workset_path": "build/phase18/qualifying/t64phase17.gT0xbH"
+  },
+  "identity": {
+    "binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+    "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+    "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+    "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+    "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+    "core_build_sha256": "42a7e6fc02a6396e75cca7e51bd207748c6157b9d37028b8cc0ea7fec3fd1875",
+    "core_source_sha256": "3ae06ab90fdc693dbe19f3a2999535f33bd1ee28168e38d7cb78336fcb1d09f4",
+    "runner_build_sha256": "9f59189296f91b8e30914d008361c9598aca4098d3f3a68385820364a22cb1d9",
+    "runner_source_sha256": "be1c6018a881eb2cb6a0ebd3d7d2e74f7aa50f8b5e72040194243eedc91fab10"
+  },
+  "sealed_identity": {
+    "phase16_contract_sha256": "ac00a0de09ffe5cde68b741a6060b956d346f77a1efb0c2f5bdb59852768940a",
+    "phase16_run_binding_sha256": "c855ddb236b3a3fefb890fa5bfc3c0934c62cc76dd43f5b8d9e6205f07c70b96",
+    "phase17_run_binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+    "phase16_manifest_sha256": "7163ac97f7972fc270d960d9b2d76bd3a99f86ee9e2c409e11c9b51747b5ace8",
+    "sdk_lock_sha256": "287026069f3b29ce229285b88b70de1f2749169439c6ccaefea7579f3a6de4ee"
+  },
+  "contract_ancestor": "The fixtures/phase18/contract.json commit 8cd9499f954882af9305372feb44620ad58209a8 is an ancestor of the run-receipt commit."
+}
