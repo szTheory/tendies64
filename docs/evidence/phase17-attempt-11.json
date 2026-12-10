@@ -1,0 +1,348 @@
+{
+  "schema": "t64.phase17-attempt",
+  "schema_version": 1,
+  "attempt_id": "attempt-11",
+  "status": "non-passing-diagnostic-instrumentation-incomplete",
+  "diagnostic": true,
+  "qualifying": false,
+  "phase17_pass_claim": false,
+  "authorization": "Owner standing authorization for repeated bounded local candidate runs within the reviewed font-free ROM, profile, input, bounds and local-only rights scope, without per-run approval. This is one DIAGNOSTIC (non-qualifying) invocation at the 2,000,000 guest-tick ceiling with the unchanged 30,000 ms wall cap and T64_REAL_KEEP_WORKSET=1, after the 17-25 instrumentation changes. It does not qualify, changes no sealed fact, marks no requirement complete, and stays within the standing local-only rights scope.",
+  "reviewed_revision": "e853b752d459ce9a31d9209d2ce300ac75ddc906",
+  "core_source_sha256": "b6c90836c42a8c2764fd933f8e43a830a9e8dfa3d859b8447eede0f239e59754",
+  "core_source_note": "reviewed_revision is the build-time HEAD e853b752d459ce9a31d9209d2ce300ac75ddc906 (the 17-25 SP-trace observer commit). core_source_sha256 is the SHA-256 of that exact 40-hex string (no trailing newline); the rebuilt supervisor/runner/checker bake the same revision and the raw result's identity.core_source_sha256 matches. The 17-24 profile-gated PIF RAM window and the 17-25 ordered traces are linked into this build.",
+  "invocation_count": 1,
+  "candidate_invocations": 1,
+  "prelaunch_refusal_count": 0,
+  "total_candidate_invocations": 11,
+  "host_status": "ok",
+  "guest_verdict": "fail",
+  "guest_tick_cap": 2000000,
+  "wall_ms": 30000,
+  "completion_tick": null,
+  "stalled": true,
+  "stalled_scope": "No completion-break was reached. The guest reproduced the attempt-10 terminal stop exactly: 1,116,477 guest ticks and 1,116,391 retires, then core_stop.reason cpu-unsupported at PC 0xffffffffb0001108 with opcode 0xac650008. The run stopped 884,523 ticks short of the 2,000,000 diagnostic bound; reached_guest_bound is false.",
+  "core_stop": {
+    "source": "child-report guest.core_stop and result.json guest.core_stop",
+    "reason": "cpu-unsupported",
+    "tick": "1116477",
+    "retired": "1116391",
+    "pc": "ffffffffb0001108",
+    "opcode": "ac650008",
+    "verbatim_note": "Recorded exactly as the machine reported it. The core stop and the observer first_failure agree exactly."
+  },
+  "observer_outcome": {
+    "source": "child-report guest.stop_kind and guest.first_failure",
+    "stop_kind": "unsupported",
+    "first_failure_kind": "unsupported-execution",
+    "tick": "1116477",
+    "pc": "ffffffffb0001108",
+    "opcode": "ac650008",
+    "bus": {
+      "address": "268439816",
+      "address_hex": "0x10001108",
+      "kind": "read32",
+      "value": "2892300296",
+      "value_hex": "0xac650008"
+    },
+    "note": "The recorded bus fact is the successful cartridge fetch of 0xac650008 at physical 0x10001108, not a refused fetch. The SP_RD_LEN store is refused; the CPU maps the failed store to cpu-unsupported."
+  },
+  "guest_progress": {
+    "guest_ticks": "1116477",
+    "retired": "1116391",
+    "trace_lost": false,
+    "milestones": [
+      { "name": "prepared-ipl3-entry", "pc": "ffffffffa4000040", "tick": "0" },
+      { "instruction": "3044d236", "name": "ipl3-first-retire", "pc": "ffffffffa4000040", "tick": "1" },
+      { "cart_address": "268439888", "dram_address": "4193144", "length": "1160", "name": "stage2-dma", "pc": "ffffffffa4000144", "tick": "528973" },
+      { "name": "stage2-entry", "pc": "ffffffff803ffb78", "tick": "530794" },
+      { "elf_sha256": "786caf5e964232250c5da3351f5e49bed17fdcc85f9b33ca6d9db0f62544205f", "name": "embedded-elf-load", "pc": "ffffffffb00014ec", "tick": "1114649" },
+      { "name": "stage3-entry", "pc": "ffffffffb0001040", "tick": "1114649" }
+    ],
+    "elf_entry_reached": false,
+    "completion_break_reached": false,
+    "milestone_note": "The six reached milestones are identical to attempts 09 and 10. The guest passed the former PIF-window stop and stopped at the same stage3 SP_RD_LEN boundary."
+  },
+  "sp_trace": {
+    "source_note": "The child report's bounded sp_step_log overflowed before the terminal refusal, so it is retained here as head_step_log. The ordered sequence for the refusal window is reconstructed verbatim from the same run's retained terminal trace ring (ticks 1116143..1116477), which fully covers ticks 1116457..1116477.",
+    "overflow": true,
+    "overflow_verbatim": "1",
+    "read_count": 171339,
+    "head_bytes": 1507,
+    "head_entry_count": 52,
+    "head_last_tick": "2470",
+    "head_reason_for_overflow": "The run performs 171,339 SP-range register reads, and the scheduler dispatches its RSP-issue opportunity as device SP, kind 2, value 0, which collided with the explicit SP_REFUSED kind and filled 47 of the 52 retained entries. The bounded 1536-byte log stops appending after tick 2470.",
+    "head_step_log": "2415|R|04040018|00000000|0|0;2418|w|04040000|00001000|0|0;2421|w|04040004|00802000|0|0;2423|i|00000000|00000001|0|0;2423|w|04040008|00000fff|0|0;2424|r|00000000|00000000|0|0;2425|r|00000000|00000000|0|0;2426|r|00000000|00000000|0|0;2427|r|00000000|00000000|0|0;2428|r|00000000|00000000|0|0;2429|r|00000000|00000000|0|0;2430|r|00000000|00000000|0|0;2431|r|00000000|00000000|0|0;2432|r|00000000|00000000|0|0;2433|r|00000000|00000000|0|0;2434|r|00000000|00000000|0|0;2435|r|00000000|00000000|0|0;2436|r|00000000|00000000|0|0;2437|r|00000000|00000000|0|0;2438|r|00000000|00000000|0|0;2439|r|00000000|00000000|0|0;2440|r|00000000|00000000|0|0;2441|r|00000000|00000000|0|0;2442|r|00000000|00000000|0|0;2443|r|00000000|00000000|0|0;2444|r|00000000|00000000|0|0;2445|r|00000000|00000000|0|0;2446|r|00000000|00000000|0|0;2447|r|00000000|00000000|0|0;2448|r|00000000|00000000|0|0;2449|r|00000000|00000000|0|0;2450|r|00000000|00000000|0|0;2451|r|00000000|00000000|0|0;2452|r|00000000|00000000|0|0;2453|r|00000000|00000000|0|0;2454|r|00000000|00000000|0|0;2455|r|00000000|00000000|0|0;2456|r|00000000|00000000|0|0;2457|r|00000000|00000000|0|0;2458|r|00000000|00000000|0|0;2459|r|00000000|00000000|0|0;2460|r|00000000|00000000|0|0;2461|r|00000000|00000000|0|0;2462|r|00000000|00000000|0|0;2463|r|00000000|00000000|0|0;2464|r|00000000|00000000|0|0;2465|r|00000000|00000000|0|0;2466|r|00000000|00000000|0|0;2467|r|00000000|00000000|0|0;2468|r|00000000|00000000|0|0;2469|r|00000000|00000000|0|0;2470|r|00000000|00000000|0|0",
+    "ordered_entries_source": "trace-ring (same run)",
+    "ordered_entries": [
+      { "tick": 1116457, "kind": "R", "address": "0x04040014", "value": "0x00000000" },
+      { "tick": 1116461, "kind": "w", "address": "0x04040000", "value": "0xa4001000" },
+      { "tick": 1116463, "kind": "w", "address": "0x04040004", "value": "0x003f8000" },
+      { "tick": 1116466, "kind": "i", "address": "0x00000000", "value": "0x0000000a" },
+      { "tick": 1116466, "kind": "w", "address": "0x0404000c", "value": "0x0001f3ff" },
+      { "tick": 1116468, "kind": "R", "address": "0x04040014", "value": "0x00000000" },
+      { "tick": 1116472, "kind": "w", "address": "0x04040000", "value": "0xa4000010" },
+      { "tick": 1116475, "kind": "w", "address": "0x04040004", "value": "0x00802000" },
+      { "tick": 1116477, "kind": "r", "address": "0x00000008", "value": "0x00000013" }
+    ],
+    "first_refusal": {
+      "tick": 1116477,
+      "offset": 8,
+      "reason": 19,
+      "status_name": "T64_STATUS_BUS_DEVICE_REFUSED",
+      "source": "trace-ring terminal record 1116477|4|2|81604378632 (device SP, kind SP_REFUSED, value 0x1300000008)"
+    },
+    "dma_full_reads": [
+      { "tick": 1116457, "address": "0x04040014", "value": 0 },
+      { "tick": 1116468, "address": "0x04040014", "value": 0 }
+    ],
+    "register_latches": {
+      "SP_MEM_ADDR": "0xa4000010",
+      "SP_DRAM_ADDR": "0x00802000",
+      "SP_WR_LEN_prior_accepted": "0x001f3ff",
+      "SP_RD_LEN_requested": "0xfef",
+      "prior_accepted_write_issue_token": "10",
+      "note": "The prior write DMA (32 lines x 0x400 bytes = 32,768 bytes) occupies the active slot; no completion or promotion appears before the refused read. The pending slot is free."
+    }
+  },
+  "measured_refusal": {
+    "candidate": "SP read-DMA length register write (SP_RD_LEN, KSEG1 0xa4040008) in the libdragon stage3 loader path",
+    "instruction": "sw $a1, 0x8($a2)",
+    "opcode": "ac650008",
+    "pc_kseg1": "ffffffffb0001108",
+    "cart_fetch_physical_address": "0x10001108",
+    "stored_value": "0xfef",
+    "stored_value_source": "addiu a1,zero,0xfef retired at pc 0xffffffffb0001104 (trace-ring retirement 1116476|0|3|1152940214088699887)",
+    "refusal_trace": "tick 1116477 SP_REFUSED reason 19 (T64_STATUS_BUS_DEVICE_REFUSED) offset 0x08",
+    "conclusion": "The CPU store to SP_RD_LEN is the terminal refusal. The instruction fetch succeeds; the SP register write returns T64_STATUS_BUS_DEVICE_REFUSED and the CPU maps the failed store to core_stop.reason cpu-unsupported. The PIF-window refusal is gone."
+  },
+  "refusal_analysis": {
+    "decode": {
+      "mem_address": "0xa4000010",
+      "internal_start": 16,
+      "dram_address": "0x00802000",
+      "raw_length": "0xfef",
+      "length_field": 4079,
+      "count_field": 0,
+      "skip_field": 0,
+      "bytes_per_line": 4080,
+      "line_count": 1,
+      "payload_bytes": 4080,
+      "dram_start": 8396800,
+      "dram_end": 8400880,
+      "rdram_bytes": 4194304,
+      "dram_end_gt_rdram": true,
+      "arithmetic_note": "bytes_per_line = (0xfef | 7) + 1 = 0xff0 = 4080; dram_start = 0x00802000 = 8,396,800; dram_end = 8,400,880 = 0x00802ff0 > rdram_bytes 0x00400000 = 4,194,304. This independently reproduces the attempt-10 arithmetic; the attempt-10 receipt is correct and was not edited."
+    },
+    "subcause": "descriptor-span",
+    "queue_full_excluded": true,
+    "queue_full_evidence": "dma_full requires both the active and pending slots (core/t64_sp.c:37-39). The ordered trace shows the prior write DMA active with no completion or promotion before the refused read, and both SP_DMA_FULL reads of 0x04040014 return 0 at ticks 1116457 and 1116468. start_rsp_dma checks dma_full first (core/t64_sp.c:179-183) and would have set T64_RSP_REFUSAL_DMA_QUEUE_FULL, but the observed refusal comes from decode_descriptor's span check instead.",
+    "rsp_admission_excluded": true,
+    "rsp_admission_evidence": "The Phase 17 profile is rsp-functional (descriptor 14 / machine model 22 / state 27 -> t64_has_si_v27_profile -> t64_has_si_profile -> t64_has_vi_filter_v9_profile -> t64_has_rdp_vi_profile -> t64_has_rsp_functional_profile; core/t64_internal.h:1814-1824), so start_dma takes start_rsp_dma (core/t64_sp.c:240-242). start_rsp_dma calls decode_descriptor at core/t64_sp.c:191-196; the span check at core/t64_sp.c:106-124 sets T64_STATUS_BUS_DEVICE_REFUSED and returns before t64_rsp_ensure_opportunity at core/t64_sp.c:202 is reached. ensure_opportunity (core/t64_rsp.c:40-51) returns INVALID_ARGUMENT, NOT_READY, OK, or a scheduler status; the observed refusal offset 0x08 with reason 19 is the span path, not an admission refusal."
+  },
+  "intent": {
+    "source_function": "stage3() in the pinned libdragon boot/loader.c",
+    "source_commit": "98154dafd5ac50e74ee09a5de1035d24a53f54f0",
+    "source_location": "build/phase16/intake/sdk-fontfree/boot/loader.c:266-310 (stage3); the exact SDK intake used to build the ROM",
+    "behavior": "stage3 first clears the reserved 0x8000-byte RDRAM tail with an IMEM-sourced write DMA, then polls SP_DMA_FULL, sets SP_MEM_ADDR=0xA4000010 and SP_DRAM_ADDR=0x00802000 ('area above 8 MiB, guaranteed empty'), and issues a read DMA of 4096-16-1=0xfef bytes to clear DMEM from 0x10 to the end of the 4 KiB bank while preserving the boot-flags area. It then waits for SI and SP DMA before jumping to the entry point.",
+    "rom_words": [
+      { "offset": "0x10ac", "word": "3c02a400" },
+      { "offset": "0x10b0", "word": "8c420000" },
+      { "offset": "0x10f8", "word": "3c050080" },
+      { "offset": "0x10fc", "word": "24a52000" },
+      { "offset": "0x1100", "word": "ac650004" },
+      { "offset": "0x1104", "word": "24050fef" },
+      { "offset": "0x1108", "word": "ac650008" },
+      { "offset": "0x113c", "word": "00800008" },
+      { "offset": "0x1140", "word": "0040e825" }
+    ],
+    "rom_words_note": "Word 0x1104 is addiu a1,zero,0xfef; word 0x1108 is sw a1,8(a2). The ROM words independently corroborate the source-derived intent."
+  },
+  "existing_model": "The SP register file, descriptor decode, two-slot queue, completion, and the warm zero-source exception already exist in core/t64_sp.c. The Phase 17 profile is rsp-functional and takes start_rsp_dma, whose decode_descriptor still enforces the 4 MiB row span and refuses before any opportunity is reserved. The warm zero-source exception (core/t64_sp.c:15-31) matches only SP_MEM_ADDR 0x0 or 0x1000 with raw_length 0xfff and DRAM 0x00802000, so it does not match this 0x10 / 0xfef operation. The refused span 0x00802000..0x00802ff0 is entirely above 8 MiB (0x00800000); widening the profile to 8 MiB alone would not change the outcome. The resolution is a profile-gated zero-source read model analogous to warm_zero_source_sp_transfer; any profile or contract change is an owner decision. The early tick-2418..2423 IMEM request (SP_MEM_ADDR 0x1000, SP_DRAM_ADDR 0x00802000, SP_RD_LEN 0xfff) is the same warm zero-source pattern served as zeros: it is a clear of IMEM, not a microcode load.",
+  "scale": {
+    "classification": "memory-like-dma",
+    "rationale": "The ordered trace shows the guest using the SP DMA engine as a memory mover: an IMEM zero-fill read at ticks 2418..2423 that matches the warm zero-source exception, then the stage3 DMEM clear sequence (SP_MEM_ADDR, SP_DRAM_ADDR, SP_RD_LEN) whose only refusal is the out-of-span read. No SP_PC write, no SP_STATUS start command, and no microcode load appears in the retained trace; the IMEM request is a zero-source clear. The terminal gap is a descriptor-span memory read, not an RSP execution requirement.",
+    "effort_risk": "A later, separately planned, profile-gated zero-source read model is comparable in size and risk to the 17-24 PIF RAM window. It is not an RSP execution project.",
+    "scope_conversation_needed": false,
+    "owner_decision_required": true,
+    "profile_scope": "Because the refused span lies entirely above 8 MiB, widening RDRAM to 8 MiB would not fix it; the resolution is a profile-gated zero-source read model. Any profile or contract change is an OWNER decision and is not authorized by this diagnostic."
+  },
+  "instrumentation_limit": {
+    "child_log_overflowed": true,
+    "first_refusal_captured_in_child_log": false,
+    "first_refusal_captured_in_trace_ring": true,
+    "cause": "The bounded 1536-byte child SP log cannot hold the whole run's 171,339 SP-range register reads, and the scheduler's device-SP kind-2 value-0 RSP-issue traces were mis-appended as refusals before the post-run fix.",
+    "post_run_fix_commit": "47613dd",
+    "post_run_fix_note": "A follow-up commit filters zero-valued device-SP kind-2 scheduler traces out of the refusal mapping, with a regression control. The run reported here used the pre-fix build at reviewed_revision e853b75; the fix does not alter this receipt's measured bytes.",
+    "recommendation": "A corrected plan should count reads instead of logging each one (or retain a bounded window/tail), so the ordered trace reaches the terminal refusal without overflow."
+  },
+  "trace_ring": {
+    "present": true,
+    "path": "build/phase17/attempt-11/t64phase17.UHKtX0/trace-ring",
+    "storage": "ignored build/ workset; contents never committed",
+    "bytes": 26860,
+    "lines": 1024,
+    "sha256": "91a44c3b4b0b3033323d8f46153dfcbcb2011b79e69c65e08de9aaae1fde88cb",
+    "first_tick": "1116143",
+    "last_tick": "1116477",
+    "note": "The terminal 1024 records are byte-identical to attempt-10's ring, confirming deterministic reproduction of the same stop."
+  },
+  "invocation": {
+    "argv": [
+      "build/phase17/local/runner/t64-supervisor",
+      "--real-run-v1",
+      "--identity",
+      "real",
+      "--result",
+      "build/phase17/attempt-11/result.json",
+      "--meta",
+      "build/phase17/attempt-11/run.meta",
+      "--work-dir",
+      "build/phase17/attempt-11",
+      "--wall-ms",
+      "30000",
+      "--bound",
+      "2000000",
+      "--diagnostic",
+      "--log-limit",
+      "4096",
+      "--fixture-id",
+      "phase16-libdragon-guest",
+      "--fixture",
+      "build/phase16/guest/libdragon-guest.z64",
+      "--fixture-sha256",
+      "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "--profile",
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "--input",
+      "build/phase17/attempt-11/input.json",
+      "--input-size",
+      "54",
+      "--input-sha256",
+      "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d"
+    ],
+    "mode_selectors": ["--real-run-v1", "--diagnostic"],
+    "capture_out_present": false,
+    "t64_real_keep_workset": "1",
+    "child_created": true,
+    "child_exit": "0",
+    "report_valid": true,
+    "process_exit_code": 1,
+    "process_signal": null,
+    "workset_retained": true,
+    "workset_path": "build/phase17/attempt-11/t64phase17.UHKtX0",
+    "invocations_this_plan": 1,
+    "exit_meaning": "supervisor exit 1 because the strict checker accepted the diagnostic report and the guest verdict is fail; a nonqualifying diagnostic is never pass-eligible"
+  },
+  "standalone_checker": {
+    "command": "build/phase17/local/runner/t64-result-check real-run --diagnostic 2000000 build/phase17/attempt-11/result.json build/phase17/attempt-11/t64phase17.UHKtX0/child-report build/phase17/attempt-11/t64phase17.UHKtX0/capture",
+    "report_path": "build/phase17/attempt-11/result.json",
+    "child_report_path": "build/phase17/attempt-11/t64phase17.UHKtX0/child-report",
+    "capture_path": "build/phase17/attempt-11/t64phase17.UHKtX0/capture",
+    "exit_code": 0,
+    "classification": "ok",
+    "stdout": "ok build/phase17/attempt-11/result.json",
+    "stdout_sha256": "e026aa5c3227d9e2fa243c273e4b1e68a2a06f71c03670856cb32735348b8d59",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw_result": {
+    "path": "build/phase17/attempt-11/result.json",
+    "bytes": 4960,
+    "sha256": "9e37019c83f1ae5f41ccc1cec756216b8cbe5b269cfe88de19efc2449611a85b",
+    "host_status": "ok",
+    "guest_verdict": "fail",
+    "guest_stop_kind": "unsupported",
+    "guest_ticks": "1116477",
+    "retired": "1116391",
+    "identity": {
+      "binding_sha256": "dbcc7f2345486867cd3a42b85b517b2d863858faf2274b1636a3f04f081f679c",
+      "boot_policy_sha256": "ce07ed0756f4ef8799a963941f136c1e8664acb11ff5c16bc5f13efc521e364b",
+      "core_build_sha256": "53b4986cf0760db8d33cf28f195e321ab1ad37403c39865d157a435ab35cfa0a",
+      "core_source_sha256": "b6c90836c42a8c2764fd933f8e43a830a9e8dfa3d859b8447eede0f239e59754",
+      "input_sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "profile_id": "ntsc-cart-4m-libdragon-fontfree-v1",
+      "profile_sha256": "ee17212605ba22f9237c6499d2a13cbbc701f272ffd4b55ca5bf632fa5d943e1",
+      "rom_sha256": "bdc226f055984aa114868afef602196c946b10d66212796d67c8b13f8661c979",
+      "runner_build_sha256": "0843fa1738d475a5cda7ed7ccb762125b41817efac4417b17c174cd0866b94f7",
+      "runner_source_sha256": "e1db4712d0eed7a8a2bc72a8b6034135d0a8af3efbffef0ca61058d4afc6e87b"
+    }
+  },
+  "artifacts": {
+    "workset_child_report": {
+      "path": "build/phase17/attempt-11/t64phase17.UHKtX0/child-report",
+      "bytes": 4821,
+      "sha256": "b1db51a263bf00ac158e3e65b216e1954f10d12bc52a122ce70cd283ce5e46f4"
+    },
+    "workset_capture": {
+      "path": "build/phase17/attempt-11/t64phase17.UHKtX0/capture",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run_meta": {
+      "path": "build/phase17/attempt-11/run.meta",
+      "bytes": 89,
+      "sha256": "abca7e812e9f9c4e331db23d9fe97744f4514e92f172408c267cd46183eec927",
+      "wait_status": 0,
+      "wall_ms": 179
+    },
+    "supervisor_stdout": {
+      "path": "build/phase17/attempt-11/supervisor.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "supervisor_stderr": {
+      "path": "build/phase17/attempt-11/supervisor.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "input": {
+      "path": "build/phase17/attempt-11/input.json",
+      "bytes": 54,
+      "sha256": "6d5593bc2d95465b44ec7ce7785e5ff7d7d53605de9b039a021bc697d226186d",
+      "mode": "0600",
+      "source": "fixtures/phase17/run-binding.json input_schedule.utf8, including its final LF"
+    },
+    "checker_stdout": {
+      "path": "build/phase17/attempt-11/checker.stdout",
+      "bytes": 40,
+      "sha256": "e026aa5c3227d9e2fa243c273e4b1e68a2a06f71c03670856cb32735348b8d59"
+    }
+  },
+  "preflight": {
+    "attempt_directory": {
+      "path": "build/phase17/attempt-11",
+      "absent_before": true,
+      "created_mode": "0700"
+    },
+    "host_load_observations_1m": [8.43, 6.61],
+    "host_load_limit": 8.0,
+    "host_load_note": "The one-minute load was 8.43 at 2026-12-10T00:52:20Z (held, above the gate) and 6.61 at 00:53:20Z, at which point the single candidate was launched. Both readings are in the ignored workset host-load.log; the gate was never widened.",
+    "build": {
+      "capability": "T64_ENABLE_PHASE17_LOCAL",
+      "build_type": "Release",
+      "configure_time_revision_equals_head": true,
+      "baked_revision_verified_with_strings": "e853b752d459ce9a31d9209d2ce300ac75ddc906",
+      "precondition_check": "test_real_run_v1 101/101 and test_phase17_observe 31/31 green; test_phase16_contract.py OK before the run"
+    },
+    "core_diff_since_eca278c": "empty (git diff eca278c..HEAD -- core/ produced no output)",
+    "current_tree_pii_findings": 0,
+    "rights_findings": 0,
+    "provenance_errors": 0
+  },
+  "prior_attempts_immutable": {
+    "attempt_01": { "receipt_path": "docs/evidence/phase17-attempt.json", "receipt_sha256": "93db5a96cb169aff8f9d2e66a01dd612b491b0168b58ac3ada5ca1b0b44afee1", "unchanged": true },
+    "attempt_02": { "receipt_path": "docs/evidence/phase17-attempt-02.json", "receipt_sha256": "1f72d00b079c19974442b0011cbb9d249a426880dd8414f7bef3fecac6f74c45", "unchanged": true },
+    "attempt_03": { "receipt_path": "docs/evidence/phase17-attempt-03.json", "receipt_sha256": "84fd9f1beec34f8d254425f44f26c10345c91bf857e684df4a271d83bfa0398d", "status_path": "docs/evidence/phase17-attempt-03-status.md", "status_sha256": "001b989f40445ce849c49b3d2d795b7eaaa830960017bcdd39474da3030737a0", "raw_result_path": "build/phase17/attempt-03/result.json", "raw_result_sha256": "7b62735ae96ac5881c90221c5a4df9fd4cdee3172f8473af1fec20dbd9c9ccdd", "unchanged": true },
+    "attempt_04": { "receipt_path": "docs/evidence/phase17-attempt-04.json", "receipt_sha256": "be549f3f7af4cf19deb10d03a146dd6902183ff7781c51435779a05fcee7ad50", "status_path": "docs/evidence/phase17-attempt-04-status.md", "status_sha256": "91e09fbbccf039ff6f8ef65e567a77738b9cd3250089c4a6ee477eea786fe3a1", "raw_result_path": "build/phase17/attempt-04/result.json", "raw_result_sha256": "c23e5a44a97a0d4689837231559ead7472c95d82e0220dde7f2757c0a8dc4377", "unchanged": true },
+    "attempt_05": { "receipt_path": "docs/evidence/phase17-attempt-05.json", "receipt_sha256": "40f774ed5a855005ad8e3b86959e6592d4abb66cfcebcc12a5a2f6ce2bf4f5f3", "raw_result_path": "build/phase17/attempt-05/result.json", "raw_result_sha256": "aa2f63d8bb626f5354e5b6966466e161a896da110665356fab43b444e0b37c87", "unchanged": true },
+    "attempt_06": { "receipt_path": "docs/evidence/phase17-attempt-06.json", "receipt_sha256": "ab5d126614f09b82674353fbc2086b5be98b693258da431bf18eebdf6d4cf198", "status_path": "docs/evidence/phase17-attempt-06-status.md", "status_sha256": "c48d76ffa3b00aabfe64501b0a08ccd04fa1f221f8f66e96211154e0707e48fb", "raw_result_path": "build/phase17/attempt-06/result.json", "raw_result_sha256": "b019fe9c2bcdfe6d78672937de656c2c575ce5a7416d30b7a9b24c4c6ad78235", "unchanged": true },
+    "attempt_07": { "receipt_path": "docs/evidence/phase17-attempt-07.json", "receipt_sha256": "6aa38d3c8e7e97089b9eb5249ac5097e6a9239794490dc6640e679fc02480280", "status_path": "docs/evidence/phase17-attempt-07-status.md", "status_sha256": "bab9e38e259776ea575d7af85fedf013a9cc1ccd115834a6bf6ea7333c41c122", "raw_result_path": "build/phase17/attempt-07/result.json", "raw_result_sha256": "fd4d480ab999cf2bb03dd221320304f4e87e0458c43e60f0a912b72a6d302a50", "unchanged": true },
+    "attempt_08": { "receipt_path": "docs/evidence/phase17-attempt-08.json", "receipt_sha256": "b006e49879b63d70985ea19e6ce1804b0380943496bef07cee7dfbb235255917", "raw_result_path": "build/phase17/attempt-08/result.json", "raw_result_sha256": "b413dee344d6ee033df7e641f1ae40a84029c66fa3adaba553734a3275bac0bb", "child_report_path": "build/phase17/attempt-08/t64phase17.kyKBlF/child-report", "child_report_sha256": "cffa33b7cefb2c21e01aed99ef2ca86db7b636e787c712887ab753ed3e8e2f11", "capture_path": "build/phase17/attempt-08/t64phase17.kyKBlF/capture", "capture_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "unchanged": true },
+    "attempt_09": { "receipt_path": "docs/evidence/phase17-attempt-09.json", "receipt_sha256": "af788295e3fc4841a08b2c77c2914e801b8e121ae9fa0e5e9e6929d796ea223a", "status_path": "docs/evidence/phase17-attempt-09-status.md", "status_sha256": "5b38780045d7fb582d2f1b55dfaf1362959a26eb86ee7cf9f18ceb20d3be5bf1", "raw_result_path": "build/phase17/attempt-09/result.json", "raw_result_sha256": "b5a11143d7a01ba6c81e4dde33b197a9bd7905b28eb15551e345d6c8d1ba2d4e", "child_report_path": "build/phase17/attempt-09/t64phase17.MlwKVb/child-report", "child_report_sha256": "1ad22f57b77fce02b3e0b5659c54c2e36099c002171ee8f35a4444822bc0b6c9", "capture_path": "build/phase17/attempt-09/t64phase17.MlwKVb/capture", "capture_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "trace_ring_path": "build/phase17/attempt-09/t64phase17.MlwKVb/trace-ring", "trace_ring_sha256": "5eab87fb2caf5336f0bdb7a2dc907361c00a40468ab2e6c06c61f09d07bd8124", "unchanged": true },
+    "attempt_10": { "receipt_path": "docs/evidence/phase17-attempt-10.json", "receipt_sha256": "72dfbbe1283071384d16a01f66af4ee8f468f44b6ffb9539f4d45f536c91dc7c", "status_path": "docs/evidence/phase17-attempt-10-status.md", "status_sha256": "398ab7cb82fab94cab534918454814862291f3537aaec5e04d40ec577bc63992", "raw_result_path": "build/phase17/attempt-10/result.json", "raw_result_sha256": "0e4a7c7d2091b6706860e09c72c77bdbbab6a0e25e28c69d682cb0e02e4f8ade", "child_report_path": "build/phase17/attempt-10/t64phase17.1ka7An/child-report", "child_report_sha256": "ff97e399dfa9754c20e1a2d83182a46d0e9559c637543981320b83f58c43fef4", "capture_path": "build/phase17/attempt-10/t64phase17.1ka7An/capture", "capture_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "trace_ring_path": "build/phase17/attempt-10/t64phase17.1ka7An/trace-ring", "trace_ring_sha256": "91a44c3b4b0b3033323d8f46153dfcbcb2011b79e69c65e08de9aaae1fde88cb", "unchanged": true }
+  },
+  "attempts_immutable": true,
+  "phase18_gated": true,
+  "requirements_completed": [],
+  "next_step": "Because the bounded child SP log overflowed before the terminal refusal, the plan's overflow-free gate is not met even though the refusal itself is reproduced and captured in the retained trace ring. A corrected plan should (1) keep the zero-valued device-SP kind-2 filter now committed, (2) count SP register reads instead of logging each one (or retain a bounded window/tail), and (3) run one corrected diagnostic. No core modelling change is authorized by this diagnostic; the profile-gated zero-source read model and any profile/contract change remain owner decisions.",
+  "note": "One diagnostic attempt-11 candidate at the 2,000,000-tick ceiling with T64_REAL_KEEP_WORKSET=1, explicitly DIAGNOSTIC and non-qualifying, with the 17-25 ordered-trace instrumentation rebuilt into the local targets. The run reproduced the attempt-10 terminal stop exactly (tick 1116477, PC 0xffffffffb0001108, opcode 0xac650008) and the terminal trace ring records the SP_RD_LEN refusal at offset 0x08 with T64_STATUS_BUS_DEVICE_REFUSED (19). The child report's bounded SP log overflowed at tick 2470, so the refusal is sourced from the trace ring rather than the child log; this is recorded as an instrumentation limit, not a pass. The standalone checker accepted the preserved workset (ok, exit 0). No pass is claimed and no requirement is marked complete."
+}
