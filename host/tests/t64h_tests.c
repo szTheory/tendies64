@@ -52,6 +52,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include <tendies64/t64_machine.h>
 
@@ -1992,6 +1993,50 @@ static int case_frames(const args *a) {
   return report("frames", &t);
 }
 
+static int case_bench(const args *a) {
+  bench b;
+  tally t = {0ul, 0ul};
+  t64h_step_result result;
+  const uint64_t target = UINT64_C(4000000);
+  clock_t start;
+  clock_t end;
+  uint64_t video = 0u;
+  size_t i;
+  int ok = 1;
+
+  if (!bench_open(&b, a, false, sizeof video_buffer)) {
+    return 1;
+  }
+  start = clock();
+  while (b.pump.tick < target) {
+    b.clock.now += UINT64_C(65536) * T64H_TICK_NS;
+    if (t64h_pump_step(&b.pump, UINT64_C(65536), &result) != T64H_OK) {
+      ok = 0;
+      break;
+    }
+    if (result.stop_reason == T64_STOP_REASON_GUEST_COMPLETION ||
+        result.stop_reason == T64_STOP_REASON_CPU_UNSUPPORTED ||
+        result.stop_reason == T64_STOP_REASON_HALT) {
+      break;
+    }
+  }
+  end = clock();
+  for (i = 0u; i < b.rec.count; i++) {
+    if (b.rec.log[i].kind == KIND_VIDEO) {
+      video++;
+    }
+  }
+  {
+    const double seconds = (double)(end - start) / (double)CLOCKS_PER_SEC;
+    (void)printf("bench: ticks=%llu cpu_s=%.3f ticks_per_s=%.0f video=%llu\n",
+                 (unsigned long long)b.pump.tick, seconds,
+                 seconds > 0.0 ? (double)b.pump.tick / seconds : 0.0,
+                 (unsigned long long)video);
+  }
+  bench_close(&b, &t);
+  return ok ? 0 : 1;
+}
+
 /* ---- dispatch ----------------------------------------------------------------- */
 
 typedef struct {
@@ -2007,6 +2052,7 @@ static const test_case cases[] = {
     {"input-map", case_input_map},
     {"script", case_script},
     {"frames", case_frames},
+    {"bench", case_bench},
 };
 
 int main(int argc, char **argv) {

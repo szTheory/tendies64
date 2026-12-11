@@ -11,6 +11,7 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "t64h_sdl.h"
 
@@ -255,6 +256,36 @@ static int run(const char *rom) {
   return rc;
 }
 
+static int run_sdl_bench(const char *rom) {
+  t64h_sdl_shell shell;
+  t64h_sdl_pad_choice choice;
+  clock_t start;
+  clock_t end;
+
+  choice.index = -1;
+  choice.name = NULL;
+  if (t64h_sdl_open(&shell, rom, 2, &choice) != 0) {
+    return fail("shell open for the bench");
+  }
+  start = clock();
+  while (shell.pump.tick < UINT64_C(4000000)) {
+    if (t64h_sdl_turn(&shell) != 0) {
+      break;
+    }
+  }
+  end = clock();
+  {
+    const double seconds = (double)(end - start) / (double)CLOCKS_PER_SEC;
+    (void)printf("[host-sdl] sdl-bench: ticks=%llu cpu_s=%.3f ticks_per_s=%.0f frames=%llu\n",
+                 (unsigned long long)shell.pump.tick, seconds,
+                 seconds > 0.0 ? (double)shell.pump.tick / seconds : 0.0,
+                 (unsigned long long)shell.frames);
+    (void)fflush(stdout);
+  }
+  t64h_sdl_close(&shell);
+  return 0;
+}
+
 static SDL_JoystickID attach_pad(SDL_VirtualJoystickDesc *desc, const char *name,
                                  SDL_Joystick **out) {
   SDL_JoystickID id;
@@ -369,6 +400,10 @@ static int run_pad_test(const char *rom) {
 int main(int argc, char **argv) {
   int rc;
 
+  if (argc == 3 && strcmp(argv[1], "--bench") == 0) {
+    rc = run_sdl_bench(argv[2]);
+    return rc;
+  }
   if (argc == 3 && strcmp(argv[1], "--pad-test") == 0) {
     rc = run_pad_test(argv[2]);
     if (rc == 0) {
