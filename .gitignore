@@ -2,3 +2,4 @@
 build/
 .planning/state.json
 .planning/workstreams/*/state.json
+.planning/workstreams/*/.verification-ledger.json
