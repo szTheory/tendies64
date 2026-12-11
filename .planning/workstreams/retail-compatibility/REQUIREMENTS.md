@@ -9,7 +9,7 @@ build and a reproducible, rights-cleared guest result.
 - [x] **BOOT-10**: A canonical big-endian retail `.z64` is recognized, validated (size, header,
   CIC/boot variant, region) and admitted under a new local-only retail profile using the ROM's
   own IPL3 with an HLE boot path. No protected PIF/IPL/firmware is distributed or required.
-- [ ] **BOOT-11**: The first guest instruction of the retail ROM's IPL3 is executed and recorded
+- [x] **BOOT-11**: The first guest instruction of the retail ROM's IPL3 is executed and recorded
   (PC, opcode, guest tick) under a bounded run.
 - [ ] **BOOT-12**: One owner-held retail title reaches the first observable VI frame, recorded by
   an automated local-only check.
