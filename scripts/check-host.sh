@@ -324,6 +324,20 @@ cmd_sdl() {
     echo "[host-sdl] FAIL: the smoke printed no PASS line"
     return 1
   fi
+  _rc=0
+  SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$_sdl_build/t64h_sdl_smoke" --pad-test "$_rom" \
+    > "$_sdl_build/pad-test.out" 2> "$_sdl_build/pad-test.err" || _rc=$?
+  grep -E '^\[host-sdl\] [A-Za-z0-9 ./:_-]{1,60}$' "$_sdl_build/pad-test.out" || true
+  if [ "$_rc" -ne 0 ]; then
+    if ! grep -q '^\[host-sdl\] FAIL: ' "$_sdl_build/pad-test.out"; then
+      echo "[host-sdl] FAIL: the pad test ended with exit $_rc (raw log: build/host-sdl/pad-test.err)"
+    fi
+    return 1
+  fi
+  if ! grep -qx '\[host-sdl\] PASS' "$_sdl_build/pad-test.out"; then
+    echo "[host-sdl] FAIL: the pad test printed no PASS line"
+    return 1
+  fi
   return 0
 }
 

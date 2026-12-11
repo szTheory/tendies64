@@ -49,6 +49,21 @@ arguments through to the host. The equivalent direct form is:
    `run-tendies64.sh` from `~/Applications/tendies64-preview`.
 3. Return to Game Mode and launch the added entry from the library.
 
+## Controller selection
+
+If more than one controller is connected, list the pads and pick the one you want:
+
+```sh
+./t64h_sdl --list-pads
+./run-tendies64.sh --pad 1
+./run-tendies64.sh --pad-name PowerA
+```
+
+`--list-pads` prints each gamepad's index, name and vendor:product. `--pad N` selects the
+0-based index; `--pad-name TEXT` selects the first gamepad whose name contains TEXT
+(case-insensitive). The launcher passes the flags through. The host logs the enumerated pads and
+the selected pad on stderr.
+
 ## Expected visual and controls
 
 Expected result: a 128x96 navy `#203060` panel with a 16x16 orange `#f0c020` square starting at

@@ -189,7 +189,10 @@ build_core() {
   run_logged 'core configure' "$LOG_DIR/core-configure.log" \
     cmake -S "$ROOT" -B "$CORE_BUILD" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX"
-  run_logged 'core build' "$LOG_DIR/core-build.log" cmake --build "$CORE_BUILD"
+  # Only the core library is needed here. The boot-fixture step below builds the ROM packer
+  # serially for this container before the title fixture uses it; building ALL would race the
+  # packer against the unrelated fixture targets.
+  run_logged 'core build' "$LOG_DIR/core-build.log" cmake --build "$CORE_BUILD" --target t64_core
   run_logged 'core install' "$LOG_DIR/core-install.log" cmake --install "$CORE_BUILD"
 }
 
@@ -215,6 +218,9 @@ build_sdl3() {
 
 build_fixtures() {
   mkdir -p "$LOG_DIR"
+  # A host-built t64_rom_pack from a macOS build cannot run in this container; remove it so the
+  # boot-fixture script compiles the packer for the container's platform.
+  rm -f "$ROOT/build/fixtures/t64_rom_pack"
   run_logged 'pinned boot fixtures' "$LOG_DIR/fixtures-boot.log" \
     sh scripts/build-boot-fixtures.sh --build
   run_logged 'pinned title fixture build' "$LOG_DIR/fixtures-title-build.log" \

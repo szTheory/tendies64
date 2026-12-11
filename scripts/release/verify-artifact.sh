@@ -80,6 +80,11 @@ readelf -d "$ART/t64h_sdl" 2>/dev/null | grep -q 'NEEDED.*SDL3' && fail "readelf
 [ -x "$ART/run-tendies64.sh" ] || fail "the launcher is not executable"
 sh -n "$ART/run-tendies64.sh" || fail "the launcher fails sh -n"
 
+_rc=0
+SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy timeout 3 "$ART/t64h_sdl" --list-pads \
+  >"$WORK/list-pads.out" 2>"$WORK/list-pads.err" || _rc=$?
+[ "$_rc" -eq 0 ] || fail "the packaged host --list-pads exited $_rc"
+
 if [ -n "$REPO_ROOT" ]; then
   python3 -I -B - "$ART/demo.z64" "$REPO_ROOT/fixtures/manifest.json" <<'PY' || fail "demo.z64 does not match the manifest row"
 import hashlib, json, sys

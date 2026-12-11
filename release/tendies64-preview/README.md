@@ -22,6 +22,11 @@ On a Steam Deck, the launcher can be added as a non-Steam game for Game Mode.
 - A: play one square-wave tone and increment the press count.
 - Start: save and exit.
 
+## Controller selection
+
+If more than one controller is connected, use `./t64h_sdl --list-pads` and select one with
+`./run-tendies64.sh --pad N` or `./run-tendies64.sh --pad-name TEXT`.
+
 ## Expected result
 
 A 128x96 navy `#203060` panel with a 16x16 orange `#f0c020` square starting at (56,40). The

@@ -208,6 +208,8 @@ static const pad_button pad_buttons[] = {
     {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, T64H_RAW_DPAD_RIGHT},
 };
 
+static SDL_Gamepad *open_selected_pad(t64h_sdl_shell *shell);
+
 t64h_pad t64h_sdl_sample_pad(t64h_sdl_shell *shell) {
   t64h_raw_pad raw;
   size_t i;
@@ -217,17 +219,8 @@ t64h_pad t64h_sdl_sample_pad(t64h_sdl_shell *shell) {
   /* A pad can appear after start (Steam Input or a launcher may present it late). Retry once a
    * second while there is none; the added/removed events handle the normal hot-plug path. */
   if (shell->pad == NULL && now - shell->pad_retry_ns >= UINT64_C(1000000000)) {
-    SDL_JoystickID *ids;
-    int count = 0;
     shell->pad_retry_ns = now;
-    ids = SDL_GetGamepads(&count);
-    if (ids != NULL && count > 0) {
-      shell->pad = SDL_OpenGamepad(ids[0]);
-      if (shell->pad != NULL) {
-        (void)fprintf(stderr, "t64h_sdl: gamepad opened: %s\n", SDL_GetGamepadName(shell->pad));
-      }
-    }
-    SDL_free(ids);
+    shell->pad = open_selected_pad(shell);
   }
   SDL_UpdateGamepads();
   if (shell->pad != NULL && SDL_GamepadConnected(shell->pad)) {
@@ -259,14 +252,96 @@ static int open_fail(t64h_sdl_shell *shell, const char *text) {
   return 1;
 }
 
-int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale) {
+static int pad_name_matches(const char *name, const char *want) {
+  return name != NULL && want != NULL && want[0] != '\0' && SDL_strcasestr(name, want) != NULL;
+}
+
+static void copy_pad_choice(t64h_sdl_shell *shell, const t64h_sdl_pad_choice *choice) {
+  shell->pad_choice_index = choice != NULL ? choice->index : -1;
+  shell->pad_choice_name[0] = '\0';
+  if (choice != NULL && choice->name != NULL) {
+    (void)snprintf(shell->pad_choice_name, sizeof shell->pad_choice_name, "%s", choice->name);
+  }
+}
+
+/* Enumerate the gamepads, log them, and open the selected one: the name substring first, then
+ * the 0-based index, then the first. Returns NULL when nothing matches. */
+static SDL_Gamepad *open_selected_pad(t64h_sdl_shell *shell) {
+  SDL_JoystickID *ids;
+  SDL_Gamepad *pad = NULL;
+  int count = 0;
+  int i;
+
+  ids = SDL_GetGamepads(&count);
+  if (ids == NULL) {
+    (void)fprintf(stderr, "t64h_sdl: gamepad enumeration failed: %s\n", SDL_GetError());
+    return NULL;
+  }
+  for (i = 0; i < count; i++) {
+    (void)fprintf(stderr, "t64h_sdl: pad[%d] %s (vid %04x pid %04x)\n", i,
+                  SDL_GetJoystickNameForID(ids[i]) != NULL ? SDL_GetJoystickNameForID(ids[i]) : "?",
+                  (unsigned)SDL_GetGamepadVendorForID(ids[i]),
+                  (unsigned)SDL_GetGamepadProductForID(ids[i]));
+  }
+  if (shell->pad_choice_name[0] != '\0') {
+    for (i = 0; i < count; i++) {
+      if (pad_name_matches(SDL_GetJoystickNameForID(ids[i]), shell->pad_choice_name)) {
+        pad = SDL_OpenGamepad(ids[i]);
+        break;
+      }
+    }
+  } else {
+    i = shell->pad_choice_index >= 0 ? shell->pad_choice_index : 0;
+    if (i < count) {
+      pad = SDL_OpenGamepad(ids[i]);
+    }
+  }
+  SDL_free(ids);
+  if (pad != NULL) {
+    (void)fprintf(stderr, "t64h_sdl: selected pad: %s\n",
+                  SDL_GetJoystickNameForID(SDL_GetGamepadID(pad)) != NULL
+                      ? SDL_GetJoystickNameForID(SDL_GetGamepadID(pad))
+                      : "?");
+  } else {
+    (void)fprintf(stderr, "t64h_sdl: selected pad not found (choice index %d, name '%s')\n",
+                  shell->pad_choice_index, shell->pad_choice_name);
+  }
+  return pad;
+}
+
+int t64h_sdl_list_pads(void) {
+  SDL_JoystickID *ids;
+  int count = 0;
+  int i;
+
+  if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+    (void)fprintf(stderr, "t64h_sdl: gamepad subsystem: %s\n", SDL_GetError());
+    return -1;
+  }
+  ids = SDL_GetGamepads(&count);
+  if (ids == NULL) {
+    SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
+    return -1;
+  }
+  for (i = 0; i < count; i++) {
+    (void)printf("%d\t%s\t%04x:%04x\n", i,
+                 SDL_GetJoystickNameForID(ids[i]) != NULL ? SDL_GetJoystickNameForID(ids[i]) : "?",
+                 (unsigned)SDL_GetGamepadVendorForID(ids[i]),
+                 (unsigned)SDL_GetGamepadProductForID(ids[i]));
+  }
+  SDL_free(ids);
+  SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
+  return count;
+}
+
+int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
+                  const t64h_sdl_pad_choice *choice) {
   const t64_profile_descriptor *profile = NULL;
   size_t rom_length = 0u;
   t64h_config config;
-  SDL_JoystickID *ids;
-  int count = 0;
 
   (void)memset(shell, 0, sizeof *shell);
+  copy_pad_choice(shell, choice);
   if (scale < 1 || scale > 8) {
     return open_fail(shell, "the scale must be 1 to 8");
   }
@@ -296,15 +371,9 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale) {
   if (shell->window == NULL) {
     return open_fail(shell, SDL_GetError());
   }
-  ids = SDL_GetGamepads(&count);
-  if (ids != NULL && count > 0) {
-    shell->pad = SDL_OpenGamepad(ids[0]);
-  }
-  SDL_free(ids);
-  if (shell->pad != NULL) {
-    (void)fprintf(stderr, "t64h_sdl: gamepad opened: %s\n", SDL_GetGamepadName(shell->pad));
-  } else {
-    (void)fprintf(stderr, "t64h_sdl: no gamepad at start; waiting for one\n");
+  shell->pad = open_selected_pad(shell);
+  if (shell->pad == NULL) {
+    (void)fprintf(stderr, "t64h_sdl: no selected gamepad at start; waiting for one\n");
   }
   (void)memset(&config, 0, sizeof config);
   config.machine = shell->machine;
@@ -337,10 +406,7 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
       shell->quit = 1;
     } else if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
       if (shell->pad == NULL) {
-        shell->pad = SDL_OpenGamepad(event.gdevice.which);
-        if (shell->pad != NULL) {
-          (void)fprintf(stderr, "t64h_sdl: gamepad added: %s\n", SDL_GetGamepadName(shell->pad));
-        }
+        shell->pad = open_selected_pad(shell);
       }
     } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
       if (shell->pad != NULL && SDL_GetGamepadID(shell->pad) == event.gdevice.which) {
@@ -376,7 +442,9 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
       const double dt = (double)(now - shell->diag_ns);
       const double fps = (double)(shell->frames - shell->diag_frames) * 1e9 / dt;
       const double tps = (double)(shell->pump.tick - shell->diag_ticks) * 1e9 / dt;
-      const char *name = shell->pad != NULL ? SDL_GetGamepadName(shell->pad) : "none";
+      const char *name = shell->pad != NULL
+                               ? SDL_GetJoystickNameForID(SDL_GetGamepadID(shell->pad))
+                               : "none";
       (void)fprintf(stderr, "t64h_sdl: %.1f FPS, %.2fM ticks/s, %llu input events, pad %s\n",
                     fps, tps / 1e6, (unsigned long long)shell->input_events,
                     name != NULL ? name : "none");

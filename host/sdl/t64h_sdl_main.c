@@ -14,25 +14,40 @@
 int main(int argc, char **argv) {
   const char *rom = NULL;
   int scale = 4;
+  int list_pads = 0;
   int i;
   int turn = 0;
   t64h_sdl_shell shell;
+  t64h_sdl_pad_choice choice;
 
+  choice.index = -1;
+  choice.name = NULL;
   for (i = 1; i < argc; i++) {
     if (strcmp(argv[i], "--rom") == 0 && i + 1 < argc) {
       rom = argv[++i];
     } else if (strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
       scale = atoi(argv[++i]);
+    } else if (strcmp(argv[i], "--list-pads") == 0) {
+      list_pads = 1;
+    } else if (strcmp(argv[i], "--pad") == 0 && i + 1 < argc) {
+      choice.index = atoi(argv[++i]);
+    } else if (strcmp(argv[i], "--pad-name") == 0 && i + 1 < argc) {
+      choice.name = argv[++i];
     } else {
       rom = NULL;
       break;
     }
   }
+  if (list_pads) {
+    return t64h_sdl_list_pads() < 0 ? 1 : 0;
+  }
   if (rom == NULL) {
-    (void)fprintf(stderr, "usage: t64h_sdl --rom PATH [--scale N]  (N is 1 to 8, default 4)\n");
+    (void)fprintf(stderr,
+                  "usage: t64h_sdl --rom PATH [--scale N] [--pad N | --pad-name TEXT]\n"
+                  "       t64h_sdl --list-pads\n");
     return 2;
   }
-  if (t64h_sdl_open(&shell, rom, scale) != 0) {
+  if (t64h_sdl_open(&shell, rom, scale, &choice) != 0) {
     return 1;
   }
   while (turn == 0) {

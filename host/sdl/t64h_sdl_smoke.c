@@ -217,7 +217,7 @@ static int run(const char *rom) {
     return fail("virtual gamepad");
   }
   rest(joystick);
-  if (t64h_sdl_open(&shell, rom, 2) != 0) {
+  if (t64h_sdl_open(&shell, rom, 2, NULL) != 0) {
     SDL_Quit();
     return fail("shell open");
   }
@@ -255,11 +255,129 @@ static int run(const char *rom) {
   return rc;
 }
 
+static SDL_JoystickID attach_pad(SDL_VirtualJoystickDesc *desc, const char *name,
+                                 SDL_Joystick **out) {
+  SDL_JoystickID id;
+
+  *out = NULL;
+  SDL_INIT_INTERFACE(desc);
+  desc->type = SDL_JOYSTICK_TYPE_GAMEPAD;
+  desc->naxes = SDL_GAMEPAD_AXIS_COUNT;
+  desc->nbuttons = VIRTUAL_BUTTONS;
+  desc->name = name;
+  id = SDL_AttachVirtualJoystick(desc);
+  if (id != 0u) {
+    *out = SDL_OpenJoystick(id);
+    if (*out != NULL) {
+      rest(*out);
+    }
+  }
+  return id;
+}
+
+/* Two pads at start, select the second, prove its input reaches the guest, remove it, then
+ * attach a replacement and prove the host reconnects to it. */
+static int run_pad_test(const char *rom) {
+  SDL_JoystickID id_a;
+  SDL_JoystickID id_b;
+  SDL_JoystickID id_c;
+  SDL_Joystick *a = NULL;
+  SDL_Joystick *b = NULL;
+  SDL_Joystick *c = NULL;
+  t64h_sdl_shell shell;
+  t64h_sdl_pad_choice choice;
+  SDL_VirtualJoystickDesc desc_a;
+  SDL_VirtualJoystickDesc desc_b;
+  SDL_VirtualJoystickDesc desc_c;
+  uint64_t before;
+  int rc = 0;
+
+  if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
+    return fail("gamepad subsystem");
+  }
+  id_a = attach_pad(&desc_a, "virtual pad A", &a);
+  id_b = attach_pad(&desc_b, "virtual pad B", &b);
+  if (a == NULL || b == NULL) {
+    (void)fprintf(stderr, "t64h_sdl_smoke: %s\n", SDL_GetError());
+    SDL_Quit();
+    return fail("two virtual pads");
+  }
+  choice.index = 1;
+  choice.name = NULL;
+  if (t64h_sdl_open(&shell, rom, 2, &choice) != 0) {
+    SDL_Quit();
+    return fail("shell open with pad 1");
+  }
+  if (shell.pad == NULL ||
+      SDL_strcasestr(SDL_GetJoystickNameForID(SDL_GetGamepadID(shell.pad)), "pad B") == NULL) {
+    rc = fail("the shell did not select the second pad");
+  }
+  if (rc == 0) {
+    (void)SDL_SetJoystickVirtualButton(b, SDL_GAMEPAD_BUTTON_SOUTH, true);
+    before = shell.input_events;
+    (void)t64h_sdl_turn(&shell);
+    if ((t64h_sdl_sample_pad(&shell).buttons & T64H_PAD_A) == 0u ||
+        shell.input_events <= before) {
+      rc = fail("input from the selected pad did not reach the guest");
+    }
+    (void)SDL_SetJoystickVirtualButton(b, SDL_GAMEPAD_BUTTON_SOUTH, false);
+  }
+  SDL_CloseJoystick(b);
+  (void)SDL_DetachVirtualJoystick(id_b);
+  b = NULL;
+  if (rc == 0) {
+    (void)t64h_sdl_turn(&shell);
+    if (shell.pad != NULL) {
+      rc = fail("the shell kept a removed pad");
+    }
+  }
+  if (rc == 0) {
+    id_c = attach_pad(&desc_c, "virtual pad C", &c);
+    if (c == NULL) {
+      rc = fail("replacement pad");
+    } else {
+      (void)t64h_sdl_turn(&shell);
+      if (shell.pad == NULL ||
+          SDL_strcasestr(SDL_GetJoystickNameForID(SDL_GetGamepadID(shell.pad)), "pad C") == NULL) {
+        rc = fail("the shell did not reconnect to the replacement pad");
+      }
+    }
+  }
+  if (rc == 0) {
+    (void)SDL_SetJoystickVirtualButton(c, SDL_GAMEPAD_BUTTON_SOUTH, true);
+    before = shell.input_events;
+    (void)t64h_sdl_turn(&shell);
+    if ((t64h_sdl_sample_pad(&shell).buttons & T64H_PAD_A) == 0u ||
+        shell.input_events <= before) {
+      rc = fail("input from the replacement pad did not reach the guest");
+    }
+    (void)SDL_SetJoystickVirtualButton(c, SDL_GAMEPAD_BUTTON_SOUTH, false);
+  }
+  if (c != NULL) {
+    SDL_CloseJoystick(c);
+    (void)SDL_DetachVirtualJoystick(id_c);
+  }
+  if (a != NULL) {
+    SDL_CloseJoystick(a);
+    (void)SDL_DetachVirtualJoystick(id_a);
+  }
+  t64h_sdl_close(&shell);
+  SDL_Quit();
+  return rc;
+}
+
 int main(int argc, char **argv) {
   int rc;
 
+  if (argc == 3 && strcmp(argv[1], "--pad-test") == 0) {
+    rc = run_pad_test(argv[2]);
+    if (rc == 0) {
+      say("PASS");
+    }
+    return rc;
+  }
   if (argc != 3 || strcmp(argv[1], "--rom") != 0) {
-    (void)fprintf(stderr, "usage: t64h_sdl_smoke --rom PATH\n");
+    (void)fprintf(stderr, "usage: t64h_sdl_smoke --rom PATH | --pad-test ROM\n");
     return 2;
   }
   rc = run(argv[2]);

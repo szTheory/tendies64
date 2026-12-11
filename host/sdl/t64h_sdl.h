@@ -62,12 +62,26 @@ typedef struct {
   uint64_t diag_frames;     /* frames at the last diagnostic window */
   uint64_t diag_ticks;      /* guest ticks at the last diagnostic window */
   uint64_t pad_retry_ns;    /* the last retry to enumerate a gamepad */
+  int pad_choice_index;     /* the selected gamepad index, or -1 for the first */
+  char pad_choice_name[64]; /* the selected name substring, or empty for none */
 } t64h_sdl_shell;
 
+/* How to choose the gamepad. index is the 0-based gamepad index, or -1; name is a
+ * case-insensitive substring, or NULL. name wins when both are set. */
+typedef struct {
+  int index;
+  const char *name;
+} t64h_sdl_pad_choice;
+
+/* Print the enumerated gamepads (index, name, vendor:product) to stdout and return the count,
+ * or -1 on a gamepad-subsystem error. */
+int t64h_sdl_list_pads(void);
+
 /* Initialize SDL, load the title ROM, create the machine, the window (128 x 96 times scale, scale
- * 1..8) and the pump, and open the first gamepad. 0 on success; on failure it prints one
- * path-free line to stderr, releases what it made and returns nonzero. */
-int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale);
+ * 1..8) and the pump, and open the selected gamepad (the first when choice is NULL). 0 on success;
+ * on failure it prints one path-free line to stderr, releases what it made and returns nonzero. */
+int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
+                  const t64h_sdl_pad_choice *choice);
 
 /* One loop turn: window events, the pad, one pump step of at most 65,536 ticks, the present of
  * the window surface and the audio poll. 0 continues; 1 ends normally (window closed or the

@@ -44,6 +44,25 @@ SDL smoke lane passes because its virtual gamepad exists at init.
 appears, close on removal, log the name and count) and a startup/periodic diagnostic line
 (pad count, pad name, input events, frames, ticks/s). That is a small, testable host fix.
 
+## Preview.3 owner result (2026-12-11)
+
+- ES-DE launch works; the expected square and background appear.
+- The Xbox D-pad did not move the square. The host opened **Steam Deck Controller** and logged
+  **0 input events**. SDL3 enumeration separately saw the wired **PowerA Xbox Series X
+  Controller** as the second pad.
+- The launcher passed `SDL_GAMECONTROLLER_IGNORE_DEVICES=0x28de/0x1205`, but the host still
+  reported the built-in controller. The host opens the first gamepad and has no explicit
+  selection.
+- Representative diagnostic: `3.0 FPS, 2.92M ticks/s, 0 input events, pad Steam Deck
+  Controller`. The demo used nearly one CPU core and was unresponsive; closing only the demo
+  left ES-DE running.
+- No private ROMs, paths or logs were copied into Git.
+
+**Actions:** explicit pad enumeration and selection (`--list-pads`, `--pad`, `--pad-name`), a
+repeatable two-pad/hot-plug/disconnect-reconnect test, a packaged-Linux-binary smoke, a fixed
+guest-vs-presentation benchmark with the 2.92M ticks/s Deck baseline, and a compatibility
+milestone whose first check is the first observable boot milestone in one owned retail title.
+
 ## Recommendation
 
 1. **Now:** fix gamepad hot-plug and add the diagnostics; cut `v1.5.0-preview.2` so the owner
