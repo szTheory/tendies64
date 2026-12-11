@@ -69,6 +69,7 @@ core/t64_machine.c :: is_si_v3_profile :: descriptor_version
 core/t64_machine.c :: is_vr4300_compat_profile :: descriptor_version
 core/t64_machine.c :: is_vr4300_openipl3_profile :: descriptor_version
 core/t64_machine.c :: profile_fields_are_valid :: descriptor_version,machine_model_version,state_serialization_version
+core/t64_machine.c :: t64_internal_admit_rom_with_cic_table :: has_retail_profile_id,is_retail_profile
 core/t64_machine.c :: t64_machine_create :: descriptor_version,has_retail_profile_id,has_si_family_profile_id,is_ai_family_profile,is_retail_profile,machine_model_version,state_serialization_version
 core/t64_machine.c :: write_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_observe.c :: t64_input_event_handler :: t64_has_si_profile

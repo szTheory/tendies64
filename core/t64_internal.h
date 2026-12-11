@@ -2432,6 +2432,15 @@ t64_retail_rom_class t64_rom_retail_classify_with_table(
     size_t table_count, t64_retail_metadata *metadata_out);
 t64_retail_rom_class t64_rom_retail_classify(
     const uint8_t *bytes, size_t length, t64_retail_metadata *metadata_out);
+/* The admission transaction with an explicit CIC table. The public
+ * t64_machine_admit_rom always passes the production table; this seam exists
+ * so white-box tests can admit an authored fixture without a synthetic entry
+ * in the production table. A NULL or empty table is refused with
+ * T64_STATUS_INVALID_ARGUMENT before any state change. */
+t64_status t64_internal_admit_rom_with_cic_table(
+    t64_machine *machine, const uint8_t *bytes, size_t length,
+    const t64_cic_entry *table, size_t table_count);
+
 
 t64_status t64_rom_candidate_prepare(
     const t64_host_allocator *allocator,

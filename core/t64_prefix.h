@@ -108,6 +108,7 @@
 #define t64_crc32_ieee t64i_crc32_ieee
 #define t64_digest_stream t64i_digest_stream
 #define t64_input_event_handler t64i_input_event_handler
+#define t64_internal_admit_rom_with_cic_table t64i_internal_admit_rom_with_cic_table
 #define t64_internal_defect t64i_internal_defect
 #define t64_isviewer_active t64i_isviewer_active
 #define t64_isviewer_read t64i_isviewer_read

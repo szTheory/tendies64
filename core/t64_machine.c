@@ -3586,25 +3586,31 @@ void t64_machine_destroy(t64_machine *machine) {
   allocator.release(allocator.context, machine_storage);
 }
 
-t64_status t64_machine_admit_rom(t64_machine *machine, const uint8_t *bytes,
-                                 size_t length) {
+t64_status t64_internal_admit_rom_with_cic_table(
+    t64_machine *machine, const uint8_t *bytes, size_t length,
+    const t64_cic_entry *table, size_t table_count) {
   t64_rom_candidate candidate;
   t64_host_storage previous;
   uint8_t current_profile_digest[T64_DIGEST_SIZE];
   t64_status status;
 
   T64_ENTRY_GUARD(machine);
+  if (table == NULL || table_count == 0u) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
   if (t64_profile_hash(&machine->profile, current_profile_digest) !=
           T64_STATUS_OK ||
       memcmp(current_profile_digest, machine->profile_digest,
              sizeof current_profile_digest) != 0 ||
       (has_phase17_profile_id(&machine->profile) &&
        !is_phase17_profile(&machine->profile)) ||
+      (has_retail_profile_id(&machine->profile) &&
+       !is_retail_profile(&machine->profile)) ||
       (has_pinned_openipl3_profile_id(&machine->profile) &&
        !is_pinned_openipl3_profile(&machine->profile))) {
-    /* create stored the profile digest and refused a pinned id with other
-     * bytes, so a mismatch here means instance memory no longer holds what
-     * create put there: a defect (AMBIG-A, DR-11), found before any state
+    /* create stored the profile digest and refused a pinned or retail id with
+     * other bytes, so a mismatch here means instance memory no longer holds
+     * what create put there: a defect (AMBIG-A, DR-11), found before any state
      * change or allocation. */
     return t64_internal_defect(machine);
   }
@@ -3626,6 +3632,20 @@ t64_status t64_machine_admit_rom(t64_machine *machine, const uint8_t *bytes,
       return status;
     }
     if (!openipl3_asset_matches(&machine->profile, bytes, length)) {
+      return T64_STATUS_INVALID_ROM;
+    }
+  } else if (is_retail_profile(&machine->profile)) {
+    /* Retail admission (plan 22-02): canonical length, recognized order,
+     * category/destination and a published CIC CRC, all before the candidate
+     * allocation. Every refusal precedes the first write. */
+    status = t64_rom_input_preflight(
+        &machine->profile, bytes, length, machine->machine_storage,
+        machine->image_storage, machine->has_image, NULL);
+    if (status != T64_STATUS_OK) {
+      return status;
+    }
+    if (t64_rom_retail_classify_with_table(bytes, length, table, table_count,
+                                           NULL) != T64_RETAIL_ROM_OK) {
       return T64_STATUS_INVALID_ROM;
     }
   }
@@ -3672,6 +3692,17 @@ t64_status t64_machine_admit_rom(t64_machine *machine, const uint8_t *bytes,
     return t64_internal_defect(machine);
   }
   return status;
+}
+
+t64_status t64_machine_admit_rom(t64_machine *machine, const uint8_t *bytes,
+                                 size_t length) {
+  size_t table_count = 0u;
+  /* The public path can never supply another table: authored fixtures are
+   * reachable only through t64_internal_admit_rom_with_cic_table. */
+  const t64_cic_entry *table = t64_rom_cic_production_table(&table_count);
+
+  return t64_internal_admit_rom_with_cic_table(machine, bytes, length, table,
+                                               table_count);
 }
 
 /*

@@ -293,11 +293,88 @@ static void case_lifecycle(void) {
   T64_CHECK_INT(state.outstanding_count, 0u);
 }
 
+static t64_machine *create_retail_machine(const t64_host_allocator *host) {
+  const t64_profile_descriptor *profile = NULL;
+  t64_machine *machine = NULL;
+
+  if (t64_profile_lookup(T64_RETAIL_PROFILE_ID, &profile) != T64_STATUS_OK ||
+      profile == NULL) {
+    return NULL;
+  }
+  if (t64_machine_create(
+          &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(host,
+                                                                  profile),
+          &machine) != T64_STATUS_OK) {
+    return NULL;
+  }
+  return machine;
+}
+
+static bool digest_is_nonzero(const uint8_t digest[T64_DIGEST_SIZE]) {
+  size_t index;
+
+  for (index = 0u; index < T64_DIGEST_SIZE; index++) {
+    if (digest[index] != 0u) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static void case_seam_and_public_refusal(void) {
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES);
+  t64_cic_entry authored[1];
+  t64_machine *machine;
+  uint8_t digest[T64_DIGEST_SIZE];
+  size_t rom_size = 0u;
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_canonical_image(image, IMAGE_BYTES);
+  authored[0].crc32 =
+      reference_crc32(image + IPL3_WINDOW_OFFSET, IPL3_WINDOW_BYTES);
+  authored[0].label = "authored";
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    /* The internal seam admits the authored image under its own table. */
+    T64_CHECK_INT(t64_internal_admit_rom_with_cic_table(
+                      machine, image, IMAGE_BYTES, authored, 1u),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(t64_machine_content_digest(machine, digest), T64_STATUS_OK);
+    T64_CHECK(digest_is_nonzero(digest));
+    T64_CHECK_INT(t64_machine_rom_size(machine, &rom_size), T64_STATUS_OK);
+    T64_CHECK_INT(rom_size, IMAGE_BYTES);
+
+    /* The public path passes only the production table, so the same bytes are
+     * an unknown CIC there. */
+    T64_CHECK_INT(t64_machine_admit_rom(machine, image, IMAGE_BYTES),
+                  T64_STATUS_INVALID_ROM);
+    /* A NULL or empty caller table is refused before any state change. */
+    T64_CHECK_INT(t64_internal_admit_rom_with_cic_table(
+                      machine, image, IMAGE_BYTES, NULL, 0u),
+                  T64_STATUS_INVALID_ARGUMENT);
+    T64_CHECK_INT(t64_internal_admit_rom_with_cic_table(
+                      machine, image, IMAGE_BYTES, authored, 0u),
+                  T64_STATUS_INVALID_ARGUMENT);
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
+  free(image);
+}
+
 int main(void) {
   case_crc_known_answer();
   case_canonical_lengths();
   case_production_table();
   case_classifier();
   case_lifecycle();
+  case_seam_and_public_refusal();
   return T64_TEST_FINISH("unit.core.retail-admission");
 }
