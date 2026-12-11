@@ -230,6 +230,27 @@ add_custom_command(
 add_custom_target(t64-retail-fixture
   DEPENDS "${T64_RETAIL_FIXTURE}" "${T64_RETAIL_MILESTONE_FIXTURE}")
 
+# Phase 23 plan 23-03: the authored boot-steps fixture exercises RI, a PI DMA,
+# a CPU checksum loop, RSP halt/clear and a jump to the header boot address.
+# It is generated deterministically under build/fixtures; the .crc sidecar is
+# the CRC-32 of the canonical entry window and is used only by the test-local
+# CIC table, never by the production table.
+set(T64_RETAIL_BOOT_STEPS_FIXTURE
+  "${T64_BOOT_FIXTURE_DIR}/retail-boot-steps.z64")
+set(T64_RETAIL_BOOT_STEPS_CRC
+  "${T64_BOOT_FIXTURE_DIR}/retail-boot-steps.crc")
+add_custom_command(
+  OUTPUT "${T64_RETAIL_BOOT_STEPS_FIXTURE}" "${T64_RETAIL_BOOT_STEPS_CRC}"
+  COMMAND python3 -B
+    "${CMAKE_SOURCE_DIR}/scripts/build-retail-boot-steps-fixture.py"
+    --out "${T64_RETAIL_BOOT_STEPS_FIXTURE}"
+    --crc-out "${T64_RETAIL_BOOT_STEPS_CRC}"
+  DEPENDS "${CMAKE_SOURCE_DIR}/scripts/build-retail-boot-steps-fixture.py"
+  COMMENT "Generating the authored boot-steps fixture and CIC CRC"
+  VERBATIM)
+add_custom_target(t64-retail-boot-steps-fixture
+  DEPENDS "${T64_RETAIL_BOOT_STEPS_FIXTURE}" "${T64_RETAIL_BOOT_STEPS_CRC}")
+
 # Phase 13 UCODE-01: the pinned microcode sources are fetched by raw URL into the ignored
 # build/fixtures/ucode tree, hash-checked as a whole set, and stamped. Custom targets here
 # are not part of ALL by default, so ALL is named; absent files with no network fail the
@@ -1405,6 +1426,7 @@ t64_target_warnings(test_retail_refusal_trace)
 add_test(NAME unit.core.retail-refusal-trace COMMAND test_retail_refusal_trace)
 set_tests_properties(unit.core.retail-refusal-trace PROPERTIES
   LABELS "unit;phase23")
+
 
 # RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
 # docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the
