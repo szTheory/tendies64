@@ -115,4 +115,4 @@ no shippable artifact.
 |-------|----------------|--------|-----------|
 | 19. Linux artifact and distribution-cleared demo | 4/4 | Complete    | 2026-12-10 |
 | 20. Prerelease workflow, docs and claim | 4/4 | Complete    | 2026-12-10 |
-| 21. First prerelease and Deck verification | 1/1 | In Progress | - |
+| 21. First prerelease and Deck verification | 1/1 | Complete    | 2026-12-10 |
