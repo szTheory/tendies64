@@ -27,6 +27,22 @@ On a Steam Deck, the launcher can be added as a non-Steam game for Game Mode.
 If more than one controller is connected, use `./t64h_sdl --list-pads` and select one with
 `./run-tendies64.sh --pad N` or `./run-tendies64.sh --pad-name TEXT`.
 
+## First-instruction check (developer probe)
+
+The package includes `t64-retail-probe` and `check-retail-boot.sh`, a local-only check that
+admits a retail cartridge image under the `ntsc-cart-4m-retail-local-v1` profile, enters the
+ROM's own IPL3 at DMEM `0x40` / PC `0xA4000040`, and reports whether the first instruction
+retires. It does **not** play the game and does not render a frame.
+
+```sh
+T64_RETAIL_ROM="/path/to/your/image.z64" sh ./check-retail-boot.sh
+```
+
+It prints `retail-boot: PASS` or `FAIL` and writes one sanitized JSON line to
+`${XDG_STATE_HOME:-$HOME/.local/state}/tendies64/retail/last.json` (mode 0600). The receipt
+contains no path, title, content digest or raw log. A pass means the image was admitted and its
+first IPL3 instruction retired; a stall or refusal is reported as `FAIL`.
+
 ## Expected result
 
 A 128x96 navy `#203060` panel with a 16x16 orange `#f0c020` square starting at (56,40). The
@@ -39,7 +55,8 @@ The tarball ships `SHA256SUMS`, covering every packaged file. Extract the tarbal
 
 ## Limits
 
-- Authored demo ROM only; no commercial-game compatibility.
+- Authored demo ROM only for play; the retail probe performs one first-instruction check and
+  does not run gameplay.
 - No accuracy, hardware, performance or broad-support claim.
 - The Steam Deck check is owner-attested in the later phase.
 

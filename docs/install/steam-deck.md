@@ -64,6 +64,22 @@ If more than one controller is connected, list the pads and pick the one you wan
 (case-insensitive). The launcher passes the flags through. The host logs the enumerated pads and
 the selected pad on stderr.
 
+## First-instruction check (developer probe)
+
+The package also contains `t64-retail-probe` and `check-retail-boot.sh`. This is a local-only
+check, not a player: it admits one retail cartridge image under the
+`ntsc-cart-4m-retail-local-v1` profile, enters the ROM's own IPL3 at DMEM `0x40` / PC
+`0xA4000040`, and reports whether the first instruction retires. It renders nothing.
+
+```sh
+T64_RETAIL_ROM="$HOME/roms/your-image.z64" sh ./check-retail-boot.sh
+```
+
+It prints `retail-boot: PASS` or `FAIL` and writes one sanitized JSON line to
+`${XDG_STATE_HOME:-$HOME/.local/state}/tendies64/retail/last.json` (mode 0600). The receipt holds
+no path, title, content digest or raw log. Keep your own images and this receipt out of Git and
+out of any release asset.
+
 ## Expected visual and controls
 
 Expected result: a 128x96 navy `#203060` panel with a 16x16 orange `#f0c020` square starting at

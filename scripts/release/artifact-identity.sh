@@ -5,7 +5,7 @@
 #   sh scripts/release/artifact-identity.sh TARBALL [REPO_ROOT]
 #   sh scripts/release/artifact-identity.sh --selftest
 #
-# The script checks the eight-entry inventory, verifies the packaged
+# The script checks the ten-entry inventory, verifies the packaged
 # SHA256SUMS, and prints the artifact, host binary, demo ROM and core build
 # identities in a fixed, portable order. Values are read from the tarball; no
 # identity is retyped. It prints only repo-relative/portable text and never an
@@ -96,18 +96,20 @@ tendies64-preview/LICENSE
 tendies64-preview/NOTICE
 tendies64-preview/README.md
 tendies64-preview/SHA256SUMS
+tendies64-preview/check-retail-boot.sh
 tendies64-preview/demo.z64
 tendies64-preview/run-tendies64.sh
+tendies64-preview/t64-retail-probe
 tendies64-preview/t64h_sdl
 EOF
   LC_ALL=C sort "$_work/expected.txt" > "$_work/expected.sorted"
   cmp -s "$_work/list.sorted" "$_work/expected.sorted" ||
-    die "the tarball inventory differs from the expected eight entries"
+    die "the tarball inventory differs from the expected ten entries"
 
   tar -xzf "$_tarball" -C "$_work" || die "cannot extract the tarball"
   _art=$_work/tendies64-preview
   [ -d "$_art" ] || die "the extracted artifact directory is missing"
-  for _f in LICENSE NOTICE README.md SHA256SUMS demo.z64 run-tendies64.sh t64h_sdl; do
+  for _f in LICENSE NOTICE README.md SHA256SUMS check-retail-boot.sh demo.z64 run-tendies64.sh t64-retail-probe t64h_sdl; do
     [ -f "$_art/$_f" ] || die "the extracted artifact is missing $_f"
   done
 
@@ -138,9 +140,11 @@ make_fake() {
   printf 'fake readme\n' > "$_stage/README.md"
   printf 'fake demo rom payload\n' > "$_stage/demo.z64"
   printf '#!/bin/sh\nexit 0\n' > "$_stage/run-tendies64.sh"
+  printf '#!/bin/sh\nexit 0\n' > "$_stage/check-retail-boot.sh"
+  printf 'fake probe binary\n' > "$_stage/t64-retail-probe"
   printf 'compiled-in fact and more text\n%s\n' "$_core_line" > "$_stage/t64h_sdl"
   : > "$_stage/SHA256SUMS"
-  for _f in LICENSE NOTICE README.md demo.z64 run-tendies64.sh t64h_sdl; do
+  for _f in LICENSE NOTICE README.md check-retail-boot.sh demo.z64 run-tendies64.sh t64-retail-probe t64h_sdl; do
     printf '%s  %s\n' "$(sha256_file "$_stage/$_f")" "$_f" >> "$_stage/SHA256SUMS"
   done
   (cd "$_root" && tar -czf "$_root/$_name.tar.gz" tendies64-preview >/dev/null) ||

@@ -26,9 +26,19 @@ export LC_ALL
 umask 077
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
-BUILD_DIR=${T64_BUILD_DIR:-$ROOT/build/gate}
-PROBE=$BUILD_DIR/tools/retail-probe/t64-retail-probe
-RECEIPT_DIR=$ROOT/.planning/local/retail
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd -P)
+if [ -x "$SCRIPT_DIR/t64-retail-probe" ]; then
+  # Packaged layout: the probe sits next to this script and the receipt goes to
+  # the user's state directory, outside any checkout.
+  PROBE=$SCRIPT_DIR/t64-retail-probe
+  RECEIPT_DIR=${T64_RETAIL_RECEIPT_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/tendies64/retail}
+else
+  # Repository layout: the probe is a local build target and the receipt stays
+  # under the git-ignored planning directory.
+  BUILD_DIR=${T64_BUILD_DIR:-$ROOT/build/gate}
+  PROBE=$BUILD_DIR/tools/retail-probe/t64-retail-probe
+  RECEIPT_DIR=${T64_RETAIL_RECEIPT_DIR:-$ROOT/.planning/local/retail}
+fi
 RECEIPT=$RECEIPT_DIR/last.json
 
 usage() {

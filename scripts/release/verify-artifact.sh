@@ -32,7 +32,7 @@ fail() {
   exit 1
 }
 
-# Inventory: exactly the eight expected entries, all regular files or the one
+# Inventory: exactly the ten expected entries, all regular files or the one
 # directory, with no absolute, dot-dot or symlink entry.
 tar -tvzf "$TARBALL" >"$WORK/tv.txt" || fail "cannot list the tarball"
 tar -tzf "$TARBALL" >"$WORK/list.txt" || fail "cannot list the tarball names"
@@ -43,14 +43,16 @@ tendies64-preview/LICENSE
 tendies64-preview/NOTICE
 tendies64-preview/README.md
 tendies64-preview/SHA256SUMS
+tendies64-preview/check-retail-boot.sh
 tendies64-preview/demo.z64
 tendies64-preview/run-tendies64.sh
+tendies64-preview/t64-retail-probe
 tendies64-preview/t64h_sdl
 EOF
 LC_ALL=C sort "$WORK/expected.txt" >"$WORK/expected.sorted"
 cmp -s "$WORK/list.sorted" "$WORK/expected.sorted" || {
   diff -u "$WORK/expected.sorted" "$WORK/list.sorted" >&2 || true
-  fail "the tarball inventory differs from the expected eight entries"
+  fail "the tarball inventory differs from the expected ten entries"
 }
 grep -q '^/' "$WORK/list.txt" && fail "the tarball has an absolute entry"
 grep -Eq '(^|/)\.\.(/|$)' "$WORK/list.txt" && fail "the tarball has a dot-dot entry"
@@ -72,6 +74,10 @@ readelf -h "$ART/t64h_sdl" >"$WORK/elf.txt" 2>&1 || fail "readelf cannot read t6
 grep -q 'ELF64' "$WORK/elf.txt" || fail "t64h_sdl is not ELF64"
 grep -q 'X86-64' "$WORK/elf.txt" || fail "t64h_sdl is not x86-64"
 
+readelf -h "$ART/t64-retail-probe" >"$WORK/probe-elf.txt" 2>&1 || fail "readelf cannot read t64-retail-probe"
+grep -q 'ELF64' "$WORK/probe-elf.txt" || fail "t64-retail-probe is not ELF64"
+grep -q 'X86-64' "$WORK/probe-elf.txt" || fail "t64-retail-probe is not x86-64"
+
 _ldd=$(ldd "$ART/t64h_sdl" 2>&1 || true)
 printf '%s\n' "$_ldd" | grep -q 'not found' && fail "ldd reports a missing library"
 printf '%s\n' "$_ldd" | grep -q 'libSDL3' && fail "t64h_sdl depends on a shared libSDL3"
@@ -79,6 +85,18 @@ readelf -d "$ART/t64h_sdl" 2>/dev/null | grep -q 'NEEDED.*SDL3' && fail "readelf
 
 [ -x "$ART/run-tendies64.sh" ] || fail "the launcher is not executable"
 sh -n "$ART/run-tendies64.sh" || fail "the launcher fails sh -n"
+
+[ -x "$ART/check-retail-boot.sh" ] || fail "check-retail-boot.sh is not executable"
+sh -n "$ART/check-retail-boot.sh" || fail "check-retail-boot.sh fails sh -n"
+
+_probe_rc=0
+: | "$ART/t64-retail-probe" >"$WORK/probe-empty.out" 2>"$WORK/probe-empty.err" || _probe_rc=$?
+[ "$_probe_rc" -eq 2 ] || fail "the packaged retail probe on empty input exited $_probe_rc, expected 2"
+_probe_rc=0
+printf 'x' | "$ART/t64-retail-probe" >"$WORK/probe-short.out" 2>"$WORK/probe-short.err" || _probe_rc=$?
+[ "$_probe_rc" -eq 1 ] || fail "the packaged retail probe on a 1-byte input exited $_probe_rc, expected 1"
+grep -q '"admission":"invalid_rom"' "$WORK/probe-short.out" ||
+  fail "the packaged retail probe did not print the compact invalid_rom line"
 
 _rc=0
 SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy timeout 3 "$ART/t64h_sdl" --list-pads \
@@ -98,11 +116,15 @@ PY
 fi
 
 strings -a "$ART/t64h_sdl" >"$WORK/strings.txt"
+strings -a "$ART/t64-retail-probe" >"$WORK/probe-strings.txt"
 if [ -n "$REPO_ROOT" ]; then
-  grep -F -q "$REPO_ROOT" "$WORK/strings.txt" && fail "the binary embeds the repository root path"
+  grep -F -q "$REPO_ROOT" "$WORK/strings.txt" && fail "t64h_sdl embeds the repository root path"
+  grep -F -q "$REPO_ROOT" "$WORK/probe-strings.txt" && fail "t64-retail-probe embeds the repository root path"
 fi
 grep -E -q '/(home|Users|root|Volumes)/[A-Za-z0-9._-]+' "$WORK/strings.txt" \
-  && fail "the binary embeds a private home or volume path"
+  && fail "t64h_sdl embeds a private home or volume path"
+grep -E -q '/(home|Users|root|Volumes)/[A-Za-z0-9._-]+' "$WORK/probe-strings.txt" \
+  && fail "t64-retail-probe embeds a private home or volume path"
 
 rc=0
 (cd "$ART" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy timeout 3 ./run-tendies64.sh) \

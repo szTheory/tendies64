@@ -43,6 +43,7 @@ PREVIEW_N=${PREVIEW_N:-1}
 PACKAGE_NAME=tendies64-preview-linux-x86_64-v1.5.0-preview.$PREVIEW_N.tar.gz
 SDL_BUILD_CONFIG_HEADER=$SDL_BUILD/include-config-release/build_config/SDL_build_config.h
 TITLE_ROM=$ROOT/build/fixtures/phase12-title-s32k.z64
+PROBE_BIN=$CORE_BUILD/tools/retail-probe/t64-retail-probe
 
 die() {
   echo "build-linux: $*" >&2
@@ -193,6 +194,9 @@ build_core() {
   # serially for this container before the title fixture uses it; building ALL would race the
   # packer against the unrelated fixture targets.
   run_logged 'core build' "$LOG_DIR/core-build.log" cmake --build "$CORE_BUILD" --target t64_core
+  run_logged 'retail probe build' "$LOG_DIR/retail-probe-build.log" \
+    cmake --build "$CORE_BUILD" --target t64-retail-probe
+  [ -x "$PROBE_BIN" ] || die "the retail probe was not produced: ${PROBE_BIN#"$ROOT"/}"
   run_logged 'core install' "$LOG_DIR/core-install.log" cmake --install "$CORE_BUILD"
 }
 
@@ -291,6 +295,9 @@ write_build_info() {
     printf 'title_rom_sha256=%s\n' "$(sha256_file "$TITLE_ROM")"
     printf 'title_rom_size=%s\n' "$(file_size "$TITLE_ROM")"
     printf 't64h_sdl_sha256=%s\n' "$(sha256_file "$HOST_BUILD/t64h_sdl")"
+    if [ -x "$PROBE_BIN" ]; then
+      printf 'retail_probe_sha256=%s\n' "$(sha256_file "$PROBE_BIN")"
+    fi
     if [ -f "$DIST/$PACKAGE_NAME" ]; then
       printf 'artifact_name=%s\n' "$PACKAGE_NAME"
       printf 'artifact_sha256=%s\n' "$(sha256_file "$DIST/$PACKAGE_NAME")"
@@ -307,7 +314,17 @@ cmd_smoke() {
   mkdir -p "$LOG_DIR"
   [ -x "$HOST_BUILD/t64h_sdl_smoke" ] || die "the shell smoke is absent; run --build first"
   [ -x "$HOST_BUILD/t64h_tests" ] || die "the host test executable is absent; run --build first"
+  [ -x "$PROBE_BIN" ] || die "the retail probe is absent; run --build first"
   [ -f "$TITLE_ROM" ] || die "the title ROM is absent; run --build first"
+  note "running the packaged retail probe startup checks"
+  _probe_rc=0
+  : | "$PROBE_BIN" >"$LOG_DIR/retail-probe-empty.out" 2>"$LOG_DIR/retail-probe-empty.err" || _probe_rc=$?
+  [ "$_probe_rc" -eq 2 ] || die "the retail probe on empty input exited $_probe_rc, expected 2"
+  _probe_rc=0
+  printf 'x' | "$PROBE_BIN" >"$LOG_DIR/retail-probe-short.out" 2>"$LOG_DIR/retail-probe-short.err" || _probe_rc=$?
+  [ "$_probe_rc" -eq 1 ] || die "the retail probe on a 1-byte input exited $_probe_rc, expected 1"
+  grep -q '"admission":"invalid_rom"' "$LOG_DIR/retail-probe-short.out" ||
+    die "the retail probe did not print the compact invalid_rom line"
   _rom=$TITLE_ROM
   if [ -f "$STAGE/demo.z64" ]; then _rom=$STAGE/demo.z64; fi
   note "running the dummy-driver shell smoke"
@@ -345,24 +362,28 @@ cmd_package() {
   need tar
   need gzip
   [ -x "$HOST_BUILD/t64h_sdl" ] || die "the host binary is absent; run --build first"
+  [ -x "$PROBE_BIN" ] || die "the retail probe is absent; run --build first"
   [ -f "$TITLE_ROM" ] || die "the title ROM is absent; run --build first"
   for _f in run-tendies64.sh README.md NOTICE; do
     [ -f "$ROOT/release/tendies64-preview/$_f" ] || die "release payload is missing: $_f"
   done
+  [ -f "$ROOT/scripts/check-retail-boot.sh" ] || die "the retail check script is missing"
   [ -f "$ROOT/LICENSE" ] || die "the repository LICENSE is missing"
   mkdir -p "$DIST"
   rm -rf "$STAGE"
   mkdir -p "$STAGE"
   cp "$HOST_BUILD/t64h_sdl" "$STAGE/t64h_sdl"
+  cp "$PROBE_BIN" "$STAGE/t64-retail-probe"
   cp "$TITLE_ROM" "$STAGE/demo.z64"
   cp "$ROOT/release/tendies64-preview/run-tendies64.sh" "$STAGE/run-tendies64.sh"
+  cp "$ROOT/scripts/check-retail-boot.sh" "$STAGE/check-retail-boot.sh"
   cp "$ROOT/release/tendies64-preview/README.md" "$STAGE/README.md"
   cp "$ROOT/release/tendies64-preview/NOTICE" "$STAGE/NOTICE"
   cp "$ROOT/LICENSE" "$STAGE/LICENSE"
-  chmod 0755 "$STAGE/run-tendies64.sh" "$STAGE/t64h_sdl"
+  chmod 0755 "$STAGE/run-tendies64.sh" "$STAGE/t64h_sdl" "$STAGE/t64-retail-probe" "$STAGE/check-retail-boot.sh"
   chmod 0644 "$STAGE/demo.z64" "$STAGE/README.md" "$STAGE/NOTICE" "$STAGE/LICENSE"
   : > "$STAGE/SHA256SUMS"
-  for _f in LICENSE NOTICE README.md demo.z64 run-tendies64.sh t64h_sdl; do
+  for _f in LICENSE NOTICE README.md check-retail-boot.sh demo.z64 run-tendies64.sh t64-retail-probe t64h_sdl; do
     printf '%s  %s\n' "$(sha256_file "$STAGE/$_f")" "$_f" >> "$STAGE/SHA256SUMS"
   done
   chmod 0644 "$STAGE/SHA256SUMS"
