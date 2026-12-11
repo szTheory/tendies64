@@ -89,13 +89,28 @@ class RetailCheckContract(unittest.TestCase):
         mode = stat.S_IMODE(self.receipt.stat().st_mode)
         self.assertEqual(mode & 0o077, 0, "the receipt must not be group or other accessible")
 
-        ignored = subprocess.run(
-            ["git", "-C", str(self.root), "check-ignore", "-q", str(RECEIPT_RELATIVE)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=30,
-            check=False,
-        )
+        # .planning may be a private submodule: its own repository owns the
+        # ignore rule for local receipts. Check there when a nested .git
+        # exists, and in the superproject otherwise (including a CI checkout
+        # that did not initialize the submodule).
+        planning_git = self.root / ".planning" / ".git"
+        if planning_git.exists():
+            ignored = subprocess.run(
+                ["git", "-C", str(self.root / ".planning"), "check-ignore", "-q",
+                 "local/retail/last.json"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=30,
+                check=False,
+            )
+        else:
+            ignored = subprocess.run(
+                ["git", "-C", str(self.root), "check-ignore", "-q", str(RECEIPT_RELATIVE)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=30,
+                check=False,
+            )
         self.assertEqual(ignored.returncode, 0, "git must ignore the receipt")
 
 

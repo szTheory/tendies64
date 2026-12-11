@@ -1,5 +1,22 @@
 # Tendies64 project instructions
 
+## Planning repository and privacy
+
+`.planning/` is a **private git submodule** (`szTheory/tendies64-planning`), not
+part of this public repository's tracked content. Clone with
+`git clone --recurse-submodules`, or run `git submodule update --init` in an
+existing checkout. The superproject sets `commit_docs: false`; commit planning
+artifacts with `sh scripts/planning-commit.sh "message"`, which commits and
+pushes inside the submodule and then updates the superproject pointer.
+
+Never write owner-specific observations into tracked files — not in this
+repository and not in `.planning`'s tracked files. That includes library
+inventory or counts, ROM titles or paths, private logs, hashes of private
+content, and personal machine details. Keep such material in
+`.planning/local/` (ignored in both repositories) or outside the repository.
+Tracked planning records may say only what a public evidence claim needs, such
+as "owner-attested result" without counts or identifiers.
+
 ## Start here
 
 Read `.planning/bootstrap/START-HERE.md`, `PROJECT-SEED.md` and
