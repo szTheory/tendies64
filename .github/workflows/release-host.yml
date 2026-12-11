@@ -1,0 +1,51 @@
+name: release-host
+
+on:
+  push:
+    tags:
+      - v1.5.0-preview.*
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-host-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install build dependencies
+        run: sh scripts/release/ci-setup.sh
+      - name: Build, package, smoke and verify
+        run: sh scripts/release/ci-build.sh
+      - name: Gate
+        run: sh scripts/gate.sh
+      - name: Rights scan
+        run: sh scripts/rights-scan.sh --tree
+      - name: Provenance check
+        run: sh scripts/check-provenance.sh
+      - name: Claims check
+        run: sh scripts/check-claims.sh
+      - name: PII scan
+        run: sh scripts/pii-scan.sh --tree
+      - name: Demo row check
+        run: python3 -I -B scripts/release/check-demo-row.py
+      - name: Workflow policy
+        run: sh scripts/check-ci-yml.sh --file .github/workflows/release-host.yml
+      - name: Write release checksums
+        run: sh scripts/release/write-release-checksums.sh
+      - name: Create prerelease
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.5.0-preview.')
+        run: sh scripts/release/publish-prerelease.sh

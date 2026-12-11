@@ -55,6 +55,21 @@ usage() {
 
 # scan_yml FILE: print violations from the line-pattern checks.
 scan_yml() {
+  # The release-host workflow is a separate, exact reviewed contract: it is
+  # validated by its own checker with seeded mutations instead of the two
+  # required gate jobs' rules. A clean or violating scan returns 0 with its
+  # RULE lines on stdout; a checker tool error returns 2.
+  case "${1##*/}" in
+    release-host.yml)
+      _rel_rc=0
+      _rel_out=$(sh "$ROOT/scripts/check-release-workflow.sh" "$1") || _rel_rc=$?
+      if [ "$_rel_rc" -eq 2 ]; then
+        return 2
+      fi
+      [ -z "$_rel_out" ] || printf '%s\n' "$_rel_out"
+      return 0
+      ;;
+  esac
   # This is a separate, exact reviewed workflow contract rather than a relaxation
   # of the two required gate jobs. Any byte change requires review and rebinding.
   # In particular its commands cannot execute external assets or upload output.
