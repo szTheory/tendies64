@@ -209,7 +209,8 @@ int main(int argc, char **argv) {
   bool run_failed = false;
   const t64_profile_descriptor *profile = NULL;
   t64_machine *machine = NULL;
-  t64_host_allocator allocator;
+  t64_host_allocator allocator =
+      T64_HOST_ALLOCATOR_INIT(probe_allocate, probe_release, NULL);
   t64_status status;
   int exit_code = T64_RETAIL_PROBE_EXIT_USAGE;
 
@@ -255,8 +256,6 @@ int main(int argc, char **argv) {
     free(bytes);
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
-  allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(
-      probe_allocate, probe_release, NULL);
   status = t64_machine_create(
       &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator,
                                                               profile),
@@ -298,7 +297,8 @@ int main(int argc, char **argv) {
   /* The first CPU event is at tick 1 (instruction issue interval one), so a
    * one-tick step makes "stop at the first retirement" literal. */
   for (;;) {
-    t64_stop_request request;
+    t64_stop_request request =
+        T64_STOP_REQUEST_INIT(T64_STOP_GUEST_TICK, target);
     t64_stop_result result = T64_STOP_RESULT_INIT;
     t64_status advance_status;
 
@@ -306,8 +306,6 @@ int main(int argc, char **argv) {
       stop = T64_RETAIL_STOP_WALL;
       break;
     }
-    request = (t64_stop_request)T64_STOP_REQUEST_INIT(T64_STOP_GUEST_TICK,
-                                                      target);
     advance_status = t64_machine_advance(machine, &request, &result);
     if (advance_status != T64_STATUS_OK || !probe_drain(machine, &trace)) {
       run_failed = true;
