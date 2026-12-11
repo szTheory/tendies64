@@ -309,6 +309,15 @@ bool t64_retail_milestone_complete(const t64_retail_milestone *milestone) {
          milestone->boot_pc == T64_RETAIL_BOOT_PC;
 }
 
+void t64_retail_milestone_finalize(t64_retail_milestone *milestone) {
+  if (milestone == NULL) {
+    return;
+  }
+  if (milestone->dropped > 0u && !milestone->boot_present) {
+    milestone->stop = T64_RETAIL_MILESTONE_STOP_LOST;
+  }
+}
+
 int t64_retail_milestone_format_json(char *out, size_t cap,
                                      const char *profile_id,
                                      const char *admission,
@@ -373,10 +382,7 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
     return -1;
   }
   if (append_text(out, cap, &used, ",\"retired\":") != 0 ||
-      append_bool(out, cap, &used, milestone->retirement_count > 0u ||
-                                       (milestone->stop_detail_present &&
-                                        milestone->stop_retired > 0u)) !=
-          0 ||
+      append_bool(out, cap, &used, milestone->retirement_count > 0u) != 0 ||
       append_text(out, cap, &used, ",\"retirement_count\":") != 0 ||
       append_u64(out, cap, &used, milestone->retirement_count) != 0 ||
       append_text(out, cap, &used, ",\"last_pcs\":[") != 0) {

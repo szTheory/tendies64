@@ -112,10 +112,12 @@ const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop);
 
 /* "ipl3_complete" only when a retirement at the header boot address was
  * observed, otherwise "stalled". */
-const char *t64_retail_milestone_label(const t64_retail_milestone *milestone);
-
-/* True only in the ipl3_complete case. */
+const char *t64_retail_milestone_label(const t64_retail_milestone *milestone);/* True only in the ipl3_complete case. */
 bool t64_retail_milestone_complete(const t64_retail_milestone *milestone);
+
+/* Applies the loss rule: a dropped record with no observed boot makes the
+ * stop "lost", so a loss is never reported as a pass. */
+void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
 
 /* The milestone compact-JSON producer. Fixed key order
  * mode, profile, admission, cic, region, reason, milestone, boot_tick, boot_pc,

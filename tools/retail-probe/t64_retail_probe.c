@@ -361,9 +361,7 @@ static int run_milestone_mode(t64_machine *machine,
     }
   }
   /* A dropped trace record with no observed boot is a loss, never a pass. */
-  if (milestone.dropped > 0u && !milestone.boot_present) {
-    milestone.stop = T64_RETAIL_MILESTONE_STOP_LOST;
-  }
+  t64_retail_milestone_finalize(&milestone);
   return emit_milestone_line("ok", "none", metadata->cic_label,
                              metadata->region_label, &milestone, bound) == 0
              ? T64_RETAIL_PROBE_EXIT_OK

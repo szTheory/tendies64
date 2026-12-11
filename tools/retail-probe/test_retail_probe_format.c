@@ -139,6 +139,177 @@ static size_t count_occurrences(const char *haystack, const char *needle) {
   return count;
 }
 
+static void case_milestone_boot_retirement(void) {
+  t64_trace_record records[2];
+  t64_retail_milestone milestone;
+  char line[1024];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"ipl3_complete\",\"boot_tick\":1234,"
+      "\"boot_pc\":2147484672,\"entry_pc\":2751463488,"
+      "\"retired\":true,\"retirement_count\":1,"
+      "\"last_pcs\":[2147484672],\"stop\":\"bound\",\"guest_bound\":20000000}";
+
+  make_entry(&records[0], CASE_ENTRY_PC);
+  make_retirement(&records[1], UINT64_C(1234), UINT32_C(0x80000400),
+                  CASE_FIRST_OPCODE);
+  t64_retail_milestone_init(&milestone);
+  t64_retail_milestone_observe(&milestone, &records[0]);
+  t64_retail_milestone_observe(&milestone, &records[1]);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  t64_retail_milestone_finalize(&milestone);
+  T64_CHECK(milestone.boot_present);
+  T64_CHECK(t64_retail_milestone_complete(&milestone));
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "ipl3_complete");
+  T64_CHECK_INT(milestone.boot_tick, 1234u);
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone,
+                    T64_RETAIL_MILESTONE_TICK_BOUND),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+static void case_milestone_other_retirement(void) {
+  t64_trace_record records[2];
+  t64_retail_milestone milestone;
+  char line[1024];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"entry_pc\":2751463488,\"retired\":true,\"retirement_count\":1,"
+      "\"last_pcs\":[2751463488],\"stop\":\"bound\",\"guest_bound\":4096}";
+
+  make_entry(&records[0], CASE_ENTRY_PC);
+  make_retirement(&records[1], UINT64_C(5), CASE_ENTRY_PC, CASE_FIRST_OPCODE);
+  t64_retail_milestone_init(&milestone);
+  t64_retail_milestone_observe(&milestone, &records[0]);
+  t64_retail_milestone_observe(&milestone, &records[1]);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  t64_retail_milestone_finalize(&milestone);
+  T64_CHECK(!milestone.boot_present);
+  T64_CHECK(!t64_retail_milestone_complete(&milestone));
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "stalled");
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone, UINT64_C(4096)),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+static void case_milestone_refused(void) {
+  t64_retail_milestone milestone;
+  char line[1024];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\","
+      "\"admission\":\"invalid_rom\",\"cic\":null,\"region\":null,"
+      "\"reason\":\"cic\",\"milestone\":\"stalled\",\"boot_tick\":null,"
+      "\"boot_pc\":null,\"entry_pc\":null,\"retired\":false,"
+      "\"retirement_count\":0,\"last_pcs\":[],\"stop\":null,"
+      "\"guest_bound\":4096}";
+
+  t64_retail_milestone_init(&milestone);
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "invalid_rom",
+                    NULL, NULL, "cic", &milestone, UINT64_C(4096)),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+static void case_milestone_last_pc_ring(void) {
+  t64_retail_milestone milestone;
+  char line[1024];
+  static const char head[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"entry_pc\":null,\"retired\":true,\"retirement_count\":20,"
+      "\"last_pcs\":[4112,4116,4120,4124,4128,4132,4136,4140,4144,4148,"
+      "4152,4156,4160,4164,4168,4172],\"stop\":\"bound\","
+      "\"guest_bound\":5000}";
+  t64_trace_record record;
+  size_t index;
+  int written;
+
+  t64_retail_milestone_init(&milestone);
+  for (index = 0u; index < 20u; index++) {
+    make_retirement(&record, (uint64_t)index + 1u,
+                    (uint32_t)(UINT32_C(0x1000) + 4u * index), 0u);
+    t64_retail_milestone_observe(&milestone, &record);
+  }
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  t64_retail_milestone_finalize(&milestone);
+  T64_CHECK_INT(milestone.retirement_count, 20u);
+  T64_CHECK_INT(milestone.last_pc_count, 16u);
+  T64_CHECK_INT(milestone.last_pcs[0], 4112u);
+  T64_CHECK_INT(milestone.last_pcs[15], 4172u);
+  written = t64_retail_milestone_format_json(
+      line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102", "US", "none",
+      &milestone, UINT64_C(5000));
+  T64_CHECK_INT(written, (int)strlen(head));
+  T64_CHECK_STR(line, head);
+  T64_CHECK_INT(count_occurrences(line, "\"last_pcs\":"), 1u);
+}
+
+static void case_milestone_dropped_is_a_loss(void) {
+  t64_retail_milestone milestone;
+  char line[1024];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"last_pcs\":[],\"stop\":\"lost\",\"guest_bound\":4096}";
+
+  t64_retail_milestone_init(&milestone);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  milestone.dropped = 1u;
+  t64_retail_milestone_finalize(&milestone);
+  T64_CHECK_INT(milestone.stop, T64_RETAIL_MILESTONE_STOP_LOST);
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone, UINT64_C(4096)),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+static void case_milestone_observer_fields(void) {
+  t64_trace_record record;
+  t64_retail_milestone milestone;
+
+  t64_retail_milestone_init(&milestone);
+  make_entry(&record, CASE_ENTRY_PC);
+  t64_retail_milestone_observe(&milestone, &record);
+  (void)memset(&record, 0, sizeof record);
+  record.tick = 3u;
+  record.device = T64_TRACE_DEVICE_MACHINE;
+  record.kind = T64_TRACE_KIND_CPU_EXCEPTION;
+  record.value = UINT64_C(0xa4000100);
+  t64_retail_milestone_observe(&milestone, &record);
+  record.kind = T64_TRACE_KIND_CPU_EXCEPTION_STATE;
+  record.value = (UINT64_C(0x20000000) << 32u) | UINT64_C(0x1c);
+  t64_retail_milestone_observe(&milestone, &record);
+  make_unsupported(&record, UINT64_C(4), UINT32_C(0xa4000200),
+                   UINT32_C(0xdeadbeef));
+  t64_retail_milestone_observe(&milestone, &record);
+  T64_CHECK(milestone.entry_present);
+  T64_CHECK(milestone.exception_present);
+  T64_CHECK_INT(milestone.exception_epc, 0xa4000100u);
+  T64_CHECK(milestone.cause_present);
+  T64_CHECK_INT(milestone.exception_cause, 0x1cu);
+  T64_CHECK(milestone.unsupported_present);
+  T64_CHECK_INT(milestone.unsupported_pc, 0xa4000200u);
+  T64_CHECK_INT(milestone.unsupported_opcode, 0xdeadbeefu);
+}
+
+
 /* Every line carries exactly one fixed-position "reason" member drawn from the
  * probe's stable label set (none/order/length/region/cic/oversize). Synthetic
  * trace records only: no production-table image is involved. */
@@ -180,5 +351,11 @@ int main(void) {
   case_no_retirement();
   case_lost_records();
   case_reason_labels();
+  case_milestone_boot_retirement();
+  case_milestone_other_retirement();
+  case_milestone_refused();
+  case_milestone_last_pc_ring();
+  case_milestone_dropped_is_a_loss();
+  case_milestone_observer_fields();
   return T64_TEST_FINISH("unit.tool.retail-probe-format");
 }
