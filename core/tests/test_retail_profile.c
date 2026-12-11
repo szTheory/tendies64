@@ -5,6 +5,8 @@
  * 27 tuple. This public-API test looks the id up, checks the tuple and policy
  * fields, hashes the descriptor twice, creates a machine with a tracked
  * allocator, and proves create/destroy leaves no outstanding allocation.
+ * Plan 23-05 adds a parity case: descriptor 14 and descriptor 15 on the same
+ * model/state tuple must report every si-v3 refinement predicate identically.
  *
  * No retail ROM, title or content digest is printed.
  */
@@ -254,22 +256,109 @@ static void case_create(void) {
     T64_CHECK_INT(t64_has_rdram_protocol_policy(machine), 1);
     T64_CHECK_INT(t64_has_cpu_compat_policy(machine), 1);
     T64_CHECK_INT(t64_has_rdp_depth_profile(machine), 1);
-    /* Every descriptor-14-only capability predicate stays false. */
-    T64_CHECK_INT(t64_has_rsp_resume_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rsp_dma_beat_policy(machine), 0);
-    T64_CHECK_INT(t64_has_ai_start_interrupt_policy(machine), 0);
-    T64_CHECK_INT(t64_has_dpc_latch_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rdp_detached_image_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rdp_noop_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rsp_dest_element_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rsp_ldv_element_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rsp_vsar_raw_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rsp_acc48_policy(machine), 0);
-    T64_CHECK_INT(t64_has_rdp_triangle_edge_policy(machine), 0);
+    /* The widened 15/22/27 tuple applies the full si-v3 refinement set
+     * (plan 23-05): every refinement predicate is true, matching descriptor
+     * 14. */
+    T64_CHECK_INT(t64_has_rsp_resume_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rsp_dma_beat_policy(machine), 1);
+    T64_CHECK_INT(t64_has_ai_start_interrupt_policy(machine), 1);
+    T64_CHECK_INT(t64_has_dpc_latch_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rdp_detached_image_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rdp_noop_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rsp_dest_element_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rsp_ldv_element_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rsp_vsar_raw_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rsp_acc48_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rdp_triangle_edge_policy(machine), 1);
     t64_machine_destroy(machine);
   }
   T64_CHECK_INT(allocator_state_data.release_errors, 0u);
   T64_CHECK_INT(allocator_state_data.outstanding_count, 0u);
+}
+
+/*
+ * Descriptor 14 (si-v3 family) and descriptor 15 (retail) share the model 22 /
+ * state 27 tuple, so both must report the same value for every si-v3
+ * refinement predicate (plan 23-05). This pins the parity, not just the retail
+ * integers, so a later edit cannot widen one side alone.
+ */
+static bool refinements_match(const t64_machine *left,
+                              const t64_machine *right) {
+  return t64_has_rsp_resume_policy(left) ==
+             t64_has_rsp_resume_policy(right) &&
+         t64_has_rsp_dma_beat_policy(left) ==
+             t64_has_rsp_dma_beat_policy(right) &&
+         t64_has_ai_start_interrupt_policy(left) ==
+             t64_has_ai_start_interrupt_policy(right) &&
+         t64_has_dpc_latch_policy(left) == t64_has_dpc_latch_policy(right) &&
+         t64_has_rdp_detached_image_policy(left) ==
+             t64_has_rdp_detached_image_policy(right) &&
+         t64_has_rdp_noop_policy(left) == t64_has_rdp_noop_policy(right) &&
+         t64_has_rsp_dest_element_policy(left) ==
+             t64_has_rsp_dest_element_policy(right) &&
+         t64_has_rsp_ldv_element_policy(left) ==
+             t64_has_rsp_ldv_element_policy(right) &&
+         t64_has_rsp_vsar_raw_policy(left) ==
+             t64_has_rsp_vsar_raw_policy(right) &&
+         t64_has_rsp_acc48_policy(left) ==
+             t64_has_rsp_acc48_policy(right) &&
+         t64_has_rdp_triangle_edge_policy(left) ==
+             t64_has_rdp_triangle_edge_policy(right);
+}
+
+static void case_refinement_parity(void) {
+  const t64_profile_descriptor *v14_profile = NULL;
+  const t64_profile_descriptor *v15_profile = NULL;
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  t64_machine *v14 = NULL;
+  t64_machine *v15 = NULL;
+
+  T64_CHECK_INT(
+      t64_profile_lookup("ntsc-cart-4m-openipl3-rdram-b-t1-si-v3", &v14_profile),
+      T64_STATUS_OK);
+  T64_CHECK_INT(t64_profile_lookup(T64_RETAIL_PROFILE_ID, &v15_profile),
+                T64_STATUS_OK);
+  T64_CHECK(v14_profile != NULL);
+  T64_CHECK(v15_profile != NULL);
+  if (v14_profile == NULL || v15_profile == NULL) {
+    return;
+  }
+  /* The two descriptors share the model/state tuple; the parity case is only
+   * meaningful when that is true. */
+  T64_CHECK_INT(v14_profile->descriptor_version, 14u);
+  T64_CHECK_INT(v15_profile->descriptor_version, 15u);
+  T64_CHECK_INT(v14_profile->machine_model_version,
+                v15_profile->machine_model_version);
+  T64_CHECK_INT(v14_profile->state_serialization_version,
+                v15_profile->state_serialization_version);
+  T64_CHECK_INT(
+      t64_machine_create(
+          &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&host,
+                                                                  v14_profile),
+          &v14),
+      T64_STATUS_OK);
+  T64_CHECK_INT(
+      t64_machine_create(
+          &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&host,
+                                                                  v15_profile),
+          &v15),
+      T64_STATUS_OK);
+  if (v14 != NULL && v15 != NULL) {
+    T64_CHECK(refinements_match(v14, v15));
+    /* Both report the full set true, not merely equal-but-false. */
+    T64_CHECK_INT(t64_has_dpc_latch_policy(v15), 1);
+    T64_CHECK_INT(t64_has_rdp_triangle_edge_policy(v14), 1);
+  }
+  if (v14 != NULL) {
+    t64_machine_destroy(v14);
+  }
+  if (v15 != NULL) {
+    t64_machine_destroy(v15);
+  }
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
 }
 
 static void case_tuple_neighbours(void) {
@@ -283,16 +372,27 @@ static void case_tuple_neighbours(void) {
   machine->profile.machine_model_version = 22u;
   machine->profile.state_serialization_version = 28u;
   T64_CHECK_INT(t64_has_si_v27_profile(machine), 0);
+  T64_CHECK_INT(t64_has_dpc_latch_policy(machine), 0);
+  T64_CHECK_INT(t64_has_rdp_triangle_edge_policy(machine), 0);
   machine->profile.descriptor_version = 15u;
   machine->profile.machine_model_version = 21u;
   machine->profile.state_serialization_version = 27u;
   T64_CHECK_INT(t64_has_si_v27_profile(machine), 0);
+  T64_CHECK_INT(t64_has_dpc_latch_policy(machine), 0);
+  T64_CHECK_INT(t64_has_rdp_triangle_edge_policy(machine), 0);
+  /* A neighbour one descriptor below the family also stays false. */
+  machine->profile.descriptor_version = 13u;
+  machine->profile.machine_model_version = 21u;
+  machine->profile.state_serialization_version = 26u;
+  T64_CHECK_INT(t64_has_dpc_latch_policy(machine), 0);
+  T64_CHECK_INT(t64_has_rdp_triangle_edge_policy(machine), 0);
   free(machine);
 }
 
 int main(void) {
   case_identity();
   case_create();
+  case_refinement_parity();
   case_tuple_neighbours();
   case_hash_distinct();
   case_create_refusals();
