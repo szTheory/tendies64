@@ -74,6 +74,11 @@ MEMBERSHIP_TOKENS = (
     # Phase 15 fix (plan 15-13, VID-10): the triangle edge rule capability
     # predicate of the 14/22/27 tuple.
     "t64_has_rdp_triangle_edge_policy",
+    # Phase 22 retail identity (plan 22-01): the additive descriptor-15 id
+    # helper and canonical-hash predicate, so every body that names them is a
+    # listed site.
+    "has_retail_profile_id",
+    "is_retail_profile",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

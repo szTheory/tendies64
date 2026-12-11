@@ -55,12 +55,13 @@ core/t64_internal.h :: t64_rdp_fetch_bound :: t64_has_dpc_latch_policy
 core/t64_internal.h :: t64_rdp_start_pending_at_drain :: t64_has_dpc_latch_policy
 core/t64_isviewer.c :: t64_isviewer_active :: ai_profile_id,descriptor_version,machine_model_version,state_serialization_version,t64_has_si_profile
 core/t64_machine.c :: has_pinned_openipl3_profile_id :: has_rdp_vi_filter_v9_ai_v1_profile_id,has_si_family_profile_id
-core/t64_machine.c :: is_ai_family_profile :: is_ai_profile,is_si_profile
+core/t64_machine.c :: is_ai_family_profile :: is_ai_profile,is_retail_profile,is_si_profile
 core/t64_machine.c :: is_ai_profile :: descriptor_version,has_rdp_vi_filter_v9_ai_v1_profile_id
 core/t64_machine.c :: is_openipl3_profile :: descriptor_version
 core/t64_machine.c :: is_phase17_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_machine.c :: is_rdram_a_t1_profile :: descriptor_version
 core/t64_machine.c :: is_rdram_b_t1_profile :: descriptor_version,has_rdp_vi_filter_v9_ai_v1_profile_id,has_si_family_profile_id
+core/t64_machine.c :: is_retail_profile :: descriptor_version,has_retail_profile_id,machine_model_version,state_serialization_version
 core/t64_machine.c :: is_rsp_functional_profile :: descriptor_version
 core/t64_machine.c :: is_si_profile :: descriptor_version,has_si_family_profile_id
 core/t64_machine.c :: is_si_v2_profile :: descriptor_version
@@ -68,7 +69,7 @@ core/t64_machine.c :: is_si_v3_profile :: descriptor_version
 core/t64_machine.c :: is_vr4300_compat_profile :: descriptor_version
 core/t64_machine.c :: is_vr4300_openipl3_profile :: descriptor_version
 core/t64_machine.c :: profile_fields_are_valid :: descriptor_version,machine_model_version,state_serialization_version
-core/t64_machine.c :: t64_machine_create :: descriptor_version,has_si_family_profile_id,is_ai_family_profile,machine_model_version,state_serialization_version
+core/t64_machine.c :: t64_machine_create :: descriptor_version,has_retail_profile_id,has_si_family_profile_id,is_ai_family_profile,is_retail_profile,machine_model_version,state_serialization_version
 core/t64_machine.c :: write_profile :: descriptor_version,machine_model_version,state_serialization_version
 core/t64_observe.c :: t64_input_event_handler :: t64_has_si_profile
 core/t64_rdp.c :: apply_pending_command :: t64_has_si_v27_profile
