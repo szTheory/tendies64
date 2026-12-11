@@ -23,7 +23,7 @@ build and a reproducible, rights-cleared guest result.
 - [x] **REL-03**: A GitHub Actions workflow builds the artifact from a `v1.5.0-preview.N` tag,
   verifies the pinned dependency digests, writes `SHA256SUMS`, and creates a GitHub
   **prerelease** with the artifact and checksum; rerunning it is cheap and repeatable.
-- [ ] **REL-04**: The supported Steam Deck startup command is documented and verified: extract,
+- [x] **REL-04**: The supported Steam Deck startup command is documented and verified: extract,
   launch the demo, add it as a non-Steam game, and confirm the expected 128x96 navy panel with
   the 16x16 orange square moving under input.
 - [x] **REL-05**: An ES-DE custom-system command template is documented and verified against
@@ -65,7 +65,7 @@ Deferred until the general-compatibility milestone:
 | REL-02 | Phase 19 | Complete |
 | DEMO-01 | Phase 19 | Complete |
 | REL-03 | Phase 20 | Complete |
-| REL-04 | Phase 20 | Pending |
+| REL-04 | Phase 20 | Complete |
 | REL-05 | Phase 20 | Complete |
 | REL-06 | Phase 20 | Complete |
 | REL-07 | Phase 20 | Complete |
