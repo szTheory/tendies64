@@ -170,6 +170,19 @@ separate authored control fills 4096 bytes and
 observes sticky refusal of byte 4097. The bytes remain in per-machine internal
 capture state; this slice adds no public output-copy ABI or host I/O callback.
 
+## Authored boot-steps evidence boundary
+
+The authored boot-steps fixture proves that the harness and each subsystem step
+are wired and reachable through the internal CIC-table seam: RI initialization,
+a PI DMA, a CPU checksum loop, an RSP halt and a memory clear, and a jump that
+retires at the header boot address. The one-row CIC table entry used by that
+case is test-local; the production CIC table is unchanged and no firmware or
+IPL bytes are stored.
+
+This is infrastructure evidence only. It does not execute a retail image, does
+not exercise Nintendo IPL3, and is not a BOOT-12 pass. The real milestone
+evidence is the owner-local sanitized receipt from the milestone probe.
+
 ## Remaining evidence limits
 
 The Nintendo 64 Programming Manual v5.2 §6.10 and the NEC VR4300/VR4305/VR4310
