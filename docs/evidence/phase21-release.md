@@ -101,6 +101,21 @@ independently verified above.
   benchmark.
 - Owner Deck result for preview.4: pending (select the PowerA pad and confirm D-pad input).
 
+## Preview.5 — retail first-instruction probe
+
+- Tag `v1.5.0-preview.5`; workflow run `48772401752` — success.
+- URL: https://github.com/szTheory/tendies64/releases/tag/v1.5.0-preview.5
+- Artifact: 2,086,602 bytes, SHA-256
+  `eea7d76bc9ca166fe4c6064662de3d21836ab252b43f44c675e410f1650ce200`
+- Tarball-level and in-artifact `SHA256SUMS` both verify; the demo ROM digest matches.
+- Changes: packages `t64-retail-probe` and `check-retail-boot.sh` from Phase 22. The probe reads
+  an image from stdin, admits it under `ntsc-cart-4m-retail-local-v1`, enters the ROM's own IPL3
+  at DMEM `0x40` / PC `0xA4000040`, and reports whether the first instruction retires. The
+  packaged binary is checked in the release smoke and verifier (ELF identity, empty/1-byte
+  refusal, compact JSON, no private path).
+- The retail probe renders nothing and does not run gameplay; the demo host is unchanged.
+- Owner result for preview.5: pending (run `check-retail-boot.sh` on one owner-held image).
+
 ## Limits
 
 Developer preview only: one authored demo ROM, no commercial games, no general ROM admission,
