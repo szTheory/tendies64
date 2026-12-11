@@ -89,6 +89,18 @@ independently verified above.
   preview.2 release was created. Preview.3 is the corrected build.
 - Owner Deck result for preview.3: pending (controller response and reported ticks/s).
 
+## Preview.4 — explicit controller selection
+
+- Tag `v1.5.0-preview.4`; workflow run `48706952020` — success.
+- URL: https://github.com/szTheory/tendies64/releases/tag/v1.5.0-preview.4
+- Artifact: 1,891,160 bytes, SHA-256
+  `244fcf46a735ecff80fa04e42029293446c947a16e8c75841c71f23c8f9b979b`
+- Tarball-level and in-artifact `SHA256SUMS` both verify.
+- Changes: `--list-pads`, `--pad N`, `--pad-name TEXT`; two-pad selection, hot-plug and
+  disconnect/reconnect tests; the packaged binary's `--list-pads` smoke; the guest-vs-SDL
+  benchmark.
+- Owner Deck result for preview.4: pending (select the PowerA pad and confirm D-pad input).
+
 ## Limits
 
 Developer preview only: one authored demo ROM, no commercial games, no general ROM admission,
