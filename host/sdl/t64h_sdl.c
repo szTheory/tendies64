@@ -377,10 +377,6 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
       const double fps = (double)(shell->frames - shell->diag_frames) * 1e9 / dt;
       const double tps = (double)(shell->pump.tick - shell->diag_ticks) * 1e9 / dt;
       const char *name = shell->pad != NULL ? SDL_GetGamepadName(shell->pad) : "none";
-      char title[192];
-      (void)snprintf(title, sizeof title, "%s - %.1f FPS - %.1fM ticks/s - pad: %s",
-                     T64H_SDL_TITLE, fps, tps / 1e6, name != NULL ? name : "unnamed");
-      SDL_SetWindowTitle(shell->window, title);
       (void)fprintf(stderr, "t64h_sdl: %.1f FPS, %.2fM ticks/s, %llu input events, pad %s\n",
                     fps, tps / 1e6, (unsigned long long)shell->input_events,
                     name != NULL ? name : "none");
