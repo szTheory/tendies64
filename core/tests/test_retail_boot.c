@@ -23,7 +23,10 @@
 #define IPL3_WINDOW_OFFSET 0x40u
 #define IPL3_WINDOW_BYTES 0xfc0u
 #define FIRST_OPCODE UINT32_C(0x24080001) /* ADDIU t0, zero, 1 */
-#define UNSUPPORTED_OPCODE UINT32_C(0x7000003f)
+/* An undefined CACHE operation: the VR4300 profile stops unsupported
+ * without retiring. (0x7000003f is a reserved SPECIAL2 encoding and raises
+ * a reserved-instruction exception instead, so it cannot prove a stall.) */
+#define UNSUPPORTED_OPCODE UINT32_C(0xbc1c0000)
 
 typedef struct {
   void *live[MAX_TRACKED_ALLOCATIONS];
@@ -184,7 +187,8 @@ static uint8_t *read_fixture(const char *path) {
   return image;
 }
 
-static size_t drain_trace(t64_machine *machine, t64_trace_record *records) {  size_t count = 0u;
+static size_t drain_trace(t64_machine *machine, t64_trace_record *records) {
+  size_t count = 0u;
   uint64_t dropped = 0u;
   bool saturated = false;
 
@@ -309,6 +313,7 @@ static void case_entry(void) {
     if (admit_authored(machine, image, FIRST_OPCODE)) {
       run = run_bounded(machine, T64_STOP_INSTRUCTION_COUNT, UINT64_C(1));
       T64_CHECK_INT(run.status, T64_STATUS_OK);
+      T64_CHECK_INT(run.stop_reason, T64_STOP_REASON_INSTRUCTION_COUNT);
       T64_CHECK(run.retired);
       T64_CHECK(!run.stalled);
       T64_CHECK_INT(run.retirement_count, 1u);
@@ -358,8 +363,48 @@ static void case_file_fixture(void) {
   free(image);
 }
 
+static void case_stall(void) {
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES);
+  t64_machine *machine;
+  bounded_run run;
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_authored_image(image, IMAGE_BYTES, UNSUPPORTED_OPCODE);
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    if (admit_authored(machine, image, UNSUPPORTED_OPCODE)) {
+      run = run_bounded(machine, T64_STOP_GUEST_TICK, UINT64_C(8));
+      T64_CHECK_INT(run.status, T64_STATUS_OK);
+      T64_CHECK_INT(run.stop_reason, T64_STOP_REASON_CPU_UNSUPPORTED);
+      T64_CHECK_INT(run.retirement_count, 0u);
+      T64_CHECK(!run.retired);
+      T64_CHECK(run.stalled);
+    }
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
+  free(image);
+}
+
+/* The bounded-run constants stay pinned: 1,000,000 guest ticks and a 30,000 ms
+ * host wall deadline (T-22-09). */
+static void case_bounds(void) {
+  T64_CHECK_INT(T64_RETAIL_GUEST_TICK_BOUND, UINT64_C(1000000));
+  T64_CHECK_INT(T64_RETAIL_WALL_MS, UINT32_C(30000));
+}
+
 int main(void) {
   case_entry();
   case_file_fixture();
+  case_stall();
+  case_bounds();
   return T64_TEST_FINISH("unit.core.retail-boot");
 }
