@@ -78,6 +78,16 @@
 #define T64_TRACE_KIND_BUS_WRITE8 UINT32_C(2)
 #define T64_TRACE_KIND_BUS_READ32 UINT32_C(3)
 #define T64_TRACE_KIND_BUS_WRITE32 UINT32_C(4)
+/* A device-refused MMIO access observed at the bus boundary (Phase 23 plan
+ * 23-02). The record value packs (address << 32) | (region << 24) |
+ * (width << 8) | status: the physical address, the internal bus decode region
+ * code, the requested width in bytes and the refusal status. It is emitted
+ * exactly once, before the call returns the unchanged
+ * T64_STATUS_BUS_DEVICE_REFUSED, and only for that exact status; an accepted
+ * access and every other refusal status emit no record of this kind.
+ * Observer-only: it never changes the canonical digest. Kind 5 and 6 are the
+ * internal 16-bit bus records, so this additive kind is 7. */
+#define T64_TRACE_KIND_BUS_DEVICE_REFUSED UINT32_C(7)
 #define T64_TRACE_KIND_MI_PENDING UINT32_C(1)
 #define T64_TRACE_KIND_MI_MASK UINT32_C(2)
 #define T64_TRACE_KIND_PI_ISSUE UINT32_C(1)

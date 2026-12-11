@@ -533,10 +533,12 @@ unit.tool.retail-probe-format
 harness.retail.check'
 
 # Phase 23 names (retail milestone evidence): the long-run milestone wrapper's
-# privacy, permission and verdict harness. The probe's format cases remain
-# registered under unit.tool.retail-probe-format. One name per line, closing
-# quote on the last name.
-PHASE23_TESTS='harness.retail.milestone-check'
+# privacy, permission and verdict harness and the device-refused bus trace
+# unit case. The probe's format cases remain registered under
+# unit.tool.retail-probe-format. One name per line, closing quote on the last
+# name.
+PHASE23_TESTS='harness.retail.milestone-check
+unit.core.retail-refusal-trace'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU

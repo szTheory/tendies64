@@ -1390,6 +1390,22 @@ set_tests_properties(unit.core.retail-boot PROPERTIES
   LABELS "unit;phase22"
   ENVIRONMENT "T64_TEST_RETAIL_ROM_PATH=${T64_RETAIL_FIXTURE}")
 
+# Device-refused bus trace (Phase 23, plan 23-02, BOOT-12): a refused DPC START
+# and PI register write each leave exactly one observer BUS record packing
+# address, region, width and status, the public status is unchanged and an
+# accepted access keeps only the existing bus record. The refusals do not
+# depend on the pre-23-05 DPC latch predicate.
+add_executable(test_retail_refusal_trace tests/test_retail_refusal_trace.c)
+target_include_directories(test_retail_refusal_trace PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_retail_refusal_trace PRIVATE t64_core)
+t64_target_warnings(test_retail_refusal_trace)
+add_test(NAME unit.core.retail-refusal-trace COMMAND test_retail_refusal_trace)
+set_tests_properties(unit.core.retail-refusal-trace PROPERTIES
+  LABELS "unit;phase23")
+
 # RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
 # docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the
 # functional and si-v2 ids. COST is the measured native seconds; TIMEOUT is a literal of at

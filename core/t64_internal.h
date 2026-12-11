@@ -231,6 +231,31 @@ static inline void t64_internal_copy_out(void *caller_struct,
 #define T64_TRACE_KIND_BUS_READ16 UINT32_C(5)
 #define T64_TRACE_KIND_BUS_WRITE16 UINT32_C(6)
 
+/* Bus decode regions. The value is recorded in the region field of a
+ * T64_TRACE_KIND_BUS_DEVICE_REFUSED record (Phase 23 plan 23-02), so the
+ * numeric values are part of that observer contract; do not renumber. */
+typedef enum {
+  T64_BUS_REGION_UNMAPPED = 0,
+  T64_BUS_REGION_RDRAM,
+  T64_BUS_REGION_DP,
+  T64_BUS_REGION_VI,
+  T64_BUS_REGION_SP_DMEM,
+  T64_BUS_REGION_SP_IMEM,
+  T64_BUS_REGION_CARTRIDGE,
+  T64_BUS_REGION_UNSUPPORTED,
+  T64_BUS_REGION_MI,
+  T64_BUS_REGION_PI,
+  T64_BUS_REGION_AI,
+  T64_BUS_REGION_SP_REG,
+  T64_BUS_REGION_WARM,
+  T64_BUS_REGION_RDRAM_PROTOCOL,
+  T64_BUS_REGION_ISVIEWER,
+  T64_BUS_REGION_ABSENT_RDRAM_PROBE,
+  T64_BUS_REGION_SI,
+  T64_BUS_REGION_SAVE_SRAM,
+  T64_BUS_REGION_PIF_RAM
+} t64_bus_region;
+
 typedef struct {
   uint32_t format;
   uint32_t size;

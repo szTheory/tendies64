@@ -34,27 +34,6 @@
 #define T64_PIF_END UINT32_C(0x1fc00800)
 #define T64_PIF_RAM_BASE UINT32_C(0x1fc007c0)
 
-typedef enum {
-  T64_BUS_REGION_UNMAPPED = 0,
-  T64_BUS_REGION_RDRAM,
-  T64_BUS_REGION_DP,
-  T64_BUS_REGION_VI,
-  T64_BUS_REGION_SP_DMEM,
-  T64_BUS_REGION_SP_IMEM,
-  T64_BUS_REGION_CARTRIDGE,
-  T64_BUS_REGION_UNSUPPORTED,
-  T64_BUS_REGION_MI,
-  T64_BUS_REGION_PI,
-  T64_BUS_REGION_AI,
-  T64_BUS_REGION_SP_REG,
-  T64_BUS_REGION_WARM,
-  T64_BUS_REGION_RDRAM_PROTOCOL,
-  T64_BUS_REGION_ISVIEWER,
-  T64_BUS_REGION_ABSENT_RDRAM_PROBE,
-  T64_BUS_REGION_SI,
-  T64_BUS_REGION_SAVE_SRAM,
-  T64_BUS_REGION_PIF_RAM
-} t64_bus_region;
 
 bool t64_cpu_compat_zero_data_range(const t64_machine *machine,
                                    uint32_t address, size_t bytes) {
@@ -410,8 +389,22 @@ static void trace_bus(t64_machine *machine, uint32_t address, uint32_t width,
                  record_value);
 }
 
-t64_status t64_bus_read(t64_machine *machine, uint32_t address,
-                        uint32_t width, uint32_t *value_out) {
+/* One observer record for a device-refused access (Phase 23 plan 23-02). The
+ * value packs address, region, width and status; it is emitted only for the
+ * exact refusal status, before the caller sees that status. */
+static void trace_device_refusal(t64_machine *machine, t64_bus_region region,
+                                 uint32_t address, uint32_t width,
+                                 t64_status status) {
+  uint64_t record_value = ((uint64_t)address << 32u) |
+                          ((uint64_t)(uint32_t)region << 24u) |
+                          ((uint64_t)width << 8u) | (uint64_t)status;
+
+  t64_trace_emit(machine, machine->tick, T64_TRACE_DEVICE_BUS,
+                 T64_TRACE_KIND_BUS_DEVICE_REFUSED, record_value);
+}
+
+static t64_status bus_read_impl(t64_machine *machine, uint32_t address,
+                                uint32_t width, uint32_t *value_out) {
   t64_bus_region region;
   const uint8_t *bytes;
   uint32_t value;
@@ -612,8 +605,8 @@ t64_status t64_bus_read_wide(t64_machine *machine, uint32_t address,
   return T64_STATUS_OK;
 }
 
-t64_status t64_bus_write(t64_machine *machine, uint32_t address,
-                         uint32_t width, uint32_t value) {
+static t64_status bus_write_impl(t64_machine *machine, uint32_t address,
+                                 uint32_t width, uint32_t value) {
   t64_bus_region region;
   uint8_t *bytes = NULL;
   size_t offset;
@@ -1021,6 +1014,41 @@ t64_status t64_bus_writeback_dcache_line(
     const uint8_t data[T64_VR4300_DCACHE_LINE_BYTES]) {
   return t64_bus_writeback_cache_line(
       machine, physical_address, data, T64_VR4300_DCACHE_LINE_BYTES);
+}
+
+t64_status t64_bus_read(t64_machine *machine, uint32_t address,
+                        uint32_t width, uint32_t *value_out) {
+  t64_bus_region region;
+  t64_status status;
+
+  if (machine == NULL || value_out == NULL) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
+  /* The region is decoded before the access so the refusal record names the
+   * device the access was addressed to, regardless of any state the refused
+   * operation leaves behind. */
+  region = decode_region(machine, address);
+  status = bus_read_impl(machine, address, width, value_out);
+  if (status == T64_STATUS_BUS_DEVICE_REFUSED) {
+    trace_device_refusal(machine, region, address, width, status);
+  }
+  return status;
+}
+
+t64_status t64_bus_write(t64_machine *machine, uint32_t address,
+                         uint32_t width, uint32_t value) {
+  t64_bus_region region;
+  t64_status status;
+
+  if (machine == NULL) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
+  region = decode_region(machine, address);
+  status = bus_write_impl(machine, address, width, value);
+  if (status == T64_STATUS_BUS_DEVICE_REFUSED) {
+    trace_device_refusal(machine, region, address, width, status);
+  }
+  return status;
 }
 
 t64_status t64_machine_bus_read(t64_machine *machine, uint32_t address,
