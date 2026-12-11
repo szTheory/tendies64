@@ -1427,6 +1427,24 @@ add_test(NAME unit.core.retail-refusal-trace COMMAND test_retail_refusal_trace)
 set_tests_properties(unit.core.retail-refusal-trace PROPERTIES
   LABELS "unit;phase23")
 
+# Authored boot-steps path (Phase 23, plan 23-03, BOOT-12): the authored image
+# admits only through the internal CIC-table seam, exercises RI, a PI DMA, a
+# CPU checksum loop, RSP halt/clear and a jump, and retires at 0x80000400. The
+# test-local CRC row never enters the production CIC table, and this is
+# infrastructure evidence only, never a BOOT-12 or Nintendo IPL3 claim.
+add_executable(test_retail_boot_steps tests/test_retail_boot_steps.c)
+target_include_directories(test_retail_boot_steps PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_retail_boot_steps PRIVATE t64_core)
+t64_target_warnings(test_retail_boot_steps)
+add_dependencies(test_retail_boot_steps t64-retail-boot-steps-fixture)
+add_test(NAME unit.core.retail-boot-steps COMMAND test_retail_boot_steps)
+set_tests_properties(unit.core.retail-boot-steps PROPERTIES
+  LABELS "unit;phase23"
+  ENVIRONMENT "T64_TEST_BOOT_STEPS_ROM_PATH=${T64_RETAIL_BOOT_STEPS_FIXTURE};T64_TEST_BOOT_STEPS_CRC_PATH=${T64_RETAIL_BOOT_STEPS_CRC}")
+
 
 # RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
 # docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the
