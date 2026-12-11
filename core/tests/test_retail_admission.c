@@ -19,7 +19,7 @@
 #include "t64_test.h"
 #include "tendies64/t64_machine.h"
 
-#define MAX_TRACKED_ALLOCATIONS 8u
+#define MAX_TRACKED_ALLOCATIONS 32u
 #define IMAGE_BYTES 4194304u
 #define HEADER_WINDOW_BYTES 0x1000u
 #define IPL3_WINDOW_OFFSET 0x40u
@@ -321,6 +321,206 @@ static bool digest_is_nonzero(const uint8_t digest[T64_DIGEST_SIZE]) {
   return false;
 }
 
+/* Apply (or undo) the .n64 byte-swapped encoding in place. */
+static void encode_byte_swapped(uint8_t *image, size_t length) {
+  size_t i;
+
+  for (i = 0u; i + 1u < length; i += 2u) {
+    uint8_t first = image[i];
+
+    image[i] = image[i + 1u];
+    image[i + 1u] = first;
+  }
+}
+
+/* Apply (or undo) the .v64 word-reversed encoding in place. */
+static void encode_word_reversed(uint8_t *image, size_t length) {
+  size_t i;
+
+  for (i = 0u; i + 3u < length; i += 4u) {
+    uint8_t first = image[i];
+    uint8_t second = image[i + 1u];
+
+    image[i] = image[i + 3u];
+    image[i + 1u] = image[i + 2u];
+    image[i + 2u] = second;
+    image[i + 3u] = first;
+  }
+}
+
+/* Every refusal through the public entry returns T64_STATUS_INVALID_ROM and
+ * leaves the machine digest, content digest, image size, header, profile hash
+ * and allocator counts untouched. */
+static void check_retail_refusal_unchanged(t64_machine *machine,
+                                           allocator_state *allocator,
+                                           const uint8_t *bytes,
+                                           size_t length) {
+  uint8_t machine_before[T64_DIGEST_SIZE];
+  uint8_t machine_after[T64_DIGEST_SIZE];
+  uint8_t content_before[T64_DIGEST_SIZE];
+  uint8_t content_after[T64_DIGEST_SIZE];
+  uint8_t profile_before[T64_DIGEST_SIZE];
+  uint8_t profile_after[T64_DIGEST_SIZE];
+  uint8_t header_before[T64_ROM_HEADER_BYTES];
+  uint8_t header_after[T64_ROM_HEADER_BYTES];
+  size_t header_length_before = 0u;
+  size_t header_length_after = 0u;
+  size_t size_before = 0u;
+  size_t size_after = 0u;
+  size_t attempts_before = allocator->allocation_attempts;
+  size_t releases_before = allocator->release_count;
+  size_t outstanding_before = allocator->outstanding_count;
+
+  T64_CHECK_INT(t64_machine_digest(machine, machine_before), T64_STATUS_OK);
+  T64_CHECK_INT(t64_machine_content_digest(machine, content_before),
+                T64_STATUS_OK);
+  T64_CHECK_INT(t64_machine_rom_size(machine, &size_before), T64_STATUS_OK);
+  T64_CHECK_INT(t64_machine_rom_header(machine, header_before,
+                                       sizeof header_before,
+                                       &header_length_before),
+                T64_STATUS_OK);
+  T64_CHECK_INT(t64_profile_hash(&machine->profile, profile_before),
+                T64_STATUS_OK);
+
+  T64_CHECK_INT(t64_machine_admit_rom(machine, bytes, length),
+                T64_STATUS_INVALID_ROM);
+
+  T64_CHECK_INT(t64_machine_digest(machine, machine_after), T64_STATUS_OK);
+  T64_CHECK_INT(t64_machine_content_digest(machine, content_after),
+                T64_STATUS_OK);
+  T64_CHECK_INT(t64_machine_rom_size(machine, &size_after), T64_STATUS_OK);
+  T64_CHECK_INT(t64_machine_rom_header(machine, header_after,
+                                       sizeof header_after,
+                                       &header_length_after),
+                T64_STATUS_OK);
+  T64_CHECK_INT(t64_profile_hash(&machine->profile, profile_after),
+                T64_STATUS_OK);
+
+  T64_CHECK(memcmp(machine_before, machine_after, sizeof machine_before) == 0);
+  T64_CHECK(memcmp(content_before, content_after, sizeof content_before) == 0);
+  T64_CHECK(memcmp(profile_before, profile_after, sizeof profile_before) == 0);
+  T64_CHECK(memcmp(header_before, header_after, sizeof header_before) == 0);
+  T64_CHECK_INT(header_length_before, header_length_after);
+  T64_CHECK_INT(size_before, size_after);
+  T64_CHECK_INT(allocator->allocation_attempts, attempts_before);
+  T64_CHECK_INT(allocator->release_count, releases_before);
+  T64_CHECK_INT(allocator->outstanding_count, outstanding_before);
+}
+
+static void case_refusal_matrix(void) {
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES + 16u);
+  t64_cic_entry authored[1];
+  t64_machine *machine;
+  uint8_t z64_digest[T64_DIGEST_SIZE];
+  uint8_t variant_digest[T64_DIGEST_SIZE];
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_canonical_image(image, IMAGE_BYTES);
+  authored[0].crc32 =
+      reference_crc32(image + IPL3_WINDOW_OFFSET, IPL3_WINDOW_BYTES);
+  authored[0].label = "authored";
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine == NULL) {
+    free(image);
+    return;
+  }
+  T64_CHECK_INT(t64_internal_admit_rom_with_cic_table(
+                    machine, image, IMAGE_BYTES, authored, 1u),
+                T64_STATUS_OK);
+  T64_CHECK_INT(t64_machine_content_digest(machine, z64_digest),
+                T64_STATUS_OK);
+
+  /* Wrong magic: no recognized byte order. */
+  image[0] = 0x00u;
+  check_retail_refusal_unchanged(machine, &allocator_data, image, IMAGE_BYTES);
+  image[0] = 0x80u;
+
+  /* 4 MiB + 4: inside the profile bounds, not a canonical length. */
+  check_retail_refusal_unchanged(machine, &allocator_data, image,
+                                 IMAGE_BYTES + 4u);
+
+  /* Below the profile minimum: preflight refuses before any read. */
+  check_retail_refusal_unchanged(machine, &allocator_data, image, 64u);
+
+  /* Odd length: the 4-byte alignment rule refuses it. */
+  check_retail_refusal_unchanged(machine, &allocator_data, image,
+                                 IMAGE_BYTES + 1u);
+
+  /* Above the 64 MiB profile maximum: the length check short-circuits before
+   * any byte of the short buffer is read. */
+  check_retail_refusal_unchanged(
+      machine, &allocator_data, image,
+      (size_t)T64_RETAIL_ROM_MAX_BYTES + 4u);
+
+  /* PAL destination (0x3E). */
+  image[0x3eu] = (uint8_t)'P';
+  check_retail_refusal_unchanged(machine, &allocator_data, image, IMAGE_BYTES);
+  image[0x3eu] = (uint8_t)'E';
+
+  /* Non-Game-Pak category (0x3B). */
+  image[0x3bu] = (uint8_t)'X';
+  check_retail_refusal_unchanged(machine, &allocator_data, image, IMAGE_BYTES);
+  image[0x3bu] = (uint8_t)'N';
+
+  /* Unknown CIC: the authored stub is mutated, so the production table has no
+   * match. */
+  image[IPL3_WINDOW_OFFSET] ^= 0xffu;
+  check_retail_refusal_unchanged(machine, &allocator_data, image, IMAGE_BYTES);
+  image[IPL3_WINDOW_OFFSET] ^= 0xffu;
+
+  /* Input storage overlapping the machine's own storage. */
+  check_retail_refusal_unchanged(
+      machine, &allocator_data, (const uint8_t *)machine->machine_storage.data,
+      IMAGE_BYTES);
+
+  /* The admitted image is still the .z64 content digest. */
+  T64_CHECK_INT(t64_machine_content_digest(machine, variant_digest),
+                T64_STATUS_OK);
+  T64_CHECK(memcmp(z64_digest, variant_digest, sizeof z64_digest) == 0);
+  t64_machine_destroy(machine);
+
+  /* .n64 and .v64 encodings of the same image normalize to the same content
+   * digest as the .z64 form through the internal seam. */
+  encode_byte_swapped(image, IMAGE_BYTES);
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    T64_CHECK_INT(t64_internal_admit_rom_with_cic_table(
+                      machine, image, IMAGE_BYTES, authored, 1u),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(t64_machine_content_digest(machine, variant_digest),
+                  T64_STATUS_OK);
+    T64_CHECK(memcmp(z64_digest, variant_digest, sizeof z64_digest) == 0);
+    t64_machine_destroy(machine);
+  }
+  encode_byte_swapped(image, IMAGE_BYTES);
+
+  encode_word_reversed(image, IMAGE_BYTES);
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    T64_CHECK_INT(t64_internal_admit_rom_with_cic_table(
+                      machine, image, IMAGE_BYTES, authored, 1u),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(t64_machine_content_digest(machine, variant_digest),
+                  T64_STATUS_OK);
+    T64_CHECK(memcmp(z64_digest, variant_digest, sizeof z64_digest) == 0);
+    t64_machine_destroy(machine);
+  }
+  encode_word_reversed(image, IMAGE_BYTES);
+
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
+  free(image);
+}
+
 static void case_seam_and_public_refusal(void) {
   allocator_state allocator_data = {0};
   const t64_host_allocator host =
@@ -376,5 +576,6 @@ int main(void) {
   case_classifier();
   case_lifecycle();
   case_seam_and_public_refusal();
+  case_refusal_matrix();
   return T64_TEST_FINISH("unit.core.retail-admission");
 }
