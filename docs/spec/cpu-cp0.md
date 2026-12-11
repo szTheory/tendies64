@@ -110,8 +110,10 @@ instruction, step the low five-bit value over Wired..31; an instruction that
 uses Random for TLBWR consumes `t64_cp0_random_tlb_index()` before that step.
 The VR4300 profile implements TLBP, TLBR, TLBWI, and TLBWR through the shared
 MMU contract. TLBWI uses Index's low five bits; TLBWR consumes the pre-retirement
-Random selection. Probe and lookup include invalid entries in tag matching;
-duplicate matches set the read-only TS state and select shutdown until reset.
+Random selection. Probe and lookup include invalid entries in tag matching.
+A TLBP multiple match sets the read-only TS state but does not shut the TLB
+down: the VR4300 continues to operate and Index carries P=1 (NEC Appendix D,
+p. D-12). A multiple match during a translation remains the model's fatal stop.
 TLB faults commit BadVAddr, EntryHi, Context, and XContext through the precise
 exception path. XContext region and BadVPN2 hardware fields update in both
 32-bit and extended modes. These are native model contracts; cache-line

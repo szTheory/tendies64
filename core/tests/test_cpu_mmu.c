@@ -1092,7 +1092,9 @@ static bool test_invalid_seed_tags_shutdown_until_reset(void) {
       return fixture_close(&value, false);
     }
     t64_cp0_commit_transfer(value.machine, &effect);
-    if (!value.machine->cpu.tlb_shutdown ||
+    /* NEC VR4300 Appendix D (p. D-12): a TLBP multiple match sets TS but the
+     * processor continues; it does not enter the reset-required shutdown. */
+    if (value.machine->cpu.tlb_shutdown ||
         ((uint32_t)value.machine->cpu.cp0[CP0_STATUS] & STATUS_TS) == 0u ||
         (value.machine->cpu.cp0[CP0_INDEX] & INDEX_PROBE) == 0u) {
       return fixture_close(&value, false);
@@ -1103,6 +1105,78 @@ static bool test_invalid_seed_tags_shutdown_until_reset(void) {
         ((uint32_t)value.machine->cpu.cp0[CP0_STATUS] & STATUS_TS) != 0u) {
       return fixture_close(&value, false);
     }
+  }
+  okay = true;
+  return fixture_close(&value, okay);
+}
+
+static bool test_tlbp_empty_and_matching_entry(void) {
+  fixture value = {0};
+  t64_cp0_effect effect = {0};
+  bool okay = false;
+
+  if (!fixture_open(&value, 0u, 0u)) {
+    return fixture_close(&value, false);
+  }
+  /* An empty TLB holds 32 zero entries; all match tag zero with ASID zero, so
+   * TLBP is a multiple match: Index.P is set, TS is set, and the VR4300 keeps
+   * executing (Appendix D, p. D-12) rather than shutting the TLB down. */
+  for (size_t index = 0u; index < T64_VR4300_TLB_ENTRY_COUNT; index++) {
+    value.machine->cpu.tlb[index] = (t64_vr4300_tlb_pair){0};
+  }
+  value.machine->cpu.cp0[CP0_ENTRYHI] = 0u;
+  value.machine->cpu.cp0[CP0_INDEX] = 0u;
+  if (t64_cp0_prepare_tlb_instruction(value.machine,
+                                      UINT32_C(0x42000008), &effect) !=
+          T64_CP0_TRANSFER_OK ||
+      !effect.tlb_duplicate || effect.tlb_index != UINT32_MAX ||
+      (effect.cp0_value & INDEX_PROBE) == 0u) {
+    return fixture_close(&value, false);
+  }
+  t64_cp0_commit_transfer(value.machine, &effect);
+  if (value.machine->cpu.tlb_shutdown ||
+      ((uint32_t)value.machine->cpu.cp0[CP0_STATUS] & STATUS_TS) == 0u ||
+      value.machine->cpu.cp0[CP0_INDEX] != UINT64_C(0x80000000)) {
+    return fixture_close(&value, false);
+  }
+
+  /* A single matching entry names its index and clears P. */
+  value.machine->cpu.cp0[CP0_ENTRYHI] = UINT64_C(0x4003);
+  set_entry(value.machine, 5u, 0u, UINT64_C(0x4000), 3u,
+            entry_lo(UINT64_C(0x04000000), 3u, true, true, false),
+            entry_lo(UINT64_C(0x04004000), 3u, true, true, false));
+  effect = (t64_cp0_effect){0};
+  if (t64_cp0_prepare_tlb_instruction(value.machine,
+                                      UINT32_C(0x42000008), &effect) !=
+          T64_CP0_TRANSFER_OK ||
+      effect.tlb_duplicate || effect.tlb_index != 5u ||
+      (effect.cp0_value & INDEX_PROBE) != 0u) {
+    return fixture_close(&value, false);
+  }
+  t64_cp0_commit_transfer(value.machine, &effect);
+  if ((value.machine->cpu.cp0[CP0_INDEX] & UINT64_C(0x1f)) != 5u ||
+      (value.machine->cpu.cp0[CP0_INDEX] & INDEX_PROBE) != 0u) {
+    return fixture_close(&value, false);
+  }
+
+  /* The CPU retires the TLBP instead of stopping cpu_unsupported. */
+  for (size_t index = 0u; index < T64_VR4300_TLB_ENTRY_COUNT; index++) {
+    value.machine->cpu.tlb[index] = (t64_vr4300_tlb_pair){0};
+  }
+  value.machine->cpu.cp0[CP0_STATUS] = 0u;
+  value.machine->cpu.cp0[CP0_ENTRYHI] = 0u;
+  value.machine->cpu.cp0[CP0_INDEX] = 0u;
+  value.machine->cpu.pc = UINT32_C(0x80001000);
+  value.machine->cpu.pc_full = UINT64_C(0xffffffff80001000);
+  value.machine->ram[0x1000u] = UINT8_C(0x42);
+  value.machine->ram[0x1001u] = UINT8_C(0x00);
+  value.machine->ram[0x1002u] = UINT8_C(0x00);
+  value.machine->ram[0x1003u] = UINT8_C(0x08);
+  if (t64_cpu_step(value.machine, NULL) != T64_STATUS_OK ||
+      value.machine->cpu.stopped || value.machine->cpu.tlb_shutdown ||
+      value.machine->cpu.retired_instructions != 1u ||
+      (value.machine->cpu.cp0[CP0_INDEX] & INDEX_PROBE) == 0u) {
+    return fixture_close(&value, false);
   }
   okay = true;
   return fixture_close(&value, okay);
@@ -1128,8 +1202,11 @@ int main(void) {
        test_exception_vector_and_context_policy},
       {"supported CACHE operand uses the new-profile TLB translation",
        test_supported_cache_operand_uses_tlb_translation},
-      {"zero invalid seed tags cause duplicate shutdown until reset",
+      {"zero invalid seed tags duplicate-match: translation shuts down, "
+       "TLBP sets TS and continues",
        test_invalid_seed_tags_shutdown_until_reset},
+      {"TLBP on an empty TLB sets P and continues; a matching entry names it",
+       test_tlbp_empty_and_matching_entry},
   };
   size_t failures = 0u;
 

@@ -191,10 +191,12 @@ clock accuracy, or hardware accuracy.
 TLB tag/ASID matching precedes the V check (NEC §5.4.9, pp.155–157). Invalid
 entries therefore still participate in probe and duplicate detection. The
 prepared zeroed entries can produce duplicate matches for virtual tag zero
-with ASID zero; the selected model sets TS and enters shutdown until reset.
-This is a documented consequence of the software seed, not a claim about
-hardware reset contents. Unsupported masks or physical-width requests are
-refused before partial architectural effects. Warm-v1 keeps its separate
+with ASID zero; a TLBP multiple match sets TS and the VR4300 continues to
+operate (NEC Appendix D, p. D-12), while a multiple match during a translation
+still selects shutdown until reset. This is a documented consequence of the
+software seed, not a claim about hardware reset contents. Unsupported masks or
+physical-width requests are refused before partial architectural effects.
+Warm-v1 keeps its separate
 direct-only translation and CACHE subset.
 
 ## Phase 6 cold/RDRAM profiles

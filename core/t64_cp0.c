@@ -715,7 +715,11 @@ void t64_cp0_commit_transfer(t64_machine *machine,
                        (uint64_t)T64_ENTRYLO_MASK;
   }
   if (effect->tlb_duplicate) {
-    machine->cpu.tlb_shutdown = true;
+    /* NEC VR4300 User's Manual Appendix D (p. D-12): when multiple entries
+     * match during a TLB access the VR4300 sets TS but continues to operate;
+     * only the classic MIPS shutdown-until-reset behavior is overridden. The
+     * duplicate flag is set only by TLB_PROBE, whose Index already carries
+     * P=1, so the probe reports "no unique match" and the CPU steps on. */
     machine->cpu.cp0[T64_CP0_STATUS] =
         (uint32_t)machine->cpu.cp0[T64_CP0_STATUS] | T64_STATUS_TS;
   }
