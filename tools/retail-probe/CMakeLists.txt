@@ -28,3 +28,19 @@ set_tests_properties(harness.retail.probe PROPERTIES
   LABELS "runner;phase22"
   TIMEOUT 60
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
+# The shared decode, exit classification and compact JSON formatter are proven
+# over synthetic trace records: no production-table image and no test hook.
+add_executable(test_retail_probe_format
+  test_retail_probe_format.c t64_retail_probe_common.c)
+target_include_directories(test_retail_probe_format PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_SOURCE_DIR}/core
+  ${CMAKE_SOURCE_DIR}/core/include
+  ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(test_retail_probe_format PRIVATE t64_core)
+t64_target_warnings(test_retail_probe_format)
+
+add_test(NAME unit.tool.retail-probe-format COMMAND test_retail_probe_format)
+set_tests_properties(unit.tool.retail-probe-format PROPERTIES
+  LABELS "unit;phase22")
