@@ -20,7 +20,7 @@ build and a reproducible, rights-cleared guest result.
 
 ### Release process
 
-- [ ] **REL-03**: A GitHub Actions workflow builds the artifact from a `v1.5.0-preview.N` tag,
+- [x] **REL-03**: A GitHub Actions workflow builds the artifact from a `v1.5.0-preview.N` tag,
   verifies the pinned dependency digests, writes `SHA256SUMS`, and creates a GitHub
   **prerelease** with the artifact and checksum; rerunning it is cheap and repeatable.
 - [ ] **REL-04**: The supported Steam Deck startup command is documented and verified: extract,
@@ -32,7 +32,7 @@ build and a reproducible, rights-cleared guest result.
   identity, SDL3 version/digest, host binary SHA-256 and artifact SHA-256, and states that the
   preview does not run commercial games and makes no compatibility, accuracy, hardware,
   performance or broad-support claim.
-- [ ] **REL-07**: Before publication, the artifact passes the rights, PII, provenance, host SDL
+- [x] **REL-07**: Before publication, the artifact passes the rights, PII, provenance, host SDL
   lane and gate checks, and the release notes contain no private path, hostname or email.
 
 ## v2 Requirements
@@ -64,11 +64,11 @@ Deferred until the general-compatibility milestone:
 | REL-01 | Phase 19 | Complete |
 | REL-02 | Phase 19 | Complete |
 | DEMO-01 | Phase 19 | Complete |
-| REL-03 | Phase 20 | Pending |
+| REL-03 | Phase 20 | Complete |
 | REL-04 | Phase 20 | Pending |
 | REL-05 | Phase 20 | Pending |
 | REL-06 | Phase 20 | Pending |
-| REL-07 | Phase 20 | Pending |
+| REL-07 | Phase 20 | Complete |
 | REL-03, REL-04, REL-05 | Phase 21 (verification) | Pending |
 
 **Coverage:** 8 v1 requirements, all mapped.

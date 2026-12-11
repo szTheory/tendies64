@@ -59,7 +59,7 @@ with an honest claim.
 4. The rights, PII, provenance, host SDL lane and gate checks pass before publication.
 
 **Plans:** 4/4 planned
-- [ ] 20-01-PLAN.md — Tag-triggered prerelease workflow, policy checker and publish helper.
+- [x] 20-01-PLAN.md — Tag-triggered prerelease workflow, policy checker and publish helper.
 - [ ] 20-02-PLAN.md — Steam Deck and ES-DE install document with a machine checker.
 - [ ] 20-03-PLAN.md — v1.5 claim, artifact identity and release notes.
 - [ ] 20-04-PLAN.md — Independent release-readiness review.
@@ -113,5 +113,5 @@ no shippable artifact.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 19. Linux artifact and distribution-cleared demo | 4/4 | Complete    | 2026-12-10 |
-| 20. Prerelease workflow, docs and claim | 0/4 | Planned | - |
+| 20. Prerelease workflow, docs and claim | 1/4 | In Progress | - |
 | 21. First prerelease and Deck verification | 0/TBD | Not started | - |
