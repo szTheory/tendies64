@@ -219,8 +219,24 @@ void t64_retail_milestone_observe(t64_retail_milestone *milestone,
                                   const t64_trace_record *record) {
   uint32_t pc;
 
-  if (milestone == NULL || record == NULL ||
-      record->device != T64_TRACE_DEVICE_MACHINE) {
+  if (milestone == NULL || record == NULL) {
+    return;
+  }
+  if (record->device == T64_TRACE_DEVICE_BUS) {
+    if (record->kind == T64_TRACE_KIND_BUS_DEVICE_REFUSED) {
+      /* Keep the most recent refusal; the next one overwrites it. */
+      milestone->refusal_present = true;
+      milestone->last_refusal_address = (uint32_t)(record->value >> 32u);
+      milestone->last_refusal_region =
+          (uint32_t)((record->value >> 24u) & UINT64_C(0xff));
+      milestone->last_refusal_width =
+          (uint32_t)((record->value >> 8u) & UINT64_C(0xff));
+      milestone->last_refusal_status =
+          (uint32_t)(record->value & UINT64_C(0xff));
+    }
+    return;
+  }
+  if (record->device != T64_TRACE_DEVICE_MACHINE) {
     return;
   }
   switch (record->kind) {
@@ -290,6 +306,8 @@ const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop) {
       return "wall";
     case T64_RETAIL_MILESTONE_STOP_LOST:
       return "lost";
+    case T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED:
+      return "device_refused";
     case T64_RETAIL_MILESTONE_STOP_NONE:
     default:
       return NULL;
@@ -398,8 +416,50 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
   }
   if (append_text(out, cap, &used, "]") != 0 ||
       append_text(out, cap, &used, ",\"stop\":") != 0 ||
-      append_quoted(out, cap, &used, stop) != 0 ||
-      append_text(out, cap, &used, ",\"guest_bound\":") != 0 ||
+      append_quoted(out, cap, &used, stop) != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"last_refusal_address\":") != 0) {
+    return -1;
+  }
+  if (milestone->refusal_present) {
+    if (append_u32(out, cap, &used, milestone->last_refusal_address) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"last_refusal_width\":") != 0) {
+    return -1;
+  }
+  if (milestone->refusal_present) {
+    if (append_u32(out, cap, &used, milestone->last_refusal_width) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"last_refusal_region\":") != 0) {
+    return -1;
+  }
+  if (milestone->refusal_present) {
+    if (append_u32(out, cap, &used, milestone->last_refusal_region) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"last_refusal_status\":") != 0) {
+    return -1;
+  }
+  if (milestone->refusal_present) {
+    if (append_u32(out, cap, &used, milestone->last_refusal_status) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"guest_bound\":") != 0 ||
       append_u64(out, cap, &used, guest_bound) != 0 ||
       append_text(out, cap, &used, "}") != 0) {
     return -1;

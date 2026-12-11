@@ -327,6 +327,18 @@ static int run_milestone_mode(t64_machine *machine,
       break;
     }
     advance_status = t64_machine_advance(machine, &request, &result);
+    if (advance_status == T64_STATUS_BUS_DEVICE_REFUSED) {
+      /* An admitted image whose advance stopped on a refused MMIO access is a
+       * readable stall, not a tool failure: drain the refusal record and end
+       * the run with exit 0. The wrapper treats stop "device_refused" as
+       * FAIL, so this still never reports a milestone. */
+      if (!milestone_drain(machine, &milestone)) {
+        failed = true;
+        break;
+      }
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED;
+      break;
+    }
     if (advance_status != T64_STATUS_OK ||
         !milestone_drain(machine, &milestone)) {
       failed = true;

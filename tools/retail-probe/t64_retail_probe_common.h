@@ -68,13 +68,17 @@ typedef enum {
   T64_RETAIL_MILESTONE_STOP_CPU_UNSUPPORTED,
   T64_RETAIL_MILESTONE_STOP_GUEST_COMPLETION,
   T64_RETAIL_MILESTONE_STOP_WALL,
-  T64_RETAIL_MILESTONE_STOP_LOST
+  T64_RETAIL_MILESTONE_STOP_LOST,
+  T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED
 } t64_retail_milestone_stop;
 
 /* The long-run milestone observation. last_pcs keeps at most the 16 most
  * recent retirement PCs in oldest-to-newest order; boot_present/boot_tick name
  * the first retirement at the header boot address. dropped accumulates trace
- * losses. stop_detail_* carry a terminal CPU stop, when one exists. */
+ * losses. stop_detail_* carry a terminal CPU stop, when one exists. The
+ * last_refusal_* members keep the most recent BUS/device-refused record's
+ * address, width, region and status; refusal_present distinguishes a real
+ * zero value from one that never happened. */
 typedef struct {
   bool entry_present;
   uint32_t entry_pc;
@@ -96,6 +100,11 @@ typedef struct {
   uint64_t stop_retired;
   uint32_t stop_pc;
   uint32_t stop_opcode;
+  bool refusal_present;
+  uint32_t last_refusal_address;
+  uint32_t last_refusal_width;
+  uint32_t last_refusal_region;
+  uint32_t last_refusal_status;
   t64_retail_milestone_stop stop;
 } t64_retail_milestone;
 
@@ -121,8 +130,11 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
 
 /* The milestone compact-JSON producer. Fixed key order
  * mode, profile, admission, cic, region, reason, milestone, boot_tick, boot_pc,
- * entry_pc, retired, retirement_count, last_pcs, stop, guest_bound with no
- * spaces; mode is always "milestone". Returns the written length or -1. */
+ * entry_pc, retired, retirement_count, last_pcs, stop, last_refusal_address,
+ * last_refusal_width, last_refusal_region, last_refusal_status, guest_bound
+ * with no spaces; mode is always "milestone". Each last_refusal_* member is a
+ * number when a BUS/device-refused record was observed and JSON null
+ * otherwise. Returns the written length or -1. */
 int t64_retail_milestone_format_json(char *out, size_t cap,
                                      const char *profile_id,
                                      const char *admission,
