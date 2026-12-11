@@ -84,7 +84,7 @@ standing milestone-close release cadence.
    run ID, and the next milestone can reuse the same workflow as its close step.
 
 **Plans:** 1/1 planned
-- [ ] 21-01-PLAN.md — Publish `v1.5.0-preview.1`, verify the download, and record the owner Deck steps.
+- [x] 21-01-PLAN.md — Publish `v1.5.0-preview.1`, verify the download, and record the owner Deck steps.
 
 **Cadence note:** the owner's 2026-12-10 direction makes a GitHub release the standing
 milestone-close step. Phase 21 is the first application; later milestones reuse the workflow
@@ -115,4 +115,4 @@ no shippable artifact.
 |-------|----------------|--------|-----------|
 | 19. Linux artifact and distribution-cleared demo | 4/4 | Complete    | 2026-12-10 |
 | 20. Prerelease workflow, docs and claim | 4/4 | Complete    | 2026-12-10 |
-| 21. First prerelease and Deck verification | 0/1 | Planned | - |
+| 21. First prerelease and Deck verification | 1/1 | In Progress | - |
