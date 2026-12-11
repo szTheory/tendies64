@@ -122,6 +122,9 @@ typedef struct {
   uint32_t first_frame_format;
   uint32_t first_frame_encoding;
   uint64_t first_frame_sequence;
+  bool rdp_present;
+  uint32_t rdp_refusal_reason;
+  uint32_t rdp_last_opcode_field;
   t64_retail_milestone_stop stop;
 } t64_retail_milestone;
 
@@ -157,15 +160,19 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
  * boot_tick, boot_pc, seed_s6, seed_s7, entry_pc, retired, retirement_count,
  * last_pcs, frames, first_frame_tick, first_frame_width, first_frame_height,
  * first_frame_stride, first_frame_format, first_frame_encoding,
- * first_frame_sequence, stop, last_refusal_address, last_refusal_width,
+ * first_frame_sequence, unsupported_pc, unsupported_opcode, exception_epc,
+ * exception_cause, stop_pc, stop_opcode, rdp_refusal_reason,
+ * rdp_last_opcode_field, stop, last_refusal_address, last_refusal_width,
  * last_refusal_region, last_refusal_status, guest_bound with no spaces; mode is
  * always "milestone". ipl3_complete is a boolean true only for an observed
  * retirement at the header boot address. Each seed member is a number when the
  * admitted machine supplied the seed and JSON null otherwise. Each frame member
  * is a number when a frame was drained and JSON null otherwise; no member
- * carries a pixel byte. Each last_refusal_* member is a number when a
- * BUS/device-refused record was observed and JSON null otherwise. Returns the
- * written length or -1. */
+ * carries a pixel byte. The stop/unsupported/exception members are numbers
+ * when the observation exists and JSON null otherwise; the rdp members are
+ * numbers when the admitted machine reports them and JSON null otherwise. Each
+ * last_refusal_* member is a number when a BUS/device-refused record was
+ * observed and JSON null otherwise. Returns the written length or -1. */
 int t64_retail_milestone_format_json(char *out, size_t cap,
                                      const char *profile_id,
                                      const char *admission,

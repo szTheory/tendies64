@@ -24,7 +24,7 @@
  * the oversize observation. */
 #define T64_RETAIL_PROBE_READ_LIMIT ((size_t)T64_RETAIL_ROM_MAX_BYTES + 1u)
 #define T64_RETAIL_PROBE_LINE_CAPACITY 512u
-#define T64_RETAIL_PROBE_MILESTONE_LINE_CAPACITY 1024u
+#define T64_RETAIL_PROBE_MILESTONE_LINE_CAPACITY 1536u
 /* Per-chunk drain buffer. One 64-tick chunk retires at most 64 instructions,
  * so this empties in one call and never overflows the 256-record ring. */
 #define T64_RETAIL_PROBE_CHUNK_RECORDS 64u
@@ -458,6 +458,11 @@ static int run_milestone_mode(t64_machine *machine,
       milestone.stop_opcode = detail.opcode;
     }
   }
+  /* Surface the RDP's own refusal fields: the probe includes t64_internal.h,
+   * so a refused command is named by reason and opcode field, not a raw log. */
+  milestone.rdp_present = true;
+  milestone.rdp_refusal_reason = machine->rdp.refusal_reason;
+  milestone.rdp_last_opcode_field = machine->rdp.last_opcode_field;
   /* A dropped trace record with no observed boot is a loss, never a pass. */
   t64_retail_milestone_finalize(&milestone);
   return emit_milestone_line("ok", "none", metadata->cic_label,

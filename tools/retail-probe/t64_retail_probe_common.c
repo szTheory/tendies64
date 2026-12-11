@@ -127,6 +127,15 @@ static int append_bool(char *out, size_t cap, size_t *used, bool value) {
   return append_text(out, cap, used, value ? "true" : "false");
 }
 
+/* A present number or the JSON null. */
+static int append_opt_u32(char *out, size_t cap, size_t *used, bool present,
+                          uint32_t value) {
+  if (present) {
+    return append_u32(out, cap, used, value);
+  }
+  return append_text(out, cap, used, "null");
+}
+
 int t64_retail_format_json(char *out, size_t cap, const char *profile_id,
                            const char *admission, const char *cic_label,
                            const char *region_label, const char *reason,
@@ -507,6 +516,35 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
       return -1;
     }
   } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  /* Terminal diagnostics: the unsupported instruction, the first exception,
+   * the CPU stop detail and the RDP's own refusal fields, so a stall can be
+   * named without a raw log. */
+  if (append_text(out, cap, &used, ",\"unsupported_pc\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->unsupported_present,
+                     milestone->unsupported_pc) != 0 ||
+      append_text(out, cap, &used, ",\"unsupported_opcode\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->unsupported_present,
+                     milestone->unsupported_opcode) != 0 ||
+      append_text(out, cap, &used, ",\"exception_epc\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->exception_present,
+                     milestone->exception_epc) != 0 ||
+      append_text(out, cap, &used, ",\"exception_cause\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->cause_present,
+                     milestone->exception_cause) != 0 ||
+      append_text(out, cap, &used, ",\"stop_pc\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->stop_detail_present,
+                     milestone->stop_pc) != 0 ||
+      append_text(out, cap, &used, ",\"stop_opcode\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->stop_detail_present,
+                     milestone->stop_opcode) != 0 ||
+      append_text(out, cap, &used, ",\"rdp_refusal_reason\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->rdp_present,
+                     milestone->rdp_refusal_reason) != 0 ||
+      append_text(out, cap, &used, ",\"rdp_last_opcode_field\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->rdp_present,
+                     milestone->rdp_last_opcode_field) != 0) {
     return -1;
   }
   if (append_text(out, cap, &used, ",\"stop\":") != 0 ||
