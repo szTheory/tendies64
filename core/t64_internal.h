@@ -1413,15 +1413,17 @@ static inline bool t64_has_si_v26_profile(const t64_machine *machine) {
 }
 
 /*
- * Phase 13 composite family (plan 13-08, dormant): one exact tuple, descriptor
- * 14, machine model 22, state 27. No registered id carries it yet; the
- * registry, the digest domain and the exporter refuse it until plan 13-09 adds
- * their rows. Because the SI device family reaches the DP registers through the
- * three profile predicates, adding the tuple to t64_has_si_profile settles the
- * DP, VI filter v9 and RDP/VI reach of the new state version.
+ * Phase 13 composite family (plan 13-08) and Phase 22 retail family (plan
+ * 22-01): the state 27 tuple is descriptor 14 or 15, machine model 22, state
+ * 27. The descriptor-14 ids are the si-v3 family; descriptor 15 is the retail
+ * profile, which reuses the 22/27 device family but needs only the first
+ * instruction. Every descriptor-14-only capability predicate stays exact to
+ * 14/22/27.
  */
 static inline bool t64_has_si_v27_profile(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
+  return machine != NULL &&
+         (machine->profile.descriptor_version == 14u ||
+          machine->profile.descriptor_version == 15u) &&
          machine->profile.machine_model_version == 22u &&
          machine->profile.state_serialization_version == 27u;
 }
@@ -1627,7 +1629,7 @@ static inline bool t64_has_rdp_triangle_edge_policy(
          machine->profile.state_serialization_version == 27u;
 }
 
-/* SI device family: the exact 12/20/25, 13/21/26 or 14/22/27 tuple. */
+/* SI device family: the exact 12/20/25, 13/21/26, 14/22/27 or 15/22/27 tuple. */
 static inline bool t64_has_si_profile(const t64_machine *machine) {
   return t64_has_si_v25_profile(machine) || t64_has_si_v26_profile(machine) ||
          t64_has_si_v27_profile(machine);

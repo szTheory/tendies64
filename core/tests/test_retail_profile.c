@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "t64_internal.h"
 #include "t64_retail_boot_pins.h"
 #include "t64_test.h"
 #include "tendies64/t64_machine.h"
@@ -147,14 +148,54 @@ static void case_create(void) {
       T64_CHECK_INT(created->state_serialization_version, 27u);
       T64_CHECK_STR(created->profile_id, T64_RETAIL_PROFILE_ID);
     }
+    /* The widened 15/22/27 tuple selects the si-v3 device family. */
+    T64_CHECK_INT(t64_has_si_v27_profile(machine), 1);
+    T64_CHECK_INT(t64_has_si_profile(machine), 1);
+    T64_CHECK_INT(t64_has_si_depth_state_profile(machine), 1);
+    T64_CHECK_INT(t64_has_vr4300_cpu_state(machine), 1);
+    T64_CHECK_INT(t64_has_t1_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rdram_protocol_policy(machine), 1);
+    T64_CHECK_INT(t64_has_cpu_compat_policy(machine), 1);
+    T64_CHECK_INT(t64_has_rdp_depth_profile(machine), 1);
+    /* Every descriptor-14-only capability predicate stays false. */
+    T64_CHECK_INT(t64_has_rsp_resume_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rsp_dma_beat_policy(machine), 0);
+    T64_CHECK_INT(t64_has_ai_start_interrupt_policy(machine), 0);
+    T64_CHECK_INT(t64_has_dpc_latch_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rdp_detached_image_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rdp_noop_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rsp_dest_element_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rsp_ldv_element_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rsp_vsar_raw_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rsp_acc48_policy(machine), 0);
+    T64_CHECK_INT(t64_has_rdp_triangle_edge_policy(machine), 0);
     t64_machine_destroy(machine);
   }
   T64_CHECK_INT(allocator_state_data.release_errors, 0u);
   T64_CHECK_INT(allocator_state_data.outstanding_count, 0u);
 }
 
+static void case_tuple_neighbours(void) {
+  t64_machine *machine = (t64_machine *)calloc(1u, sizeof *machine);
+
+  T64_CHECK(machine != NULL);
+  if (machine == NULL) {
+    return;
+  }
+  machine->profile.descriptor_version = 15u;
+  machine->profile.machine_model_version = 22u;
+  machine->profile.state_serialization_version = 28u;
+  T64_CHECK_INT(t64_has_si_v27_profile(machine), 0);
+  machine->profile.descriptor_version = 15u;
+  machine->profile.machine_model_version = 21u;
+  machine->profile.state_serialization_version = 27u;
+  T64_CHECK_INT(t64_has_si_v27_profile(machine), 0);
+  free(machine);
+}
+
 int main(void) {
   case_identity();
   case_create();
+  case_tuple_neighbours();
   return T64_TEST_FINISH("unit.core.retail-profile");
 }

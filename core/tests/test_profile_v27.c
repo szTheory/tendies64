@@ -8,8 +8,12 @@
  * tuple and nothing else, t64_has_si_profile is the union of the three SI
  * tuples (12/20/25, 13/21/26, 14/22/27), and the two capability predicates
  * (RSP resume policy, RSP DMA beat policy) match only the exact 14/22/27
- * tuple. A neighbour that differs in one word of the tuple matches nothing
- * new. The capability predicates have no call site and no registered id yet.
+ * tuple. Phase 22 (plan 22-01) widens t64_has_si_v27_profile to name both the
+ * 14/22/27 and 15/22/27 tuples while each capability predicate still names only
+ * 14/22/27, so the descriptor-15 row expects si_v27 and si_profile true but
+ * both capability predicates false. A neighbour that differs in one word of the
+ * tuple matches nothing new. The capability predicates have no call site and no
+ * registered id yet.
  *
  * Expected values are literals written here, never read back from the
  * production predicates.
@@ -62,7 +66,7 @@ static const tuple_row rows[] = {
     {"model 21",      14u, 21u, 27u, false, false, false, false, false, false},
     {"descriptor 13", 13u, 22u, 27u, false, false, false, false, false, false},
     {"state 28",      14u, 22u, 28u, false, false, false, false, false, false},
-    {"descriptor 15", 15u, 22u, 27u, false, false, false, false, false, false},
+    {"descriptor 15", 15u, 22u, 27u, false, false, true,  true,  false, false},
     {"v25 state 26",  12u, 20u, 26u, false, false, false, false, false, false},
     {"v26 model 20",  13u, 20u, 26u, false, false, false, false, false, false},
     {"all zero",      0u,  0u,  0u,  false, false, false, false, false, false},
