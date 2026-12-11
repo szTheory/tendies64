@@ -4,17 +4,17 @@ milestone: v1.6
 current_phase: 22
 current_phase_name: Retail admission and first guest instruction
 current_plan: 5
-status: executing
-stopped_at: Completed 22-04-PLAN.md
-last_updated: "2026-12-11T05:27:08.038Z"
+status: verifying
+stopped_at: Completed 22-05-PLAN.md
+last_updated: "2026-12-11T05:34:39.489Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 22 execution started
-state_head: 4d8eaeec56bad1a9519019a118fa2a6743ca7c54
+state_head: cebf43a6c2ce0c24afe551bd3194c9be3ba143b2
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 5
-  completed_plans: 4
+  completed_plans: 5
 milestone_name: Retail Compatibility
 ---
 
@@ -24,7 +24,7 @@ milestone_name: Retail Compatibility
 
 Phase: 22 (Retail admission and first guest instruction) — EXECUTING
 Plan: 5 of 5
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-11 — Phase 22 execution started
 
 
@@ -35,8 +35,8 @@ Last activity: 2026-12-11 — Phase 22 execution started
 
 ## Session Continuity
 
-**Last session:** 2026-12-11T05:27:08.022Z
-**Stopped At:** Completed 22-04-PLAN.md
+**Last session:** 2026-12-11T05:34:39.474Z
+**Stopped At:** Completed 22-05-PLAN.md
 **Resume File:** None
 
 ## Performance Metrics
@@ -47,6 +47,7 @@ Last activity: 2026-12-11 — Phase 22 execution started
 | Phase 22 P02 | 12min | 4 tasks | 8 files |
 | Phase 22 P03 | 8min | 3 tasks | 6 files |
 | Phase 22 P04 | 2min | 4 tasks | 7 files |
+| Phase 22 P05 | 6min | 3 tasks | 6 files |
 
 ## Decisions
 
@@ -61,3 +62,5 @@ Last activity: 2026-12-11 — Phase 22 execution started
 - [Phase 22]: The local retail probe reads fd 0 only, capped at 64 MiB + 1, and never opens or prints a path, title or digest
 - [Phase 22]: The shared decoder proves retirement only on a first CPU_RETIREMENT; every no-retirement stop and every dropped record is stalled or lost, never a pass
 - [Phase 22]: Probe decode, exit classification and compact JSON are proven by synthetic trace records; the production CIC table and admission path are unchanged
+- [Phase 22]: The local wrapper removes a stale receipt before the probe run so the new file is created under umask 077 and is always 0600
+- [Phase 22]: scripts/check-retail-boot.sh prints only retail-boot PASS/FAIL, discards probe stderr, and exits with the probe status

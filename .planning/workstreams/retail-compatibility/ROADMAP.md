@@ -24,7 +24,7 @@ execute the first guest instruction of its IPL3.
 3. No protected PIF/IPL/firmware is distributed; no retail ROM, path or log is committed.
 4. Synthetic `.z64` headers exercise admission and refusal without any retail content.
 
-**Plans:** 4/5 plans executed
+**Plans:** 5/5 plans executed
 
 Plans:
 **Wave 1**
@@ -40,7 +40,7 @@ Plans:
 - [x] 22-04-PLAN.md — Local retail probe and sanitized JSON
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 22-05-PLAN.md — Environment-only launcher and ignored receipt
+- [x] 22-05-PLAN.md — Environment-only launcher and ignored receipt
 
 ### Phase 23: First observable frame and local receipt
 
@@ -86,6 +86,6 @@ a sanitized local receipt.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 22. Retail admission and first guest instruction | 4/5 | In Progress | - |
+| 22. Retail admission and first guest instruction | 5/5 | In Progress | - |
 | 23. First observable frame and local receipt | 0/TBD | Not started | - |
 | 24. 37-title sweep and compatibility report | 0/TBD | Not started | - |

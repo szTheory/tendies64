@@ -36,6 +36,6 @@ build and a reproducible, rights-cleared guest result.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BOOT-10, BOOT-11 | Phase 22 | Pending |
+| BOOT-10, BOOT-11 | Phase 22 | Complete |
 | BOOT-12, PRIV-01 | Phase 23 | Pending |
 | COMPAT-10 | Phase 24 | Pending |
