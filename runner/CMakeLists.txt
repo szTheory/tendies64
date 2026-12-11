@@ -243,13 +243,16 @@ add_test(NAME harness.rsp-run
 set_tests_properties(harness.rsp-qualification harness.rsp-build harness.rsp-run PROPERTIES
   LABELS runner TIMEOUT 120
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+# harness.rsp-qualification reads private planning evidence; the CI gate
+# excludes the planning label because the submodule is not checked out there.
+set_tests_properties(harness.rsp-qualification PROPERTIES LABELS "runner;planning")
 
 # The evidence contract remains readable after GSD moves completed phase data.
 add_test(NAME harness.rsp-evidence-ownership
   COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_rsp_evidence.py
     RspEvidenceTests.test_owned_tables_survive_milestone_archive)
 set_tests_properties(harness.rsp-evidence-ownership PROPERTIES
-  LABELS runner TIMEOUT 60 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+  LABELS "runner;planning" TIMEOUT 60 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
 add_test(NAME repo.rsp-no-hle
   COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_rsp_no_hle.py)
@@ -1295,7 +1298,7 @@ add_test(NAME harness.phase10-qualification
   COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_phase10_qualification.py
     --selftest)
 set_tests_properties(harness.phase10-qualification PROPERTIES
-  LABELS "harness;qualification;phase10" TIMEOUT 120)
+  LABELS "harness;qualification;phase10;planning" TIMEOUT 120)
 
 # Phase 11 qualifier controls (plan 11-24): the Phase 10 case set renamed plus the
 # claims, evidence-document and artifact-identity cases, hermetic python cases of
@@ -1309,7 +1312,7 @@ add_test(NAME harness.phase11-qualification
   COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_phase11_qualification.py
     --selftest)
 set_tests_properties(harness.phase11-qualification PROPERTIES
-  LABELS "harness;qualification;phase11" TIMEOUT 150 COST 8)
+  LABELS "harness;qualification;phase11;planning" TIMEOUT 150 COST 8)
 
 # Phase 12 qualifier controls (plan 12-17): the Phase 11 case set renamed (Phase 12 bases,
 # three evidence documents, claims table with final_abi true, phase12 inventory block) plus
@@ -1326,7 +1329,7 @@ add_test(NAME harness.phase12-qualification
   COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_phase12_qualification.py
     --selftest)
 set_tests_properties(harness.phase12-qualification PROPERTIES
-  LABELS "harness;qualification;phase12" TIMEOUT 150 COST 16)
+  LABELS "harness;qualification;phase12;planning" TIMEOUT 150 COST 16)
 
 # Publisher controls: the module is compiled with the testing hooks, like the
 # test twin of the runner, and never reaches the production runner.

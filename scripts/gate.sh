@@ -15,7 +15,7 @@ cd "$ROOT"
 # variable into the flag; this is the only place the gate reads the environment.
 if [ "${CI:-}" = true ]; then
   export T64_REQUIRE_FIXTURES=1
-  echo "[gate] CI mode: --require-fixtures"
+  echo "[gate] CI mode: --require-fixtures; excluding planning-dependent tests (private .planning submodule is not checked out in CI)"
 else
   export T64_REQUIRE_FIXTURES=0
 fi
@@ -107,7 +107,13 @@ if [ -n "${T64_GATE_JUNIT_OUT:-}" ]; then
     echo "[gate] T64_GATE_JUNIT_OUT already exists or is unsafe" >&2
     exit 2
   }
-  step ctest ctest --preset gate --output-junit "$T64_GATE_JUNIT_OUT"
+  if [ "${CI:-}" = true ]; then
+    step ctest ctest --preset gate --output-junit "$T64_GATE_JUNIT_OUT" -LE planning
+  else
+    step ctest ctest --preset gate --output-junit "$T64_GATE_JUNIT_OUT"
+  fi
+elif [ "${CI:-}" = true ]; then
+  step ctest ctest --preset gate -LE planning
 else
   step ctest ctest --preset gate
 fi

@@ -230,6 +230,6 @@ add_test(NAME repo.api07-evaluation
   COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/check-api07-evaluation.sh --with-selftest
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 set_tests_properties(repo.api07-evaluation PROPERTIES
-  LABELS "repo;phase12"
+  LABELS "repo;phase12;planning"
   TIMEOUT 30
   COST 1.34)

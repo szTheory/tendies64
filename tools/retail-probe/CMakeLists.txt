@@ -38,7 +38,7 @@ add_test(NAME harness.retail.check
     --rom ${CMAKE_SOURCE_DIR}/build/fixtures/retail-synthetic.z64
     --root ${CMAKE_SOURCE_DIR})
 set_tests_properties(harness.retail.check PROPERTIES
-  LABELS "runner;phase22"
+  LABELS "runner;phase22;planning"
   TIMEOUT 60
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 

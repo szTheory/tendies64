@@ -416,7 +416,7 @@ add_test(NAME installed.consumer.literals
           --check --selftest
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 set_tests_properties(installed.consumer.literals PROPERTIES
-  LABELS "installed;phase11"
+  LABELS "installed;phase11;planning"
   TIMEOUT 60
   COST 0.12
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
