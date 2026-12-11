@@ -3,18 +3,18 @@ gsd_state_version: "1.0"
 milestone: v1.6
 current_phase: 22
 current_phase_name: Retail admission and first guest instruction
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 22-03-PLAN.md
-last_updated: "2026-12-11T05:22:05.289Z"
+stopped_at: Completed 22-04-PLAN.md
+last_updated: "2026-12-11T05:27:08.038Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 22 execution started
-state_head: e6855e71a60dfe3933b646b988d31577bcb84a99
+state_head: 4d8eaeec56bad1a9519019a118fa2a6743ca7c54
 progress:
   total_phases: 3
   completed_phases: 0
   total_plans: 5
-  completed_plans: 3
+  completed_plans: 4
 milestone_name: Retail Compatibility
 ---
 
@@ -23,7 +23,7 @@ milestone_name: Retail Compatibility
 ## Current Position
 
 Phase: 22 (Retail admission and first guest instruction) — EXECUTING
-Plan: 4 of 5
+Plan: 5 of 5
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 22 execution started
 
@@ -31,12 +31,12 @@ Last activity: 2026-12-11 — Phase 22 execution started
 ## Progress
 
 **Phases Complete:** 0
-**Current Plan:** 4
+**Current Plan:** 5
 
 ## Session Continuity
 
-**Last session:** 2026-12-11T05:22:05.274Z
-**Stopped At:** Completed 22-03-PLAN.md
+**Last session:** 2026-12-11T05:27:08.022Z
+**Stopped At:** Completed 22-04-PLAN.md
 **Resume File:** None
 
 ## Performance Metrics
@@ -46,6 +46,7 @@ Last activity: 2026-12-11 — Phase 22 execution started
 | Phase 22 P01 | 8min | 4 tasks | 9 files |
 | Phase 22 P02 | 12min | 4 tasks | 8 files |
 | Phase 22 P03 | 8min | 3 tasks | 6 files |
+| Phase 22 P04 | 2min | 4 tasks | 7 files |
 
 ## Decisions
 
@@ -57,3 +58,6 @@ Last activity: 2026-12-11 — Phase 22 execution started
 - [Phase 22]: prepare_retail_entry copies exactly [0x40,0x1000) to DMEM 0x40 and enters at 0xA4000040; no boot-info block overwrites the first instruction
 - [Phase 22]: The synthetic retail fixture is admitted only through the internal caller-table seam; the public path refuses it as an unknown CIC
 - [Phase 22]: The unsupported-stop stall uses an undefined CACHE op (0xBC1C0000) because 0x7000003F is a reserved SPECIAL2 exception, not an unsupported stop
+- [Phase 22]: The local retail probe reads fd 0 only, capped at 64 MiB + 1, and never opens or prints a path, title or digest
+- [Phase 22]: The shared decoder proves retirement only on a first CPU_RETIREMENT; every no-retirement stop and every dropped record is stalled or lost, never a pass
+- [Phase 22]: Probe decode, exit classification and compact JSON are proven by synthetic trace records; the production CIC table and admission path are unchanged
