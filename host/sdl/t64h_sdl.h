@@ -40,7 +40,7 @@ typedef struct {
   t64h_pump pump;
   SDL_Window *window;
   SDL_AudioStream *audio;   /* opened by the first audio packet */
-  SDL_Gamepad *pad;         /* the first gamepad present at start, or NULL */
+  SDL_Gamepad *pad;         /* the first gamepad present, opened at start or when added, or NULL */
   int scale;
   int dirty;                /* a frame was blitted and the window surface is not shown yet */
   int quit;                 /* the window was closed */
@@ -58,6 +58,10 @@ typedef struct {
   uint64_t audio_dropped;   /* packets with an unusable format or a refused queue */
   uint64_t underruns;       /* times the audio stream ran empty after it had data (silence plays) */
   uint64_t input_events;    /* logical pad changes queued to the machine */
+  uint64_t diag_ns;         /* the last one-second diagnostic window */
+  uint64_t diag_frames;     /* frames at the last diagnostic window */
+  uint64_t diag_ticks;      /* guest ticks at the last diagnostic window */
+  uint64_t pad_retry_ns;    /* the last retry to enumerate a gamepad */
 } t64h_sdl_shell;
 
 /* Initialize SDL, load the title ROM, create the machine, the window (128 x 96 times scale, scale
