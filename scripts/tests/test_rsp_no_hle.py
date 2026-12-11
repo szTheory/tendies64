@@ -1222,7 +1222,8 @@ def _check_mutation_suite(temp_root: pathlib.Path) -> int:
     # pre-17-24 body, which no longer equals the refreshed pin.
     pif_branch = (
         "  if (address >= T64_PIF_RAM_BASE && address < T64_PIF_END &&\n"
-        "      is_phase17_profile(&machine->profile)) {\n"
+        "      (is_phase17_profile(&machine->profile) ||\n"
+        "       t64i_is_retail_profile(&machine->profile))) {\n"
         "    return T64_BUS_REGION_PIF_RAM;\n"
         "  }\n"
     )

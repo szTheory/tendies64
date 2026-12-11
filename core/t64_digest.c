@@ -520,7 +520,7 @@ t64_status t64_digest_stream(const t64_machine *machine,
      * the field is an invariant zero and the boot identity is already covered
      * by the profile and asset digests, so hashing it there would only churn
      * unrelated pinned digests. */
-    if (is_retail_profile(&machine->profile)) {
+    if (t64i_is_retail_profile(&machine->profile)) {
       hash_u32(sink, machine->boot.boot_entry_pc);
     }
     hash_u32(sink, machine->boot.seed_reset_version);

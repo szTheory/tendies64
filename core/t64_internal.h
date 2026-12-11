@@ -2092,7 +2092,7 @@ bool is_phase17_profile(const t64_profile_descriptor *profile);
  * reuses the id+hash check rather than the shared (15,22,27) tuple; a
  * hand-built descriptor 15 with altered policy fields is not this profile.
  */
-bool is_retail_profile(const t64_profile_descriptor *profile);
+bool t64i_is_retail_profile(const t64_profile_descriptor *profile);
 t64_status t64_isviewer_read(const t64_machine *machine, uint32_t address,
                              uint32_t width, uint32_t *value_out);
 t64_status t64_isviewer_write(t64_machine *machine, uint32_t address,

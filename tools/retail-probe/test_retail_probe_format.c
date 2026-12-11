@@ -215,7 +215,7 @@ static void make_video_info(t64_video_packet_info *info, uint64_t tick,
 static void case_milestone_first_frame(void) {
   t64_trace_record records[2];
   t64_retail_milestone milestone;
-  t64_video_packet_info info;
+  t64_video_packet_info info = T64_VIDEO_PACKET_INFO_INIT;
   char line[1024];
   static const char expected[] =
       "{\"mode\":\"milestone\","
@@ -263,8 +263,8 @@ static void case_milestone_first_frame(void) {
  * drained packet. */
 static void case_milestone_frame_sequence(void) {
   t64_retail_milestone milestone;
-  t64_video_packet_info first;
-  t64_video_packet_info second;
+  t64_video_packet_info first = T64_VIDEO_PACKET_INFO_INIT;
+  t64_video_packet_info second = T64_VIDEO_PACKET_INFO_INIT;
   char line[1024];
   static const char head[] =
       "{\"mode\":\"milestone\","

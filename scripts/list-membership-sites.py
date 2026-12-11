@@ -82,7 +82,7 @@ MEMBERSHIP_TOKENS = (
     # helper and canonical-hash predicate, so every body that names them is a
     # listed site.
     "has_retail_profile_id",
-    "is_retail_profile",
+    "t64i_is_retail_profile",
 )
 
 RESERVE_CALLS = ("t64_schedule_reserve_after", "t64_schedule_reserve")

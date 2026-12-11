@@ -937,7 +937,7 @@ static void reference_machine_digest(const t64_machine *machine,
   reference_hash_u32(&context, machine->boot.payload_length);
   reference_hash_u32(&context, machine->boot.dmem_offset);
   reference_hash_u32(&context, machine->boot.entry_pc);
-  if (is_retail_profile(&machine->profile)) {
+  if (t64i_is_retail_profile(&machine->profile)) {
     reference_hash_u32(&context, machine->boot.boot_entry_pc);
   }
   reference_hash_u32(&context, machine->boot.seed_reset_version);

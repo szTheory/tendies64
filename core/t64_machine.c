@@ -1835,7 +1835,7 @@ static bool has_retail_profile_id(const t64_profile_descriptor *profile) {
                             sizeof T64_RETAIL_PROFILE_ID);
 }
 
-bool is_retail_profile(const t64_profile_descriptor *profile) {
+bool t64i_is_retail_profile(const t64_profile_descriptor *profile) {
   uint8_t candidate_digest[T64_DIGEST_SIZE];
   uint8_t canonical_digest[T64_DIGEST_SIZE];
 
@@ -1856,7 +1856,7 @@ bool is_retail_profile(const t64_profile_descriptor *profile) {
 static bool is_ai_family_profile(const t64_profile_descriptor *profile) {
   return is_ai_profile(profile) || is_si_profile(profile) ||
          is_si_v2_profile(profile) || is_si_v3_profile(profile) ||
-         is_phase17_profile(profile) || is_retail_profile(profile);
+         is_phase17_profile(profile) || t64i_is_retail_profile(profile);
 }
 
 static bool has_rdp_triangle_profile_id(
@@ -2905,7 +2905,7 @@ static void clear_guest_state(t64_machine *machine) {
 
 static t64_status reset_guest_state(t64_machine *machine) {
   clear_guest_state(machine);
-  if (is_retail_profile(&machine->profile)) {
+  if (t64i_is_retail_profile(&machine->profile)) {
     return prepare_retail_entry(machine);
   }
   if (is_phase17_profile(&machine->profile)) {
@@ -3371,7 +3371,7 @@ t64_status t64_machine_create(const t64_machine_create_info *info,
   /* Phase 22 retail profile (plan 22-01): the retail id must carry the
    * canonical retail descriptor bytes, and descriptor 15 is accepted only
    * under the retail id (T-22-01). */
-  if (has_retail_profile_id(profile) && !is_retail_profile(profile)) {
+  if (has_retail_profile_id(profile) && !t64i_is_retail_profile(profile)) {
     return T64_STATUS_INVALID_ARGUMENT;
   }
   /* Older descriptor versions hash save_kind and peripheral_flags but have no
@@ -3688,7 +3688,7 @@ t64_status t64_internal_admit_rom_with_cic_table(
       (has_phase17_profile_id(&machine->profile) &&
        !is_phase17_profile(&machine->profile)) ||
       (has_retail_profile_id(&machine->profile) &&
-       !is_retail_profile(&machine->profile)) ||
+       !t64i_is_retail_profile(&machine->profile)) ||
       (has_pinned_openipl3_profile_id(&machine->profile) &&
        !is_pinned_openipl3_profile(&machine->profile))) {
     /* create stored the profile digest and refused a pinned or retail id with
@@ -3717,7 +3717,7 @@ t64_status t64_internal_admit_rom_with_cic_table(
     if (!openipl3_asset_matches(&machine->profile, bytes, length)) {
       return T64_STATUS_INVALID_ROM;
     }
-  } else if (is_retail_profile(&machine->profile)) {
+  } else if (t64i_is_retail_profile(&machine->profile)) {
     /* Retail admission (plan 22-02): canonical length, recognized order,
      * category/destination and a published CIC CRC, all before the candidate
      * allocation. Every refusal precedes the first write. */

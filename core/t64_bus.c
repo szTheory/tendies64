@@ -159,7 +159,7 @@ static t64_bus_region decode_region(const t64_machine *machine,
    * directly. */
   if (address >= T64_PIF_RAM_BASE && address < T64_PIF_END &&
       (is_phase17_profile(&machine->profile) ||
-       is_retail_profile(&machine->profile))) {
+       t64i_is_retail_profile(&machine->profile))) {
     return T64_BUS_REGION_PIF_RAM;
   }
   if ((address >= T64_DP_BASE && address < T64_MI_BASE) ||

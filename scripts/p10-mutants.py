@@ -1014,9 +1014,9 @@ MUTANTS = [
             (
                 "core/t64_internal.h",
                 "static inline bool t64_has_rdp_noop_policy(const t64_machine *machine) {\n"
-                "  return machine != NULL && machine->profile.descriptor_version == 14u &&\n",
+                "  return t64_has_si_v3_refinement_profile(machine);\n",
                 "static inline bool t64_has_rdp_noop_policy(const t64_machine *machine) {\n"
-                "  return machine == NULL && machine->profile.descriptor_version == 14u &&\n",
+                "  return false;\n",
             )
         ],
         "kill": [own_check("test_rdp_family_images", ["--case", "noop"])],
