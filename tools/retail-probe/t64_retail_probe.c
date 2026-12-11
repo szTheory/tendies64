@@ -311,6 +311,11 @@ static int run_milestone_mode(t64_machine *machine,
   bool failed = false;
 
   t64_retail_milestone_init(&milestone);
+  /* The machine is admitted here, so the prepared seed inputs are available.
+   * They are reported as named software inputs, never hardware measurements. */
+  milestone.seed_present = true;
+  milestone.seed_s6 = machine->boot.seed_s6_entropy;
+  milestone.seed_s7 = machine->boot.seed_s7_boot_info_version;
   if (clock_gettime(CLOCK_MONOTONIC, &start) != 0 ||
       !milestone_drain(machine, &milestone)) {
     (void)fprintf(stderr, "t64-retail-probe: milestone setup failed\n");

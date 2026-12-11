@@ -369,6 +369,11 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
           0) {
     return -1;
   }
+  if (append_text(out, cap, &used, ",\"ipl3_complete\":") != 0 ||
+      append_bool(out, cap, &used,
+                  t64_retail_milestone_complete(milestone)) != 0) {
+    return -1;
+  }
   if (append_text(out, cap, &used, ",\"boot_tick\":") != 0) {
     return -1;
   }
@@ -384,6 +389,26 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
   }
   if (milestone->boot_present) {
     if (append_u32(out, cap, &used, milestone->boot_pc) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"seed_s6\":") != 0) {
+    return -1;
+  }
+  if (milestone->seed_present) {
+    if (append_u32(out, cap, &used, milestone->seed_s6) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"seed_s7\":") != 0) {
+    return -1;
+  }
+  if (milestone->seed_present) {
+    if (append_u32(out, cap, &used, milestone->seed_s7) != 0) {
       return -1;
     }
   } else if (append_text(out, cap, &used, "null") != 0) {

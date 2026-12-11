@@ -159,8 +159,10 @@ static void case_milestone_boot_retirement(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
-      "\"milestone\":\"ipl3_complete\",\"boot_tick\":1234,"
-      "\"boot_pc\":2147484672,\"entry_pc\":2751463488,"
+      "\"milestone\":\"ipl3_complete\",\"ipl3_complete\":true,"
+      "\"boot_tick\":1234,"
+      "\"boot_pc\":2147484672,\"seed_s6\":63,\"seed_s7\":1,"
+      "\"entry_pc\":2751463488,"
       "\"retired\":true,\"retirement_count\":1,"
       "\"last_pcs\":[2147484672],\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
@@ -173,6 +175,9 @@ static void case_milestone_boot_retirement(void) {
   t64_retail_milestone_init(&milestone);
   t64_retail_milestone_observe(&milestone, &records[0]);
   t64_retail_milestone_observe(&milestone, &records[1]);
+  milestone.seed_present = true;
+  milestone.seed_s6 = UINT32_C(0x3f);
+  milestone.seed_s7 = UINT32_C(1);
   milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
   t64_retail_milestone_finalize(&milestone);
   T64_CHECK(milestone.boot_present);
@@ -195,7 +200,9 @@ static void case_milestone_other_retirement(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
-      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,"
+      "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":2751463488,\"retired\":true,\"retirement_count\":1,"
       "\"last_pcs\":[2751463488],\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
@@ -219,6 +226,33 @@ static void case_milestone_other_retirement(void) {
   T64_CHECK_STR(line, expected);
 }
 
+static void case_milestone_different_seed_pair(void) {
+  t64_retail_milestone milestone;
+  char line[1024];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,"
+      "\"seed_s6\":15,\"seed_s7\":2,\"entry_pc\":null,\"retired\":false,"
+      "\"retirement_count\":0,\"last_pcs\":[],\"stop\":\"bound\","
+      "\"last_refusal_address\":null,\"last_refusal_width\":null,"
+      "\"last_refusal_region\":null,\"last_refusal_status\":null,"
+      "\"guest_bound\":4096}";
+
+  t64_retail_milestone_init(&milestone);
+  milestone.seed_present = true;
+  milestone.seed_s6 = UINT32_C(0x0f);
+  milestone.seed_s7 = UINT32_C(2);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone, UINT64_C(4096)),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
 static void case_milestone_refused(void) {
   t64_retail_milestone milestone;
   char line[1024];
@@ -226,8 +260,9 @@ static void case_milestone_refused(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\","
       "\"admission\":\"invalid_rom\",\"cic\":null,\"region\":null,"
-      "\"reason\":\"cic\",\"milestone\":\"stalled\",\"boot_tick\":null,"
-      "\"boot_pc\":null,\"entry_pc\":null,\"retired\":false,"
+      "\"reason\":\"cic\",\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,\"seed_s6\":null,\"seed_s7\":null,"
+      "\"entry_pc\":null,\"retired\":false,"
       "\"retirement_count\":0,\"last_pcs\":[],\"stop\":null,"
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
@@ -249,7 +284,9 @@ static void case_milestone_refusal_record(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
-      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,"
+      "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":4,"
@@ -284,7 +321,9 @@ static void case_milestone_refusal_zero_width_region(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
-      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,"
+      "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":0,"
@@ -313,7 +352,9 @@ static void case_milestone_no_refusal_record(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
-      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,"
+      "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
@@ -337,7 +378,9 @@ static void case_milestone_last_pc_ring(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
-      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,"
+      "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":true,\"retirement_count\":20,"
       "\"last_pcs\":[4112,4116,4120,4124,4128,4132,4136,4140,4144,4148,"
       "4152,4156,4160,4164,4168,4172],\"stop\":\"bound\","
@@ -375,7 +418,9 @@ static void case_milestone_dropped_is_a_loss(void) {
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
-      "\"milestone\":\"stalled\",\"boot_tick\":null,\"boot_pc\":null,"
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,"
+      "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"stop\":\"lost\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
@@ -467,6 +512,7 @@ int main(void) {
   case_reason_labels();
   case_milestone_boot_retirement();
   case_milestone_other_retirement();
+  case_milestone_different_seed_pair();
   case_milestone_refused();
   case_milestone_refusal_record();
   case_milestone_refusal_zero_width_region();
