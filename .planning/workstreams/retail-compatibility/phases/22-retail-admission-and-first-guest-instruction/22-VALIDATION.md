@@ -1,9 +1,9 @@
 ---
 phase: "22"
 slug: "retail-admission-and-first-guest-instruction"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-10"
 ---
 
@@ -83,4 +83,14 @@ The planner fills this map once plan tasks exist. The required coverage is:
 - [ ] Feedback latency < 120s
 - [ ] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-12-11
+
+---
+
+## Validation Audit
+
+| Gaps found | Resolved | Escalated |
+|------------|----------|-----------|
+| 0 | 0 | 1 (real owner ROM, manual-only by privacy) |
+
+Focused lane: `ctest --preset gate -R '^(unit\.core\.retail|unit\.tool\.retail|harness\.retail)'` → 6/6 passed. Full gate: `scripts/gate.sh` → 465 tests passed, PII/rights clean.
