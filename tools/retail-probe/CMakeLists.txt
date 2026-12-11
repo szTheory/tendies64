@@ -1,0 +1,30 @@
+# Phase 22 plan 22-04: the local-only retail probe. It reads an image from
+# standard input only, never a path, and prints one sanitized JSON line. Picked
+# up by the tools glob in the root CMakeLists.txt, so the root file is not
+# edited.
+set(T64_RETAIL_PROBE_DEFS _POSIX_C_SOURCE=200809L)
+if(APPLE)
+  # _POSIX_C_SOURCE alone hides posix_memalign's Darwin declaration.
+  list(APPEND T64_RETAIL_PROBE_DEFS _DARWIN_C_SOURCE)
+endif()
+
+add_executable(t64-retail-probe t64_retail_probe.c t64_retail_probe_common.c)
+target_compile_definitions(t64-retail-probe PRIVATE ${T64_RETAIL_PROBE_DEFS})
+target_include_directories(t64-retail-probe PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_SOURCE_DIR}/core
+  ${CMAKE_SOURCE_DIR}/core/include
+  ${CMAKE_SOURCE_DIR}/tools/common)
+target_link_libraries(t64-retail-probe PRIVATE t64_core)
+t64_target_warnings(t64-retail-probe)
+add_dependencies(t64-retail-probe t64-retail-fixture)
+
+add_test(NAME harness.retail.probe
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_retail_probe.py
+    --probe $<TARGET_FILE:t64-retail-probe>
+    --rom ${CMAKE_SOURCE_DIR}/build/fixtures/retail-synthetic.z64
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(harness.retail.probe PROPERTIES
+  LABELS "runner;phase22"
+  TIMEOUT 60
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
