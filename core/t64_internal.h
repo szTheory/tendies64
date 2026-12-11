@@ -2076,6 +2076,13 @@ bool t64_isviewer_active(const t64_machine *machine);
  * tuple; the si-v3 family carries the same tuple but a different id/hash.
  */
 bool is_phase17_profile(const t64_profile_descriptor *profile);
+/*
+ * Phase 22 retail profile gate (plan 23-06): true only for the exact
+ * registered retail id whose canonical hash matches. Declared here so the bus
+ * reuses the id+hash check rather than the shared (15,22,27) tuple; a
+ * hand-built descriptor 15 with altered policy fields is not this profile.
+ */
+bool is_retail_profile(const t64_profile_descriptor *profile);
 t64_status t64_isviewer_read(const t64_machine *machine, uint32_t address,
                              uint32_t width, uint32_t *value_out);
 t64_status t64_isviewer_write(t64_machine *machine, uint32_t address,

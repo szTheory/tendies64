@@ -2,6 +2,7 @@
 
 #include "t64_internal.h"
 #include "t64_phase17_boot_pins.h"
+#include "t64_retail_boot_pins.h"
 #include "tendies64/t64_machine.h"
 
 #include <stdint.h>
@@ -699,19 +700,23 @@ static void test_mi_tick_digest_refusal_and_reset(void) {
 }
 
 /*
- * Plan 17-24: the Phase 17 profile alone models the 64-byte PIF RAM window
+ * Plan 17-24: the Phase 17 profile models the 64-byte PIF RAM window
  * (physical 0x1fc007c0..0x1fc007ff) as readable and writable scratch backed by
- * machine->si.pif_ram. Every other profile, including the si-v3 family that
- * shares the 14/22/27 tuple, keeps the existing UNSUPPORTED decode; the PIF
- * ROM half and the byte past the window stay closed.
+ * machine->si.pif_ram. Plan 23-06 extends the same window to the retail
+ * profile, whose SI/PIF model owns the same RAM and whose guest reads it
+ * directly. Every other profile, including the si-v3 family that shares the
+ * 14/22/27 tuple, keeps the existing UNSUPPORTED decode; the PIF ROM half and
+ * the byte past the window stay closed.
  */
 static void test_phase17_pif_window(void) {
   const t64_host_allocator allocator =
       T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, NULL);
   const t64_profile_descriptor *profile = NULL;
   const t64_profile_descriptor *si_v3 = NULL;
+  const t64_profile_descriptor *retail = NULL;
   t64_machine *machine = NULL;
   t64_machine *si_v3_machine = NULL;
+  t64_machine *retail_machine = NULL;
   uint32_t value = 0u;
 
   T64_CHECK_INT(t64_profile_lookup(T64_PHASE17_PROFILE_ID, &profile),
@@ -787,6 +792,34 @@ static void test_phase17_pif_window(void) {
                                        &value),
                   T64_STATUS_BUS_UNSUPPORTED);
     t64_machine_destroy(si_v3_machine);
+  }
+
+  /* The retail profile reads and writes the same 64-byte window; its guest
+   * issues direct loads/stores there. */
+  T64_CHECK_INT(t64_profile_lookup(T64_RETAIL_PROFILE_ID, &retail),
+                T64_STATUS_OK);
+  T64_CHECK(retail != NULL);
+  if (retail != NULL) {
+    T64_CHECK_INT(t64_machine_create(
+                      &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
+                          &allocator, retail),
+                      &retail_machine),
+                  T64_STATUS_OK);
+  }
+  if (retail_machine != NULL) {
+    T64_CHECK_INT(t64_machine_bus_write(retail_machine,
+                                        UINT32_C(0x1fc007fc), 4u,
+                                        UINT32_C(0x22)),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(t64_machine_bus_read(retail_machine, UINT32_C(0x1fc007fc),
+                                       4u, &value),
+                  T64_STATUS_OK);
+    T64_CHECK_INT(value, UINT32_C(0x22));
+    /* The PIF ROM half stays closed for retail too. */
+    T64_CHECK_INT(t64_machine_bus_read(retail_machine, UINT32_C(0x1fc00000),
+                                       4u, &value),
+                  T64_STATUS_BUS_UNSUPPORTED);
+    t64_machine_destroy(retail_machine);
   }
 }
 

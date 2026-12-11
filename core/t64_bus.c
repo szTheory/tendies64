@@ -154,9 +154,12 @@ static t64_bus_region decode_region(const t64_machine *machine,
    * (0x1fc007c0..0x1fc007ff) as readable/writable scratch backed by
    * machine->si.pif_ram. Gated on the exact profile id + canonical hash, never
    * the shared (14,22,27) tuple; the PIF ROM half below stays unsupported for
-   * every profile. */
+   * every profile. Plan 23-06 adds the retail profile to the same window: its
+   * SI/PIF model owns the same 64-byte RAM and a retail title reads it
+   * directly. */
   if (address >= T64_PIF_RAM_BASE && address < T64_PIF_END &&
-      is_phase17_profile(&machine->profile)) {
+      (is_phase17_profile(&machine->profile) ||
+       is_retail_profile(&machine->profile))) {
     return T64_BUS_REGION_PIF_RAM;
   }
   if ((address >= T64_DP_BASE && address < T64_MI_BASE) ||

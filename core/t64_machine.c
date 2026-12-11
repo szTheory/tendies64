@@ -1835,7 +1835,7 @@ static bool has_retail_profile_id(const t64_profile_descriptor *profile) {
                             sizeof T64_RETAIL_PROFILE_ID);
 }
 
-static bool is_retail_profile(const t64_profile_descriptor *profile) {
+bool is_retail_profile(const t64_profile_descriptor *profile) {
   uint8_t candidate_digest[T64_DIGEST_SIZE];
   uint8_t canonical_digest[T64_DIGEST_SIZE];
 
