@@ -61,7 +61,7 @@ with an honest claim.
 **Plans:** 4/4 planned
 - [x] 20-01-PLAN.md — Tag-triggered prerelease workflow, policy checker and publish helper.
 - [x] 20-02-PLAN.md — Steam Deck and ES-DE install document with a machine checker.
-- [ ] 20-03-PLAN.md — v1.5 claim, artifact identity and release notes.
+- [x] 20-03-PLAN.md — v1.5 claim, artifact identity and release notes.
 - [ ] 20-04-PLAN.md — Independent release-readiness review.
 
 ### Phase 21: First prerelease and Deck verification
@@ -113,5 +113,5 @@ no shippable artifact.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 19. Linux artifact and distribution-cleared demo | 4/4 | Complete    | 2026-12-10 |
-| 20. Prerelease workflow, docs and claim | 2/4 | In Progress | - |
+| 20. Prerelease workflow, docs and claim | 3/4 | In Progress | - |
 | 21. First prerelease and Deck verification | 0/TBD | Not started | - |
