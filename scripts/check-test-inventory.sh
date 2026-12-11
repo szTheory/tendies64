@@ -511,10 +511,13 @@ runner.real-run-v1'
 PHASE18_TESTS='repo.phase18-receipt'
 
 # Phase 19 registers no new CTest names.
-# Phase 20 names (release workflow contract): the policy checker against the
-# reviewed workflow and its seeded-mutation selftest. One name per line.
+# Phase 20 names: the release workflow policy checker and its selftest, plus
+# the Steam Deck document/ES-DE XML checker and its seeded-mutation selftest.
+# One name per line.
 PHASE20_TESTS='repo.release-workflow
-repo.release-workflow-selftest'
+repo.release-workflow-selftest
+repo.release-docs
+repo.release-docs-selftest'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
