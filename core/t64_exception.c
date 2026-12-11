@@ -132,6 +132,9 @@ t64_status t64_cpu_exception_enter(
       T64_TRACE_KIND_CPU_EXCEPTION_STATE,
       ((uint64_t)(uint32_t)machine->cpu.cp0[T64_CP0_STATUS] << 32) | cause);
   t64_trace_emit(machine, machine->tick, T64_TRACE_DEVICE_MACHINE,
+                 T64_TRACE_KIND_CPU_EXCEPTION_BADVADDR,
+                 machine->cpu.cp0[T64_CP0_BAD_VADDR]);
+  t64_trace_emit(machine, machine->tick, T64_TRACE_DEVICE_MACHINE,
                  T64_TRACE_KIND_CPU_EXCEPTION_MI,
                  ((uint64_t)machine->mi_pending << 32) | machine->mi_mask);
 

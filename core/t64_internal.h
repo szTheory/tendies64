@@ -230,6 +230,10 @@ static inline void t64_internal_copy_out(void *caller_struct,
 #define T64_CPU_SOFTWARE_DEBUG_STOP_BREAK UINT32_C(0x0000000d)
 #define T64_TRACE_KIND_BUS_READ16 UINT32_C(5)
 #define T64_TRACE_KIND_BUS_WRITE16 UINT32_C(6)
+/* Phase 23 plan 23-13: an internal, observation-only MACHINE record that follows
+ * CPU_EXCEPTION_STATE with the CP0 BadVAddr written for the fault. It is not a
+ * public trace-kind promise; the retail probe is its only consumer. */
+#define T64_TRACE_KIND_CPU_EXCEPTION_BADVADDR UINT32_C(9)
 
 /* Bus decode regions. The value is recorded in the region field of a
  * T64_TRACE_KIND_BUS_DEVICE_REFUSED record (Phase 23 plan 23-02), so the

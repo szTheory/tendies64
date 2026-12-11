@@ -41,6 +41,7 @@
 #define T64_STATUS_KSU UINT32_C(0x00000018)
 #define T64_STATUS_UX UINT32_C(0x00000020)
 #define T64_STATUS_SX UINT32_C(0x00000040)
+#define T64_STATUS_KX UINT32_C(0x00000080)
 #define T64_STATUS_FR UINT32_C(0x04000000)
 #define T64_STATUS_RE UINT32_C(0x02000000)
 #define T64_STATUS_USER UINT32_C(0x00000010)
@@ -2123,6 +2124,7 @@ t64_status t64_cpu_step(t64_machine *machine, const t64_event *event) {
   t64_cp0_effect cp0_effect = {0};
   bool in_delay_slot;
   bool is_branch;
+  bool address_32 = false;
   bool branch_taken = false;
   bool branch_likely = false;
   bool link = false;
@@ -2180,6 +2182,17 @@ t64_status t64_cpu_step(t64_machine *machine, const t64_event *event) {
   pc_full = new_profile
                 ? machine->cpu.pc_full
                 : (uint64_t)machine->cpu.pc;
+  if (new_profile) {
+    /* In 32-bit addressing mode (KX clear) the architectural PC is a 32-bit
+     * value. Canonicalize it so a zero-extended JR/ERET target cannot look like
+     * a non-canonical 64-bit address and fault as AdEL in KSEG0. */
+    address_32 = ((uint32_t)machine->cpu.cp0[T64_CP0_STATUS] & T64_STATUS_KX) ==
+                 0u;
+    if (address_32) {
+      pc_full = sign_extend_32((uint32_t)pc_full);
+      machine->cpu.pc_full = pc_full;
+    }
+  }
   pc = (uint32_t)pc_full;
   machine->cpu.pc = pc;
   in_delay_slot = machine->cpu.delay_slot_pending;

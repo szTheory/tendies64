@@ -1,5 +1,7 @@
 #include "t64_retail_probe_common.h"
 
+#include "t64_internal.h"
+
 #include <inttypes.h>
 #include <limits.h>
 #include <stdio.h>
@@ -284,6 +286,18 @@ void t64_retail_milestone_observe(t64_retail_milestone *milestone,
       if (milestone->exception_present && !milestone->cause_present) {
         milestone->cause_present = true;
         milestone->exception_cause = (uint32_t)record->value;
+        milestone->exccode_present = true;
+        milestone->exception_exccode =
+            (uint32_t)(record->value >> 2u) & UINT32_C(0x1f);
+        milestone->status_present = true;
+        milestone->exception_status =
+            (uint32_t)(record->value >> 32u);
+      }
+      break;
+    case T64_TRACE_KIND_CPU_EXCEPTION_BADVADDR:
+      if (milestone->exception_present && !milestone->bad_vaddr_present) {
+        milestone->bad_vaddr_present = true;
+        milestone->exception_badvaddr = (uint32_t)record->value;
       }
       break;
     case T64_TRACE_KIND_CPU_UNSUPPORTED:
@@ -546,6 +560,15 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
       append_text(out, cap, &used, ",\"exception_cause\":") != 0 ||
       append_opt_u32(out, cap, &used, milestone->cause_present,
                      milestone->exception_cause) != 0 ||
+      append_text(out, cap, &used, ",\"exception_exccode\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->exccode_present,
+                     milestone->exception_exccode) != 0 ||
+      append_text(out, cap, &used, ",\"exception_badvaddr\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->bad_vaddr_present,
+                     milestone->exception_badvaddr) != 0 ||
+      append_text(out, cap, &used, ",\"exception_status\":") != 0 ||
+      append_opt_u32(out, cap, &used, milestone->status_present,
+                     milestone->exception_status) != 0 ||
       append_text(out, cap, &used, ",\"stop_pc\":") != 0 ||
       append_opt_u32(out, cap, &used, milestone->stop_detail_present,
                      milestone->stop_pc) != 0 ||

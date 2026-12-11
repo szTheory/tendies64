@@ -1623,10 +1623,27 @@ static bool test_indirect_jump_and_link(
     return false;
   }
   machine->cpu.gpr[8] = UINT64_C(0xffffffffa400004c);
+  if (!stop_at_unsupported(machine, &result, &detail) ||
+      detail.retired_instructions != UINT64_C(2) ||
+      detail.pc != IPL3_ENTRY_PC + UINT32_C(12) ||
+      machine->cpu.gpr[9] != UINT64_C(0xffffffffa4000048) ||
+      machine->cpu.gpr[11] != UINT64_C(7) ||
+      machine->cpu.gpr[12] != UINT64_C(0)) {
+    return false;
+  }
+
+  /* A JR target held as a zero-extended 32-bit value (as a 32-bit program may
+   * leave it) is canonicalized in 32-bit addressing mode; without that, KSEG0
+   * 0x00000000a400004c looks like a non-canonical 64-bit address and faults as
+   * AdEL instead of jumping. */
+  if (!install_program(machine, asset, jr_program,
+                       sizeof jr_program / sizeof jr_program[0])) {
+    return false;
+  }
+  machine->cpu.gpr[8] = UINT64_C(0x00000000a400004c);
   return stop_at_unsupported(machine, &result, &detail) &&
          detail.retired_instructions == UINT64_C(2) &&
          detail.pc == IPL3_ENTRY_PC + UINT32_C(12) &&
-         machine->cpu.gpr[9] == UINT64_C(0xffffffffa4000048) &&
          machine->cpu.gpr[11] == UINT64_C(7) &&
          machine->cpu.gpr[12] == UINT64_C(0);
 }

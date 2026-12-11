@@ -191,6 +191,10 @@ class MilestoneContract(unittest.TestCase):
         self.assertEqual(document["stop"], "bound")
         self.assertIsNone(document["boot_pc"])
         self.assertIn("last_pcs", document)
+        # A post-entry fault must be nameable from the receipt alone.
+        self.assertIn("exception_exccode", document)
+        self.assertIn("exception_badvaddr", document)
+        self.assertIn("exception_status", document)
 
         stdout_text = completed.stdout.decode("utf-8")
         stderr_text = completed.stderr.decode("utf-8")

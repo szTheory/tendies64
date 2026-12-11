@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "t64_retail_boot_pins.h"
+#include "t64_internal.h"
 #include "t64_retail_probe_common.h"
 #include "t64_test.h"
 #include "tendies64/t64_machine.h"
@@ -167,7 +168,7 @@ static void case_milestone_boot_retirement(void) {
       "\"last_pcs\":[2147484672],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":20000000}";
@@ -227,7 +228,7 @@ static void case_milestone_first_frame(void) {
       "\"first_frame_width\":320,\"first_frame_height\":240,"
       "\"first_frame_stride\":1280,\"first_frame_format\":2,"
       "\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
-      "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\",\"last_refusal_address\":null,"
+      "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\",\"last_refusal_address\":null,"
       "\"last_refusal_width\":null,\"last_refusal_region\":null,"
       "\"last_refusal_status\":null,\"guest_bound\":20000000}";
 
@@ -276,7 +277,7 @@ static void case_milestone_frame_sequence(void) {
       "\"first_frame_width\":320,\"first_frame_height\":240,"
       "\"first_frame_stride\":1280,\"first_frame_format\":2,"
       "\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
-      "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\",\"last_refusal_address\":null,"
+      "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\",\"last_refusal_address\":null,"
       "\"last_refusal_width\":null,\"last_refusal_region\":null,"
       "\"last_refusal_status\":null,\"guest_bound\":20000000}";
   t64_trace_record retirement;
@@ -320,7 +321,7 @@ static void case_milestone_other_retirement(void) {
       "\"last_pcs\":[2751463488],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -389,7 +390,7 @@ static void case_milestone_different_seed_pair(void) {
       "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -419,7 +420,7 @@ static void case_milestone_refused(void) {
       "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":null,"
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":null,"
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -447,7 +448,7 @@ static void case_milestone_refusal_record(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":4,"
       "\"last_refusal_region\":2,\"last_refusal_status\":19,"
       "\"guest_bound\":4096}";
@@ -487,7 +488,7 @@ static void case_milestone_refusal_zero_width_region(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":0,"
       "\"last_refusal_region\":0,\"last_refusal_status\":19,"
       "\"guest_bound\":4096}";
@@ -521,7 +522,7 @@ static void case_milestone_no_refusal_record(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -551,7 +552,7 @@ static void case_milestone_last_pc_ring(void) {
       "4152,4156,4160,4164,4168,4172],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":5000}";
@@ -593,7 +594,7 @@ static void case_milestone_dropped_is_a_loss(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"lost\","
+      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"lost\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -626,6 +627,9 @@ static void case_milestone_observer_fields(void) {
   record.kind = T64_TRACE_KIND_CPU_EXCEPTION_STATE;
   record.value = (UINT64_C(0x20000000) << 32u) | UINT64_C(0x1c);
   t64_retail_milestone_observe(&milestone, &record);
+  record.kind = T64_TRACE_KIND_CPU_EXCEPTION_BADVADDR;
+  record.value = UINT64_C(0x80400000);
+  t64_retail_milestone_observe(&milestone, &record);
   make_unsupported(&record, UINT64_C(4), UINT32_C(0xa4000200),
                    UINT32_C(0xdeadbeef));
   t64_retail_milestone_observe(&milestone, &record);
@@ -634,6 +638,12 @@ static void case_milestone_observer_fields(void) {
   T64_CHECK_INT(milestone.exception_epc, 0xa4000100u);
   T64_CHECK(milestone.cause_present);
   T64_CHECK_INT(milestone.exception_cause, 0x1cu);
+  T64_CHECK(milestone.exccode_present);
+  T64_CHECK_INT(milestone.exception_exccode, 7u);
+  T64_CHECK(milestone.bad_vaddr_present);
+  T64_CHECK_INT(milestone.exception_badvaddr, 0x80400000u);
+  T64_CHECK(milestone.status_present);
+  T64_CHECK_INT(milestone.exception_status, 0x20000000u);
   T64_CHECK(milestone.unsupported_present);
   T64_CHECK_INT(milestone.unsupported_pc, 0xa4000200u);
   T64_CHECK_INT(milestone.unsupported_opcode, 0xdeadbeefu);

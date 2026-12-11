@@ -102,6 +102,16 @@ typedef struct {
   uint32_t exception_epc;
   uint32_t exception_cause;
   bool cause_present;
+  /* Cause's ExcCode field and the CP0 BadVAddr of the first exception, so a
+   * post-entry fault names its class and faulting address without a raw log. */
+  bool exccode_present;
+  uint32_t exception_exccode;
+  bool bad_vaddr_present;
+  uint32_t exception_badvaddr;
+  /* The CP0 Status captured with the first exception, so a fetch fault can be
+   * classified by the address mode (KSU/EXL/ERL/KX) it faulted in. */
+  bool status_present;
+  uint32_t exception_status;
   bool unsupported_present;
   uint32_t unsupported_pc;
   uint32_t unsupported_opcode;
@@ -167,7 +177,9 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
  * last_pcs, frames, first_frame_tick, first_frame_width, first_frame_height,
  * first_frame_stride, first_frame_format, first_frame_encoding,
  * first_frame_sequence, unsupported_pc, unsupported_opcode, exception_epc,
- * exception_cause, stop_pc, stop_opcode, rdp_refusal_reason,
+ * exception_cause, exception_exccode, exception_badvaddr, exception_status,
+ * stop_pc, stop_opcode,
+ * rdp_refusal_reason,
  * rdp_last_opcode_field, stop, last_refusal_address, last_refusal_width,
  * last_refusal_region, last_refusal_status, guest_bound with no spaces; mode is
  * always "milestone". ipl3_complete is a boolean true only for an observed
@@ -176,7 +188,9 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
  * admitted machine supplied the seed and JSON null otherwise. Each frame member
  * is a number when a frame was drained and JSON null otherwise; no member
  * carries a pixel byte. The stop/unsupported/exception members are numbers
- * when the observation exists and JSON null otherwise; the rdp members are
+ * when the observation exists and JSON null otherwise; exception_cause is the
+ * full CP0 Cause, exception_exccode its ExcCode field and exception_badvaddr
+ * the first fault's CP0 BadVAddr and its CP0 Status; the rdp members are
  * numbers when the admitted machine reports them and JSON null otherwise. Each
  * last_refusal_* member is a number when a BUS/device-refused record was
  * observed and JSON null otherwise. Returns the written length or -1. */
