@@ -22,24 +22,31 @@ PIF/IPL/firmware, and it does not commit any retail ROM, private path, hash or r
 
 ### Retail profile identity and admission
 - Add a new registered profile id `ntsc-cart-4m-retail-local-v1` with descriptor version 15,
-  machine model version 23 and state serialization version 28, alongside the existing
+  machine model version 22 and state serialization version 27, alongside the existing
   `ntsc-cart-4m-*` ids. Existing ids and their descriptors stay byte-identical. — **Reversibility:** costly — registered profile ids are the public ABI identity and downstream evidence names them, but the addition is purely additive and a wrong name can still be corrected before any published result cites it.
+- Model 22 / state 27 are reused deliberately: the retail machine is the same device family and
+  state layout as the Phase 17 profile, and only the profile id, admission policy and boot entry
+  differ. `t64_has_si_v27_profile` is widened to accept descriptor 15 as well as 14, and
+  `t64_machine_create` gains the matching descriptor-15 id gate. This avoids a new state version,
+  digest domain and container row that Phase 22 does not need. — **Reversibility:** costly — the
+  widened predicate is shared by digest, state and RDP paths; it is pinned by tests.
 - The profile reuses the existing NTSC / US / 4 MiB cartridge shape and the current
   `hle-pif+open-ipl3` device family. Its boot route text is `hle-pif+rom-ipl3` and its boot
   status text is `retail-first-instruction-local`, so the descriptor itself records that this
   profile runs the ROM's own IPL3 rather than the pinned open IPL3. — **Reversibility:** costly — boot_route/boot_status are part of the profile digest and any saved evidence names them.
 - Admission requires: a recognized byte order (`.z64`, `.n64`, `.v64`, normalized to
-  big-endian as today), a canonical cartridge length in {4, 8, 12, 16, 24, 32, 48, 64} MiB,
-  a US region game code (`N` at offset 0x3B), a recognized CIC/boot variant, and the existing
-  4-byte-alignment and disjoint-storage rules. Every refusal returns the existing
-  `T64_STATUS_INVALID_ROM` with state unchanged. — **Reversibility:** reversible — the accepted
-  set is a predicate in one admission function.
-- CIC/boot variant is classified by the published bootcode checksum over ROM bytes
-  `0x40..0x1000` (6101/6102/6103/6105/6106). The classifier stores only the five published
-  32-bit checksum values and a label; it embeds no IPL3 code, no PIF data and no firmware.
-  The exact checksum algorithm and values are verified against primary documentation during
-  research, not copied from another emulator's implementation. — **Reversibility:** reversible —
-  deleting the table returns the profile to header-only validation.
+  big-endian as today), a canonical cartridge length in {4, 8, 12, 16, 24, 32, 64} MiB,
+  a US retail game code (`game_code[0] == 'N'` at offset 0x3B and destination `game_code[3] == 'E'`
+  at offset 0x3E), a recognized CIC/boot variant, and the existing 4-byte-alignment and
+  disjoint-storage rules. Every refusal returns the existing `T64_STATUS_INVALID_ROM` with state
+  unchanged. — **Reversibility:** reversible — the accepted set is a predicate in one admission function.
+- CIC/boot variant is classified by the published IEEE CRC-32 (reflected, polynomial
+  `0xEDB88320`, initial and final `~0`) over ROM bytes `0x40..0x1000` (0xFC0 bytes). The
+  classifier stores only the five published 32-bit values (`0x6170A4A1` 6101, `0x90BB6CB5`
+  6102, `0x0B050EE0` 6103, `0x98BC2C86` 6105, `0xACC8580A` 6106) and a label; it embeds no
+  IPL3 code, no PIF data and no firmware. Sources are recorded in `22-RESEARCH.md` (n64brew
+  CIC-NUS / ROM Header, n64dev n64crc). — **Reversibility:** reversible — deleting the table
+  returns the profile to header-only validation.
 - Unknown CIC, non-US region, non-canonical length and truncation are refused rather than
   admitted with a warning. Refusal is the correct default for a local-only profile whose only
   claim is the first instruction. — **Reversibility:** reversible — a later phase can widen the
@@ -49,18 +56,20 @@ PIF/IPL/firmware, and it does not commit any retail ROM, private path, hash or r
   release artifact in this phase; the only consumer is a new local probe tool. — **Reversibility:** reversible — documentation and packaging are separate later changes.
 
 ### HLE PIF boot and first instruction
-- The HLE boot performs what IPL1/IPL2 do before IPL3: copy ROM bytes `0x40..0x1000` into
-  RDRAM at physical `0x400`, write the documented PIF boot-info block into RSP DMEM `0x40`,
-  seed the IPL3 entry registers, and set PC to `0x80000400`. The first executed instruction is
-  therefore the ROM's own IPL3 first instruction, not a pinned open-IPL3 stub. — **Reversibility:** costly — this entry contract is the profile's meaning and any saved first-instruction record is bound to it.
-- The boot-info block, entry register values (including the CIC/boot-variant seed) and the
-  reset-type/TV-type fields come from primary documentation of the PIF→IPL3 interface. Where
-  documentation is silent, the plan records the chosen value and its source rather than
-  inventing a hardware claim. — **Reversibility:** costly — seeded register values change guest behavior.
+- The HLE boot performs what IPL1/IPL2 do before IPL3: copy ROM bytes `0x40..0x1000` into RSP
+  DMEM at offset `0x40` and set PC to `0xA4000040`, which is how the VR4300 fetches the ROM's
+  own IPL3 from DMEM. `0x80000400` is the ROM header Boot Address at offset `0x08` (the game
+  entry IPL3 later jumps to), not the IPL3 entry; it is recorded but not followed. — **Reversibility:** costly — this entry contract is the profile's meaning and any saved first-instruction record is bound to it.
+- No boot-info block is written into DMEM `0x40`: that address holds the first IPL3 instruction.
+  The documented pre-IPL3 data lives in PIF-RAM `0x24..0x27` (`0xBFC007E4`), which the retail
+  profile does not model in this phase. Entry registers (s3..s7 and CP0 state) reuse the
+  existing prepared VR4300 seed; where the Nintendo register contract is not primary-sourced,
+  the plan records the chosen values and their source as software inputs. — **Reversibility:** costly — seeded register values change guest behavior.
 - The first instruction is recorded from the existing observer trace: the first
   `T64_TRACE_KIND_CPU_ENTRY` record supplies the entry PC and the first
   `T64_TRACE_KIND_CPU_RETIREMENT` record supplies `(pc << 32) | opcode` and the retirement tick.
-  No new trace kind, status code or public API member is added for this. — **Reversibility:** reversible — the observer surface already exists and is observer-only.
+  No new trace kind, status code or public API member is added for this. The first retirement is
+  at tick 1, not tick 0. — **Reversibility:** reversible — the observer surface already exists and is observer-only.
 - The bounded run advances in small steps and stops at the first retirement, with a hard guest
   bound of 1,000,000 ticks and a wall-clock supervisor. A run that reaches the bound without a
   retirement is recorded as stalled, not as a pass. — **Reversibility:** reversible — the bound is a constant.
@@ -85,13 +94,14 @@ PIF/IPL/firmware, and it does not commit any retail ROM, private path, hash or r
 
 ### Synthetic fixtures and tests
 - An authored synthetic `.z64` fixture exercises the whole path without retail content: a valid
-  header, a canonical length, and an authored 0xFC0-byte IPL3 stub at `0x40` that performs a
-  known short instruction sequence from `0x80000400` and reads the DMEM boot-info block. Its
-  expected entry PC, first PC, first opcode and tick come from the authored stub, not from a run.
-  — **Reversibility:** reversible — the fixture is authored test data.
-- Because the production CIC table must stay free of synthetic entries, tests use a
-  `T64_CORE_TESTING`-gated table-injection seam: the classifier accepts a caller-supplied table
-  in test builds and the committed production table only in release builds. — **Reversibility:** reversible — a test-only seam.
+  header (Boot Address `0x80000400` recorded but not followed), a canonical length, and an
+  authored 0xFC0-byte IPL3 stub at `0x40` that performs a known short instruction sequence from
+  DMEM `0xA4000040`. Its expected entry PC, first PC, first opcode and tick come from the
+  authored stub, not from a run. — **Reversibility:** reversible — the fixture is authored test data.
+- Because the production CIC table must stay free of synthetic entries, the classifier is an
+  internal function that takes a caller-supplied table; the public admission path passes only the
+  five production values, and white-box tests pass an authored one-entry table. No
+  `T64_CORE_TESTING` macro is introduced. — **Reversibility:** reversible — a test-only seam.
 - Negative controls cover: wrong magic, non-canonical length, truncation to a non-canonical
   length, PAL region game code, unknown CIC, odd byte length, oversized image and overlapping
   storage. Each asserts `T64_STATUS_INVALID_ROM` and unchanged machine state. — **Reversibility:** reversible — tests.
@@ -100,16 +110,17 @@ PIF/IPL/firmware, and it does not commit any retail ROM, private path, hash or r
   — **Reversibility:** reversible — build output.
 
 ### Decided autonomously
-- [Profile identity] Q: 'Reuse the skeleton profile or add a registered retail id?' → Selected: 'Add `ntsc-cart-4m-retail-local-v1` with new descriptor/model/state versions.' — Additive, and removing an unreleased id is local.
-- [Accepted set] Q: 'Which cartridge lengths and regions are admitted?' → Selected: 'Canonical {4,8,12,16,24,32,48,64} MiB and US region only.' — The predicate is one function and can widen under a new id.
-- [CIC policy] Q: 'Classify CIC or skip it?' → Selected: 'Classify with published checksum constants; refuse unknown.' — The table is five constants and can be deleted.
-- [Entry point] Q: 'Enter at 0xA4000040 like the pinned warm entry, or at 0x80000400?' → Selected: '0x80000400 with an HLE PIF copy into RDRAM.' — Required by BOOT-10/11 (the ROM's own IPL3 as on hardware).
+- [Profile identity] Q: 'Reuse the skeleton profile or add a registered retail id?' → Selected: 'Add `ntsc-cart-4m-retail-local-v1` with descriptor 15 on the existing model 22 / state 27 tuple.' — Additive; no new state version or digest domain.
+- [Accepted set] Q: 'Which cartridge lengths and regions are admitted?' → Selected: 'Canonical {4,8,12,16,24,32,64} MiB, category `N` and destination `E`.' — The predicate is one function and can widen under a new id.
+- [CIC policy] Q: 'Classify CIC or skip it?' → Selected: 'Classify with the published IEEE CRC-32 table; refuse unknown.' — Five constants in one table.
+- [Entry point] Q: 'Where does IPL3 start?' → Selected: 'DMEM offset 0x40, CPU 0xA4000040; 0x80000400 is the header Boot Address.' — Matches primary documentation and the repo's existing open-IPL3 entry.
+- [Boot info] Q: 'Seed a DMEM boot-info block?' → Selected: 'No; DMEM 0x40 holds IPL3. Reuse the prepared VR4300 register seed.' — Writing there would overwrite the first instruction.
 - [First-instruction source] Q: 'New API or existing trace?' → Selected: 'Existing CPU_ENTRY + CPU_RETIREMENT trace records.' — Observer-only, no ABI change.
 - [Run bound] Q: 'Tick bound?' → Selected: '1,000,000 guest ticks with a wall-clock supervisor.' — A constant.
 - [Probe input] Q: 'Path argument or fd/stdin?' → Selected: 'fd/stdin, no path in output.' — The runner already avoids paths for the same privacy reason.
 - [Receipt location] Q: 'Tracked evidence file or ignored local file?' → Selected: 'Ignored `.planning/local/retail/`.' — PRIV-01.
 - [Fixture] Q: 'Reuse an existing fixture or author a retail-shaped one?' → Selected: 'Author a synthetic retail-shaped `.z64` with an authored IPL3 stub.' — Keeps retail content out of tests.
-- [Test seam] Q: 'Craft bytes to match a real checksum or inject a test table?' → Selected: '`T64_CORE_TESTING` table injection.' — Avoids embedding real checksum targets in test data.
+- [Test seam] Q: 'Craft bytes to match a real checksum or inject a test table?' → Selected: 'Internal classifier with a caller-supplied table.' — Avoids embedding real checksum targets in test data.
 - [Docs] Q: 'Document the profile publicly now?' → Selected: 'No; Phase 23/24 own any published wording.' — Documentation is a later reversible change.
 
 ### Claude's Discretion
@@ -130,7 +141,9 @@ PIF/IPL/firmware, and it does not commit any retail ROM, private path, hash or r
   and `prepare_openipl3_vr4300_entry` (the two existing "prepared entry" models),
   `prepare_vr4300_software_seed`, the profile predicates and `t64_profile_lookup`.
 - `core/t64_machine.c` descriptors: latest is descriptor 14 / model 22 / state 27 (Phase 17);
-  the retail profile follows as 15 / 23 / 28.
+  the retail profile adds descriptor 15 on the same 22/27 tuple, and `t64_has_si_v27_profile`
+  (plus the descriptor-version lists in `profile_fields_are_valid` / `write_profile` and the
+  `t64_machine_create` gate) is widened for it.
 - `core/include/tendies64/t64_machine.h`: `t64_trace_record {tick, device, kind, value}`,
   `T64_TRACE_KIND_CPU_ENTRY`, `T64_TRACE_KIND_CPU_RETIREMENT`, `t64_machine_trace_drain`,
   `t64_machine_rom_header`, `t64_machine_rom_size`, `t64_machine_profile`.
@@ -162,7 +175,7 @@ PIF/IPL/firmware, and it does not commit any retail ROM, private path, hash or r
 ## Specific Ideas
 
 - The first-instruction record should be provable from authored data: the synthetic stub's first
-  instruction is a known word at `0x80000400`, and the test asserts the exact `(pc, opcode, tick)`
+  instruction is a known word at `0xA4000040`, and the test asserts the exact `(pc, opcode, tick)`
   triple rather than "some instruction retired".
 - The probe output should be one line of JSON so a shell check can `grep` a single field without
   a parser, and so Phase 23 can append a frame field without changing the shape.

@@ -125,6 +125,22 @@ the production table clean.
 [auto] [Test seam] — Q: "Craft bytes to match a real checksum or inject a test table?" → Selected: "`T64_CORE_TESTING` table injection." (reversible technical — test-only seam)
 [auto] [Docs] — Q: "Document the profile publicly now?" → Selected: "No; Phase 23/24 own any published wording." (reversible technical — documentation is a later change)
 
+## Post-Research Corrections (2026-12-10)
+
+`22-RESEARCH.md` contradicted four pre-planning assumptions with primary documentation. The
+orchestrator corrected `22-CONTEXT.md` before planning; no user decision was overridden.
+
+| Assumption in this log | Correction | Source |
+|------------------------|------------|--------|
+| IPL3 enters at RDRAM `0x400` / PC `0x80000400` | IPL3 is loaded to RSP DMEM `0x40` and entered at `0xA4000040`; `0x80000400` is the header Boot Address at `0x08` | n64brew Initial Program Load / ROM Header; `docs/spec/boot-limits.md` |
+| A PIF boot-info block is written at DMEM `0x40` | No such block exists pre-IPL3; DMEM `0x40` holds the first instruction | n64brew PIF-NUS / Initial Program Load |
+| US region is `N` at `0x3B` | `0x3B` is the category (`N` = Game Pak); destination `E` at `0x3E` is North America | n64brew ROM Header |
+| New model 23 / state 28 tuple | Reuse model 22 / state 27 with descriptor 15; the machine and state layout are identical to Phase 17, and a new state version would need a digest domain and container row Phase 22 does not need | `22-RESEARCH.md` F1-F5, open question 4 |
+
+Also corrected: 48 MiB is not a documented canonical cartridge size and was dropped; the CIC
+algorithm is IEEE CRC-32 (poly `0xEDB88320`, init/final `~0`) over `[0x40,0x1000)`; the first
+retirement is at tick 1.
+
 ## Claude's Discretion
 
 - Exact probe tool name and location, JSON member names, the post-research boot-info word
