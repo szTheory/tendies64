@@ -1,0 +1,75 @@
+# Phase 21 — First prerelease and Deck verification evidence
+
+**Date:** 2026-12-11
+**Release:** https://github.com/szTheory/tendies64/releases/tag/v1.5.0-preview.1
+**Workflow run:** 48689413949 — conclusion `success`
+**Prerelease:** yes (`isPrerelease: true`); no stable release was created.
+
+## Published artifact
+
+- Name: `tendies64-preview-linux-x86_64-v1.5.0-preview.1.tar.gz`
+- Size: 1,889,283 bytes
+- SHA-256: `b547629bd32ce072768a2072833c6c1bdc39ca93273075e1e0dfbc9c949dde10`
+- Tarball-level `SHA256SUMS`: verifies (`OK`)
+- In-artifact `SHA256SUMS`: all six files verify (`LICENSE`, `NOTICE`, `README.md`,
+  `demo.z64`, `run-tendies64.sh`, `t64h_sdl`)
+- Host binary SHA-256: `442918424d780ebb7a68ce2d94a543751e53f8d1e625a25b75e55125c7313dc6`
+- Demo ROM: 7,568 bytes, SHA-256
+  `dfe77f5856aa2069d7f44671770c336e0958d03e7ec2bca31b0ad89383a7d684`
+- Core build id: `t64-build-v1-7e5117fd5dc05d1cc0c1734897727be31ae9874e2c4944b2fe0d431d37dc48b9`
+
+The CI rebuild is not bit-identical to the locally tested Phase 19 artifact
+(`fa42bfb2…`, host `6a4e7137…`, core `1e50dcc9…`); the build paths differ. The demo ROM digest
+matches exactly. The release notes state both identities and make no bit-identical claim.
+
+## Steam Deck steps
+
+1. Download the tarball and `SHA256SUMS` from the release.
+2. In the download directory: `sha256sum -c SHA256SUMS`.
+3. `mkdir -p ~/Applications`
+4. `tar -xzf tendies64-preview-linux-x86_64-v1.5.0-preview.1.tar.gz -C ~/Applications`
+5. `cd ~/Applications/tendies64-preview && sha256sum -c SHA256SUMS`
+6. `./run-tendies64.sh`
+7. To play from Game Mode, add `run-tendies64.sh` as a non-Steam game.
+
+The full document is `docs/install/steam-deck.md`.
+
+## ES-DE command
+
+Place the bundled `demo.z64` under `%ROMPATH%/tendies64`, add a distinct `tendies64` system to
+`~/ES-DE/custom_systems/es_systems.xml` (the exact XML is in `docs/install/steam-deck.md`), and
+use:
+
+```text
+~/Applications/tendies64-preview/t64h_sdl --rom %ROM%
+```
+
+The extracted artifact must remain at `~/Applications/tendies64-preview` for the command to
+resolve. ES-DE is documented only for the bundled demo.
+
+## Expected visual
+
+A 128x96 navy `#203060` panel with a 16x16 orange `#f0c020` square starting at (56,40). D-pad
+or left stick moves the square two pixels; B resets it; A plays one square-wave tone and
+increments the press count; Start saves and exits.
+
+## Owner-attested Deck result
+
+**Result:** pending owner confirmation.
+
+Record here when the owner has run the release on the Steam Deck:
+
+- Did the demo launch? (yes/no)
+- Was the navy panel and orange square visible? (yes/no)
+- Did input move the square? (yes/no)
+- Did the ES-DE command launch the demo? (yes/no)
+- Notes or screenshots:
+
+REL-04 is completed only when the owner confirms this result; until then it remains pending
+owner confirmation. The release itself is published and independently verified above.
+
+## Limits
+
+Developer preview only: one authored demo ROM, no commercial games, no general ROM admission,
+no saves or real-game audio/video, and no compatibility, accuracy, hardware, performance or
+broad-support statement.
