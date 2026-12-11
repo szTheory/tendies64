@@ -283,6 +283,21 @@ typedef enum {
   T64_RETAIL_ROM_OK = 2
 } t64_retail_rom_class;
 
+/* Why a retail image was refused: exactly one of order, length, region or cic;
+ * an admitted image reports none. Internal only; the public admission path
+ * still returns T64_STATUS_INVALID_ROM for every refusal. */
+typedef enum {
+  T64_RETAIL_REFUSAL_NONE = 0,
+  T64_RETAIL_REFUSAL_ORDER = 1,
+  T64_RETAIL_REFUSAL_LENGTH = 2,
+  T64_RETAIL_REFUSAL_REGION = 3,
+  T64_RETAIL_REFUSAL_CIC = 4
+} t64_retail_refusal;
+
+/* The stable lowercase refusal labels: none, order, length, region, cic; an
+ * unknown value reports order so a caller cannot mistake it for admission. */
+const char *t64_retail_refusal_label(t64_retail_refusal refusal);
+
 typedef struct {
   const char *cic_label;
   const char *region_label;
@@ -2429,9 +2444,11 @@ const t64_cic_entry *t64_rom_cic_production_table(size_t *count_out);
  * table. */
 t64_retail_rom_class t64_rom_retail_classify_with_table(
     const uint8_t *bytes, size_t length, const t64_cic_entry *table,
-    size_t table_count, t64_retail_metadata *metadata_out);
+    size_t table_count, t64_retail_metadata *metadata_out,
+    t64_retail_refusal *refusal_out);
 t64_retail_rom_class t64_rom_retail_classify(
-    const uint8_t *bytes, size_t length, t64_retail_metadata *metadata_out);
+    const uint8_t *bytes, size_t length, t64_retail_metadata *metadata_out,
+    t64_retail_refusal *refusal_out);
 /* The admission transaction with an explicit CIC table. The public
  * t64_machine_admit_rom always passes the production table; this seam exists
  * so white-box tests can admit an authored fixture without a synthetic entry

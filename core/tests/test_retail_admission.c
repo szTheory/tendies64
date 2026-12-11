@@ -199,45 +199,45 @@ static void case_classifier(void) {
 
   (void)memset(&metadata, 0xa5, sizeof metadata);
   T64_CHECK_INT(t64_rom_retail_classify_with_table(
-                    image, IMAGE_BYTES, authored, 1u, &metadata),
+                    image, IMAGE_BYTES, authored, 1u, &metadata, NULL),
                 T64_RETAIL_ROM_OK);
   T64_CHECK_STR(metadata.cic_label, "authored");
   T64_CHECK_STR(metadata.region_label, "US");
 
   (void)memset(&metadata, 0xa5, sizeof metadata);
   T64_CHECK_INT(t64_rom_retail_classify_with_table(
-                    image, IMAGE_BYTES, unknown, 1u, &metadata),
+                    image, IMAGE_BYTES, unknown, 1u, &metadata, NULL),
                 T64_RETAIL_ROM_UNKNOWN_CIC);
   T64_CHECK(metadata.cic_label == NULL);
   T64_CHECK_STR(metadata.region_label, "US");
 
   /* The production table never holds the authored value. */
-  T64_CHECK_INT(t64_rom_retail_classify(image, IMAGE_BYTES, &metadata),
+  T64_CHECK_INT(t64_rom_retail_classify(image, IMAGE_BYTES, &metadata, NULL),
                 T64_RETAIL_ROM_UNKNOWN_CIC);
 
   /* A NULL or empty table is not a classifier input. */
   T64_CHECK_INT(t64_rom_retail_classify_with_table(
-                    image, IMAGE_BYTES, NULL, 1u, NULL),
+                    image, IMAGE_BYTES, NULL, 1u, NULL, NULL),
                 T64_RETAIL_ROM_MALFORMED);
   T64_CHECK_INT(t64_rom_retail_classify_with_table(
-                    image, IMAGE_BYTES, authored, 0u, NULL),
+                    image, IMAGE_BYTES, authored, 0u, NULL, NULL),
                 T64_RETAIL_ROM_MALFORMED);
 
   /* Non-canonical lengths. */
   T64_CHECK_INT(
       t64_rom_retail_classify_with_table(image, IMAGE_BYTES - 4u, authored, 1u,
-                                         NULL),
+                                         NULL, NULL),
       T64_RETAIL_ROM_MALFORMED);
   T64_CHECK_INT(
       t64_rom_retail_classify_with_table(image, IMAGE_BYTES + 4u, authored, 1u,
-                                         NULL),
+                                         NULL, NULL),
       T64_RETAIL_ROM_MALFORMED);
 
   /* Unrecognized byte order. */
   image[0] = 0x00u;
   T64_CHECK_INT(
       t64_rom_retail_classify_with_table(image, IMAGE_BYTES, authored, 1u,
-                                         NULL),
+                                         NULL, NULL),
       T64_RETAIL_ROM_MALFORMED);
   fill_canonical_image(image, IMAGE_BYTES);
 
@@ -245,7 +245,7 @@ static void case_classifier(void) {
   image[0x3eu] = (uint8_t)'P';
   T64_CHECK_INT(
       t64_rom_retail_classify_with_table(image, IMAGE_BYTES, authored, 1u,
-                                         NULL),
+                                         NULL, NULL),
       T64_RETAIL_ROM_MALFORMED);
   fill_canonical_image(image, IMAGE_BYTES);
 
@@ -253,7 +253,7 @@ static void case_classifier(void) {
   image[0x3eu] = (uint8_t)'J';
   T64_CHECK_INT(
       t64_rom_retail_classify_with_table(image, IMAGE_BYTES, authored, 1u,
-                                         NULL),
+                                         NULL, NULL),
       T64_RETAIL_ROM_MALFORMED);
   fill_canonical_image(image, IMAGE_BYTES);
 
@@ -261,7 +261,7 @@ static void case_classifier(void) {
   image[0x3bu] = (uint8_t)'X';
   T64_CHECK_INT(
       t64_rom_retail_classify_with_table(image, IMAGE_BYTES, authored, 1u,
-                                         NULL),
+                                         NULL, NULL),
       T64_RETAIL_ROM_MALFORMED);
   free(image);
 }

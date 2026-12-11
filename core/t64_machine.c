@@ -3682,7 +3682,7 @@ t64_status t64_internal_admit_rom_with_cic_table(
       return status;
     }
     if (t64_rom_retail_classify_with_table(bytes, length, table, table_count,
-                                           NULL) != T64_RETAIL_ROM_OK) {
+                                           NULL, NULL) != T64_RETAIL_ROM_OK) {
       return T64_STATUS_INVALID_ROM;
     }
   }

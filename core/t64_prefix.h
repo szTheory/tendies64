@@ -168,6 +168,7 @@
 #define t64_rdram_read t64i_rdram_read
 #define t64_rdram_write t64i_rdram_write
 #define t64_retail_length_is_canonical t64i_retail_length_is_canonical
+#define t64_retail_refusal_label t64i_retail_refusal_label
 #define t64_rom_candidate_discard t64i_rom_candidate_discard
 #define t64_rom_candidate_prepare t64i_rom_candidate_prepare
 #define t64_rom_cic_production_table t64i_rom_cic_production_table

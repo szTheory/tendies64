@@ -204,20 +204,51 @@ static uint32_t canonical_window_crc(const uint8_t *bytes,
   return ~crc;
 }
 
+const char *t64_retail_refusal_label(t64_retail_refusal refusal) {
+  switch (refusal) {
+    case T64_RETAIL_REFUSAL_NONE:
+      return "none";
+    case T64_RETAIL_REFUSAL_ORDER:
+      return "order";
+    case T64_RETAIL_REFUSAL_LENGTH:
+      return "length";
+    case T64_RETAIL_REFUSAL_REGION:
+      return "region";
+    case T64_RETAIL_REFUSAL_CIC:
+      return "cic";
+    default:
+      return "order";
+  }
+}
+
 t64_retail_rom_class t64_rom_retail_classify_with_table(
     const uint8_t *bytes, size_t length, const t64_cic_entry *table,
-    size_t table_count, t64_retail_metadata *metadata_out) {
+    size_t table_count, t64_retail_metadata *metadata_out,
+    t64_retail_refusal *refusal_out) {
   t64_rom_order order;
   uint32_t crc;
   size_t index;
 
+  if (refusal_out != NULL) {
+    *refusal_out = T64_RETAIL_REFUSAL_NONE;
+  }
   if (metadata_out != NULL) {
     metadata_out->cic_label = NULL;
     metadata_out->region_label = NULL;
   }
-  if (bytes == NULL || table == NULL || table_count == 0u ||
-      !t64_retail_length_is_canonical(length) ||
-      !detect_order(bytes, &order)) {
+  if (bytes == NULL || table == NULL || table_count == 0u) {
+    return T64_RETAIL_ROM_MALFORMED;
+  }
+  if (!t64_retail_length_is_canonical(length)) {
+    if (refusal_out != NULL) {
+      *refusal_out = T64_RETAIL_REFUSAL_LENGTH;
+    }
+    return T64_RETAIL_ROM_MALFORMED;
+  }
+  if (!detect_order(bytes, &order)) {
+    if (refusal_out != NULL) {
+      *refusal_out = T64_RETAIL_REFUSAL_ORDER;
+    }
     return T64_RETAIL_ROM_MALFORMED;
   }
   /* Offset 0x3B is the cartridge category ('N' = Game Pak) and 0x3E is the
@@ -225,6 +256,9 @@ t64_retail_rom_class t64_rom_retail_classify_with_table(
    * PAL and Japanese Game Paks. */
   if (canonical_byte(bytes, 0x3bu, order) != (uint8_t)'N' ||
       canonical_byte(bytes, 0x3eu, order) != (uint8_t)'E') {
+    if (refusal_out != NULL) {
+      *refusal_out = T64_RETAIL_REFUSAL_REGION;
+    }
     return T64_RETAIL_ROM_MALFORMED;
   }
   if (metadata_out != NULL) {
@@ -239,16 +273,20 @@ t64_retail_rom_class t64_rom_retail_classify_with_table(
       return T64_RETAIL_ROM_OK;
     }
   }
+  if (refusal_out != NULL) {
+    *refusal_out = T64_RETAIL_REFUSAL_CIC;
+  }
   return T64_RETAIL_ROM_UNKNOWN_CIC;
 }
 
 t64_retail_rom_class t64_rom_retail_classify(
-    const uint8_t *bytes, size_t length, t64_retail_metadata *metadata_out) {
+    const uint8_t *bytes, size_t length, t64_retail_metadata *metadata_out,
+    t64_retail_refusal *refusal_out) {
   size_t count = 0u;
   const t64_cic_entry *table = t64_rom_cic_production_table(&count);
 
   return t64_rom_retail_classify_with_table(bytes, length, table, count,
-                                            metadata_out);
+                                            metadata_out, refusal_out);
 }
 
 

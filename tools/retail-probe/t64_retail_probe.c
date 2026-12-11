@@ -201,6 +201,7 @@ int main(int argc, char **argv) {
   bool oversize = false;
   t64_retail_metadata metadata;
   t64_retail_rom_class classification;
+  t64_retail_refusal refusal = T64_RETAIL_REFUSAL_NONE;
   t64_retail_run_outcome run;
   probe_trace trace;
   t64_retail_stop stop = T64_RETAIL_STOP_NONE;
@@ -240,7 +241,7 @@ int main(int argc, char **argv) {
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
 
-  classification = t64_rom_retail_classify(bytes, length, &metadata);
+  classification = t64_rom_retail_classify(bytes, length, &metadata, &refusal);
   if (classification != T64_RETAIL_ROM_OK) {
     exit_code = emit_line("invalid_rom", metadata.cic_label,
                           metadata.region_label, &run) == 0
