@@ -19,7 +19,7 @@ created: "2026-12-10"
 |----------|-------|
 | **Framework** | CTest 3.25+ / CMake; plain C executables with `t64_test.h` |
 | **Config file** | `CMakePresets.json` (gate preset) and `core/CMakeLists.txt` registrations |
-| **Quick run command** | `ctest --preset gate -R '^(unit\.core\.retail|unit\.tool\.retail)'` |
+| **Quick run command** | `ctest --preset gate -R '^(unit\.core\.retail|unit\.tool\.retail|harness\.retail)'` |
 | **Full suite command** | `scripts/gate.sh` (or `cmake --workflow --preset gate`) |
 | **Estimated runtime** | ~60–120 seconds for the focused retail regex; full gate minutes |
 
@@ -27,7 +27,7 @@ created: "2026-12-10"
 
 ## Sampling Rate
 
-- **After every task commit:** Run `ctest --preset gate -R '^(unit\.core\.retail|unit\.tool\.retail)'` plus `sh -n` on any new shell script.
+- **After every task commit:** Run `ctest --preset gate -R '^(unit\.core\.retail|unit\.tool\.retail|harness\.retail)'` plus `sh -n` on any new shell script.
 - **After every plan wave:** Run `ctest --preset gate` plus `sh scripts/pii-scan.sh --tree` and `sh scripts/rights-scan.sh`.
 - **Before `/gsd-verify-work`:** `scripts/gate.sh` must be green, including `repo.si-membership-sites` and `test-inventory`.
 - **Max feedback latency:** ~120 seconds for the focused lane.
@@ -40,11 +40,11 @@ The planner fills this map once plan tasks exist. The required coverage is:
 
 | Behavior | Requirement | Test Type | Automated Command | File Exists |
 |----------|-------------|-----------|-------------------|-------------|
-| CRC-32 known-answer vector and classifier table lookup | BOOT-10 | unit | `ctest --preset gate -R '^unit\.core\.retail\.(crc\|cic)'` | ❌ Wave 0 |
-| Retail predicate: canonical length, category `N` + destination `E`, unknown CIC, truncation, oversize, odd length, overlapping storage → `INVALID_ROM`, state and allocator counts unchanged | BOOT-10 | unit | `ctest --preset gate -R '^unit\.core\.retail\.admission'` | ❌ Wave 0 |
+| CRC-32 known-answer vector and classifier table lookup (folded into the admission suite) | BOOT-10 | unit | `ctest --preset gate -R '^unit\.core\.retail-admission$'` | ❌ Wave 0 |
+| Retail predicate: canonical length, category `N` + destination `E`, unknown CIC, truncation, oversize, odd length, overlapping storage → `INVALID_ROM`, state and allocator counts unchanged | BOOT-10 | unit | `ctest --preset gate -R '^unit\.core\.retail-admission$'` | ❌ Wave 0 |
 | Public path refuses the synthetic fixture (unknown CIC in the production table) | BOOT-10 | unit | same | ❌ Wave 0 |
-| Descriptor 15 / model 22 / state 27 lookup, canonical hash pin, create gating, widened `t64_has_si_v27_profile`, old profile hashes unchanged | BOOT-10 | unit | `ctest --preset gate -R '^unit\.core\.retail\.profile'` | ❌ Wave 0 |
-| Synthetic fixture: entry `0xA4000040`, first `pc == 0xA4000040`, authored first opcode, first tick == 1, DMEM copy | BOOT-11 | integration | `ctest --preset gate -R '^unit\.core\.retail\.boot'` | ❌ Wave 0 |
+| Descriptor 15 / model 22 / state 27 lookup, canonical hash pin, create gating, widened `t64_has_si_v27_profile`, old profile hashes unchanged | BOOT-10 | unit | `ctest --preset gate -R '^unit\.core\.retail-profile$'` | ❌ Wave 0 |
+| Synthetic fixture: entry `0xA4000040`, first `pc == 0xA4000040`, authored first opcode, first tick == 1, DMEM copy | BOOT-11 | integration | `ctest --preset gate -R '^unit\.core\.retail-boot$'` | ❌ Wave 0 |
 | Bound: no retirement → stalled; exactly one retirement at instruction-count 1 | BOOT-11 | unit/integration | same | ❌ Wave 0 |
 | Probe/script privacy: stdin use, no path/title/digest in receipt, ignored directory, unset-env refusal, restrictive permissions | BOOT-10/11 | harness | `ctest --preset gate -R '^harness\.retail'` | ❌ Wave 0 |
 | Probe size guards: >64 MiB → `admission":"oversize"` and exit 1; 1-byte input refused; empty input exits 2 | BOOT-11 | harness | `ctest --preset gate -R '^harness\.retail\.probe$'` | ❌ Wave 0 |

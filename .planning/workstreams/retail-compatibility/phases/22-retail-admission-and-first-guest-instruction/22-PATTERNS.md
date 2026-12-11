@@ -35,6 +35,11 @@ below are final; the plans implement this tuple.
 | `.gitignore` (modify) | config | — | its current lines | exact (in-file) |
 | `scripts/check-test-inventory.sh` (modify) | gate config | — | `PHASE17_TESTS` block | exact (in-file) |
 | `docs/spec/profile-membership-sites.txt` + `scripts/list-membership-sites.py` (modify) | generated registry | — | `MEMBERSHIP_TOKENS` + regenerated list | exact (in-file) |
+| `core/t64_retail_boot_pins.h` (new) | core constants | — | `core/t64_phase17_boot_pins.h` | exact |
+| `tools/retail-probe/t64_retail_probe_common.h/.c` (new) | tool / shared decode + formatter | transform (trace records → JSON) | `runner/t64_real_result.c` result formatting; `core/t64_trace.c` record access | role-match |
+| `tools/retail-probe/test_retail_probe_format.c` (new) | test / unit | synthetic trace → exact JSON | `core/tests/test_boot_entry.c` trace drain + `t64_test.h` | role-match |
+| `scripts/tests/test_retail_probe.py` (new) | harness / process | stdin → process → JSON | existing `scripts/tests/` Python harness style; `runner/t64_real.c` fd reader | role-match |
+| `scripts/tests/test_retail_check.py` (new) | harness / process | env → script → receipt | `scripts/check-host.sh` + existing `scripts/tests/` harness style | role-match |
 
 **Absent files the research expected:** none of the new files exist yet (verified). One
 *analog* path the prompt expected does not exist: **`tools/digest-sweep/CMakeLists.txt`
