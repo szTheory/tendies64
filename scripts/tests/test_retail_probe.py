@@ -83,6 +83,27 @@ class ProbeContract(unittest.TestCase):
         self.assertIsNone(document["first_tick"])
         self.assertIsNone(document["stop"])
 
+    def test_one_byte_is_refused(self) -> None:
+        completed = run_probe(self.probe, b"\x00")
+        self.assertEqual(completed.returncode, 1)
+        document = self.parse_single_line(completed)
+        self.assertEqual(document["admission"], "invalid_rom")
+        self.assertIs(document["retired"], False)
+        self.assertIs(document["stalled"], False)
+
+    def test_oversize_image_is_refused(self) -> None:
+        # Generated in memory; never committed as a fixture.
+        data = b"\x00" * (64 * 1024 * 1024 + 1)
+        completed = run_probe(self.probe, data)
+        self.assertEqual(completed.returncode, 1)
+        document = self.parse_single_line(completed)
+        self.assertEqual(document["admission"], "oversize")
+        self.assertIs(document["retired"], False)
+        self.assertIs(document["stalled"], False)
+        self.assertIsNone(document["entry_pc"])
+        self.assertIsNone(document["first_pc"])
+        self.assertIsNone(document["stop"])
+
     def test_empty_stdin_is_a_usage_error(self) -> None:
         completed = run_probe(self.probe, b"")
         self.assertEqual(completed.returncode, 2)
