@@ -28,6 +28,16 @@
 #define T64_RETAIL_MILESTONE_LAST_PCS 16u
 #define T64_RETAIL_MILESTONE_BOUND_MAX UINT64_C(100000000)
 
+/* Phase 23 CIC-6102 register seed. These are published CIC-6102 software
+ * inputs recorded on the prepared VR4300 seed, not hardware measurements. A
+ * wrong seed silently fails the IPL3 checksum, so the values are named here
+ * and asserted by the retail entry test. The seed is falsifiable from the
+ * milestone receipt: a stall whose last retirement PCs sit in the checksum
+ * loop, with no retirement at T64_RETAIL_BOOT_PC, means the seed or the boot
+ * sequence is wrong. */
+#define T64_RETAIL_SEED_S6_ENTROPY UINT32_C(0x3f)
+#define T64_RETAIL_SEED_S7_BOOT_INFO_VERSION UINT32_C(1)
+
 /* The retail profile runs the ROM's own IPL3, so no pinned asset, payload or
  * boot-policy digest exists. The three unused digest fields are defined zero. */
 #define T64_RETAIL_ZERO_SHA256_BYTES                                         \

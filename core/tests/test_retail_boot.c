@@ -288,6 +288,19 @@ static bounded_run run_bounded(t64_machine *machine, uint32_t stop_kind,
   return run;
 }
 
+/* The retail entry's CIC-6102 seed is a named software input, asserted on the
+ * machine state the guest actually sees. The seed is falsifiable from the
+ * milestone receipt: if the last retirement PCs sit inside the IPL3 checksum
+ * loop and no retirement reaches T64_RETAIL_BOOT_PC, the seed or the boot
+ * sequence is wrong. */
+static void assert_retail_seed(const t64_machine *machine) {
+  T64_CHECK_INT(machine->boot.seed_s6_entropy, T64_RETAIL_SEED_S6_ENTROPY);
+  T64_CHECK_INT(machine->boot.seed_s7_boot_info_version,
+                T64_RETAIL_SEED_S7_BOOT_INFO_VERSION);
+  T64_CHECK_INT(machine->cpu.gpr[22], T64_RETAIL_SEED_S6_ENTROPY);
+  T64_CHECK_INT(machine->cpu.gpr[23], T64_RETAIL_SEED_S7_BOOT_INFO_VERSION);
+}
+
 /* Admit an authored image through the internal caller-table seam with an
  * explicit canonical IPL3 window CRC, drain the admission trace, and check the
  * entry PC and the DMEM copy. The caller supplies the CRC computed over the
@@ -313,6 +326,7 @@ static bool admit_authored_with_crc(t64_machine *machine, const uint8_t *image,
     T64_CHECK_INT(entry->value, T64_RETAIL_ENTRY_PC);
     T64_CHECK_INT(entry->tick, 0u);
   }
+  assert_retail_seed(machine);
   T64_CHECK_INT(machine->boot.dmem_offset, T64_RETAIL_DMEM_OFFSET);
   /* The normalized candidate is what the guest sees, so compare against the
    * canonical window the caller derives from the authored .z64 image. */
@@ -326,6 +340,36 @@ static bool admit_authored(t64_machine *machine, const uint8_t *image,
   return admit_authored_with_crc(
       machine, image, first_word,
       reference_crc32(image + IPL3_WINDOW_OFFSET, IPL3_WINDOW_BYTES));
+}
+
+/* The public reset re-prepares the same retail entry, so the seed survives a
+ * reset exactly as it was seeded at admission. */
+static void case_reset_seed(void) {
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES);
+  t64_machine *machine;
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_authored_image(image, IMAGE_BYTES, FIRST_OPCODE);
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    if (admit_authored(machine, image, FIRST_OPCODE)) {
+      assert_retail_seed(machine);
+      T64_CHECK_INT(t64_machine_reset(machine), T64_STATUS_OK);
+      assert_retail_seed(machine);
+      T64_CHECK_INT(machine->cpu.pc, T64_RETAIL_ENTRY_PC);
+    }
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
+  free(image);
 }
 
 static void case_entry(void) {
@@ -514,6 +558,7 @@ static void case_bounds(void) {
 
 int main(void) {
   case_entry();
+  case_reset_seed();
   case_file_fixture();
   case_stall();
   case_cross_order();
