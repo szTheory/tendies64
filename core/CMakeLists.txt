@@ -157,7 +157,7 @@ install(EXPORT tendies64Targets NAMESPACE tendies64:: FILE tendies64Targets.cmak
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/tendies64" COMPONENT Development)
 write_basic_package_version_file(
   "${CMAKE_CURRENT_BINARY_DIR}/tendies64ConfigVersion.cmake"
-  VERSION 1.1.0 COMPATIBILITY SameMajorVersion)
+  VERSION 1.2.0 COMPATIBILITY SameMajorVersion)
 configure_package_config_file(tendies64Config.cmake.in
   "${CMAKE_CURRENT_BINARY_DIR}/tendies64Config.cmake"
   INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/tendies64")

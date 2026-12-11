@@ -2079,15 +2079,14 @@ static int case_frames(const args *a) {
  * False when the profile is unknown or the machine could not be created. */
 static bool admit_under(const char *profile_id, const uint8_t *rom, size_t rom_length,
                         ledger *counts, t64_machine **machine_out, t64_status *admit_status) {
-  t64_host_allocator allocator;
+  t64_host_allocator allocator = T64_HOST_ALLOCATOR_INIT(
+      ledger_allocate, ledger_release, counts);
   const t64_profile_descriptor *profile = NULL;
 
   *machine_out = NULL;
   if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK || profile == NULL) {
     return false;
   }
-  allocator =
-      (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release, counts);
   if (t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator, profile),
                          machine_out) != T64_STATUS_OK) {
     *machine_out = NULL;

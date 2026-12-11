@@ -2549,9 +2549,11 @@ static int case_bus(const t64c_args *args) {
                                            &dropped, &saturated),
                    T64_STATUS_OK);
     accepted(&tally,
-             count == 1u && records[0].device == T64_TRACE_DEVICE_PI &&
-                 records[0].kind == T64_TRACE_KIND_PI_REFUSED,
-             "exactly one trace record appeared: the PI refusal");
+             count == 2u && records[0].device == T64_TRACE_DEVICE_PI &&
+                 records[0].kind == T64_TRACE_KIND_PI_REFUSED &&
+                 records[1].device == T64_TRACE_DEVICE_BUS &&
+                 records[1].kind == T64_TRACE_KIND_BUS_DEVICE_REFUSED,
+             "the PI refusal and the additive bus refusal record appeared");
     accepted(&tally,
              t64_machine_content_digest(machine, content_after) == T64_STATUS_OK &&
                  t64_machine_rom_size(machine, &size_after) == T64_STATUS_OK &&

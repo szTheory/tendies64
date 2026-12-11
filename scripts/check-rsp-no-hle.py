@@ -244,7 +244,7 @@ REVIEWED_AI_FUNCTIONS = frozenset(
 # inventory check below.
 REVIEWED_BODY_DIGESTS = {
     "core/t64_bus.c :: decode_region": "eb6e8f1de4ee960ce286704961acb16a8a893bcf63df0fa313989e665378052c",
-    "core/t64_bus.c :: t64_bus_write": "bfdb83e5714b72a80c8ff4eff5af7cb6c9cece1fa3304c1d04ee34050c1282a6",
+    "core/t64_bus.c :: t64_bus_write": "ca71c893a1c04f4c24f955f5eab61d9c4780b7bc3dfdd2c5c7cefd6c65a287dd",
     "core/t64_bus.c :: t64_bus_write_masked": "8765170b0fa71cb6e7ae8daa7ad89e00d90868b139f801a265ec434b4a035df5",
     "core/t64_bus.c :: t64_bus_writeback_cache_line": "00b198913012b79e8ff87fdc40822b2096e7d6f1ba9d9f8033f6e468e0621e80",
     "core/t64_scheduler.c :: event_can_dispatch": "44dbeef3042a917d47eae797b5c005280573cc7adbada6331fdfab923939c711",

@@ -209,21 +209,21 @@ here.
 ## Machine-read block
 
 ```freeze-record
-abi_version: 1.1
-package_version: 1.1.0
-amendments: 1
+abi_version: 1.2
+package_version: 1.2.0
+amendments: 2
 bound_minor: 0
 candidate_amendments: 0
-header_sha256: 2b1f7a0fa6e79b96097e4e46740fa15669537c610220b151144769021a39bbf5
+header_sha256: 7028379f8d60f05aff08119b8f38470620e4406a02601d4130a7dd2cfc9d042a
 public_symbols_sha256: c45ff33c495f8c0935dd2b0362b528c631037483fb6affb42b7d2d908a252d39
-layout_sha256: f5077ac4c7c101a262ebeb72eb9cff0384dbec4454d0672ed8c1398952022b4b
+layout_sha256: 1b60b35c314e233114ba12f77653741dd19d89d9fc050400b9b27dc402febd38
 status_classes_sha256: 570548fc95fb3997a0f750bbe8cfdf443d6eadf4c0e5a38e5fe5d12ee50e6e5e
 public_function_count: 35
 status_count: 39
 stop_reason_count: 8
 layout_structs: 14
 layout_members: 165
-layout_constants: 191
+layout_constants: 192
 padding_holes: 8
 padding_hole: t64_audio_packet_info encoding 76 4
 padding_hole: t64_audio_packet_info frame_count 44 4
@@ -246,3 +246,4 @@ section (an old consumer neither reads nor depends on it) and the row names it.
 | date | golden | change | defect evidence | consumer suite run | new minor |
 |------|--------|--------|-----------------|--------------------|-----------|
 | 2026-12-01 | header.sha256, layout.c | `T64_ABI_VERSION_MINOR` 0 to 1 and package 1.1.0; one new constant `T64_STATE_CONTAINER_FORMAT_V3` ("t64.state-container.v3") beside V1 and V2; header comments extended to state 27 (no function, struct, status, kind or id macro); four additive profile ids registered with the amendment (si-v3, descriptor 14, state 27) | none: additive | `install.abi-1.0-consumer` (a frozen 1.0 header against the 1.1 library) and the installed suite (`install.*`, `installed.*`, `api04.*`) | 1.1 |
+| 2026-12-11 | header.sha256, layout.c | `T64_ABI_VERSION_MINOR` 1 to 2 and package 1.2.0; one new object-like constant `T64_TRACE_KIND_BUS_DEVICE_REFUSED` (7) beside the existing BUS trace kinds; the observer trace can now name a refused MMIO access (no function, struct, status, kind or id macro changed) | none: additive; the refusal record is observer-only and outside the canonical digest | installed suite (`install.*`, `installed.*`, `api04.*`); the consumer `ops-bus` case now expects the PI refusal plus the additive bus record | 1.2 |

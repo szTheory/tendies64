@@ -243,8 +243,8 @@ T64_LAYOUT_PIN(offsetof(t64_save_info, write_generation) == 16u);
 
 /* constants: values of the integer T64_* defines, size of the string ones */
 T64_LAYOUT_PIN((long long)(T64_ABI_VERSION_MAJOR) == 1ll);
-T64_LAYOUT_PIN((long long)(T64_ABI_VERSION_MINOR) == 1ll);
-T64_LAYOUT_PIN((long long)(T64_ABI_VERSION) == 65537ll);
+T64_LAYOUT_PIN((long long)(T64_ABI_VERSION_MINOR) == 2ll);
+T64_LAYOUT_PIN((long long)(T64_ABI_VERSION) == 65538ll);
 T64_LAYOUT_PIN((long long)(T64_DIGEST_SIZE) == 32ll);
 T64_LAYOUT_PIN((long long)(T64_ROM_HEADER_SIZE) == 64ll);
 T64_LAYOUT_PIN((long long)(T64_PROFILE_TEXT_CAPACITY) == 64ll);
@@ -274,6 +274,7 @@ T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_BUS_READ8) == 1ll);
 T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_BUS_WRITE8) == 2ll);
 T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_BUS_READ32) == 3ll);
 T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_BUS_WRITE32) == 4ll);
+T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_BUS_DEVICE_REFUSED) == 7ll);
 T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_MI_PENDING) == 1ll);
 T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_MI_MASK) == 2ll);
 T64_LAYOUT_PIN((long long)(T64_TRACE_KIND_PI_ISSUE) == 1ll);

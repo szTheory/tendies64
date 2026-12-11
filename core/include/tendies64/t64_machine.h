@@ -41,7 +41,7 @@
  * it compiled against and the library it linked agree.
  */
 #define T64_ABI_VERSION_MAJOR UINT32_C(1)
-#define T64_ABI_VERSION_MINOR UINT32_C(1)
+#define T64_ABI_VERSION_MINOR UINT32_C(2)
 #define T64_ABI_VERSION                                                        \
   ((T64_ABI_VERSION_MAJOR << 16) | T64_ABI_VERSION_MINOR)
 

@@ -1303,8 +1303,13 @@ static void carve_write(carve_fixture *f, uint32_t address, uint32_t width,
   T64_CHECK_INT(unexpected, 0);
   T64_CHECK(memcmp(&f->seen_before, &f->seen_after, sizeof f->seen_before) ==
             0);
-  if (tracing && latch_count != 0u) {
-    /* A device refusal writes exactly one refusal record. */
+  if (tracing && expected == T64_STATUS_BUS_DEVICE_REFUSED) {
+    /* A device refusal writes the device's own refusal record plus the
+     * additive bus refusal record; a no-latch refusal writes only the bus
+     * record. */
+    T64_CHECK_INT(machine->trace_count - trace_before,
+                  latch_count != 0u ? 2u : 1u);
+  } else if (tracing && latch_count != 0u) {
     T64_CHECK_INT(machine->trace_count - trace_before, 1);
   } else {
     T64_CHECK_INT(machine->trace_count, trace_before);
@@ -1407,8 +1412,12 @@ static void carve_plain_refusals(void) {
       if (!carve_begin(&f, tracing != 0u)) return;
       carve_write(&f, probes[index].address, probes[index].width,
                   UINT32_C(0xdeadbeef), probes[index].expected, NULL, 0u,
-                  false, &changed);
-      T64_CHECK_INT(changed, 0);
+                  tracing != 0u, &changed);
+      if (probes[index].expected == T64_STATUS_BUS_DEVICE_REFUSED && tracing != 0u) {
+        T64_CHECK(changed > 0u);
+      } else {
+        T64_CHECK_INT(changed, 0);
+      }
       T64_CHECK(memcmp(f.digest_before, f.digest_after,
                        sizeof f.digest_before) == 0);
       carve_end(&f);

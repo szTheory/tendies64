@@ -666,7 +666,7 @@ static void test_mi_tick_digest_refusal_and_reset(void) {
                                         (uint32_t)sizeof(t64_trace_record), 8u, &record_count,
                                         &dropped, &saturated),
                 T64_STATUS_OK);
-  T64_CHECK_INT(record_count, 0u);
+  T64_CHECK_INT(record_count, 2u);
 
   /* Successful replacement resets all newly canonical per-instance fields. */
   fill_authored_image(replacement, sizeof replacement, 9u);

@@ -272,10 +272,10 @@ int main(int argc, char **argv) {
   }
 
   info = (t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator, profile);
-  info.abi_version = UINT32_C(0x00010002);
+  info.abi_version = (uint32_t)T64_COMPAT_LIBRARY_VERSION + 1u;
   status = t64_machine_create(&info, &machine);
   compat_check(status == T64_STATUS_ABI_MISMATCH && machine == NULL,
-               "create requesting ABI 1.2 is refused with ABI_MISMATCH");
+               "create requesting the next ABI minor is refused with ABI_MISMATCH");
   if (machine != NULL) {
     t64_machine_destroy(machine);
     machine = NULL;
