@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import stat
 import subprocess
@@ -57,6 +58,41 @@ DEVICE_REFUSED_LINE = (
     '"guest_bound":4096}\n'
 )
 REFUSAL_MEMBERS = ("address", "width", "region", "status")
+
+# A success milestone that carries first-frame metadata only: the members are
+# numbers, and there is no pixel byte anywhere in the receipt.
+FRAME_SUCCESS_LINE = (
+    '{"mode":"milestone","profile":"ntsc-cart-4m-retail-local-v1",'
+    '"admission":"ok","cic":"6102","region":"US","reason":"none",'
+    '"milestone":"first_frame","ipl3_complete":true,"boot_tick":1,'
+    '"boot_pc":2147484672,"entry_pc":2751463488,"retired":true,'
+    '"retirement_count":1,"last_pcs":[2147484672],"frames":3,'
+    '"first_frame_tick":2,"first_frame_width":320,"first_frame_height":240,'
+    '"first_frame_stride":1280,"first_frame_format":2,'
+    '"first_frame_encoding":1,"first_frame_sequence":0,"stop":"bound",'
+    '"guest_bound":20000000}\n'
+)
+FRAME_MEMBERS = (
+    "frames",
+    "first_frame_tick",
+    "first_frame_width",
+    "first_frame_height",
+    "first_frame_stride",
+    "first_frame_format",
+    "first_frame_encoding",
+    "first_frame_sequence",
+)
+# Any receipt key that could carry raw pixels is forbidden (T-23-17).
+PIXEL_PAYLOAD_KEYS = (
+    "pixels",
+    "pixel_data",
+    "frame_pixels",
+    "rgb",
+    "base64",
+    "payload",
+    "image_data",
+)
+HASH_LIKE = re.compile(r"[0-9a-fA-F]{64}")
 
 
 def run_wrapper(script: pathlib.Path, root: pathlib.Path, rom: str | None,
@@ -119,6 +155,13 @@ class MilestoneContract(unittest.TestCase):
                          f"the {label} must not carry a game code")
         for forbidden in ("title", "digest", "sha256"):
             self.assertNotIn(forbidden, text)
+        self.assertIsNone(
+            HASH_LIKE.search(text),
+            f"the {label} must not carry a hash-like 64-hex value",
+        )
+        for key in PIXEL_PAYLOAD_KEYS:
+            self.assertNotIn(f'"{key}"', text,
+                             f"the {label} must not carry a pixel payload key")
 
     def test_unset_environment_is_a_usage_error(self) -> None:
         completed = run_wrapper(pathlib.Path(self.script), self.root, None)
@@ -253,6 +296,58 @@ class MilestoneContract(unittest.TestCase):
         self._assert_private("stderr", completed.stderr.decode("utf-8"))
         self.assertEqual(stat.S_IMODE(receipt.stat().st_mode) & 0o077, 0,
                          "the refusal receipt must stay 0600")
+
+    def test_frame_metadata_receipt_is_metadata_only(self) -> None:
+        # A first_frame receipt carries numeric frame members, stays one line,
+        # and never carries a path, title, hash or pixel payload.
+        wrapper, package = self._make_packaged(
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s' '"
+            + FRAME_SUCCESS_LINE + "'\n")
+        completed = run_wrapper(wrapper, package, self.rom)
+        self.assertEqual(completed.returncode, 0,
+                         "a first_frame milestone must pass")
+        self.assertEqual(completed.stdout, b"retail-milestone: PASS\n")
+
+        receipt = package / RECEIPT_RELATIVE
+        self.addCleanup(lambda: receipt.unlink(missing_ok=True))
+        text = receipt.read_text(encoding="utf-8")
+        self.assertEqual(len(text.splitlines()), 1,
+                         "the receipt is exactly one line")
+        document = json.loads(text)
+        self.assertEqual(document["milestone"], "first_frame")
+        for key in FRAME_MEMBERS:
+            self.assertIn(key, document, f"the receipt must report {key}")
+            self.assertIsInstance(document[key], int,
+                                  f"{key} must be numeric metadata")
+            self.assertNotIsInstance(document[key], bool,
+                                     f"{key} must be a number, not a flag")
+        for label, blob in (
+            ("receipt", text),
+            ("stdout", completed.stdout.decode("utf-8")),
+            ("stderr", completed.stderr.decode("utf-8")),
+        ):
+            self._assert_private(label, blob)
+        self.assertEqual(stat.S_IMODE(receipt.stat().st_mode) & 0o077, 0,
+                         "the frame receipt must stay 0600")
+
+    def test_seeded_base64_pixel_blob_is_rejected(self) -> None:
+        # The sanitizer is not vacuous: a receipt with a base64 pixel payload
+        # must trip it.
+        blob = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4"
+                "2mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+        seeded = FRAME_SUCCESS_LINE.replace(
+            '"guest_bound":20000000}',
+            '"guest_bound":20000000,"pixels":"' + blob + '"}')
+        with self.assertRaises(AssertionError):
+            self._assert_private("receipt", seeded)
+
+    def test_seeded_hash_like_value_is_rejected(self) -> None:
+        # A 64-hex digest-like value must also trip the sanitizer.
+        seeded = FRAME_SUCCESS_LINE.replace(
+            '"guest_bound":20000000}',
+            '"guest_bound":20000000,"extra":"' + "ab" * 32 + '"}')
+        with self.assertRaises(AssertionError):
+            self._assert_private("receipt", seeded)
 
     def test_absolute_path_receipt_is_rejected(self) -> None:
         # A seeded receipt carrying an absolute path must trip the sanitizer;
