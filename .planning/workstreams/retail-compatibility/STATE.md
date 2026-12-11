@@ -5,7 +5,7 @@ current_phase: 22
 current_phase_name: Retail admission and first guest instruction
 current_plan: 5
 status: verifying
-stopped_at: Completed 22-05-PLAN.md
+stopped_at: Phase 22 human verification deferred (owner-held retail ROM)
 last_updated: "2026-12-11T05:34:39.489Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 22 execution started
@@ -38,6 +38,12 @@ Last activity: 2026-12-11 — Phase 22 execution started
 **Last session:** 2026-12-11T05:34:39.474Z
 **Stopped At:** Completed 22-05-PLAN.md
 **Resume File:** None
+
+## Deferred Verification
+
+| Phase | State | Resume |
+|-------|-------|--------|
+| 22 | verification_deferred_human | /gsd-verify-work 22 |
 
 ## Performance Metrics
 
