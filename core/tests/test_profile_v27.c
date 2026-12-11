@@ -66,7 +66,7 @@ static const tuple_row rows[] = {
     {"model 21",      14u, 21u, 27u, false, false, false, false, false, false},
     {"descriptor 13", 13u, 22u, 27u, false, false, false, false, false, false},
     {"state 28",      14u, 22u, 28u, false, false, false, false, false, false},
-    {"descriptor 15", 15u, 22u, 27u, false, false, true,  true,  false, false},
+    {"descriptor 15", 15u, 22u, 27u, false, false, true,  true,  true,  true},
     {"v25 state 26",  12u, 20u, 26u, false, false, false, false, false, false},
     {"v26 model 20",  13u, 20u, 26u, false, false, false, false, false, false},
     {"all zero",      0u,  0u,  0u,  false, false, false, false, false, false},
