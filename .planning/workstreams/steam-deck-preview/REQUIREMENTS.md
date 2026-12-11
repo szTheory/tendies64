@@ -26,7 +26,7 @@ build and a reproducible, rights-cleared guest result.
 - [ ] **REL-04**: The supported Steam Deck startup command is documented and verified: extract,
   launch the demo, add it as a non-Steam game, and confirm the expected 128x96 navy panel with
   the 16x16 orange square moving under input.
-- [ ] **REL-05**: An ES-DE custom-system command template is documented and verified against
+- [x] **REL-05**: An ES-DE custom-system command template is documented and verified against
   the current ES-DE documentation, using the bundled demo ROM.
 - [ ] **REL-06**: A developer-preview claim block binds the exact source revision, core build
   identity, SDL3 version/digest, host binary SHA-256 and artifact SHA-256, and states that the
@@ -66,7 +66,7 @@ Deferred until the general-compatibility milestone:
 | DEMO-01 | Phase 19 | Complete |
 | REL-03 | Phase 20 | Complete |
 | REL-04 | Phase 20 | Pending |
-| REL-05 | Phase 20 | Pending |
+| REL-05 | Phase 20 | Complete |
 | REL-06 | Phase 20 | Pending |
 | REL-07 | Phase 20 | Complete |
 | REL-03, REL-04, REL-05 | Phase 21 (verification) | Pending |
