@@ -6,7 +6,7 @@ build and a reproducible, rights-cleared guest result.
 
 ## v1 Requirements
 
-- [ ] **BOOT-10**: A canonical big-endian retail `.z64` is recognized, validated (size, header,
+- [x] **BOOT-10**: A canonical big-endian retail `.z64` is recognized, validated (size, header,
   CIC/boot variant, region) and admitted under a new local-only retail profile using the ROM's
   own IPL3 with an HLE boot path. No protected PIF/IPL/firmware is distributed or required.
 - [ ] **BOOT-11**: The first guest instruction of the retail ROM's IPL3 is executed and recorded

@@ -24,11 +24,11 @@ execute the first guest instruction of its IPL3.
 3. No protected PIF/IPL/firmware is distributed; no retail ROM, path or log is committed.
 4. Synthetic `.z64` headers exercise admission and refusal without any retail content.
 
-**Plans:** 5 plans
+**Plans:** 1/5 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 22-01-PLAN.md — Retail profile identity and tuple plumbing
+- [x] 22-01-PLAN.md — Retail profile identity and tuple plumbing
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 22-02-PLAN.md — CIC identification and transactional retail admission
@@ -86,6 +86,6 @@ a sanitized local receipt.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 22. Retail admission and first guest instruction | 0/5 | Planned | - |
+| 22. Retail admission and first guest instruction | 1/5 | In Progress | - |
 | 23. First observable frame and local receipt | 0/TBD | Not started | - |
 | 24. 37-title sweep and compatibility report | 0/TBD | Not started | - |
