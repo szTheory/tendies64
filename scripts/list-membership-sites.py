@@ -48,6 +48,10 @@ MEMBERSHIP_TOKENS = (
     # Phase 13 dormant plumbing (plan 13-08): the state 27 composite gate and the
     # two RSP capability predicates, so every body that names them is a listed site.
     "t64_has_si_v27_profile",
+    # Phase 23 behavior (plan 23-05): the shared 14/15 refinement tuple read by
+    # all eleven si-v3 refinements, so every body that names it stays a listed
+    # site after the predicates are widened to descriptor 15.
+    "t64_has_si_v3_refinement_profile",
     "t64_has_rsp_resume_policy",
     "t64_has_rsp_dma_beat_policy",
     # Phase 13 registration (plan 13-09): the depth-state gate shared by the

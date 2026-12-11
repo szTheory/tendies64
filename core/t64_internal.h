@@ -1475,9 +1475,9 @@ static inline bool t64_has_si_v26_profile(const t64_machine *machine) {
  * Phase 13 composite family (plan 13-08) and Phase 22 retail family (plan
  * 22-01): the state 27 tuple is descriptor 14 or 15, machine model 22, state
  * 27. The descriptor-14 ids are the si-v3 family; descriptor 15 is the retail
- * profile, which reuses the 22/27 device family but needs only the first
- * instruction. Every descriptor-14-only capability predicate stays exact to
- * 14/22/27.
+ * profile, which reuses the 22/27 device family and needs only the first
+ * instruction. The si-v3 refinements below apply to descriptor 14 or 15 with
+ * the same model and state (plan 23-05).
  */
 static inline bool t64_has_si_v27_profile(const t64_machine *machine) {
   return machine != NULL &&
@@ -1500,38 +1500,50 @@ static inline bool t64_has_si_depth_state_profile(const t64_machine *machine) {
 }
 
 /*
- * RSP resume policy and RSP DMA beat policy capabilities (plan 13-08, dormant):
- * exact predicates of the 14/22/27 tuple. No call site yet; the behavior that
- * reads them arrives with the plans that own it.
+ * The shared si-v3 refinement tuple (plan 23-05): descriptor 14 or 15, machine
+ * model 22, state 27. Descriptor 15 keeps its identity and tuple but stops
+ * running a weaker path than descriptor 14, so the eleven refinements below
+ * all read this one predicate. Neighbour tuples stay false.
  */
-static inline bool t64_has_rsp_resume_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
-}
-
-static inline bool t64_has_rsp_dma_beat_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
+static inline bool t64_has_si_v3_refinement_profile(
+    const t64_machine *machine) {
+  return machine != NULL &&
+         (machine->profile.descriptor_version == 14u ||
+          machine->profile.descriptor_version == 15u) &&
          machine->profile.machine_model_version == 22u &&
          machine->profile.state_serialization_version == 27u;
 }
 
 /*
- * AI start interrupt capability (plan 14-01, AUD-05): exact predicate of the
- * 14/22/27 tuple. MI AI pending is also raised when a descriptor becomes active
+ * RSP resume policy and RSP DMA beat policy capabilities (plan 13-08, dormant):
+ * predicates of the 14/15/22/27 refinement tuple (widened to descriptor 15 by
+ * plan 23-05). No call site yet; the behavior that reads them arrives with the
+ * plans that own it.
+ */
+static inline bool t64_has_rsp_resume_policy(const t64_machine *machine) {
+  return t64_has_si_v3_refinement_profile(machine);
+}
+
+static inline bool t64_has_rsp_dma_beat_policy(const t64_machine *machine) {
+  return t64_has_si_v3_refinement_profile(machine);
+}
+
+/*
+ * AI start interrupt capability (plan 14-01, AUD-05): predicate of the
+ * 14/15/22/27 refinement tuple (widened to descriptor 15 by plan 23-05). MI AI
+ * pending is also raised when a descriptor becomes active
  * (docs/spec/audio-start-interrupt-cases.md); every earlier id keeps the Phase 8
  * full-to-not-full rule only.
  */
 static inline bool t64_has_ai_start_interrupt_policy(
     const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /*
- * DPC latch capability (plan 15-01, VID-08): exact predicate of the 14/22/27
- * tuple. A START write only latches (START_PENDING, dpc_start_valid); the next
+ * DPC latch capability (plan 15-01, VID-08): predicate of the 14/15/22/27
+ * refinement tuple (widened to descriptor 15 by plan 23-05). A START write
+ * only latches (START_PENDING, dpc_start_valid); the next
  * END write starts it when no transfer runs or marks it pending (END_PENDING,
  * dpc_end_valid) while one runs; the pending transfer starts when the running
  * one has transferred its last word; an END with no START latched extends the
@@ -1541,9 +1553,7 @@ static inline bool t64_has_ai_start_interrupt_policy(
  * Phase 4 transport rules.
  */
 static inline bool t64_has_dpc_latch_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /* The fetch bound of the running transfer: the running END latch on the DPC
@@ -1578,8 +1588,9 @@ static inline void t64_rdp_start_pending_at_drain(t64_machine *machine) {
 #define T64_RDP_DETACHED_Z_IMAGE_ADDRESS UINT32_C(0x00800000)
 
 /*
- * Detached colour image capability (plan 15-02, VID-09): exact predicate of
- * the 14/22/27 tuple. SetColorImage with format I, size 8-bit and the detach
+ * Detached colour image capability (plan 15-02, VID-09): predicate of the
+ * 14/15/22/27 refinement tuple (widened to descriptor 15 by plan 23-05).
+ * SetColorImage with format I, size 8-bit and the detach
  * address is stored as a descriptor that writes no memory; a draw while it is
  * current stays refused by the draw-time colour image rule.
  * docs/spec/rdp-family-image-cases.md (software policy); every earlier id
@@ -1587,22 +1598,19 @@ static inline void t64_rdp_start_pending_at_drain(t64_machine *machine) {
  */
 static inline bool t64_has_rdp_detached_image_policy(
     const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /*
- * RDP NoOp capability (plan 15-02, VID-09): exact predicate of the 14/22/27
- * tuple. A command word whose six-bit opcode field is 0 (the overlay's
+ * RDP NoOp capability (plan 15-02, VID-09): predicate of the 14/15/22/27
+ * refinement tuple (widened to descriptor 15 by plan 23-05). A command word
+ * whose six-bit opcode field is 0 (the overlay's
  * passthrough byte 0xC0 included) is accepted with no effect but the command
  * pointer and the per-command counters. docs/spec/rdp-family-image-cases.md
  * (software policy); every earlier id keeps the unsupported-opcode refusal.
  */
 static inline bool t64_has_rdp_noop_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /* The detached colour descriptor of the family: format I (4), size 8-bit (1)
@@ -1615,8 +1623,9 @@ static inline bool t64_rdp_detached_color_image(const t64_machine *machine,
 }
 
 /*
- * RSP destination element capability (plan 15-06, VID-10 slot P15-B): exact
- * predicate of the 14/22/27 tuple. VMOV, VRCP, VRCPL and VRCPH accept a
+ * RSP destination element capability (plan 15-06, VID-10 slot P15-B):
+ * predicate of the 14/15/22/27 refinement tuple (widened to descriptor 15 by
+ * plan 23-05). VMOV, VRCP, VRCPL and VRCPH accept a
  * destination element field of 8 to 15 and write lane field & 7 (n64brew
  * Reality Signal Processor/CPU Core oldid 5539, cited (secondary));
  * docs/spec/rsp-family-decode-cases.md. Fields 16 to 31 and the VRSQ forms
@@ -1624,27 +1633,25 @@ static inline bool t64_rdp_detached_color_image(const t64_machine *machine,
  * guide-transcribed refusal of every field above 7.
  */
 static inline bool t64_has_rsp_dest_element_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /*
- * RSP LDV element capability (plan 15-06, VID-10 slot P15-C): exact predicate
- * of the 14/22/27 tuple. LDV accepts element 4 (8 bytes into bytes 4 to 11 of
+ * RSP LDV element capability (plan 15-06, VID-10 slot P15-C): predicate of the
+ * 14/15/22/27 refinement tuple (widened to descriptor 15 by plan 23-05). LDV
+ * accepts element 4 (8 bytes into bytes 4 to 11 of
  * the register, no wrap; oldid 5539, cited (secondary));
  * docs/spec/rsp-family-decode-cases.md. Other elements beyond 0 and 8 and SDV
  * keep the refusal (software policy); every earlier id keeps elements 0 and 8.
  */
 static inline bool t64_has_rsp_ldv_element_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /*
- * RSP VSAR raw slice capability (plan 15-07, VID-10 slot P15-A): exact
- * predicate of the 14/22/27 tuple. VSAR raw elements 8, 9 and 10 read the
+ * RSP VSAR raw slice capability (plan 15-07, VID-10 slot P15-A): predicate of
+ * the 14/15/22/27 refinement tuple (widened to descriptor 15 by plan 23-05).
+ * VSAR raw elements 8, 9 and 10 read the
  * high, middle and low accumulator slices into the destination and write no
  * slice (n64brew Reality Signal Processor/CPU Core oldid 5539, cited
  * (secondary)); docs/spec/rsp-family-accumulator-cases.md row V1. Other raw
@@ -1652,28 +1659,26 @@ static inline bool t64_has_rsp_ldv_element_policy(const t64_machine *machine) {
  * the guide-transcribed VSAR row.
  */
 static inline bool t64_has_rsp_vsar_raw_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /*
- * RSP 48-bit accumulator capability (plan 15-07, VID-10): exact predicate of
- * the 14/22/27 tuple. VMUDL, VMUDM, VMUDN, VMUDH and the VMAD forms replace or
+ * RSP 48-bit accumulator capability (plan 15-07, VID-10): predicate of the
+ * 14/15/22/27 refinement tuple (widened to descriptor 15 by plan 23-05).
+ * VMUDL, VMUDM, VMUDN, VMUDH and the VMAD forms replace or
  * add into the whole signed 48-bit lane with the per-variant shifts of
  * docs/spec/rsp-family-accumulator-cases.md row A1 (cited, derived from the
  * pinned routine's consumption pattern, or software policy, per variant);
  * every earlier id keeps the guide-transcribed multiply rows byte for byte.
  */
 static inline bool t64_has_rsp_acc48_policy(const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /*
- * RDP triangle edge capability (fix plan 15-13, VID-10): exact predicate of
- * the 14/22/27 tuple. The span loop of an edge triangle starts the minor edge
+ * RDP triangle edge capability (fix plan 15-13, VID-10): predicate of the
+ * 14/15/22/27 refinement tuple (widened to descriptor 15 by plan 23-05). The
+ * span loop of an edge triangle starts the minor edge
  * at XM with DxMDy above YM and at XL with DxLDy from YM, and lft = 1 makes
  * the major edge the left end of the span (lft = 0 the right end); derived
  * from the cited layout and the pinned routine's emission rule,
@@ -1683,9 +1688,7 @@ static inline bool t64_has_rsp_acc48_policy(const t64_machine *machine) {
  */
 static inline bool t64_has_rdp_triangle_edge_policy(
     const t64_machine *machine) {
-  return machine != NULL && machine->profile.descriptor_version == 14u &&
-         machine->profile.machine_model_version == 22u &&
-         machine->profile.state_serialization_version == 27u;
+  return t64_has_si_v3_refinement_profile(machine);
 }
 
 /* SI device family: the exact 12/20/25, 13/21/26, 14/22/27 or 15/22/27 tuple. */
