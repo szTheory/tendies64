@@ -1,0 +1,160 @@
+/*
+ * Retail profile identity (Phase 22, plan 22-01, BOOT-10).
+ *
+ * The retail id resolves to one additive descriptor 15 on the model 22 / state
+ * 27 tuple. This public-API test looks the id up, checks the tuple and policy
+ * fields, hashes the descriptor twice, creates a machine with a tracked
+ * allocator, and proves create/destroy leaves no outstanding allocation.
+ *
+ * No retail ROM, title or content digest is printed.
+ */
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "t64_retail_boot_pins.h"
+#include "t64_test.h"
+#include "tendies64/t64_machine.h"
+
+#define MAX_TRACKED_ALLOCATIONS 8u
+
+typedef struct {
+  void *live[MAX_TRACKED_ALLOCATIONS];
+  size_t sizes[MAX_TRACKED_ALLOCATIONS];
+  size_t allocation_attempts;
+  size_t allocation_count;
+  size_t release_count;
+  size_t outstanding_count;
+  size_t release_errors;
+} allocator_state;
+
+static bool test_allocate(void *context, size_t size, size_t alignment,
+                          t64_host_storage *storage_out) {
+  allocator_state *state = (allocator_state *)context;
+  void *memory;
+
+  if (state == NULL || storage_out == NULL || alignment == 0u) {
+    return false;
+  }
+  state->allocation_attempts++;
+  if (state->allocation_count >= MAX_TRACKED_ALLOCATIONS) {
+    return false;
+  }
+  memory = malloc(size);
+  if (memory == NULL || ((uintptr_t)memory % alignment) != 0u) {
+    free(memory);
+    return false;
+  }
+  state->live[state->allocation_count] = memory;
+  state->sizes[state->allocation_count] = size;
+  state->allocation_count++;
+  state->outstanding_count++;
+  storage_out->data = memory;
+  storage_out->capacity = size;
+  storage_out->alignment = alignment;
+  return true;
+}
+
+static void test_release(void *context, t64_host_storage storage) {
+  allocator_state *state = (allocator_state *)context;
+  size_t i;
+
+  if (state == NULL) {
+    return;
+  }
+  for (i = 0u; i < state->allocation_count; i++) {
+    if (state->live[i] == storage.data) {
+      state->live[i] = NULL;
+      state->release_count++;
+      state->outstanding_count--;
+      free(storage.data);
+      return;
+    }
+  }
+  state->release_errors++;
+}
+
+static void case_identity(void) {
+  const t64_profile_descriptor *profile = NULL;
+  uint8_t first_digest[T64_DIGEST_SIZE];
+  uint8_t second_digest[T64_DIGEST_SIZE];
+  const uint8_t zeros[T64_DIGEST_SIZE] = {0u};
+  size_t i;
+  bool has_nonzero = false;
+
+  T64_CHECK_INT(t64_profile_lookup(T64_RETAIL_PROFILE_ID, &profile),
+                T64_STATUS_OK);
+  T64_CHECK(profile != NULL);
+  if (profile == NULL) {
+    return;
+  }
+  T64_CHECK_INT(profile->descriptor_version, 15u);
+  T64_CHECK_INT(profile->machine_model_version, 22u);
+  T64_CHECK_INT(profile->state_serialization_version, 27u);
+  T64_CHECK_INT(profile->save_kind, T64_SAVE_NONE);
+  T64_CHECK_INT(profile->region, T64_REGION_US);
+  T64_CHECK_INT(profile->tv_standard, T64_TV_NTSC);
+  T64_CHECK_INT(profile->rom_min_bytes, T64_RETAIL_ROM_MIN_BYTES);
+  T64_CHECK_INT(profile->rom_max_bytes, T64_RETAIL_ROM_MAX_BYTES);
+  T64_CHECK_STR(profile->boot_route, T64_RETAIL_BOOT_ROUTE);
+  T64_CHECK_STR(profile->boot_status, T64_RETAIL_BOOT_STATUS);
+  T64_CHECK_STR(profile->profile_id, T64_RETAIL_PROFILE_ID);
+  T64_CHECK(memchr(profile->profile_id, '\0', sizeof profile->profile_id) !=
+            NULL);
+  T64_CHECK_INT(t64_profile_hash(profile, first_digest), T64_STATUS_OK);
+  T64_CHECK_INT(t64_profile_hash(profile, second_digest), T64_STATUS_OK);
+  T64_CHECK(memcmp(first_digest, second_digest, sizeof first_digest) == 0);
+  T64_CHECK(memcmp(first_digest, zeros, sizeof first_digest) != 0);
+  for (i = 0u; i < T64_DIGEST_SIZE; i++) {
+    if (first_digest[i] != 0u) {
+      has_nonzero = true;
+    }
+  }
+  T64_CHECK(has_nonzero);
+}
+
+static void case_create(void) {
+  const t64_profile_descriptor *profile = NULL;
+  const t64_profile_descriptor *created = NULL;
+  allocator_state allocator_state_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release,
+                              &allocator_state_data);
+  t64_machine *machine = NULL;
+
+  T64_CHECK_INT(t64_profile_lookup(T64_RETAIL_PROFILE_ID, &profile),
+                T64_STATUS_OK);
+  T64_CHECK(profile != NULL);
+  if (profile == NULL) {
+    return;
+  }
+  T64_CHECK_INT(
+      t64_machine_create(
+          &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&host,
+                                                                  profile),
+          &machine),
+      T64_STATUS_OK);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    T64_CHECK_INT(t64_machine_profile(machine, &created), T64_STATUS_OK);
+    T64_CHECK(created != NULL);
+    if (created != NULL) {
+      T64_CHECK_INT(created->descriptor_version, 15u);
+      T64_CHECK_INT(created->machine_model_version, 22u);
+      T64_CHECK_INT(created->state_serialization_version, 27u);
+      T64_CHECK_STR(created->profile_id, T64_RETAIL_PROFILE_ID);
+    }
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(allocator_state_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_state_data.outstanding_count, 0u);
+}
+
+int main(void) {
+  case_identity();
+  case_create();
+  return T64_TEST_FINISH("unit.core.retail-profile");
+}

@@ -2,6 +2,7 @@
 
 #include "t64_internal.h"
 #include "t64_phase17_boot_pins.h"
+#include "t64_retail_boot_pins.h"
 #include "t64_sha256.h"
 
 #include <stddef.h>
@@ -1330,6 +1331,81 @@ static const t64_profile_descriptor
         .boot_policy_sha256 = policy_sha_value, \
         .hle_seed_reset_version = seed_version_value,
 
+/*
+ * Phase 22 retail family (descriptor 15, model 22, state 27; plan 22-01): the
+ * same field list and policies as T64_SI_V3_FAMILY_COMMON_FIELDS, with
+ * descriptor version 15. The descriptor version stays a literal in this macro
+ * body so the provisional-profile parser can read the registered version.
+ * Keeping the four si-v3 descriptors on their own macro leaves them
+ * byte-identical.
+ */
+#define T64_SI_V3_RETAIL_FAMILY_COMMON_FIELDS(                               \
+    boot_route_value, boot_status_value, rom_min_value, rom_max_value,        \
+    rom_order_value, asset_sha_value, payload_sha_value, policy_sha_value,    \
+    seed_version_value)                                                       \
+        .console_target = "NUS-CPU-03", \
+        .console_qualification = "unqualified-target-software-seed", \
+        .tv_standard = T64_TV_NTSC, \
+        .region = T64_REGION_US, \
+        .media_kind = T64_MEDIA_CARTRIDGE, \
+        .rdram_bytes = T64_BASE_RAM_BYTES, \
+        .expansion_bytes = 0u, \
+        .peripheral_flags = T64_PERIPHERAL_STANDARD_CONTROLLER_PORT0, \
+        .boot_route = boot_route_value, \
+        .boot_status = boot_status_value, \
+        .guest_tick_unit = "model-rsp-cycle", \
+        .cpu_rsp_ratio_numerator = 1u, \
+        .cpu_rsp_ratio_denominator = 1u, \
+        .synchronization_quantum = 1u, \
+        .timing_tier = "t1-instruction-cost-v1", \
+        .scheduler_version = "tick-sequence-fifo-v1", \
+        .pi_model_version = "pi_dma_bounded_cart_v1", \
+        .sp_model_version = "rsp-functional-issue-dma-divider-sp-dma-beat-priority-v1", \
+        .rom_min_bytes = rom_min_value, \
+        .rom_max_bytes = rom_max_value, \
+        .event_queue_capacity = 256u, \
+        .sequence_width_bits = 64u, \
+        .advance_event_budget = 4096u, \
+        .pi_duration_base_ticks = 1u, \
+        .pi_duration_bytes_divisor = 2u, \
+        .sp_duration_base_rsp_cycles = 12u, \
+        .sp_duration_bytes_divisor = 8u, \
+        .rom_order_policy = rom_order_value, \
+        .event_order_policy = "tick-sequence-fifo-v1", \
+        .queue_exhaustion_policy = "reject-before-mutation-v1", \
+        .sequence_exhaustion_policy = "reject-before-mutation-v1", \
+        .advance_budget_policy = "bounded-4096-events-v1", \
+        .guest_time_bound_policy = "inclusive-idle-advance-v1", \
+        .halt_precedence_policy = "halt-at-bound-wins-v1", \
+        .pi_register_policy = "bounded-pi-register-and-cart-dma-v1", \
+        .sp_register_policy = "rsp-issue-status-dma-sp-break-resume-v1", \
+        .device_error_policy = "sticky-pi-error-v1", \
+        .dma_cancel_policy = "token-match-complete-once-v1", \
+        .dma_visibility_policy = "rsp-one-beat-per-issue-v1", \
+        .rdp_work_policy = \
+            "dpc-fetch-effect-tmem-copy-tri-tex-comb-blend-depth-row-v8", \
+        .vi_clock_policy = \
+            "rsp62500000-ntsc48681812-halfline-rational-v2", \
+        .rdp_noise_policy = "xorshift32-seed-1-v1", \
+        .rdp_undefined_color_policy = "zero-color-v1", \
+        .vi_output_policy = \
+            "5551-8888-aa53mdtl-q8f-df3-dvmed-bq20f-gd16r8-sqrt255-pcspan-v3", \
+        .rdp_triangle_policy = \
+            "triangle-twos-complement-q16-logical-coverage-texture-policy-v1", \
+        .rdp_combiner_policy = "rgb8-a5-unity32-floor-sidecar-v1", \
+        .rdp_depth_policy = \
+            "z-q16-floor8192-cfloor-p15s3-dzmax-eq-icvg-xlu-decal-h2-v1", \
+        .ai_policy = "fetched-rdram-stereo-s16be-rational-62500000-v1", \
+        .si_policy = "si-hle-joybus-wire-v1", \
+        .save_policy = "save-explicit-eeprom4k16k-sram32k-busy6ms-v1", \
+        .descriptor_version = 15u, \
+        .machine_model_version = 22u, \
+        .state_serialization_version = 27u, \
+        .asset_sha256 = asset_sha_value, \
+        .payload_sha256 = payload_sha_value, \
+        .boot_policy_sha256 = policy_sha_value, \
+        .hle_seed_reset_version = seed_version_value,
+
 static const t64_profile_descriptor
     ntsc_cart_4m_openipl3_rdram_b_t1_si_v3_profile = {
         .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
@@ -1393,6 +1469,21 @@ static const t64_profile_descriptor
             T64_PHASE17_ROM_ORDER_POLICY, T64_PHASE17_ASSET_SHA256_BYTES,
             T64_PHASE17_PAYLOAD_SHA256_BYTES,
             T64_PHASE17_BOOT_POLICY_SHA256_BYTES, 4u)};
+
+/* Phase 22 retail profile (descriptor 15, model 22, state 27; plan 22-01): the
+ * ROM's own IPL3 at DMEM 0x40 / PC 0xA4000040. No pinned asset, payload or
+ * boot-policy digest exists, so the three digest fields are zero. The four
+ * existing si-v3 descriptors and T64_SI_V3_FAMILY_COMMON_FIELDS are unchanged. */
+static const t64_profile_descriptor
+    ntsc_cart_4m_retail_local_v1_profile = {
+        .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
+        .profile_id = T64_RETAIL_PROFILE_ID,
+        .save_kind = T64_SAVE_NONE,
+        T64_SI_V3_RETAIL_FAMILY_COMMON_FIELDS(
+            T64_RETAIL_BOOT_ROUTE, T64_RETAIL_BOOT_STATUS,
+            T64_RETAIL_ROM_MIN_BYTES, T64_RETAIL_ROM_MAX_BYTES,
+            T64_RETAIL_ROM_ORDER_POLICY, T64_RETAIL_ZERO_SHA256_BYTES,
+            T64_RETAIL_ZERO_SHA256_BYTES, T64_RETAIL_ZERO_SHA256_BYTES, 3u)};
 
 static const uint8_t openipl3_asset_sha256[T64_DIGEST_SIZE] =
     T64_OPENIPL3_ASSET_SHA256_BYTES;
@@ -1729,11 +1820,40 @@ static bool is_si_v3_profile(const t64_profile_descriptor *profile) {
          has_si_v3_family_profile_id(profile);
 }
 
+/* Phase 22 retail profile (plan 22-01): the additive descriptor 15 identity.
+ * The canonical-hash check mirrors is_phase17_profile so a hand-built
+ * descriptor 15 with the right id but altered policy fields is not this
+ * profile. */
+static bool has_retail_profile_id(const t64_profile_descriptor *profile) {
+  return profile != NULL &&
+         bounded_text_equal(profile->profile_id,
+                            sizeof profile->profile_id,
+                            T64_RETAIL_PROFILE_ID,
+                            sizeof T64_RETAIL_PROFILE_ID);
+}
+
+static bool is_retail_profile(const t64_profile_descriptor *profile) {
+  uint8_t candidate_digest[T64_DIGEST_SIZE];
+  uint8_t canonical_digest[T64_DIGEST_SIZE];
+
+  if (profile == NULL || profile->descriptor_version != 15u ||
+      profile->machine_model_version != 22u ||
+      profile->state_serialization_version != 27u ||
+      !has_retail_profile_id(profile) ||
+      t64_profile_hash(profile, candidate_digest) != T64_STATUS_OK ||
+      t64_profile_hash(&ntsc_cart_4m_retail_local_v1_profile,
+                       canonical_digest) != T64_STATUS_OK) {
+    return false;
+  }
+  return memcmp(candidate_digest, canonical_digest,
+                sizeof candidate_digest) == 0;
+}
+
 /* The AI and composite families share the inherited device storage. */
 static bool is_ai_family_profile(const t64_profile_descriptor *profile) {
   return is_ai_profile(profile) || is_si_profile(profile) ||
          is_si_v2_profile(profile) || is_si_v3_profile(profile) ||
-         is_phase17_profile(profile);
+         is_phase17_profile(profile) || is_retail_profile(profile);
 }
 
 static bool has_rdp_triangle_profile_id(
@@ -2159,7 +2279,8 @@ static bool profile_fields_are_valid(const t64_profile_descriptor *profile) {
            profile->descriptor_version != 11u &&
            profile->descriptor_version != 12u &&
            profile->descriptor_version != 13u &&
-           profile->descriptor_version != 14u) ||
+           profile->descriptor_version != 14u &&
+           profile->descriptor_version != 15u) ||
           (T64_PROFILE_TEXT_OK(rdp_work_policy) &&
            T64_PROFILE_TEXT_OK(vi_clock_policy) &&
            T64_PROFILE_TEXT_OK(rdp_noise_policy) &&
@@ -2172,7 +2293,8 @@ static bool profile_fields_are_valid(const t64_profile_descriptor *profile) {
            profile->descriptor_version != 11u &&
            profile->descriptor_version != 12u &&
            profile->descriptor_version != 13u &&
-           profile->descriptor_version != 14u) ||
+           profile->descriptor_version != 14u &&
+           profile->descriptor_version != 15u) ||
           T64_PROFILE_TEXT_OK(rdp_triangle_policy)) &&
          ((profile->descriptor_version != 8u &&
            profile->descriptor_version != 9u &&
@@ -2180,22 +2302,26 @@ static bool profile_fields_are_valid(const t64_profile_descriptor *profile) {
            profile->descriptor_version != 11u &&
            profile->descriptor_version != 12u &&
            profile->descriptor_version != 13u &&
-           profile->descriptor_version != 14u) ||
+           profile->descriptor_version != 14u &&
+           profile->descriptor_version != 15u) ||
           T64_PROFILE_TEXT_OK(rdp_combiner_policy)) &&
          ((profile->descriptor_version != 10u &&
            profile->descriptor_version != 11u &&
            profile->descriptor_version != 12u &&
            profile->descriptor_version != 13u &&
-           profile->descriptor_version != 14u) ||
+           profile->descriptor_version != 14u &&
+           profile->descriptor_version != 15u) ||
           T64_PROFILE_TEXT_OK(rdp_depth_policy)) &&
          ((profile->descriptor_version != 11u &&
            profile->descriptor_version != 12u &&
            profile->descriptor_version != 13u &&
-           profile->descriptor_version != 14u) ||
+           profile->descriptor_version != 14u &&
+           profile->descriptor_version != 15u) ||
           T64_PROFILE_TEXT_OK(ai_policy)) &&
          ((profile->descriptor_version != 12u &&
            profile->descriptor_version != 13u &&
-           profile->descriptor_version != 14u) ||
+           profile->descriptor_version != 14u &&
+           profile->descriptor_version != 15u) ||
           (T64_PROFILE_TEXT_OK(si_policy) &&
            T64_PROFILE_TEXT_OK(save_policy) &&
            /* Descriptors 12, 13 and 14 validate the numeric fields that older
@@ -2357,8 +2483,9 @@ static void write_profile(profile_writer *writer,
              profile->descriptor_version == 11u ||
              profile->descriptor_version == 12u ||
              profile->descriptor_version == 13u ||
-             profile->descriptor_version == 14u) {
-    /* Descriptors v5-v14 bind the RDP/VI software model and policies. */
+             profile->descriptor_version == 14u ||
+             profile->descriptor_version == 15u) {
+    /* Descriptors v5-v15 bind the RDP/VI software model and policies. */
     write_openipl3_boot_metadata(writer, profile);
     profile_writer_text(writer, profile->rdp_work_policy,
                         sizeof profile->rdp_work_policy);
@@ -2377,7 +2504,8 @@ static void write_profile(profile_writer *writer,
         profile->descriptor_version == 11u ||
         profile->descriptor_version == 12u ||
         profile->descriptor_version == 13u ||
-        profile->descriptor_version == 14u) {
+        profile->descriptor_version == 14u ||
+        profile->descriptor_version == 15u) {
       profile_writer_text(writer, profile->rdp_triangle_policy,
                           sizeof profile->rdp_triangle_policy);
     }
@@ -2387,7 +2515,8 @@ static void write_profile(profile_writer *writer,
         profile->descriptor_version == 11u ||
         profile->descriptor_version == 12u ||
         profile->descriptor_version == 13u ||
-        profile->descriptor_version == 14u) {
+        profile->descriptor_version == 14u ||
+        profile->descriptor_version == 15u) {
       profile_writer_text(writer, profile->rdp_combiner_policy,
                           sizeof profile->rdp_combiner_policy);
     }
@@ -2395,20 +2524,23 @@ static void write_profile(profile_writer *writer,
         profile->descriptor_version == 11u ||
         profile->descriptor_version == 12u ||
         profile->descriptor_version == 13u ||
-        profile->descriptor_version == 14u) {
+        profile->descriptor_version == 14u ||
+        profile->descriptor_version == 15u) {
       profile_writer_text(writer, profile->rdp_depth_policy,
                           sizeof profile->rdp_depth_policy);
     }
     if (profile->descriptor_version == 11u ||
         profile->descriptor_version == 12u ||
         profile->descriptor_version == 13u ||
-        profile->descriptor_version == 14u) {
+        profile->descriptor_version == 14u ||
+        profile->descriptor_version == 15u) {
       profile_writer_text(writer, profile->ai_policy,
                           sizeof profile->ai_policy);
     }
     if (profile->descriptor_version == 12u ||
         profile->descriptor_version == 13u ||
-        profile->descriptor_version == 14u) {
+        profile->descriptor_version == 14u ||
+        profile->descriptor_version == 15u) {
       profile_writer_text(writer, profile->si_policy,
                           sizeof profile->si_policy);
       profile_writer_text(writer, profile->save_policy,
@@ -2807,6 +2939,7 @@ t64_status t64_profile_lookup(const char *profile_id,
   static const char si_v3_s32k_profile_id[] =
       "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k";
   static const char phase17_profile_id[] = T64_PHASE17_PROFILE_ID;
+  static const char retail_profile_id[] = T64_RETAIL_PROFILE_ID;
 
   if (profile_out == NULL) {
     return T64_STATUS_INVALID_ARGUMENT;
@@ -2995,6 +3128,11 @@ t64_status t64_profile_lookup(const char *profile_id,
     *profile_out = &ntsc_cart_4m_libdragon_fontfree_v1_profile;
     return T64_STATUS_OK;
   }
+  if (bounded_text_equal(profile_id, T64_PROFILE_TEXT_CAPACITY,
+                         retail_profile_id, sizeof retail_profile_id)) {
+    *profile_out = &ntsc_cart_4m_retail_local_v1_profile;
+    return T64_STATUS_OK;
+  }
   return T64_STATUS_UNKNOWN_PROFILE;
 }
 
@@ -3147,6 +3285,12 @@ t64_status t64_machine_create(const t64_machine_create_info *info,
   if (has_phase17_profile_id(profile) && !is_phase17_profile(profile)) {
     return T64_STATUS_INVALID_ARGUMENT;
   }
+  /* Phase 22 retail profile (plan 22-01): the retail id must carry the
+   * canonical retail descriptor bytes, and descriptor 15 is accepted only
+   * under the retail id (T-22-01). */
+  if (has_retail_profile_id(profile) && !is_retail_profile(profile)) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
   /* Older descriptor versions hash save_kind and peripheral_flags but have no
    * device behind them; a non-zero value is refused before any allocation. */
   if (profile->descriptor_version < 12u &&
@@ -3170,6 +3314,11 @@ t64_status t64_machine_create(const t64_machine_create_info *info,
   if (profile->descriptor_version == 14u &&
       !has_si_v3_family_profile_id(profile) &&
       !has_phase17_profile_id(profile)) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
+  /* And for descriptor 15 (plan 22-01): the retail id, nothing else. */
+  if (profile->descriptor_version == 15u &&
+      !has_retail_profile_id(profile)) {
     return T64_STATUS_INVALID_ARGUMENT;
   }
   total_size = (size_t)profile->rdram_bytes;

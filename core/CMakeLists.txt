@@ -1320,6 +1320,20 @@ set_tests_properties(unit.core.profile.v27-registry
   COST 2
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64;T64_BOOT_FIXTURES_DIR=${T64_BOOT_FIXTURE_DIR}")
 
+# Retail profile identity (Phase 22, plan 22-01, BOOT-10): the additive
+# descriptor 15 on the model 22 / state 27 tuple, its canonical hash pin, the
+# widened tuple predicates and the create-time refusal gates.
+add_executable(test_retail_profile tests/test_retail_profile.c)
+target_include_directories(test_retail_profile PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_retail_profile PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_retail_profile)
+add_test(NAME unit.core.retail-profile COMMAND test_retail_profile)
+set_tests_properties(unit.core.retail-profile PROPERTIES
+  LABELS "unit;phase22")
+
 # RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
 # docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the
 # functional and si-v2 ids. COST is the measured native seconds; TIMEOUT is a literal of at
