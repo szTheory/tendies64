@@ -148,8 +148,43 @@ static t64_machine *create_retail_machine(const t64_host_allocator *host) {
   return machine;
 }
 
-static size_t drain_trace(t64_machine *machine, t64_trace_record *records) {
-  size_t count = 0u;
+/* Read the generated fixture file and require exactly the canonical size. */
+static uint8_t *read_fixture(const char *path) {
+  FILE *file;
+  long length;
+  uint8_t *image = NULL;
+
+  T64_CHECK(path != NULL);
+  if (path == NULL) {
+    return NULL;
+  }
+  file = fopen(path, "rb");
+  T64_CHECK(file != NULL);
+  if (file == NULL) {
+    return NULL;
+  }
+  if (fseek(file, 0L, SEEK_END) != 0) {
+    T64_CHECK(false);
+    (void)fclose(file);
+    return NULL;
+  }
+  length = ftell(file);
+  T64_CHECK_INT(length, IMAGE_BYTES);
+  if (length != (long)IMAGE_BYTES) {
+    (void)fclose(file);
+    return NULL;
+  }
+  rewind(file);
+  image = (uint8_t *)malloc(IMAGE_BYTES);
+  T64_CHECK(image != NULL);
+  if (image != NULL) {
+    T64_CHECK_INT(fread(image, 1u, IMAGE_BYTES, file), IMAGE_BYTES);
+  }
+  (void)fclose(file);
+  return image;
+}
+
+static size_t drain_trace(t64_machine *machine, t64_trace_record *records) {  size_t count = 0u;
   uint64_t dropped = 0u;
   bool saturated = false;
 
@@ -288,7 +323,43 @@ static void case_entry(void) {
   free(image);
 }
 
+static void case_file_fixture(void) {
+  const char *path = getenv("T64_TEST_RETAIL_ROM_PATH");
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  uint8_t *image = read_fixture(path);
+  t64_machine *machine;
+  bounded_run run;
+
+  if (image == NULL) {
+    return;
+  }
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    if (admit_authored(machine, image, FIRST_OPCODE)) {
+      run = run_bounded(machine, T64_STOP_INSTRUCTION_COUNT, UINT64_C(1));
+      T64_CHECK_INT(run.status, T64_STATUS_OK);
+      T64_CHECK(run.retired);
+      T64_CHECK_INT(run.retirement_count, 1u);
+      T64_CHECK_INT(run.retirement_tick, 1u);
+      T64_CHECK_INT(run.retirement_pc, T64_RETAIL_ENTRY_PC);
+      T64_CHECK_INT(run.retirement_opcode, FIRST_OPCODE);
+    }
+    /* The public path passes only the five published identifiers, so the
+     * authored fixture's CRC is an unknown CIC and admission is refused. */
+    T64_CHECK_INT(t64_machine_admit_rom(machine, image, IMAGE_BYTES),
+                  T64_STATUS_INVALID_ROM);
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
+  free(image);
+}
+
 int main(void) {
   case_entry();
+  case_file_fixture();
   return T64_TEST_FINISH("unit.core.retail-boot");
 }
