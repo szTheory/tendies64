@@ -27,10 +27,19 @@ execute the first guest instruction of its IPL3.
 **Plans:** 5 plans
 
 Plans:
+**Wave 1**
 - [ ] 22-01-PLAN.md — Retail profile identity and tuple plumbing
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 22-02-PLAN.md — CIC identification and transactional retail admission
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 22-03-PLAN.md — Retail HLE IPL3 entry and synthetic fixture
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 22-04-PLAN.md — Local retail probe and sanitized JSON
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 22-05-PLAN.md — Environment-only launcher and ignored receipt
 
 ### Phase 23: First observable frame and local receipt
