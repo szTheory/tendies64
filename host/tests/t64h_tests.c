@@ -131,6 +131,7 @@ typedef struct {
   const char *case_name;
   const char *rom_path;
   const char *expect_hex;
+  uint64_t bench_ticks;
   input_event events[MAX_EVENTS];
   size_t event_count;
   script_arg scripts[MAX_SCRIPTS];
@@ -205,6 +206,13 @@ static bool parse_args(int argc, char **argv, args *out) {
       out->rom_path = argv[++i];
     } else if (strcmp(argv[i], "--expect") == 0 && i + 1 < argc) {
       out->expect_hex = argv[++i];
+    } else if (strcmp(argv[i], "--ticks") == 0 && i + 1 < argc) {
+      char *end = NULL;
+      unsigned long long v = strtoull(argv[++i], &end, 10);
+      if (end == argv[i] || *end != '\0' || v == 0ull) {
+        return false;
+      }
+      out->bench_ticks = (uint64_t)v;
     } else if (strcmp(argv[i], "--script") == 0 && i + 1 < argc) {
       if (out->script_count >= MAX_SCRIPTS) {
         (void)fprintf(stderr, "t64h_tests: too many --script arguments\n");
@@ -1997,7 +2005,7 @@ static int case_bench(const args *a) {
   bench b;
   tally t = {0ul, 0ul};
   t64h_step_result result;
-  const uint64_t target = UINT64_C(4000000);
+  const uint64_t target = a->bench_ticks != 0u ? a->bench_ticks : UINT64_C(4000000);
   clock_t start;
   clock_t end;
   uint64_t video = 0u;
