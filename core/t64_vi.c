@@ -215,6 +215,47 @@ static bool geometry_for(const t64_machine *machine, uint32_t control,
   return geometry_out->period_cycles != 0u;
 }
 
+/* A control value whose active window is empty is the libultra blank mode:
+ * osViBlack zeroes VI_H_START so no picture is scanned out while the mode
+ * registers keep their timing. The hardware still accepts VI_CTRL, so the
+ * scanout model latches it and stays idle instead of refusing the store.
+ * Every other geometry failure (unsupported pixel size, source outside
+ * RDRAM, zero scale, oversized span) remains a refusal. */
+static bool control_is_blank_mode(const t64_machine *machine,
+                                  const uint32_t *registers,
+                                  uint32_t control) {
+  uint32_t h_register;
+  uint32_t v_register;
+  uint32_t h_start;
+  uint32_t h_end;
+  uint32_t v_start;
+  uint32_t v_end;
+
+  if (machine == NULL || registers == NULL) return false;
+  if ((control & UINT32_C(3)) == UINT32_C(2)) {
+    /* 16-bit source. */
+  } else if ((control & UINT32_C(3)) == UINT32_C(3) &&
+             t64_has_rdp_blender_profile(machine)) {
+    /* 32-bit source. */
+  } else {
+    return false;
+  }
+  h_register = registers[T64_VI_H_START];
+  v_register = registers[T64_VI_V_START];
+  h_start = (h_register >> 16) & UINT32_C(0x03ff);
+  h_end = h_register & UINT32_C(0x03ff);
+  v_start = (v_register >> 16) & UINT32_C(0x03ff);
+  v_end = v_register & UINT32_C(0x03ff);
+  return h_end <= h_start || v_end <= v_start;
+}
+
+/* Field timing does not depend on the active window: the hardware keeps
+ * scanning (and raising retrace interrupts) while the picture is blank. */
+static uint64_t scanout_period_units(const uint32_t *registers) {
+  return (uint64_t)((registers[T64_VI_H_SYNC] & UINT32_C(0x0fff)) + 1u) *
+         (registers[T64_VI_V_SYNC] & UINT32_C(0x03ff));
+}
+
 static bool delay_for_cycles(uint32_t cycles, uint64_t remainder,
                              uint64_t *delay_out) {
   uint64_t scaled = (uint64_t)cycles * T64_VI_GUEST_CLOCK;
@@ -780,8 +821,14 @@ t64_status t64_vi_write_register(t64_machine *machine, uint32_t address,
       }
       vi->registers[index] = value;
       if (!geometry_for(machine, value, &geometry)) {
-        vi->registers[index] = prior_control;
-        return T64_STATUS_BUS_DEVICE_REFUSED;
+        if (!control_is_blank_mode(machine, vi->registers, value)) {
+          vi->registers[index] = prior_control;
+          return T64_STATUS_BUS_DEVICE_REFUSED;
+        }
+        /* Blank mode: the hardware still scans and raises retrace
+         * interrupts, only the picture is absent. Keep the field timing
+         * from H_SYNC/V_SYNC and emit no video packet. */
+        geometry.period_units = scanout_period_units(vi->registers);
       }
       if (vi->event_generation == UINT64_MAX) {
         vi->registers[index] = prior_control;
@@ -945,6 +992,7 @@ static t64_status vi_v8_event(t64_machine *machine, const t64_event *event) {
           : 0u;
   bool line_sample;
   bool field_boundary;
+  bool blank;
   bool set_interrupt = false;
   t64_vi_geometry geometry;
   t64_event_reservation reservation;
@@ -986,14 +1034,26 @@ static t64_status vi_v8_event(t64_machine *machine, const t64_event *event) {
     return T64_STATUS_RESOURCE_EXHAUSTED;
   }
   field_boundary = boundary == period;
-  if (field_boundary && vi->packet_count >= T64_VIDEO_QUEUE_CAPACITY)
+  blank = false;
+  if (field_boundary &&
+      !geometry_for(machine, active[T64_VI_CONTROL], &geometry)) {
+    if (!control_is_blank_mode(machine, active, active[T64_VI_CONTROL])) {
+      vi->refusal_reason = T64_VI_REFUSAL_GEOMETRY;
+      vi->enabled = false;
+      return T64_STATUS_BUS_DEVICE_REFUSED;
+    }
+    /* Blank field: timing and retrace interrupts continue, no packet. */
+    blank = true;
+  }
+  if (field_boundary && !blank &&
+      vi->packet_count >= T64_VIDEO_QUEUE_CAPACITY)
     return T64_STATUS_QUEUE_FULL;
   if (field_boundary && vi->field == UINT32_MAX) {
     vi->refusal_reason = T64_VI_REFUSAL_SEQUENCE_EXHAUSTED;
     vi->enabled = false;
     return T64_STATUS_RESOURCE_EXHAUSTED;
   }
-  if (field_boundary && vi->sequence_exhausted) {
+  if (field_boundary && !blank && vi->sequence_exhausted) {
     vi->refusal_reason = T64_VI_REFUSAL_SEQUENCE_EXHAUSTED;
     vi->enabled = false;
     return T64_STATUS_RESOURCE_EXHAUSTED;
@@ -1007,13 +1067,6 @@ static t64_status vi_v8_event(t64_machine *machine, const t64_event *event) {
     set_interrupt =
         current_value == (active[T64_VI_INTR] & UINT32_C(0x03ff));
   }
-  if (field_boundary) {
-    if (!geometry_for(machine, active[T64_VI_CONTROL], &geometry)) {
-      vi->refusal_reason = T64_VI_REFUSAL_GEOMETRY;
-      vi->enabled = false;
-      return T64_STATUS_BUS_DEVICE_REFUSED;
-    }
-  }
 
   vi->phase_units = phase;
   vi->phase_remainder = remainder;
@@ -1023,66 +1076,68 @@ static t64_status vi_v8_event(t64_machine *machine, const t64_event *event) {
     if (set_interrupt) t64_mi_set_pending(machine, T64_MI_INTERRUPT_VI);
   }
   if (field_boundary) {
-    t64_vi_packet_slot info;
-    uint32_t slot;
-    (void)memset(&info, 0, sizeof info);
-    info.width = geometry.width;
-    info.height = geometry.height;
-    info.stride_bytes = geometry.width * UINT32_C(4);
-    info.source_address = active[T64_VI_ORIGIN] & UINT32_C(0x00ffffff);
-    info.source_format = geometry.source_bytes_per_pixel == 4u
-                             ? T64_VIDEO_SOURCE_RGBA8888
-                             : T64_VIDEO_SOURCE_RGBA5551;
-    info.output_encoding = T64_VIDEO_ENCODING_RGBA8;
-    info.field = vi->field;
-    info.parity = field_parity;
-    info.control = active[T64_VI_CONTROL];
-    info.burst = active[T64_VI_BURST];
-    info.h_sync = active[T64_VI_H_SYNC];
-    info.v_sync = active[T64_VI_V_SYNC];
-    info.h_start = geometry.h_start;
-    info.h_end = geometry.h_end;
-    info.v_start = geometry.v_start;
-    info.v_end = geometry.v_end;
-    info.source_width = geometry.source_width;
-    info.source_pitch_bytes = geometry.source_pitch_bytes;
-    info.source_x_offset = geometry.source_x_offset;
-    info.source_y_offset = geometry.source_y_offset;
-    info.x_scale = geometry.x_scale;
-    info.y_scale = geometry.y_scale;
-    info.filter = 0u;
-    info.start_tick = vi->field_start_tick;
-    info.end_tick = event->tick;
-    info.sequence = vi->next_sequence;
-    info.commands_completed = machine->rdp.command_count;
-    info.fullsync_completed = machine->rdp.fullsync_count;
-    info.last_command_word = machine->rdp.last_original_word;
-    info.last_command_byte = machine->rdp.last_command_byte;
-    info.last_opcode_field = machine->rdp.last_opcode_field;
-    info.source_bytes = (size_t)geometry.source_bytes;
-    info.packet_bytes = (size_t)geometry.width *
-                        (size_t)geometry.height * 4u;
-    copy_text(info.profile_id, sizeof info.profile_id,
-              machine->profile.profile_id);
-    copy_text(info.build_id, sizeof info.build_id, t64_build_identity());
-    copy_text(info.vi_clock_policy, sizeof info.vi_clock_policy,
-              machine->profile.vi_clock_policy);
-    copy_text(info.vi_output_policy, sizeof info.vi_output_policy,
-              machine->profile.vi_output_policy);
-    slot = (uint32_t)((vi->packet_head + vi->packet_count) %
-                      T64_VIDEO_QUEUE_CAPACITY);
-    render_packet(machine, slot, &geometry, &info);
-    vi->packet_lengths[slot] = info.packet_bytes;
-    vi->packet_info[slot] = info;
-    vi->packet_count++;
-    if (vi->next_sequence == UINT64_MAX) {
-      vi->sequence_exhausted = true;
-    } else {
-      vi->next_sequence++;
-    }
-    t64_trace_emit(machine, machine->tick, T64_TRACE_DEVICE_VI,
-                   T64_TRACE_KIND_VI_FRAME, info.sequence);
+    if (!blank) {
+      t64_vi_packet_slot info;
+      uint32_t slot;
+      (void)memset(&info, 0, sizeof info);
+      info.width = geometry.width;
+      info.height = geometry.height;
+      info.stride_bytes = geometry.width * UINT32_C(4);
+      info.source_address = active[T64_VI_ORIGIN] & UINT32_C(0x00ffffff);
+      info.source_format = geometry.source_bytes_per_pixel == 4u
+                               ? T64_VIDEO_SOURCE_RGBA8888
+                               : T64_VIDEO_SOURCE_RGBA5551;
+      info.output_encoding = T64_VIDEO_ENCODING_RGBA8;
+      info.field = vi->field;
+      info.parity = field_parity;
+      info.control = active[T64_VI_CONTROL];
+      info.burst = active[T64_VI_BURST];
+      info.h_sync = active[T64_VI_H_SYNC];
+      info.v_sync = active[T64_VI_V_SYNC];
+      info.h_start = geometry.h_start;
+      info.h_end = geometry.h_end;
+      info.v_start = geometry.v_start;
+      info.v_end = geometry.v_end;
+      info.source_width = geometry.source_width;
+      info.source_pitch_bytes = geometry.source_pitch_bytes;
+      info.source_x_offset = geometry.source_x_offset;
+      info.source_y_offset = geometry.source_y_offset;
+      info.x_scale = geometry.x_scale;
+      info.y_scale = geometry.y_scale;
+      info.filter = 0u;
+      info.start_tick = vi->field_start_tick;
+      info.end_tick = event->tick;
+      info.sequence = vi->next_sequence;
+      info.commands_completed = machine->rdp.command_count;
+      info.fullsync_completed = machine->rdp.fullsync_count;
+      info.last_command_word = machine->rdp.last_original_word;
+      info.last_command_byte = machine->rdp.last_command_byte;
+      info.last_opcode_field = machine->rdp.last_opcode_field;
+      info.source_bytes = (size_t)geometry.source_bytes;
+      info.packet_bytes = (size_t)geometry.width *
+                          (size_t)geometry.height * 4u;
+      copy_text(info.profile_id, sizeof info.profile_id,
+                machine->profile.profile_id);
+      copy_text(info.build_id, sizeof info.build_id, t64_build_identity());
+      copy_text(info.vi_clock_policy, sizeof info.vi_clock_policy,
+                machine->profile.vi_clock_policy);
+      copy_text(info.vi_output_policy, sizeof info.vi_output_policy,
+                machine->profile.vi_output_policy);
+      slot = (uint32_t)((vi->packet_head + vi->packet_count) %
+                        T64_VIDEO_QUEUE_CAPACITY);
+      render_packet(machine, slot, &geometry, &info);
+      vi->packet_lengths[slot] = info.packet_bytes;
+      vi->packet_info[slot] = info;
+      vi->packet_count++;
+      if (vi->next_sequence == UINT64_MAX) {
+        vi->sequence_exhausted = true;
+      } else {
+        vi->next_sequence++;
+      }
+      t64_trace_emit(machine, machine->tick, T64_TRACE_DEVICE_VI,
+                     T64_TRACE_KIND_VI_FRAME, info.sequence);
 
+    }
     vi->phase_units -= period;
     vi->field++;
     vi->field_start_tick = event->tick;
@@ -1111,7 +1166,9 @@ static t64_status vi_v8_event(t64_machine *machine, const t64_event *event) {
         vi->refusal_reason = T64_VI_REFUSAL_NONE;
         return T64_STATUS_OK;
       }
-      if (!geometry_for(machine, active[T64_VI_CONTROL], &geometry)) {
+      if (!geometry_for(machine, active[T64_VI_CONTROL], &geometry) &&
+          !control_is_blank_mode(machine, active,
+                                 active[T64_VI_CONTROL])) {
         vi->refusal_reason = T64_VI_REFUSAL_GEOMETRY;
         vi->enabled = false;
         return T64_STATUS_OK;

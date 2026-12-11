@@ -344,6 +344,42 @@ static bool milestone_video_drain(t64_machine *machine,
   }
 }
 
+/* Drains every queued audio packet and discards its bytes. The AI sample
+ * event waits for host capacity once the two-packet ring is full, so a full
+ * ring would hold guest time exactly like the video ring. Returns false only
+ * on an API or allocation failure. */
+static bool milestone_audio_drain(t64_machine *machine) {
+  for (;;) {
+    t64_audio_packet_info info = T64_AUDIO_PACKET_INFO_INIT;
+    size_t required = 0u;
+    size_t copied = 0u;
+    size_t capacity;
+    uint8_t *bytes;
+    t64_status status = t64_audio_info(machine, &info);
+
+    if (status == T64_STATUS_NOT_READY) {
+      return true; /* the ring is empty */
+    }
+    if (status != T64_STATUS_OK) {
+      return false;
+    }
+    status = t64_audio_copy(machine, NULL, 0u, &required);
+    if (status != T64_STATUS_OK && status != T64_STATUS_BUFFER_TOO_SMALL) {
+      return false;
+    }
+    capacity = required == 0u ? 1u : required;
+    bytes = (uint8_t *)malloc(capacity);
+    if (bytes == NULL) {
+      return false;
+    }
+    status = t64_audio_copy(machine, bytes, capacity, &copied);
+    free(bytes);
+    if (status != T64_STATUS_OK) {
+      return false;
+    }
+  }
+}
+
 static bool parse_bound(const char *text, uint64_t *out) {  char *end = NULL;
   unsigned long long value;
 
@@ -385,6 +421,7 @@ static int run_milestone_mode(t64_machine *machine,
   milestone.boot_entry = machine->boot.boot_entry_pc;
   if (clock_gettime(CLOCK_MONOTONIC, &start) != 0 ||
       !milestone_drain(machine, &milestone) ||
+      !milestone_audio_drain(machine) ||
       !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
     free(video.bytes);
     (void)fprintf(stderr, "t64-retail-probe: milestone setup failed\n");
@@ -407,6 +444,7 @@ static int run_milestone_mode(t64_machine *machine,
        * the run with exit 0. The wrapper treats stop "device_refused" as
        * FAIL, so this still never reports a milestone. */
       if (!milestone_drain(machine, &milestone) ||
+          !milestone_audio_drain(machine) ||
           !milestone_video_drain(machine, &milestone, &video,
                                  &video_oversize)) {
         failed = true;
@@ -421,6 +459,7 @@ static int run_milestone_mode(t64_machine *machine,
      * holds the field event and stops guest time (T-23-16). */
     if (advance_status != T64_STATUS_OK ||
         !milestone_drain(machine, &milestone) ||
+        !milestone_audio_drain(machine) ||
         !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
       failed = true;
       break;

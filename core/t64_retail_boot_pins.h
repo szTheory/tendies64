@@ -29,7 +29,11 @@
 #define T64_RETAIL_MILESTONE_TICK_BOUND UINT64_C(20000000)
 #define T64_RETAIL_MILESTONE_WALL_MS UINT32_C(300000)
 #define T64_RETAIL_MILESTONE_LAST_PCS 16u
-#define T64_RETAIL_MILESTONE_BOUND_MAX UINT64_C(100000000)
+/* A retail boot reaches its first RDP commands well past the default bound:
+ * the Super Mario 64 (USA) owner image starts the graphics task around 126M
+ * ticks and the first field follows. The default stays short for quick
+ * checks; --bound may extend a deep run up to this cap. */
+#define T64_RETAIL_MILESTONE_BOUND_MAX UINT64_C(500000000)
 
 /* Phase 23 CIC-6102 register seed. These are published CIC-6102 software
  * inputs recorded on the prepared VR4300 seed, not hardware measurements. A

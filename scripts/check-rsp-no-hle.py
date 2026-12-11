@@ -218,8 +218,9 @@ REVIEWED_RDP_DEPTH_FUNCTIONS = frozenset(
 )
 REVIEWED_VI_FUNCTIONS = frozenset(
     {
-        "copy_text", "delay_for_cycles", "expand5", "geometry_for",
-        "phase_at_tick", "vi_read_source_pixel", "vi_manhattan_distance",
+        "control_is_blank_mode", "copy_text", "delay_for_cycles", "expand5",
+        "geometry_for", "phase_at_tick", "scanout_period_units",
+        "vi_read_source_pixel", "vi_manhattan_distance",
         "vi_filter_source_pixel", "vi_divot_sample", "vi_median_channel",
         "vi_gamma_channel", "vi_gamma_adjust", "render_filter_packet",
         "render_packet", "t64_vi_event", "vi_v8_event",
@@ -455,10 +456,12 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_rdp_tmem.c :: tmem_store": "bef2f9bcbd59a7dcede834b8438c9ee3f69786ba7ba6f78b6a94aac35bdf5364",
     "core/t64_rdp_tmem.c :: wrap_coordinate": "b39f4d43714ffc658791ff10ee3f85f2bc2210cb879358b2b7c3a11bb2eb1a66",
     "core/t64_vi.c :: copy_text": "2f10ff25b6593ac813ad6619ef1b6658fc199ad4fb78bce2ee098c3fcda8e600",
+    "core/t64_vi.c :: control_is_blank_mode": "40d5d8dcc186ece0632df0e39b74316e2b9752488bd28eae55a0fd41756b1a79",
     "core/t64_vi.c :: delay_for_cycles": "9c3dae70091562065968143a1a6a15e843905b6b5c675407e1204fa15714eab7",
     "core/t64_vi.c :: expand5": "ceac39882b1c7c81ee50b7bedf89cce86e3908b8c5d02fd0186769a093699142",
     "core/t64_vi.c :: geometry_for": "0c974092b6c97127a29ff7180d73d17c8144388bb324da62c578cef0e2eb412a",
     "core/t64_vi.c :: phase_at_tick": "47456dc6873e26bf86feacb2c6b777dbf8aacdd464507a24b441f2a16a36c523",
+    "core/t64_vi.c :: scanout_period_units": "1a86fb679393d75e2bc653455e6a61fdd253e001a527e3102f906fdf31961c29",
     "core/t64_vi.c :: vi_read_source_pixel": "0e51f824a25cf9c0d66da7ded722b7f458c80916b8e1d1a016c71509f711760a",
     "core/t64_vi.c :: vi_manhattan_distance": "1b5137a9e1ef5b544b5c6434516a085537967bc2bacef792c21fa48980c36840",
     "core/t64_vi.c :: vi_filter_source_pixel": "a62e2b06020bc980a24994e6ef92db91f3e45fd33d5daf0d20b7cd84671760cf",
@@ -469,10 +472,10 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_vi.c :: render_filter_packet": "c20a8b3e4cfb9f18f9ef56b42145e7cc717023bf9ae9ddb4c7f24dfa582096c7",
     "core/t64_vi.c :: render_packet": "7141993af029b51528639c8a41c384976980a3dde39b1e225a5b581789f4352d",
     "core/t64_vi.c :: t64_vi_event": "59c5f1a20b7669e6d064062c9bebff68f039679c2364e85344237f37608a805c",
-    "core/t64_vi.c :: vi_v8_event": "08b67c0dc149d2b849f42659f2b51c3edbff3463fbff317cc9de0eb25c5d0014",
+    "core/t64_vi.c :: vi_v8_event": "77e4827b36622259fb0a0283e8f8f407c7e1425830cb156d02f3c10e110dfb25",
     "core/t64_vi.c :: t64_vi_read_register": "dec8d91eaf14db9cd26becbcd4b99ae30d7e872995386299ae594bf96626c2c9",
     "core/t64_vi.c :: t64_vi_reset_machine_state": "4aed279f94c4064aec968cf30f14f90f138e7b9fe736e8d4bac549829ea15982",
-    "core/t64_vi.c :: t64_vi_write_register": "58eb5261b7a609f47ac28a4aebf675404b27407a738e03f2e377a25927f9e7b0",
+    "core/t64_vi.c :: t64_vi_write_register": "b4c4959de323ef226a13e315ea879e8e2e2860186ad15788c0be07cafeced4e4",
     "core/t64_vi.c :: t64_video_copy": "6ccc261ee4ece454d4294ef8ec25f50d4c75e5896f435f8cc3f8060cdf5caf62",
     "core/t64_vi.c :: t64_video_info": "b7fec7d9d12d750966ebfbd49a470349eacb81de9437b644cf0bdd8b901f1ad4",
 }

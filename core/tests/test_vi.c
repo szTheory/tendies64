@@ -1269,6 +1269,32 @@ static void case_vi_disabled_blank_empty_windows(void) {
   t64_machine_destroy(zero_timer);
 }
 
+/* osViBlack zeroes the active window before the control store. The hardware
+ * accepts that store and keeps scanning (and raising retrace interrupts)
+ * with no picture; only a geometry failure that is not an empty window is a
+ * refusal. */
+static void case_vi_blank_mode_latches_without_scanout(void) {
+  t64_machine *machine = create_vi_v8_machine();
+  t64_stop_result stop = T64_STOP_RESULT_INIT_WITH(UINT32_MAX, UINT64_MAX);
+  t64_video_packet_info info = T64_VIDEO_PACKET_INFO_INIT;
+
+  if (machine == NULL) return;
+  T64_CHECK(seed_vi_source(machine));
+  T64_CHECK(configure_vi(machine, 0u, UINT32_C(0x3000), 4u, 0u, 8u, 15u, 4u,
+                         UINT32_C(0x00020008), UINT32_C(0x400),
+                         UINT32_C(0x400)));
+  T64_CHECK(!machine->vi.enabled);
+  T64_CHECK(vi_write(machine, UINT32_C(0x24), 0u));
+  T64_CHECK(vi_write(machine, UINT32_C(0x00), UINT32_C(2)));
+  T64_CHECK(machine->vi.enabled);
+  T64_CHECK_INT(machine->vi.refusal_reason, T64_VI_REFUSAL_NONE);
+  T64_CHECK(advance_guest_to_tick(machine, UINT64_C(500), &stop));
+  T64_CHECK_INT(t64_video_info(machine, &info), T64_STATUS_NOT_READY);
+  T64_CHECK(machine->vi.enabled);
+  T64_CHECK_INT(machine->vi.refusal_reason, T64_VI_REFUSAL_NONE);
+  t64_machine_destroy(machine);
+}
+
 static void case_vi_geometry_maximum_span(void) {
   t64_machine *machine = create_vi_v8_machine();
   t64_stop_result stop = T64_STOP_RESULT_INIT_WITH(UINT32_MAX, UINT64_MAX);
@@ -2527,6 +2553,8 @@ static const test_case cases[] = {
      case_vi_next_field_latch_before_on_after, "vi-timing"},
     {"vi-disabled-blank-empty-windows",
      case_vi_disabled_blank_empty_windows, "vi-timing"},
+    {"vi-blank-mode-latches-without-scanout",
+     case_vi_blank_mode_latches_without_scanout, "vi-timing"},
     {"vi-geometry-maximum-span", case_vi_geometry_maximum_span, "vi-timing"},
     {"vi-image-span-overflow-refusal", case_vi_image_span_overflow_refusal,
      "vi-timing"},

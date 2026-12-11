@@ -3,7 +3,7 @@
   "schema_version": 1,
   "record_id": "phase07-vid04-local-oracle-request-v1",
   "metadata_observed_at_utc": "2026-11-18T04:00:40Z",
-  "request_sha256": "75f2b651394825ade3a2661950b889522a59b03e2fbc21c65c70f271adda2779",
+  "request_sha256": "63eca7242eee94e2200b430349ff3fe7372e5644b50b3eabbaa7d90181f31518",
   "request": {
     "purpose": "Prepare a bounded local-only comparison request pending a rights-cleared exported corpus and replay adapter.",
     "evidence_label": "emulator-to-emulator differential only; never hardware truth",
@@ -92,7 +92,7 @@
         {"path": "core/tests/test_rdp_combiner.c", "sha256": "ab4b5bce504d2f1b55a1e59f0206e3cf26d9fe37a97d83fcef0f284c1af434d2", "git_blob_id_sha1": "894931ffe8b87d88d6ad20fe50c7ea807658f038"},
         {"path": "core/tests/test_rdp_blender.c", "sha256": "eb88c9a7cde00aa275d039344b75c0f4221f18291bd4ddf327d3cd6729d232a7", "git_blob_id_sha1": "7e823d5b00b1b7c624bf1cdbcc30394f9d73fa97"},
         {"path": "core/tests/test_rdp_depth.c", "sha256": "db53ac2826a0e6b62433b5d012516edc258656170e1f20a01b3976762d79881e", "git_blob_id_sha1": "60188019b092b2ddbb49572a334803df07a1b9c8"},
-        {"path": "core/tests/test_vi.c", "sha256": "a04f2c76a5afd48db3c138c0b1adfc0bfec7039e325fa7cab37614d2d6f61532", "git_blob_id_sha1": "9cfbb5a77bb9a934be9e1675a04ff39dc9b7d00a"},
+        {"path": "core/tests/test_vi.c", "sha256": "c4a235b2fd429c7c21e65a995b818d8d1a12a5f80ac8745766baaf474978325b", "git_blob_id_sha1": "2c83b1396baac0b53e925b704af033c8c84e6a21"},
         {"path": "core/tests/test_video_output.c", "sha256": "0c53d99752a98dad7ba6087060bd8efc71bf5a440f0ceefb0c645e53979f2873", "git_blob_id_sha1": "ecdbe77e65357b6a92c7fb29f2274a990f3f9841"},
         {"path": "runner/tests/test_rdp_video.c", "sha256": "e23557d92c91d8a16c9d4da5b7ddea9ca0fffa866dab04bbbd9e8cc2f14e6381", "git_blob_id_sha1": "0f41e9d140add0cfca3eebfc501a0239db3833b5"}
       ]
