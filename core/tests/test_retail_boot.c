@@ -299,6 +299,18 @@ static void assert_retail_seed(const t64_machine *machine) {
                 T64_RETAIL_SEED_S7_BOOT_INFO_VERSION);
   T64_CHECK_INT(machine->cpu.gpr[22], T64_RETAIL_SEED_S6_ENTROPY);
   T64_CHECK_INT(machine->cpu.gpr[23], T64_RETAIL_SEED_S7_BOOT_INFO_VERSION);
+  /* Post-IPL1/IPL2 state (plan 23-13, Task 2): a documented top-of-RDRAM
+   * stack and a running RDRAM protocol with the RX/TX select. */
+  T64_CHECK_INT(machine->cpu.gpr[29], T64_RETAIL_ENTRY_SP);
+  T64_CHECK_INT(machine->guest_devices.ri_select, T64_RETAIL_RI_SELECT);
+  T64_CHECK(machine->guest_devices.ri_select_known);
+  T64_CHECK(machine->guest_devices.rdram_protocol.ri_config_known);
+  T64_CHECK_INT(machine->guest_devices.rdram_protocol.ri_config,
+                T64_RETAIL_RI_CONFIG);
+  T64_CHECK(machine->guest_devices.rdram_protocol.ri_current_load_known);
+  T64_CHECK(machine->guest_devices.rdram_protocol.ri_mode_known);
+  T64_CHECK_INT(machine->guest_devices.rdram_protocol.ri_mode,
+                T64_RETAIL_RI_MODE_STANDARD);
 }
 
 /* Admit an authored image through the internal caller-table seam with an

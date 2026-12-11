@@ -2788,8 +2788,33 @@ static t64_status prepare_retail_entry(t64_machine *machine) {
   (void)memcpy(machine->sp_dmem + machine->boot.dmem_offset,
                image + machine->boot.source_offset,
                machine->boot.payload_length);
-  return prepare_vr4300_software_seed(machine, t1_policy,
-                                      rdram_protocol_policy);
+  {
+    t64_status status =
+        prepare_vr4300_software_seed(machine, t1_policy, rdram_protocol_policy);
+    t64_rdram_protocol_state *protocol;
+    if (status != T64_STATUS_OK) {
+      return status;
+    }
+    /* Post-IPL1/IPL2 entry state (plan 23-13, Task 2): IPL2 leaves a stack at
+     * the top of RDRAM and a running RDRAM protocol, so IPL3's pre-initialized
+     * RI-refresh path can store. Software inputs, not hardware measurements;
+     * only the retail route is seeded, never Phase 17 or pinned open-IPL3. */
+    machine->cpu.gpr[29] = T64_RETAIL_ENTRY_SP;
+    machine->guest_devices.ri_select = T64_RETAIL_RI_SELECT;
+    machine->guest_devices.ri_select_known = true;
+    protocol = &machine->guest_devices.rdram_protocol;
+    protocol->ri_config = T64_RETAIL_RI_CONFIG;
+    protocol->ri_config_known = true;
+    protocol->ri_config_tick = machine->tick;
+    protocol->ri_current_load = T64_RETAIL_RI_CURRENT_LOAD;
+    protocol->ri_current_load_known = true;
+    protocol->ri_current_load_deadline_tick = machine->tick;
+    protocol->ri_mode = T64_RETAIL_RI_MODE_STANDARD;
+    protocol->ri_mode_known = true;
+    protocol->ri_mode_tick = machine->tick;
+    protocol->ri_mode_deadline_tick = machine->tick;
+    return T64_STATUS_OK;
+  }
 }
 
 static t64_status prepare_phase17_entry(t64_machine *machine) {

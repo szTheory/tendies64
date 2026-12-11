@@ -41,6 +41,26 @@
 #define T64_RETAIL_SEED_S6_ENTROPY UINT32_C(0x3f)
 #define T64_RETAIL_SEED_S7_BOOT_INFO_VERSION UINT32_C(1)
 
+/* Post-IPL1/IPL2 entry state (plan 23-13, Task 2). These are software inputs
+ * that model what the PIF/IPL2 leave before the ROM's own IPL3 runs, not
+ * hardware measurements:
+ *
+ *   - the stack pointer sits at the top of the profile's 4 MiB RDRAM minus a
+ *     documented 16-byte frame, so IPL3's RI-refresh stores land in real RDRAM;
+ *   - the RI select holds the RX/TX value IPL2 programs (nonzero, not the
+ *     reset value), and the RDRAM protocol is already running standard mode
+ *     with a known config, so IPL3's pre-initialized path can read and refresh.
+ *
+ * Falsification: a stall whose last retirement PCs sit in the RI init/refresh
+ * path, an address error at the stack, or a refused RI_MODE write means the
+ * seed is wrong and must be re-derived. Phase 17 and the pinned open-IPL3 seeds
+ * are not touched. */
+#define T64_RETAIL_ENTRY_SP UINT32_C(0x803ffff0)
+#define T64_RETAIL_RI_SELECT UINT32_C(0x00000014)
+#define T64_RETAIL_RI_CONFIG UINT32_C(0x00000040)
+#define T64_RETAIL_RI_CURRENT_LOAD UINT32_C(0x00000000)
+#define T64_RETAIL_RI_MODE_STANDARD UINT32_C(0x0000000e)
+
 /* The retail profile runs the ROM's own IPL3, so no pinned asset, payload or
  * boot-policy digest exists. The three unused digest fields are defined zero. */
 #define T64_RETAIL_ZERO_SHA256_BYTES                                         \
