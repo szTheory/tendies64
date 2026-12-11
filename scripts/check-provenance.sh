@@ -36,8 +36,9 @@ trap cleanup EXIT
 trap 'cleanup; exit 130' INT TERM HUP
 
 cd "$ROOT"
-# The list goes through a file so that git's exit status is checked.
-if ! git ls-files -z --cached --others --exclude-standard > "$TMP/list"; then
+# The list goes through a file so that git's exit status is checked. The
+# private planning submodule is a gitlink, not tracked content here.
+if ! git ls-files -z --cached --others --exclude-standard -- . ':(exclude).planning' > "$TMP/list"; then
   echo "check-provenance: error: git ls-files failed (not a git checkout?)" >&2
   exit 2
 fi

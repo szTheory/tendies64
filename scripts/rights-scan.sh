@@ -113,15 +113,16 @@ absorb() {
 }
 
 scan_tree() {
-  git ls-files -z --cached --others --exclude-standard > "$TMP/tree.z" ||
+  git ls-files -z --cached --others --exclude-standard -- . ':(exclude).planning' > "$TMP/tree.z" ||
     fatal "git ls-files failed"
   run_blobscan "$TMP/tree.z" --files
   absorb tree
   TREE_N=${SCANNED_N:-0}
 
-  # R-GITLINK: index entries of mode 160000.
+  # R-GITLINK: index entries of mode 160000, except the reviewed private
+  # planning submodule at .planning.
   git -c core.quotepath=false ls-files -s > "$TMP/index.s" || fatal "git ls-files -s failed"
-  awk -F'\t' '{ split($1, m, " "); if (m[1] == "160000") print "RULE R-GITLINK " $2 }' \
+  awk -F'\t' '{ split($1, m, " "); if (m[1] == "160000" && $2 != ".planning") print "RULE R-GITLINK " $2 }' \
     "$TMP/index.s" >> "$TMP/report" || fatal "awk failed"
 
   # R-LFS-ATTR: any tracked or untracked .gitattributes that names the lfs filter.
@@ -212,9 +213,10 @@ scan_history() {
   HIST_N=${SCANNED_N:-0}
 
   # R-GITLINK: a gitlink is not an object in rev-list, but every gitlink that
-  # ever entered a tree shows up as a mode-160000 entry in the raw log.
+  # ever entered a tree shows up as a mode-160000 entry in the raw log. The
+  # reviewed private planning submodule at .planning is exempt.
   awk -F'\t' '/^:/ { split($1, m, " ")
-      if (m[1] == ":160000" || m[2] == "160000") print $2 }' "$TMP/log.raw" \
+      if ((m[1] == ":160000" || m[2] == "160000") && $2 != ".planning") print $2 }' "$TMP/log.raw" \
     > "$TMP/gitlinks.all" || fatal "awk failed"
   sort -u "$TMP/gitlinks.all" > "$TMP/gitlinks" || fatal "sort failed"
   awk '{ print "RULE R-GITLINK " $0 }' "$TMP/gitlinks" >> "$TMP/report" ||
