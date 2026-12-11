@@ -10,6 +10,13 @@ Three of the four composite family ids carry an explicit save device:
 | `ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e4k` | 1 | EEPROM, 4 Kbit | 512 bytes (64 blocks of 8 bytes) |
 | `ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-e16k` | 2 | EEPROM, 16 Kbit | 2,048 bytes (256 blocks of 8 bytes) |
 | `ntsc-cart-4m-openipl3-rdram-b-t1-si-v1-s32k` | 3 | SRAM | 32,768 bytes |
+| `ntsc-cart-4m-retail-local-v1` (descriptor 15) | 1 | EEPROM, 4 Kbit | 512 bytes (64 blocks of 8 bytes) |
+
+The descriptor-15 retail profile (plan 23-05) names the same 4 Kbit EEPROM part
+as the `-e4k` composite id and answers SI channel 4 with the exact same three
+transaction shapes and timeout rule below. Its descriptor names
+`T64_SAVE_EEPROM_4K`; the policy text and every other descriptor field are
+unchanged.
 
 Every figure, rule and label in this document is a named software-profile
 policy. The facts behind them rest on community and vendor documentation that

@@ -1445,6 +1445,21 @@ set_tests_properties(unit.core.retail-boot-steps PROPERTIES
   LABELS "unit;phase23"
   ENVIRONMENT "T64_TEST_BOOT_STEPS_ROM_PATH=${T64_RETAIL_BOOT_STEPS_FIXTURE};T64_TEST_BOOT_STEPS_CRC_PATH=${T64_RETAIL_BOOT_STEPS_CRC}")
 
+# Retail EEPROM 4 Kbit save device (Phase 23, plan 23-05, BOOT-12): descriptor 15
+# names T64_SAVE_EEPROM_4K, SI channel 4 answers the three valid shapes and
+# times out a malformed one, a written block reads back after the busy window,
+# and the 512-byte image survives export into a fresh machine's import.
+add_executable(test_retail_save tests/test_retail_save.c)
+target_include_directories(test_retail_save PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_retail_save PRIVATE t64_core)
+t64_target_warnings(test_retail_save)
+add_test(NAME unit.core.retail-save COMMAND test_retail_save)
+set_tests_properties(unit.core.retail-save PROPERTIES
+  LABELS "unit;phase23")
+
 
 # RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
 # docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the

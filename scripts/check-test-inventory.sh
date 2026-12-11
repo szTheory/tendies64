@@ -541,6 +541,7 @@ harness.retail.check'
 PHASE23_TESTS='harness.retail.milestone-check
 unit.core.retail-refusal-trace
 unit.core.retail-boot-steps
+unit.core.retail-save
 host.sdl.retail-retry
 host.sdl.receipt'
 

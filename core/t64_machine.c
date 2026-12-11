@@ -1473,12 +1473,15 @@ static const t64_profile_descriptor
 /* Phase 22 retail profile (descriptor 15, model 22, state 27; plan 22-01): the
  * ROM's own IPL3 at DMEM 0x40 / PC 0xA4000040. No pinned asset, payload or
  * boot-policy digest exists, so the three digest fields are zero. The four
- * existing si-v3 descriptors and T64_SI_V3_FAMILY_COMMON_FIELDS are unchanged. */
+ * existing si-v3 descriptors and T64_SI_V3_FAMILY_COMMON_FIELDS are unchanged.
+ * Plan 23-05 gives the retail profile its advertised EEPROM 4 Kbit save device
+ * (save_kind T64_SAVE_EEPROM_4K); the policy text and every other descriptor
+ * field stay unchanged. */
 static const t64_profile_descriptor
     ntsc_cart_4m_retail_local_v1_profile = {
         .struct_size = T64_PROFILE_DESCRIPTOR_V1_SIZE,
         .profile_id = T64_RETAIL_PROFILE_ID,
-        .save_kind = T64_SAVE_NONE,
+        .save_kind = T64_SAVE_EEPROM_4K,
         T64_SI_V3_RETAIL_FAMILY_COMMON_FIELDS(
             T64_RETAIL_BOOT_ROUTE, T64_RETAIL_BOOT_STATUS,
             T64_RETAIL_ROM_MIN_BYTES, T64_RETAIL_ROM_MAX_BYTES,
