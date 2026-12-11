@@ -44,6 +44,19 @@ STALLED_LINE = (
     '"entry_pc":2751463488,"retired":true,"retirement_count":1,'
     '"last_pcs":[2751463488],"stop":"bound","guest_bound":4096}\n'
 )
+# An admitted run that stopped on a refused MMIO access: the probe exits 0,
+# the receipt names the refusal, and the wrapper must still print FAIL.
+DEVICE_REFUSED_LINE = (
+    '{"mode":"milestone","profile":"ntsc-cart-4m-retail-local-v1",'
+    '"admission":"ok","cic":"6102","region":"US","reason":"none",'
+    '"milestone":"stalled","boot_tick":null,"boot_pc":null,'
+    '"entry_pc":2751463488,"retired":true,"retirement_count":12,'
+    '"last_pcs":[2751463488],"stop":"device_refused",'
+    '"last_refusal_address":68157440,"last_refusal_width":4,'
+    '"last_refusal_region":9,"last_refusal_status":19,'
+    '"guest_bound":4096}\n'
+)
+REFUSAL_MEMBERS = ("address", "width", "region", "status")
 
 
 def run_wrapper(script: pathlib.Path, root: pathlib.Path, rom: str | None,
@@ -94,6 +107,19 @@ class MilestoneContract(unittest.TestCase):
         probe.chmod(0o755)
         return wrapper, package
 
+    def _assert_private(self, label: str, text: str) -> None:
+        """The sanitized receipt boundary shared by the positive and seeded
+        negative cases: no image path, no path separator, no game code and no
+        title/digest text."""
+        self.assertFalse(self.rom in text,
+                         f"the {label} must not carry the image path")
+        self.assertNotIn("/", text,
+                         f"the {label} must not carry a path separator")
+        self.assertNotIn(GAME_CODE, text,
+                         f"the {label} must not carry a game code")
+        for forbidden in ("title", "digest", "sha256"):
+            self.assertNotIn(forbidden, text)
+
     def test_unset_environment_is_a_usage_error(self) -> None:
         completed = run_wrapper(pathlib.Path(self.script), self.root, None)
         self.assertEqual(completed.returncode, 2,
@@ -130,14 +156,7 @@ class MilestoneContract(unittest.TestCase):
             ("stdout", stdout_text),
             ("stderr", stderr_text),
         ):
-            self.assertFalse(self.rom in text,
-                             f"the {label} must not carry the image path")
-            self.assertNotIn("/", text,
-                             f"the {label} must not carry a path separator")
-            self.assertNotIn(GAME_CODE, text,
-                             f"the {label} must not carry a game code")
-            for forbidden in ("title", "digest", "sha256"):
-                self.assertNotIn(forbidden, text)
+            self._assert_private(label, text)
 
         mode = stat.S_IMODE(self.receipt.stat().st_mode)
         self.assertEqual(mode & 0o077, 0,
@@ -200,6 +219,49 @@ class MilestoneContract(unittest.TestCase):
         completed = run_wrapper(wrapper, package, self.rom)
         self.assertEqual(completed.returncode, 1,
                          "a lost stop without a success milestone must fail")
+
+    def test_device_refused_receipt_names_the_refusal_and_fails(self) -> None:
+        # The fake probe exits 0 (the admitted stall); the wrapper is the
+        # verdict authority and must not pass a device_refused run.
+        wrapper, package = self._make_packaged(
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s' '"
+            + DEVICE_REFUSED_LINE + "'\n")
+        completed = run_wrapper(wrapper, package, self.rom)
+        self.assertEqual(completed.returncode, 1,
+                         "a device_refused receipt must exit 1")
+        self.assertEqual(completed.stdout, b"retail-milestone: FAIL\n",
+                         "the wrapper must never print PASS for device_refused")
+
+        receipt = package / RECEIPT_RELATIVE
+        self.addCleanup(lambda: receipt.unlink(missing_ok=True))
+        text = receipt.read_text(encoding="utf-8")
+        document = json.loads(text)
+        self.assertEqual(document["stop"], "device_refused")
+        self.assertIs(document["retired"], True)
+        for member in REFUSAL_MEMBERS:
+            key = f"last_refusal_{member}"
+            self.assertIn(key, document, f"the receipt must report {key}")
+            self.assertTrue(document[key] is None
+                            or isinstance(document[key], int),
+                            f"{key} must be a number or null")
+        self.assertIsInstance(document["last_refusal_address"], int)
+        self.assertEqual(document["last_refusal_width"], 4)
+        self.assertEqual(document["last_refusal_region"], 9)
+        self.assertEqual(document["last_refusal_status"], 19)
+        self._assert_private("receipt", text)
+        self._assert_private("stdout", completed.stdout.decode("utf-8"))
+        self._assert_private("stderr", completed.stderr.decode("utf-8"))
+        self.assertEqual(stat.S_IMODE(receipt.stat().st_mode) & 0o077, 0,
+                         "the refusal receipt must stay 0600")
+
+    def test_absolute_path_receipt_is_rejected(self) -> None:
+        # A seeded receipt carrying an absolute path must trip the sanitizer;
+        # this proves the check used above is not vacuous.
+        seeded = DEVICE_REFUSED_LINE.replace(
+            '"admission":"ok"',
+            '"admission":"ok","image":"/opt/owner/image.z64"')
+        with self.assertRaises(AssertionError):
+            self._assert_private("receipt", seeded)
 
 
 def main() -> int:
