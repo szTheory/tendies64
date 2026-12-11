@@ -55,18 +55,25 @@ increments the press count; Start saves and exits.
 
 ## Owner-attested Deck result
 
-**Result:** pending owner confirmation.
+**Result:** owner-confirmed on a Steam Deck, Game Mode, launched through ES-DE with the bundled
+demo.
 
-Record here when the owner has run the release on the Steam Deck:
+- Did the demo launch? **Yes** (ES-DE launched it; the host stayed runnable).
+- Was the navy panel and orange square visible? **Yes** — the expected yellow-orange square on
+  the blue background.
+- Did input move the square? **No controller response was observed.**
+- Did the ES-DE command launch the demo? **Yes.**
+- Frame rate: **about 3 FPS**; the host used nearly one CPU core for about two minutes.
+- Session teardown: the Deck session terminated only the demo; ES-DE remained running.
+- Notes: the 37 retail cartridges are staged for a future build; this test used only the
+  bundled demo. No retail content was used, copied or committed.
 
-- Did the demo launch? (yes/no)
-- Was the navy panel and orange square visible? (yes/no)
-- Did input move the square? (yes/no)
-- Did the ES-DE command launch the demo? (yes/no)
-- Notes or screenshots:
+**Findings to investigate:** the low frame rate and the absent controller response. These are
+host-side observations, not a change to the release artifact. The owner result completes the
+launch/visual evidence; the two findings are tracked separately.
 
-REL-04 is completed only when the owner confirms this result; until then it remains pending
-owner confirmation. The release itself is published and independently verified above.
+REL-04 is completed by this owner-attested result. The release itself is published and
+independently verified above.
 
 ## Limits
 
