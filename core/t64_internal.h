@@ -269,6 +269,25 @@ typedef struct {
   bool owns_storage;
 } t64_rom_candidate;
 
+/* Phase 22 retail CIC identification (plan 22-02). One row of the published
+ * CIC table: a 32-bit identification CRC and a label. Only the identifier and
+ * label cross into the profile; no IPL3, PIF or firmware bytes are stored. */
+typedef struct {
+  uint32_t crc32;
+  const char *label;
+} t64_cic_entry;
+
+typedef enum {
+  T64_RETAIL_ROM_MALFORMED = 0,
+  T64_RETAIL_ROM_UNKNOWN_CIC = 1,
+  T64_RETAIL_ROM_OK = 2
+} t64_retail_rom_class;
+
+typedef struct {
+  const char *cic_label;
+  const char *region_label;
+} t64_retail_metadata;
+
 typedef struct {
   uint32_t dram_address;
   uint32_t cart_address;
@@ -2395,6 +2414,25 @@ t64_status t64_rom_input_preflight(
     size_t length, t64_host_storage machine_storage,
     t64_host_storage current_image_storage, bool has_current_image,
     t64_address_range *input_range_out);
+/* The published reflected IEEE CRC-32 (polynomial 0xEDB88320, initial and
+ * final ~0). The CIC identifier is computed over the normalized IPL3 window
+ * [0x40, 0x1000), never over game data. */
+uint32_t t64_crc32_ieee(const uint8_t *bytes, size_t length);
+/* True only for the canonical cartridge lengths {4,8,12,16,24,32,64} MiB. */
+bool t64_retail_length_is_canonical(size_t length);
+/* The five published CIC identifier rows; *count_out, when non-NULL, receives
+ * the row count. Synthetic values never enter this table. */
+const t64_cic_entry *t64_rom_cic_production_table(size_t *count_out);
+/* Classify a canonical big-endian image under a caller-supplied table. The
+ * caller-table seam is internal: the public admission path always uses
+ * t64_rom_retail_classify, so authored fixtures cannot enter the production
+ * table. */
+t64_retail_rom_class t64_rom_retail_classify_with_table(
+    const uint8_t *bytes, size_t length, const t64_cic_entry *table,
+    size_t table_count, t64_retail_metadata *metadata_out);
+t64_retail_rom_class t64_rom_retail_classify(
+    const uint8_t *bytes, size_t length, t64_retail_metadata *metadata_out);
+
 t64_status t64_rom_candidate_prepare(
     const t64_host_allocator *allocator,
     const t64_profile_descriptor *profile, const uint8_t *bytes,

@@ -105,6 +105,7 @@
 #define t64_cpu_schedule t64i_cpu_schedule
 #define t64_cpu_step t64i_cpu_step
 #define t64_cpu_translate t64i_cpu_translate
+#define t64_crc32_ieee t64i_crc32_ieee
 #define t64_digest_stream t64i_digest_stream
 #define t64_input_event_handler t64i_input_event_handler
 #define t64_internal_defect t64i_internal_defect
@@ -165,9 +166,13 @@
 #define t64_rdram_filter_read t64i_rdram_filter_read
 #define t64_rdram_read t64i_rdram_read
 #define t64_rdram_write t64i_rdram_write
+#define t64_retail_length_is_canonical t64i_retail_length_is_canonical
 #define t64_rom_candidate_discard t64i_rom_candidate_discard
 #define t64_rom_candidate_prepare t64i_rom_candidate_prepare
+#define t64_rom_cic_production_table t64i_rom_cic_production_table
 #define t64_rom_input_preflight t64i_rom_input_preflight
+#define t64_rom_retail_classify t64i_rom_retail_classify
+#define t64_rom_retail_classify_with_table t64i_rom_retail_classify_with_table
 #define t64_rsp_divider_reciprocal_word t64i_rsp_divider_reciprocal_word
 #define t64_rsp_divider_result t64i_rsp_divider_result
 #define t64_rsp_divider_rsqrt_word t64i_rsp_divider_rsqrt_word

@@ -4,6 +4,9 @@
 
 #include <string.h>
 
+#define IPL3_WINDOW_OFFSET 0x40u
+#define IPL3_WINDOW_END 0x1000u
+
 typedef enum {
   T64_ROM_ORDER_BIG_ENDIAN,
   T64_ROM_ORDER_BYTE_SWAPPED,
@@ -120,6 +123,134 @@ static void hash_image(const uint8_t *canonical, size_t length,
   t64_sha256_update(&context, canonical, length);
   t64_sha256_final(&context, digest_out);
 }
+
+uint32_t t64_crc32_ieee(const uint8_t *bytes, size_t length) {
+  uint32_t crc = UINT32_C(0xffffffff);
+  size_t index;
+  unsigned bit;
+
+  if (bytes == NULL) {
+    return 0u;
+  }
+  for (index = 0u; index < length; index++) {
+    crc ^= (uint32_t)bytes[index];
+    for (bit = 0u; bit < 8u; bit++) {
+      /* 0u - 1u is the unsigned all-ones mask when the low bit is set. */
+      crc = (crc >> 1u) ^ (UINT32_C(0xedb88320) & (0u - (crc & 1u)));
+    }
+  }
+  return ~crc;
+}
+
+bool t64_retail_length_is_canonical(size_t length) {
+  switch (length) {
+    case 4194304u:
+    case 8388608u:
+    case 12582912u:
+    case 16777216u:
+    case 25165824u:
+    case 33554432u:
+    case 67108864u:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/* Published CIC identification CRCs of the IPL3 window [0x40, 0x1000), from
+ * n64dev.org/n64crc.html and n64brew CIC-NUS. Only these five 32-bit
+ * identifiers and labels are stored: no IPL3, PIF or firmware bytes. */
+static const t64_cic_entry production_cic_table[] = {
+    {UINT32_C(0x6170a4a1), "6101"},
+    {UINT32_C(0x90bb6cb5), "6102"},
+    {UINT32_C(0x0b050ee0), "6103"},
+    {UINT32_C(0x98bc2c86), "6105"},
+    {UINT32_C(0xacc8580a), "6106"},
+};
+
+const t64_cic_entry *t64_rom_cic_production_table(size_t *count_out) {
+  if (count_out != NULL) {
+    *count_out = sizeof production_cic_table / sizeof production_cic_table[0];
+  }
+  return production_cic_table;
+}
+
+/* Byte i of the image as it appears after normalization to big endian. The
+ * reader avoids materializing the 0x1000-byte header window on the stack. */
+static uint8_t canonical_byte(const uint8_t *bytes, size_t index,
+                              t64_rom_order order) {
+  if (order == T64_ROM_ORDER_BIG_ENDIAN) {
+    return bytes[index];
+  }
+  if (order == T64_ROM_ORDER_BYTE_SWAPPED) {
+    return bytes[index ^ 1u];
+  }
+  return bytes[index ^ 3u];
+}
+
+/* CRC-32 of the normalized [0x40, 0x1000) window, read in canonical order. */
+static uint32_t canonical_window_crc(const uint8_t *bytes,
+                                     t64_rom_order order) {
+  uint32_t crc = UINT32_C(0xffffffff);
+  size_t index;
+  unsigned bit;
+
+  for (index = IPL3_WINDOW_OFFSET; index < IPL3_WINDOW_END; index++) {
+    crc ^= (uint32_t)canonical_byte(bytes, index, order);
+    for (bit = 0u; bit < 8u; bit++) {
+      crc = (crc >> 1u) ^ (UINT32_C(0xedb88320) & (0u - (crc & 1u)));
+    }
+  }
+  return ~crc;
+}
+
+t64_retail_rom_class t64_rom_retail_classify_with_table(
+    const uint8_t *bytes, size_t length, const t64_cic_entry *table,
+    size_t table_count, t64_retail_metadata *metadata_out) {
+  t64_rom_order order;
+  uint32_t crc;
+  size_t index;
+
+  if (metadata_out != NULL) {
+    metadata_out->cic_label = NULL;
+    metadata_out->region_label = NULL;
+  }
+  if (bytes == NULL || table == NULL || table_count == 0u ||
+      !t64_retail_length_is_canonical(length) ||
+      !detect_order(bytes, &order)) {
+    return T64_RETAIL_ROM_MALFORMED;
+  }
+  /* Offset 0x3B is the cartridge category ('N' = Game Pak) and 0x3E is the
+   * destination code ('E' = North America); checking only 0x3B would admit
+   * PAL and Japanese Game Paks. */
+  if (canonical_byte(bytes, 0x3bu, order) != (uint8_t)'N' ||
+      canonical_byte(bytes, 0x3eu, order) != (uint8_t)'E') {
+    return T64_RETAIL_ROM_MALFORMED;
+  }
+  if (metadata_out != NULL) {
+    metadata_out->region_label = "US";
+  }
+  crc = canonical_window_crc(bytes, order);
+  for (index = 0u; index < table_count; index++) {
+    if (table[index].crc32 == crc) {
+      if (metadata_out != NULL) {
+        metadata_out->cic_label = table[index].label;
+      }
+      return T64_RETAIL_ROM_OK;
+    }
+  }
+  return T64_RETAIL_ROM_UNKNOWN_CIC;
+}
+
+t64_retail_rom_class t64_rom_retail_classify(
+    const uint8_t *bytes, size_t length, t64_retail_metadata *metadata_out) {
+  size_t count = 0u;
+  const t64_cic_entry *table = t64_rom_cic_production_table(&count);
+
+  return t64_rom_retail_classify_with_table(bytes, length, table, count,
+                                            metadata_out);
+}
+
 
 t64_status t64_rom_input_preflight(
     const t64_profile_descriptor *profile, const uint8_t *bytes,
