@@ -798,6 +798,17 @@ set_tests_properties(unit.core.vi.filters PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+add_executable(test_vi_scanout_scale tests/test_vi_scanout_scale.c)
+target_include_directories(test_vi_scanout_scale PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_vi_scanout_scale PRIVATE t64_core)
+t64_target_warnings(test_vi_scanout_scale)
+add_dependencies(test_vi_scanout_scale t64-rdp-fill-fixture)
+add_test(NAME unit.core.vi.scanout-scale COMMAND test_vi_scanout_scale)
+set_tests_properties(unit.core.vi.scanout-scale PROPERTIES
+  LABELS unit
+  ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
 add_executable(test_video_output tests/test_video_output.c)
 target_include_directories(test_video_output PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"

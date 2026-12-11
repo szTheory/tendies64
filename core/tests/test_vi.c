@@ -973,46 +973,47 @@ static void case_vi_scaled_offset_window_source_pitch(void) {
   static const uint16_t palette[4] = {
       UINT16_C(0xf801), UINT16_C(0x07c1), UINT16_C(0x003f), UINT16_C(0xffff),
   };
+  static const uint8_t expected_row[32] = {
+      0u,   255u, 0u,   255u, 0u,   0u,   255u, 255u,
+      255u, 255u, 255u, 255u, 255u, 0u,   0u,   255u,
+      0u,   255u, 0u,   255u, 0u,   0u,   255u, 255u,
+      255u, 255u, 255u, 255u, 255u, 0u,   0u,   255u,
+  };
   t64_machine *machine = create_vi_v8_machine();
   t64_stop_result stop = T64_STOP_RESULT_INIT_WITH(UINT32_MAX, UINT64_MAX);
   t64_video_packet_info info = T64_VIDEO_PACKET_INFO_INIT;
-  uint8_t packet[8];
+  uint8_t packet[192];
   size_t length = 0u;
   uint32_t y;
   uint32_t x;
 
   if (machine == NULL) return;
-  for (y = 0u; y < 4u; y++) {
-    for (x = 0u; x < 8u; x++) {
-      uint32_t index = y * 8u + x;
+  for (y = 0u; y < 8u; y++) {
+    for (x = 0u; x < 16u; x++) {
+      uint32_t index = y * 16u + x;
       T64_CHECK_INT(t64_machine_bus_write(
                         machine, UINT32_C(0x3000) + index * 2u, 2u,
                         palette[x & 3u]), T64_STATUS_OK);
     }
   }
-  T64_CHECK(configure_vi(machine, 2u, UINT32_C(0x3000), 8u, 0u, 8u, 15u,
+  T64_CHECK(configure_vi(machine, 2u, UINT32_C(0x3000), 16u, 0u, 8u, 15u,
                          4u, UINT32_C(0x00020008), UINT32_C(0x04000800),
                          UINT32_C(0x04000800)));
   T64_CHECK(advance_guest_to_tick(machine, UINT64_C(83), &stop));
   T64_CHECK_INT(t64_video_info(machine, &info), T64_STATUS_OK);
-  T64_CHECK_INT(info.width, 2u);
-  T64_CHECK_INT(info.height, 1u);
-  T64_CHECK_INT(info.source_width, 8u);
-  T64_CHECK_INT(info.source_pitch_bytes, 16u);
+  T64_CHECK_INT(info.width, 8u);
+  T64_CHECK_INT(info.height, 6u);
+  T64_CHECK_INT(info.source_width, 16u);
+  T64_CHECK_INT(info.source_pitch_bytes, 32u);
   T64_CHECK_INT(info.source_x_offset, UINT32_C(0x400));
   T64_CHECK_INT(info.source_y_offset, UINT32_C(0x400));
-  T64_CHECK_INT(info.source_bytes, (size_t)24u);
+  T64_CHECK_INT(info.source_bytes, (size_t)210u);
+  T64_CHECK_INT(info.packet_bytes, (size_t)192u);
   T64_CHECK_INT(t64_video_copy(machine, packet, sizeof packet, &length),
                 T64_STATUS_OK);
   T64_CHECK_INT(length, sizeof packet);
-  T64_CHECK_INT(packet[0], 0u);
-  T64_CHECK_INT(packet[1], 255u);
-  T64_CHECK_INT(packet[2], 0u);
-  T64_CHECK_INT(packet[3], 255u);
-  T64_CHECK_INT(packet[4], 255u);
-  T64_CHECK_INT(packet[5], 255u);
-  T64_CHECK_INT(packet[6], 255u);
-  T64_CHECK_INT(packet[7], 255u);
+  for (x = 0u; x < (uint32_t)sizeof expected_row; x++)
+    T64_CHECK_INT(packet[x], expected_row[x]);
   t64_machine_destroy(machine);
 }
 
