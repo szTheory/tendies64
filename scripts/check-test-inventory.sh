@@ -520,9 +520,11 @@ repo.release-docs
 repo.release-docs-selftest'
 
 # Phase 22 names (retail admission and first guest instruction): the retail
-# profile identity, predicate and hash pin test. One name per line, closing
-# quote on the last name.
-PHASE22_TESTS='unit.core.retail-profile'
+# profile identity/predicate/hash pin test and the CIC classifier and
+# transactional admission seam test. One name per line, closing quote on the
+# last name.
+PHASE22_TESTS='unit.core.retail-profile
+unit.core.retail-admission'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
