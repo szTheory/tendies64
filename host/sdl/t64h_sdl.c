@@ -10,6 +10,9 @@
 #include <string.h>
 
 #define PROFILE_ID "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k"
+/* The retail profile the shell retries when the demo profile refuses the image. It mirrors
+ * T64_RETAIL_PROFILE_ID; only the profile id is named here, never a product or title. */
+#define RETAIL_PROFILE_ID "ntsc-cart-4m-retail-local-v1"
 #define MAX_ROM_BYTES (64u * 1024u * 1024u)
 #define STEP_TICKS UINT64_C(65536)  /* at most this many guest ticks between two event pumps */
 #define MAX_AUDIO_HZ 192000u
@@ -334,10 +337,32 @@ int t64h_sdl_list_pads(void) {
   return count;
 }
 
+/* Create the machine for one profile and admit the image already in shell->rom. Returns true
+ * when a machine was made and its admission status is written to *admit_status (which may be
+ * a refusal); false when the profile is unknown or the machine could not be created. */
+static int create_and_admit(t64h_sdl_shell *shell, const char *profile_id, size_t rom_length,
+                            t64_status *admit_status) {
+  const t64_profile_descriptor *profile = NULL;
+
+  *admit_status = T64_STATUS_OK;
+  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK || profile == NULL) {
+    return 0;
+  }
+  if (t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&shell->allocator,
+                                                                                profile),
+                         &shell->machine) != T64_STATUS_OK) {
+    shell->machine = NULL;
+    return 0;
+  }
+  *admit_status = t64_machine_admit_rom(shell->machine, shell->rom, rom_length);
+  return 1;
+}
+
 int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
                   const t64h_sdl_pad_choice *choice) {
-  const t64_profile_descriptor *profile = NULL;
+  const char *selected = PROFILE_ID;
   size_t rom_length = 0u;
+  t64_status admit_status = T64_STATUS_OK;
   t64h_config config;
 
   (void)memset(shell, 0, sizeof *shell);
@@ -353,16 +378,25 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
     return open_fail(shell, "cannot read the ROM file");
   }
   shell->allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(shell_allocate, shell_release, NULL);
-  if (t64_profile_lookup(PROFILE_ID, &profile) != T64_STATUS_OK ||
-      t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&shell->allocator,
-                                                                               profile),
-                         &shell->machine) != T64_STATUS_OK) {
+  /* The demo profile first; a refusal of the image as an invalid ROM retries once under the
+   * retail profile. Any other refusal under either profile is the existing sanitized error. */
+  if (!create_and_admit(shell, selected, rom_length, &admit_status)) {
     shell->machine = NULL;
     return open_fail(shell, "cannot create the machine");
   }
-  if (t64_machine_admit_rom(shell->machine, shell->rom, rom_length) != T64_STATUS_OK) {
+  if (admit_status == T64_STATUS_INVALID_ROM) {
+    t64_machine_destroy(shell->machine);
+    shell->machine = NULL;
+    selected = RETAIL_PROFILE_ID;
+    if (!create_and_admit(shell, selected, rom_length, &admit_status)) {
+      shell->machine = NULL;
+      return open_fail(shell, "cannot create the machine");
+    }
+  }
+  if (admit_status != T64_STATUS_OK) {
     return open_fail(shell, "the machine refused the ROM");
   }
+  (void)snprintf(shell->profile_id, sizeof shell->profile_id, "%s", selected);
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS)) {
     return open_fail(shell, SDL_GetError());
   }

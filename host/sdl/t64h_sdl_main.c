@@ -53,9 +53,10 @@ int main(int argc, char **argv) {
   while (turn == 0) {
     turn = t64h_sdl_turn(&shell);
   }
-  (void)printf("t64h_sdl: frames %llu, audio packets %llu, underruns %llu, ended by %s\n",
-               (unsigned long long)shell.frames, (unsigned long long)shell.audio_packets,
-               (unsigned long long)shell.underruns,
+  (void)printf("t64h_sdl: profile %s, frames %llu, audio packets %llu, underruns %llu, "
+               "ended by %s\n",
+               shell.profile_id, (unsigned long long)shell.frames,
+               (unsigned long long)shell.audio_packets, (unsigned long long)shell.underruns,
                shell.status == T64H_TERMINAL ? "the end of the guest"
                : shell.quit                  ? "the window"
                                              : "a pump error");

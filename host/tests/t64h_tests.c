@@ -37,6 +37,8 @@
  *                 the same files) and the scripted source against a model of a small queue
  *                 (lazy queueing, QUEUE_FULL deferral) and against the title (nothing is
  *                 queued after the guest completed)
+ *   retail-retry  (plan 23-10) the authored retail-shaped image is refused by the demo
+ *                 profile as an invalid ROM and admitted under the retail profile id
  *
  * A --event argument that follows a --script argument belongs to that script (the events
  * the case expects the reader to find); before any --script it belongs to the case.
@@ -63,6 +65,7 @@
 #include "t64h_sha256.h"
 
 #define TITLE_PROFILE_ID "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k"
+#define RETAIL_PROFILE_ID "ntsc-cart-4m-retail-local-v1"
 #define MAX_ROM_BYTES (64u * 1024u * 1024u)
 #define MAX_EVENTS 16u
 
@@ -2053,6 +2056,76 @@ static int case_frames(const args *a) {
   return report("frames", &t);
 }
 
+/* ---- retail-retry -------------------------------------------------------------- */
+
+/* One machine of a named profile over the ROM bytes; the admission status is returned.
+ * False when the profile is unknown or the machine could not be created. */
+static bool admit_under(const char *profile_id, const uint8_t *rom, size_t rom_length,
+                        ledger *counts, t64_machine **machine_out, t64_status *admit_status) {
+  t64_host_allocator allocator;
+  const t64_profile_descriptor *profile = NULL;
+
+  *machine_out = NULL;
+  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK || profile == NULL) {
+    return false;
+  }
+  allocator =
+      (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release, counts);
+  if (t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator, profile),
+                         machine_out) != T64_STATUS_OK) {
+    *machine_out = NULL;
+    return false;
+  }
+  *admit_status = t64_machine_admit_rom(*machine_out, rom, rom_length);
+  return true;
+}
+
+/* The authored admitted retail-shaped image (a published CIC window CRC with a self-loop) is
+ * refused by the demo profile as an invalid ROM and then admitted under the retail profile,
+ * whose id is the one the shell reports. The unknown-CIC synthetic image is refused under every
+ * profile by design, so it cannot exercise the retry. */
+static int case_retail_retry(const args *a) {
+  tally t = {0ul, 0ul};
+  ledger counts;
+  uint8_t *rom;
+  size_t rom_length = 0u;
+  t64_machine *machine = NULL;
+  t64_status admit_status = T64_STATUS_OK;
+  const t64_profile_descriptor *retail = NULL;
+
+  (void)memset(&counts, 0, sizeof counts);
+  CHECK(&t, a->rom_path != NULL);
+  if (a->rom_path == NULL) {
+    return report("retail-retry", &t) | 1;
+  }
+  rom = read_file(a->rom_path, &rom_length);
+  CHECK(&t, rom != NULL);
+  if (rom == NULL) {
+    return report("retail-retry", &t) | 1;
+  }
+  CHECK(&t, strcmp(TITLE_PROFILE_ID, RETAIL_PROFILE_ID) != 0);
+  CHECK(&t, admit_under(TITLE_PROFILE_ID, rom, rom_length, &counts, &machine, &admit_status));
+  CHECK_U64(&t, admit_status, T64_STATUS_INVALID_ROM);
+  if (machine != NULL) {
+    t64_machine_destroy(machine);
+    machine = NULL;
+  }
+  CHECK(&t, admit_under(RETAIL_PROFILE_ID, rom, rom_length, &counts, &machine, &admit_status));
+  CHECK_U64(&t, admit_status, T64_STATUS_OK);
+  CHECK(&t, t64_profile_lookup(RETAIL_PROFILE_ID, &retail) == T64_STATUS_OK && retail != NULL);
+  CHECK(&t, retail != NULL && strcmp(retail->profile_id, RETAIL_PROFILE_ID) == 0);
+  (void)printf("retail-retry: demo profile answered INVALID_ROM, retail profile admitted the "
+               "image as %s\n",
+               retail != NULL ? retail->profile_id : "none");
+  if (machine != NULL) {
+    t64_machine_destroy(machine);
+  }
+  CHECK_U64(&t, counts.outstanding, 0u);
+  CHECK_U64(&t, counts.bad_releases, 0u);
+  free(rom);
+  return report("retail-retry", &t);
+}
+
 static int case_bench(const args *a) {
   bench b;
   tally t = {0ul, 0ul};
@@ -2112,6 +2185,7 @@ static const test_case cases[] = {
     {"input-map", case_input_map},
     {"script", case_script},
     {"frames", case_frames},
+    {"retail-retry", case_retail_retry},
     {"bench", case_bench},
 };
 

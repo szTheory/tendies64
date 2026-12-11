@@ -16,6 +16,7 @@
 #include "t64h_sdl.h"
 
 #define NEUTRAL_TRIGGER (-32768)  /* a virtual trigger axis at rest reads 0 through the gamepad */
+#define DEMO_PROFILE_ID "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k"
 
 typedef struct {
   int is_axis;      /* 0: virtual button INDEX goes down; 1: virtual axis INDEX is set to VALUE */
@@ -132,8 +133,14 @@ static int check_rows(t64h_sdl_shell *shell, SDL_Joystick *joystick, int *rows_o
 static int check_title(t64h_sdl_shell *shell, SDL_Joystick *joystick) {
   int w = 0;
   int h = 0;
+  char profile_line[64];
   const Uint64 deadline = SDL_GetTicksNS() + UINT64_C(10) * 1000000000u;
 
+  if (strcmp(shell->profile_id, DEMO_PROFILE_ID) != 0) {
+    return fail("demo profile");
+  }
+  (void)snprintf(profile_line, sizeof profile_line, "profile %s", shell->profile_id);
+  say(profile_line);
   if (strcmp(SDL_GetWindowTitle(shell->window), "t64 minimal host (development)") != 0) {
     return fail("window title");
   }

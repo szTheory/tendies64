@@ -50,6 +50,7 @@ typedef struct {
   t64h_pad pad_queued;      /* the logical pad the guest was last given */
   t64h_status status;       /* the status of the last pump step */
   uint32_t stop_reason;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY]; /* the profile the image was admitted under */
   uint32_t frame_width;     /* the geometry of the last presented frame */
   uint32_t frame_height;
   uint64_t frames;          /* video packets blitted to the window surface */
