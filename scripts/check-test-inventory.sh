@@ -532,6 +532,12 @@ harness.retail.probe
 unit.tool.retail-probe-format
 harness.retail.check'
 
+# Phase 23 names (retail milestone evidence): the long-run milestone wrapper's
+# privacy, permission and verdict harness. The probe's format cases remain
+# registered under unit.tool.retail-probe-format. One name per line, closing
+# quote on the last name.
+PHASE23_TESTS='harness.retail.milestone-check'
+
 CPU_COVERAGE_OPCODES='ADD
 ADDU
 SUB
@@ -633,7 +639,7 @@ expected_names() {
     *) echo "unsupported preset: $_preset" >&2; return 2 ;;
   esac
   {
-    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$PHASE14_TESTS" "$PHASE15_TESTS" "$PHASE16_TESTS" "$PHASE17_TESTS" "$PHASE18_TESTS" "$PHASE20_TESTS" "$PHASE22_TESTS" "$_extra"
+    printf '%s\n' "$BASELINE_CORE" "$BASELINE_CONTROLS" "$PHASE02_TESTS" "$PHASE03_TESTS" "$PHASE04_TESTS" "$PHASE05_TESTS" "$PHASE06_TESTS" "$PHASE07_TESTS" "$PHASE08_TESTS" "$PHASE09_TESTS" "$PHASE10_TESTS" "$PHASE11_TESTS" "$PHASE12_TESTS" "$PHASE13_TESTS" "$PHASE14_TESTS" "$PHASE15_TESTS" "$PHASE16_TESTS" "$PHASE17_TESTS" "$PHASE18_TESTS" "$PHASE20_TESTS" "$PHASE22_TESTS" "$PHASE23_TESTS" "$_extra"
   } | awk 'NF' | sort
 }
 

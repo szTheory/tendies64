@@ -40,6 +40,22 @@ add_test(NAME harness.retail.check
 set_tests_properties(harness.retail.check PROPERTIES
   LABELS "runner;phase22;planning"
   TIMEOUT 60
+  RESOURCE_LOCK retail_receipt
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
+# Phase 23 plan 23-01: the milestone wrapper's privacy, permission and verdict
+# contract. The admitted authored fixture stalls short of the header boot
+# address, so a probe exit 0 still prints FAIL; a packaged fake probe isolates
+# the parsed-success PASS path.
+add_test(NAME harness.retail.milestone-check
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_retail_milestone.py
+    --script ${CMAKE_SOURCE_DIR}/scripts/check-retail-milestone.sh
+    --rom ${CMAKE_SOURCE_DIR}/build/fixtures/retail-milestone.z64
+    --root ${CMAKE_SOURCE_DIR})
+set_tests_properties(harness.retail.milestone-check PROPERTIES
+  LABELS "runner;phase23;planning"
+  TIMEOUT 60
+  RESOURCE_LOCK retail_receipt
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
 # The shared decode, exit classification and compact JSON formatter are proven
