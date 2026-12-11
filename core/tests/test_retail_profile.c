@@ -22,6 +22,16 @@
 
 #define MAX_TRACKED_ALLOCATIONS 8u
 
+/* Canonical SHA-256 of the retail descriptor serialization. Printed once from
+ * this test and pinned here; it must not move when any existing descriptor
+ * changes, and no existing descriptor may share it. */
+static const uint8_t RETAIL_PROFILE_HASH[T64_DIGEST_SIZE] = {
+    0xdcu, 0x23u, 0xf8u, 0x28u, 0x6bu, 0x2au, 0x10u, 0xd7u,
+    0xf8u, 0x45u, 0xbbu, 0x08u, 0x99u, 0xfdu, 0x3cu, 0x7fu,
+    0x52u, 0x24u, 0x28u, 0x24u, 0x13u, 0xa5u, 0x76u, 0x9fu,
+    0x5du, 0x22u, 0xcbu, 0xf3u, 0x5bu, 0x44u, 0xc0u, 0x16u,
+};
+
 typedef struct {
   void *live[MAX_TRACKED_ALLOCATIONS];
   size_t sizes[MAX_TRACKED_ALLOCATIONS];
@@ -115,6 +125,93 @@ static void case_identity(void) {
     }
   }
   T64_CHECK(has_nonzero);
+  T64_CHECK(memcmp(first_digest, RETAIL_PROFILE_HASH, T64_DIGEST_SIZE) == 0);
+}
+
+static bool profile_is_14_22_27(
+    const t64_profile_descriptor *profile) {
+  return profile != NULL && profile->descriptor_version == 14u &&
+         profile->machine_model_version == 22u &&
+         profile->state_serialization_version == 27u;
+}
+
+static void case_hash_distinct(void) {
+  static const char *const others[] = {
+      "ntsc-cart-4m-libdragon-fontfree-v1",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e4k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e16k",
+      "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-s32k",
+  };
+  size_t index;
+
+  for (index = 0u; index < sizeof others / sizeof others[0]; index++) {
+    const t64_profile_descriptor *profile = NULL;
+    uint8_t digest[T64_DIGEST_SIZE];
+
+    T64_CHECK_INT(t64_profile_lookup(others[index], &profile), T64_STATUS_OK);
+    if (profile == NULL) {
+      continue;
+    }
+    T64_CHECK(profile_is_14_22_27(profile));
+    T64_CHECK_INT(t64_profile_hash(profile, digest), T64_STATUS_OK);
+    T64_CHECK(memcmp(digest, RETAIL_PROFILE_HASH, T64_DIGEST_SIZE) != 0);
+  }
+}
+
+static t64_status try_create(const t64_host_allocator *host,
+                             const t64_profile_descriptor *profile) {
+  t64_machine *machine = NULL;
+  t64_status status =
+      t64_machine_create(
+          &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(host,
+                                                                  profile),
+          &machine);
+  T64_CHECK(machine == NULL);
+  return status;
+}
+
+static void case_create_refusals(void) {
+  const t64_profile_descriptor *retail = NULL;
+  const t64_profile_descriptor *phase17 = NULL;
+  allocator_state allocator_state_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release,
+                              &allocator_state_data);
+
+  T64_CHECK_INT(t64_profile_lookup(T64_RETAIL_PROFILE_ID, &retail),
+                T64_STATUS_OK);
+  T64_CHECK(retail != NULL);
+  if (retail == NULL) {
+    return;
+  }
+  /* Descriptor 15 under another id is refused. */
+  {
+    t64_profile_descriptor forged = *retail;
+
+    (void)strcpy(forged.profile_id, "ntsc-cart-4m-retail-local-v2");
+    T64_CHECK_INT(try_create(&host, &forged), T64_STATUS_INVALID_ARGUMENT);
+  }
+  /* The retail id with one altered policy field is refused. */
+  {
+    t64_profile_descriptor forged = *retail;
+
+    forged.boot_status[0] =
+        (forged.boot_status[0] == 'X') ? 'Y' : 'X';
+    T64_CHECK_INT(try_create(&host, &forged), T64_STATUS_INVALID_ARGUMENT);
+  }
+  /* A descriptor 14 carrying the retail id is refused. */
+  T64_CHECK_INT(
+      t64_profile_lookup("ntsc-cart-4m-libdragon-fontfree-v1", &phase17),
+      T64_STATUS_OK);
+  if (phase17 != NULL) {
+    t64_profile_descriptor forged = *phase17;
+
+    (void)strcpy(forged.profile_id, T64_RETAIL_PROFILE_ID);
+    T64_CHECK_INT(try_create(&host, &forged), T64_STATUS_INVALID_ARGUMENT);
+  }
+  T64_CHECK_INT(allocator_state_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_state_data.outstanding_count, 0u);
 }
 
 static void case_create(void) {
@@ -197,5 +294,7 @@ int main(void) {
   case_identity();
   case_create();
   case_tuple_neighbours();
+  case_hash_distinct();
+  case_create_refusals();
   return T64_TEST_FINISH("unit.core.retail-profile");
 }
