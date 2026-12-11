@@ -1966,6 +1966,19 @@ static void frames_copy_cases(tally *t) {
   CHECK(t, t64h_frame_copy(&info, synth_packet, packet_length, synth_dest, 1280u * 240u, 1280u) ==
                T64H_FRAME_OK);
   CHECK(t, memcmp(synth_dest, synth_packet, packet_length) == 0);
+  /* A wider 320 x 240 packet (stride 1296, 16 bytes of padding a row) into a tight 1280
+   * destination: every row lands at its pitch and no padding byte is copied. */
+  info = synth_info(320u, 240u, 1296u);
+  packet_length = synth_fill(320u, 240u, 1296u);
+  (void)memset(synth_dest, FRAME_SENTINEL, sizeof synth_dest);
+  CHECK(t, t64h_frame_copy(&info, synth_packet, packet_length, synth_dest, 1280u * 240u, 1280u) ==
+               T64H_FRAME_OK);
+  rows_equal = true;
+  for (y = 0u; y < 240u; y++) {
+    rows_equal = rows_equal && memcmp(synth_dest + y * 1280u, synth_packet + y * 1296u, 1280u) == 0;
+  }
+  CHECK(t, rows_equal);
+  CHECK_U64(t, synth_dest[1280u * 240u], FRAME_SENTINEL);
   info = synth_info(321u, 96u, 1284u);
   packet_length = synth_fill(321u, 96u, 1284u);
   (void)memset(synth_dest, FRAME_SENTINEL, sizeof synth_dest);

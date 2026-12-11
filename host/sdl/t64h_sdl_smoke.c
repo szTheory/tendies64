@@ -159,6 +159,11 @@ static int check_title(t64h_sdl_shell *shell, SDL_Joystick *joystick) {
       shell->frame_height != 96u) {
     return fail("title geometry");
   }
+  /* The demo frames share the 128 x 96 geometry, so the window is still the initial size. */
+  if (!SDL_GetWindowSize(shell->window, &w, &h) || w != T64H_SDL_SCREEN_WIDTH * shell->scale ||
+      h != T64H_SDL_SCREEN_HEIGHT * shell->scale) {
+    return fail("demo window size after frames");
+  }
   if (shell->input_events == 0u) {
     return fail("input events");
   }

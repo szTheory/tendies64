@@ -102,6 +102,17 @@ static int shell_video(void *context, const t64_video_packet_info *info, const u
     shell->bad_frames++;
     return 0;
   }
+  /* The image's VI mode drives the window: a new geometry resizes it at the integer scale
+   * before the blit. A zero-sized packet never resizes, and the 128 x 96 window of the demo
+   * stands until a frame arrives. */
+  if (info->width != 0u && info->height != 0u &&
+      (info->width != shell->frame_width || info->height != shell->frame_height)) {
+    if (SDL_SetWindowSize(shell->window, (int)info->width * shell->scale,
+                          (int)info->height * shell->scale)) {
+      shell->frame_width = info->width;
+      shell->frame_height = info->height;
+    }
+  }
   screen = SDL_GetWindowSurface(shell->window);
   if (screen != NULL) {
     frame = SDL_CreateSurfaceFrom((int)info->width, (int)info->height, SDL_PIXELFORMAT_RGBA32,
