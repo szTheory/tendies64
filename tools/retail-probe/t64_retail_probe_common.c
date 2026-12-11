@@ -5,6 +5,73 @@
 #include <stdio.h>
 #include <string.h>
 
+static const char *stop_label(t64_retail_stop stop) {
+  switch (stop) {
+    case T64_RETAIL_STOP_INSTRUCTION:
+      return "instruction";
+    case T64_RETAIL_STOP_BOUND:
+      return "bound";
+    case T64_RETAIL_STOP_WALL:
+      return "wall";
+    case T64_RETAIL_STOP_CPU_UNSUPPORTED:
+      return "cpu_unsupported";
+    case T64_RETAIL_STOP_HALT:
+      return "halt";
+    case T64_RETAIL_STOP_LOST:
+      return "lost";
+    case T64_RETAIL_STOP_NONE:
+    default:
+      return NULL;
+  }
+}
+
+bool t64_retail_decode_run(const t64_trace_record *records, size_t count,
+                           t64_retail_stop stop, uint64_t dropped,
+                           t64_retail_run_outcome *out) {
+  size_t index;
+
+  if (out == NULL || (records == NULL && count != 0u)) {
+    return false;
+  }
+  (void)memset(out, 0, sizeof *out);
+  for (index = 0u; index < count; index++) {
+    const t64_trace_record *record = &records[index];
+
+    if (record->device != T64_TRACE_DEVICE_MACHINE) {
+      continue;
+    }
+    if (record->kind == T64_TRACE_KIND_CPU_ENTRY && !out->entry_present) {
+      out->entry_present = true;
+      out->entry_pc = (uint32_t)record->value;
+    } else if (record->kind == T64_TRACE_KIND_CPU_RETIREMENT &&
+               !out->first_present) {
+      out->first_present = true;
+      out->first_pc = (uint32_t)(record->value >> 32u);
+      out->first_opcode = (uint32_t)record->value;
+      out->first_tick = record->tick;
+    }
+  }
+  out->retired = out->first_present;
+  if (out->retired) {
+    out->stalled = false;
+    out->stop = stop_label(stop);
+  } else if (dropped > 0u) {
+    out->stalled = true;
+    out->stop = stop_label(T64_RETAIL_STOP_LOST);
+  } else {
+    out->stalled = stop != T64_RETAIL_STOP_NONE;
+    out->stop = stop_label(stop);
+  }
+  return true;
+}
+
+int t64_retail_exit_code(const t64_retail_run_outcome *run) {
+  if (run == NULL) {
+    return 1;
+  }
+  return run->retired ? 0 : 1;
+}
+
 static int append_text(char *out, size_t cap, size_t *used,
                        const char *text) {
   size_t length;

@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "t64_internal.h"
@@ -27,6 +28,17 @@
 #define T64_RETAIL_PROBE_EXIT_OK 0
 #define T64_RETAIL_PROBE_EXIT_REFUSED 1
 #define T64_RETAIL_PROBE_EXIT_USAGE 2
+
+/* Enough room for the admission records plus a bounded run's observations
+ * before the first retirement; a run that overflows this counts the excess as
+ * a lost record rather than a pass. */
+#define T64_RETAIL_PROBE_RECORD_CAPACITY (T64_TRACE_RECORD_CAPACITY * 4u)
+
+typedef struct {
+  t64_trace_record records[T64_RETAIL_PROBE_RECORD_CAPACITY];
+  size_t count;
+  uint64_t dropped;
+} probe_trace;
 
 /* Mirrors runner/t64_real.c exactly: raise a requested alignment below the
  * pointer size to sizeof(void *), then posix_memalign. */
@@ -113,6 +125,76 @@ static int emit_line(const char *admission, const char *cic_label,
   return 0;
 }
 
+/* Drains up to the whole queued trace into the accumulator. A queue larger
+ * than the remaining room is recorded as a loss observation. */
+static bool probe_drain(t64_machine *machine, probe_trace *trace) {
+  size_t capacity;
+  size_t count = 0u;
+  uint64_t dropped = 0u;
+  bool saturated = false;
+  t64_status status;
+
+  if (machine == NULL || trace == NULL) {
+    return false;
+  }
+  if (trace->count >= (size_t)T64_RETAIL_PROBE_RECORD_CAPACITY) {
+    trace->dropped++;
+    return true;
+  }
+  capacity = (size_t)T64_RETAIL_PROBE_RECORD_CAPACITY - trace->count;
+  status = t64_machine_trace_drain(
+      machine, trace->records + trace->count,
+      (uint32_t)sizeof(t64_trace_record), capacity, &count, &dropped,
+      &saturated);
+  (void)saturated;
+  if (status != T64_STATUS_OK) {
+    return false;
+  }
+  trace->count += count;
+  trace->dropped += dropped;
+  return true;
+}
+
+static bool trace_has_retirement(const probe_trace *trace) {
+  size_t index;
+
+  for (index = 0u; index < trace->count; index++) {
+    if (trace->records[index].device == T64_TRACE_DEVICE_MACHINE &&
+        trace->records[index].kind == T64_TRACE_KIND_CPU_RETIREMENT) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static t64_retail_stop map_stop_reason(uint32_t reason) {
+  switch (reason) {
+    case T64_STOP_REASON_INSTRUCTION_COUNT:
+      return T64_RETAIL_STOP_INSTRUCTION;
+    case T64_STOP_REASON_BOUND:
+      return T64_RETAIL_STOP_BOUND;
+    case T64_STOP_REASON_CPU_UNSUPPORTED:
+      return T64_RETAIL_STOP_CPU_UNSUPPORTED;
+    case T64_STOP_REASON_HALT:
+      return T64_RETAIL_STOP_HALT;
+    default:
+      return T64_RETAIL_STOP_NONE;
+  }
+}
+
+static bool wall_deadline_reached(struct timespec start) {
+  struct timespec now;
+  int64_t milliseconds;
+
+  if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) {
+    return true;
+  }
+  milliseconds =
+      ((int64_t)now.tv_sec - (int64_t)start.tv_sec) * INT64_C(1000) +
+      ((int64_t)now.tv_nsec - (int64_t)start.tv_nsec) / INT64_C(1000000);
+  return milliseconds >= (int64_t)T64_RETAIL_WALL_MS;
+}
+
 int main(int argc, char **argv) {
   uint8_t *bytes = NULL;
   size_t length = 0u;
@@ -120,6 +202,11 @@ int main(int argc, char **argv) {
   t64_retail_metadata metadata;
   t64_retail_rom_class classification;
   t64_retail_run_outcome run;
+  probe_trace trace;
+  t64_retail_stop stop = T64_RETAIL_STOP_NONE;
+  struct timespec start;
+  uint64_t target = UINT64_C(1);
+  bool run_failed = false;
   const t64_profile_descriptor *profile = NULL;
   t64_machine *machine = NULL;
   t64_host_allocator allocator;
@@ -197,12 +284,65 @@ int main(int argc, char **argv) {
     return exit_code;
   }
 
-  /* Task 2 replaces this transitional observation with the bounded first-
-   * instruction run. No retirement has been observed here, so the outcome is
-   * never a pass. */
+  /* Drain the admission records once and retain the first CPU_ENTRY value;
+   * the shared decoder reads it back from the accumulated trace. */
+  (void)memset(&trace, 0, sizeof trace);
+  if (!probe_drain(machine, &trace) ||
+      clock_gettime(CLOCK_MONOTONIC, &start) != 0) {
+    (void)fprintf(stderr, "t64-retail-probe: trace or clock setup failed\n");
+    t64_machine_destroy(machine);
+    free(bytes);
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+
+  /* The first CPU event is at tick 1 (instruction issue interval one), so a
+   * one-tick step makes "stop at the first retirement" literal. */
+  for (;;) {
+    t64_stop_request request;
+    t64_stop_result result = T64_STOP_RESULT_INIT;
+    t64_status advance_status;
+
+    if (wall_deadline_reached(start)) {
+      stop = T64_RETAIL_STOP_WALL;
+      break;
+    }
+    request = (t64_stop_request)T64_STOP_REQUEST_INIT(T64_STOP_GUEST_TICK,
+                                                      target);
+    advance_status = t64_machine_advance(machine, &request, &result);
+    if (advance_status != T64_STATUS_OK || !probe_drain(machine, &trace)) {
+      run_failed = true;
+      break;
+    }
+    if (trace_has_retirement(&trace)) {
+      stop = T64_RETAIL_STOP_INSTRUCTION;
+      break;
+    }
+    if (result.reason != T64_STOP_REASON_BOUND) {
+      stop = map_stop_reason(result.reason);
+      break;
+    }
+    if (result.tick >= T64_RETAIL_GUEST_TICK_BOUND) {
+      stop = T64_RETAIL_STOP_BOUND;
+      break;
+    }
+    target = result.tick + UINT64_C(1);
+  }
+  if (run_failed) {
+    (void)fprintf(stderr, "t64-retail-probe: bounded run failed\n");
+    t64_machine_destroy(machine);
+    free(bytes);
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+  if (!t64_retail_decode_run(trace.records, trace.count, stop, trace.dropped,
+                             &run)) {
+    (void)fprintf(stderr, "t64-retail-probe: trace decode failed\n");
+    t64_machine_destroy(machine);
+    free(bytes);
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
   exit_code = emit_line("ok", metadata.cic_label, metadata.region_label, &run) ==
                       0
-                  ? T64_RETAIL_PROBE_EXIT_REFUSED
+                  ? t64_retail_exit_code(&run)
                   : T64_RETAIL_PROBE_EXIT_USAGE;
   t64_machine_destroy(machine);
   free(bytes);
