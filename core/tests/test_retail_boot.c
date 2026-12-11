@@ -328,6 +328,7 @@ static bool admit_authored_with_crc(t64_machine *machine, const uint8_t *image,
   }
   assert_retail_seed(machine);
   T64_CHECK_INT(machine->boot.dmem_offset, T64_RETAIL_DMEM_OFFSET);
+  T64_CHECK_INT(machine->boot.entry_pc, T64_RETAIL_ENTRY_PC);
   /* The normalized candidate is what the guest sees, so compare against the
    * canonical window the caller derives from the authored .z64 image. */
   T64_CHECK_INT(machine->sp_dmem[IPL3_WINDOW_OFFSET],
@@ -363,6 +364,7 @@ static void case_reset_seed(void) {
       assert_retail_seed(machine);
       T64_CHECK_INT(t64_machine_reset(machine), T64_STATUS_OK);
       assert_retail_seed(machine);
+      T64_CHECK_INT(machine->boot.boot_entry_pc, UINT32_C(0x80000400));
       T64_CHECK_INT(machine->cpu.pc, T64_RETAIL_ENTRY_PC);
     }
     t64_machine_destroy(machine);
@@ -389,6 +391,7 @@ static void case_entry(void) {
   T64_CHECK(machine != NULL);
   if (machine != NULL) {
     if (admit_authored(machine, image, FIRST_OPCODE)) {
+      T64_CHECK_INT(machine->boot.boot_entry_pc, UINT32_C(0x80000400));
       run = run_bounded(machine, T64_STOP_INSTRUCTION_COUNT, UINT64_C(1));
       T64_CHECK_INT(run.status, T64_STATUS_OK);
       T64_CHECK_INT(run.stop_reason, T64_STOP_REASON_INSTRUCTION_COUNT);
@@ -551,6 +554,42 @@ static void case_swapped_unknown_cic(void) {
 
 /* The bounded-run constants stay pinned: 1,000,000 guest ticks and a 30,000 ms
  * host wall deadline (T-22-09). */
+/* The milestone target is whatever the header names, not a hardcoded pin: an
+ * authored image whose header boot address is 0x80246000 yields that value
+ * while the IPL3 entry stays 0xA4000040. */
+static void case_header_entry(void) {
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES);
+  t64_machine *machine;
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_authored_image(image, IMAGE_BYTES, FIRST_OPCODE);
+  image[0x08u] = 0x80u;
+  image[0x09u] = 0x24u;
+  image[0x0au] = 0x60u;
+  image[0x0bu] = 0x00u;
+  machine = create_retail_machine(&host);
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    if (admit_authored(machine, image, FIRST_OPCODE)) {
+      T64_CHECK_INT(machine->boot.boot_entry_pc, UINT32_C(0x80246000));
+      T64_CHECK_INT(machine->boot.entry_pc, T64_RETAIL_ENTRY_PC);
+      T64_CHECK_INT(machine->cpu.pc, T64_RETAIL_ENTRY_PC);
+      T64_CHECK_INT(t64_machine_reset(machine), T64_STATUS_OK);
+      T64_CHECK_INT(machine->boot.boot_entry_pc, UINT32_C(0x80246000));
+    }
+    t64_machine_destroy(machine);
+  }
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
+  free(image);
+}
+
 static void case_bounds(void) {
   T64_CHECK_INT(T64_RETAIL_GUEST_TICK_BOUND, UINT64_C(1000000));
   T64_CHECK_INT(T64_RETAIL_WALL_MS, UINT32_C(30000));
@@ -563,6 +602,7 @@ int main(void) {
   case_stall();
   case_cross_order();
   case_swapped_unknown_cic();
+  case_header_entry();
   case_bounds();
   return T64_TEST_FINISH("unit.core.retail-boot");
 }

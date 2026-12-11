@@ -16,8 +16,11 @@
 #define T64_RETAIL_GUEST_TICK_BOUND UINT64_C(1000000)
 #define T64_RETAIL_WALL_MS UINT32_C(30000)
 
-/* Phase 23 long-run milestone mode. The header boot address is where a
- * successful IPL3 jumps; a retirement there is the completion observation.
+/* Phase 23 long-run milestone mode. The milestone completion target is the
+ * admitted image's header boot address at offset 0x08 (machine->boot.
+ * boot_entry_pc), never this fixed value; a retirement at 0x80000400 is only a
+ * completion when the header actually names it. T64_RETAIL_BOOT_PC is kept as
+ * the historical authored-fixture jump target and the falsification reference.
  * The milestone advances in 64-tick chunks so one chunk cannot overflow the
  * 256-record trace ring between drains, and carries its own larger guest and
  * wall bounds. */

@@ -162,7 +162,7 @@ static void case_milestone_boot_retirement(void) {
       "\"milestone\":\"ipl3_complete\",\"ipl3_complete\":true,"
       "\"boot_tick\":1234,"
       "\"boot_pc\":2147484672,\"seed_s6\":63,\"seed_s7\":1,"
-      "\"entry_pc\":2751463488,"
+      "\"entry_pc\":2751463488,\"boot_entry\":2147484672,"
       "\"retired\":true,\"retirement_count\":1,"
       "\"last_pcs\":[2147484672],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
@@ -176,6 +176,8 @@ static void case_milestone_boot_retirement(void) {
   make_retirement(&records[1], UINT64_C(1234), UINT32_C(0x80000400),
                   CASE_FIRST_OPCODE);
   t64_retail_milestone_init(&milestone);
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = UINT32_C(0x80000400);
   t64_retail_milestone_observe(&milestone, &records[0]);
   t64_retail_milestone_observe(&milestone, &records[1]);
   milestone.seed_present = true;
@@ -220,7 +222,7 @@ static void case_milestone_first_frame(void) {
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
       "\"milestone\":\"first_frame\",\"ipl3_complete\":true,"
       "\"boot_tick\":100,\"boot_pc\":2147484672,\"seed_s6\":63,\"seed_s7\":1,"
-      "\"entry_pc\":2751463488,\"retired\":true,\"retirement_count\":1,"
+      "\"entry_pc\":2751463488,\"boot_entry\":2147484672,\"retired\":true,\"retirement_count\":1,"
       "\"last_pcs\":[2147484672],\"frames\":1,\"first_frame_tick\":200,"
       "\"first_frame_width\":320,\"first_frame_height\":240,"
       "\"first_frame_stride\":1280,\"first_frame_format\":2,"
@@ -234,6 +236,8 @@ static void case_milestone_first_frame(void) {
                   CASE_FIRST_OPCODE);
   make_video_info(&info, UINT64_C(200), 320u, 240u, UINT64_C(0));
   t64_retail_milestone_init(&milestone);
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = UINT32_C(0x80000400);
   t64_retail_milestone_observe(&milestone, &records[0]);
   t64_retail_milestone_observe(&milestone, &records[1]);
   t64_retail_milestone_observe_frame(&milestone, &info);
@@ -267,7 +271,7 @@ static void case_milestone_frame_sequence(void) {
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
       "\"milestone\":\"first_frame\",\"ipl3_complete\":true,"
       "\"boot_tick\":100,\"boot_pc\":2147484672,\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":null,\"retired\":true,\"retirement_count\":1,"
+      "\"entry_pc\":null,\"boot_entry\":2147484672,\"retired\":true,\"retirement_count\":1,"
       "\"last_pcs\":[2147484672],\"frames\":2,\"first_frame_tick\":200,"
       "\"first_frame_width\":320,\"first_frame_height\":240,"
       "\"first_frame_stride\":1280,\"first_frame_format\":2,"
@@ -283,6 +287,8 @@ static void case_milestone_frame_sequence(void) {
   make_video_info(&first, UINT64_C(200), 320u, 240u, UINT64_C(0));
   make_video_info(&second, UINT64_C(300), 640u, 480u, UINT64_C(1));
   t64_retail_milestone_init(&milestone);
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = UINT32_C(0x80000400);
   t64_retail_milestone_observe(&milestone, &retirement);
   t64_retail_milestone_observe_frame(&milestone, &first);
   t64_retail_milestone_observe_frame(&milestone, &second);
@@ -310,7 +316,7 @@ static void case_milestone_other_retirement(void) {
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":2751463488,\"retired\":true,\"retirement_count\":1,"
+      "\"entry_pc\":2751463488,\"boot_entry\":2147484672,\"retired\":true,\"retirement_count\":1,"
       "\"last_pcs\":[2751463488],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
@@ -322,6 +328,8 @@ static void case_milestone_other_retirement(void) {
   make_entry(&records[0], CASE_ENTRY_PC);
   make_retirement(&records[1], UINT64_C(5), CASE_ENTRY_PC, CASE_FIRST_OPCODE);
   t64_retail_milestone_init(&milestone);
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = UINT32_C(0x80000400);
   t64_retail_milestone_observe(&milestone, &records[0]);
   t64_retail_milestone_observe(&milestone, &records[1]);
   milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
@@ -336,6 +344,38 @@ static void case_milestone_other_retirement(void) {
   T64_CHECK_STR(line, expected);
 }
 
+/* The completion target is the image header's boot address, not a fixed pin. A
+ * retirement at the header entry completes; a retirement at the old hardcoded
+ * 0x80000400 does not when the header names 0x80246000. */
+static void case_milestone_header_entry_target(void) {
+  t64_trace_record records[2];
+  t64_retail_milestone milestone;
+
+  make_entry(&records[0], CASE_ENTRY_PC);
+  make_retirement(&records[1], UINT64_C(7), UINT32_C(0x80246000),
+                  CASE_FIRST_OPCODE);
+  t64_retail_milestone_init(&milestone);
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = UINT32_C(0x80246000);
+  t64_retail_milestone_observe(&milestone, &records[0]);
+  t64_retail_milestone_observe(&milestone, &records[1]);
+  T64_CHECK(milestone.boot_present);
+  T64_CHECK_INT(milestone.boot_pc, 0x80246000u);
+  T64_CHECK(t64_retail_milestone_complete(&milestone));
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "ipl3_complete");
+
+  make_retirement(&records[1], UINT64_C(8), UINT32_C(0x80000400),
+                  CASE_FIRST_OPCODE);
+  t64_retail_milestone_init(&milestone);
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = UINT32_C(0x80246000);
+  t64_retail_milestone_observe(&milestone, &records[0]);
+  t64_retail_milestone_observe(&milestone, &records[1]);
+  T64_CHECK(!milestone.boot_present);
+  T64_CHECK(!t64_retail_milestone_complete(&milestone));
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "stalled");
+}
+
 static void case_milestone_different_seed_pair(void) {
   t64_retail_milestone milestone;
   char line[1024];
@@ -345,7 +385,7 @@ static void case_milestone_different_seed_pair(void) {
       "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
-      "\"seed_s6\":15,\"seed_s7\":2,\"entry_pc\":null,\"retired\":false,"
+      "\"seed_s6\":15,\"seed_s7\":2,\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,"
       "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
@@ -375,7 +415,7 @@ static void case_milestone_refused(void) {
       "\"admission\":\"invalid_rom\",\"cic\":null,\"region\":null,"
       "\"reason\":\"cic\",\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":null,\"retired\":false,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,"
       "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
@@ -403,7 +443,7 @@ static void case_milestone_refusal_record(void) {
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
@@ -443,7 +483,7 @@ static void case_milestone_refusal_zero_width_region(void) {
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
@@ -477,7 +517,7 @@ static void case_milestone_no_refusal_record(void) {
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
@@ -506,7 +546,7 @@ static void case_milestone_last_pc_ring(void) {
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":null,\"retired\":true,\"retirement_count\":20,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":true,\"retirement_count\":20,"
       "\"last_pcs\":[4112,4116,4120,4124,4128,4132,4136,4140,4144,4148,"
       "4152,4156,4160,4164,4168,4172],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
@@ -549,7 +589,7 @@ static void case_milestone_dropped_is_a_loss(void) {
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
-      "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,\"retirement_count\":0,"
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
@@ -645,6 +685,7 @@ int main(void) {
   case_milestone_first_frame();
   case_milestone_frame_sequence();
   case_milestone_other_retirement();
+  case_milestone_header_entry_target();
   case_milestone_different_seed_pair();
   case_milestone_refused();
   case_milestone_refusal_record();

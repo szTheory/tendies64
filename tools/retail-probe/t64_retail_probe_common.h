@@ -87,6 +87,11 @@ typedef enum {
 typedef struct {
   bool entry_present;
   uint32_t entry_pc;
+  /* The image header's boot address (offset 0x08), the only valid completion
+   * target. entry_pc above is the IPL3 entry (0xA4000040). boot_entry_known is
+   * false when the marshalled machine never supplied a header entry. */
+  bool boot_entry_known;
+  uint32_t boot_entry;
   bool boot_present;
   uint32_t boot_pc;
   uint64_t boot_tick;
@@ -157,7 +162,8 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
 
 /* The milestone compact-JSON producer. Fixed key order
  * mode, profile, admission, cic, region, reason, milestone, ipl3_complete,
- * boot_tick, boot_pc, seed_s6, seed_s7, entry_pc, retired, retirement_count,
+ * boot_tick, boot_pc, seed_s6, seed_s7, entry_pc, boot_entry, retired,
+ * retirement_count,
  * last_pcs, frames, first_frame_tick, first_frame_width, first_frame_height,
  * first_frame_stride, first_frame_format, first_frame_encoding,
  * first_frame_sequence, unsupported_pc, unsupported_opcode, exception_epc,
@@ -165,7 +171,8 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
  * rdp_last_opcode_field, stop, last_refusal_address, last_refusal_width,
  * last_refusal_region, last_refusal_status, guest_bound with no spaces; mode is
  * always "milestone". ipl3_complete is a boolean true only for an observed
- * retirement at the header boot address. Each seed member is a number when the
+ * retirement at boot_entry, the image header's boot address, not a fixed pin.
+ * Each seed member is a number when the
  * admitted machine supplied the seed and JSON null otherwise. Each frame member
  * is a number when a frame was drained and JSON null otherwise; no member
  * carries a pixel byte. The stop/unsupported/exception members are numbers

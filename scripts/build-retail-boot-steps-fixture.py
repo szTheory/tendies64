@@ -8,11 +8,13 @@ retail IPL3-shaped path through the machine model:
   - RI initialization (RI_CONFIG, wait, RI_CURRENT_LOAD, RI_SELECT, RI_MODE
     reset, wait, RI_MODE standard);
   - a PI DMA of a 256-byte authored payload from ROM offset 0x1000 to RDRAM
-    physical 0x400 (the header boot address 0x80000400), then a status poll
+    physical 0x400 (0x80000400), then a status poll
     until the transfer completes;
   - a checksum-style add/xor loop over 64 words of the payload;
   - an RSP halt, SP_PC = 0 and an IMEM/DMEM clear through the SP DMA path; and
-  - a jump to the header boot address 0x80000400.
+  - a jump to the header boot address the canonical header names at 0x08
+    (0x80001000 here). The header is the milestone target, so a hardcoded pin
+    can never satisfy it by coincidence.
 
 The stub is assembled here with a tiny MIPS III builder; only the standard
 library is used. The `.crc` sidecar is the CRC-32 of the canonical entry window
@@ -37,7 +39,7 @@ WINDOW_START = 0x40
 WINDOW_END = 0x1000
 WINDOW_BYTES = WINDOW_END - WINDOW_START
 MAGIC = bytes.fromhex("80371240")
-BOOT_ADDRESS = bytes.fromhex("80000400")  # 0x80000400, followed by the jump
+BOOT_ADDRESS = bytes.fromhex("80001000")  # the header boot address: 0x80001000
 TITLE_BYTES = 20
 REFUSAL_EXIT = 2
 
@@ -64,7 +66,8 @@ KSEG1_PI = 0xA4600000
 KSEG1_SP = 0xA4040000
 KSEG1_SP_PC = 0xA4080000
 KSEG1_RDRAM = 0x80000000
-BOOT_PC = 0x80000400
+CHECKSUM_BASE = 0x80000400  # the DMA target; execution jumps elsewhere
+BOOT_PC = 0x80001000  # the header boot address at offset 0x08
 ZERO_DRAM = 0x00100000  # a zero RDRAM region used as the clear source
 SP_IMEM_WINDOW = 0x1000
 SP_CLEAR_LENGTH = 0x0FFF  # length field, bytes_per_line = 0x1000
@@ -174,7 +177,7 @@ def boot_stub() -> list[int]:
         ("insn", 0),
         # Checksum-style add/xor loop over 64 payload words.
         ("insn", _lui(T3, KSEG1_RDRAM >> 16)),
-        ("insn", _ori(T3, T3, BOOT_PC & 0xFFFF)),
+        ("insn", _ori(T3, T3, CHECKSUM_BASE & 0xFFFF)),
         ("insn", _addiu(T4, R0, PAYLOAD_BYTES // 4)),
         ("insn", _addiu(T5, R0, 0)),
         ("label", "sum"),

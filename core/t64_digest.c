@@ -516,6 +516,13 @@ t64_status t64_digest_stream(const t64_machine *machine,
     hash_u32(sink, machine->boot.payload_length);
     hash_u32(sink, machine->boot.dmem_offset);
     hash_u32(sink, machine->boot.entry_pc);
+    /* Only the retail boot route reads a header boot address; for pinned boots
+     * the field is an invariant zero and the boot identity is already covered
+     * by the profile and asset digests, so hashing it there would only churn
+     * unrelated pinned digests. */
+    if (is_retail_profile(&machine->profile)) {
+      hash_u32(sink, machine->boot.boot_entry_pc);
+    }
     hash_u32(sink, machine->boot.seed_reset_version);
     hash_u32(sink, machine->boot.seed_s3_rom_type);
     hash_u32(sink, machine->boot.seed_s4_tv_type);

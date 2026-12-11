@@ -731,6 +731,11 @@ static void test_warm_future_field_audit(
   AUDIT(machine->boot.payload_length);
   AUDIT(machine->boot.dmem_offset);
   AUDIT(machine->boot.entry_pc);
+  /* boot_entry_pc is hashed only for the retail route; for pinned boots it is
+   * an invariant zero, so auditing a toggle there would be a false demand. */
+  if (is_retail_profile(&machine->profile)) {
+    AUDIT(machine->boot.boot_entry_pc);
+  }
   AUDIT(machine->boot.seed_reset_version);
   AUDIT(machine->boot.seed_s3_rom_type);
   AUDIT(machine->boot.seed_s4_tv_type);

@@ -257,7 +257,8 @@ void t64_retail_milestone_observe(t64_retail_milestone *milestone,
       break;
     case T64_TRACE_KIND_CPU_RETIREMENT:
       pc = (uint32_t)(record->value >> 32u);
-      if (!milestone->boot_present && pc == T64_RETAIL_BOOT_PC) {
+      if (!milestone->boot_present && milestone->boot_entry_known &&
+          pc == milestone->boot_entry) {
         milestone->boot_present = true;
         milestone->boot_pc = pc;
         milestone->boot_tick = record->tick;
@@ -345,7 +346,8 @@ void t64_retail_milestone_observe_frame(t64_retail_milestone *milestone,
 
 const char *t64_retail_milestone_label(const t64_retail_milestone *milestone) {
   if (milestone != NULL && milestone->boot_present &&
-      milestone->boot_pc == T64_RETAIL_BOOT_PC) {
+      milestone->boot_entry_known &&
+      milestone->boot_pc == milestone->boot_entry) {
     return milestone->frames > 0u ? "first_frame" : "ipl3_complete";
   }
   return "stalled";
@@ -353,7 +355,8 @@ const char *t64_retail_milestone_label(const t64_retail_milestone *milestone) {
 
 bool t64_retail_milestone_complete(const t64_retail_milestone *milestone) {
   return milestone != NULL && milestone->boot_present &&
-         milestone->boot_pc == T64_RETAIL_BOOT_PC;
+         milestone->boot_entry_known &&
+         milestone->boot_pc == milestone->boot_entry;
 }
 
 void t64_retail_milestone_finalize(t64_retail_milestone *milestone) {
@@ -448,6 +451,16 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
   }
   if (milestone->entry_present) {
     if (append_u32(out, cap, &used, milestone->entry_pc) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"boot_entry\":") != 0) {
+    return -1;
+  }
+  if (milestone->boot_entry_known) {
+    if (append_u32(out, cap, &used, milestone->boot_entry) != 0) {
       return -1;
     }
   } else if (append_text(out, cap, &used, "null") != 0) {

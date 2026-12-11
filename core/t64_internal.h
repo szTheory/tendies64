@@ -704,6 +704,12 @@ typedef struct {
   uint32_t payload_length;
   uint32_t dmem_offset;
   uint32_t entry_pc;
+  /* Phase 23 plan 23-13: the ROM header's own boot address, read from offset
+   * 0x08 of the canonical image. This is the game entry IPL3 jumps to, and the
+   * only valid milestone completion target; it is zero for pinned boots that
+   * have no header entry. Derived from the admitted image, so it is not part of
+   * the state container layout. */
+  uint32_t boot_entry_pc;
   uint32_t seed_reset_version;
   uint32_t seed_s3_rom_type;
   uint32_t seed_s4_tv_type;

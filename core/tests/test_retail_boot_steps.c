@@ -4,13 +4,14 @@
  * White-box end-to-end case for the retail profile on an authored .z64 whose
  * stub performs RI initialization, a PI DMA, a checksum-style CPU loop, an RSP
  * halt, SP_PC = 0 and an IMEM/DMEM clear, then jumps to the header boot address
- * 0x80000400. The image's window CRC comes from the fixture's .crc sidecar and
- * is registered only in a test-local one-row CIC table through the internal
+ * read from offset 0x08. The image's window CRC comes from the fixture's .crc
+ * sidecar and is registered only in a test-local one-row CIC table through the internal
  * admission seam; the production CIC table and the public admission path are
  * unchanged.
  *
  * The run advances in 64-tick chunks and drains after each chunk, so the
- * retirement at 0x80000400 cannot be lost to the 256-record trace ring. This
+ * retirement at the header boot address cannot be lost to the 256-record trace
+ * ring. This
  * is infrastructure evidence only: it does not execute a retail image, does not
  * prove Nintendo IPL3 compatibility and is not a BOOT-12 pass.
  */
@@ -38,7 +39,8 @@
 #define CHUNK_TICKS UINT64_C(32)
 #define GUEST_BOUND UINT64_C(2000000)
 #define CHUNK_RECORDS 64u
-#define BOOT_PC T64_RETAIL_BOOT_PC /* 0x80000400 */
+/* The completion target is read from the fixture header at offset 0x08, never
+ * a fixed pin; the authored image names 0x80001000. */
 
 typedef struct {
   size_t allocation_count;
@@ -174,7 +176,8 @@ static t64_machine *create_retail_machine(const t64_host_allocator *host) {
 }
 
 /* Drain the whole ring in bounded bursts and fold each record into the tally. */
-static void drain_chunk(t64_machine *machine, observations *obs) {
+static void drain_chunk(t64_machine *machine, observations *obs,
+                        uint32_t boot_pc) {
   t64_trace_record records[CHUNK_RECORDS];
 
   for (;;) {
@@ -213,7 +216,7 @@ static void drain_chunk(t64_machine *machine, observations *obs) {
         obs->cpu_unsupported = true;
       } else if (record->device == T64_TRACE_DEVICE_MACHINE &&
                  record->kind == T64_TRACE_KIND_CPU_RETIREMENT &&
-                 (uint32_t)(record->value >> 32u) == BOOT_PC) {
+                 (uint32_t)(record->value >> 32u) == boot_pc) {
         obs->boot_retired = true;
       }
     }
@@ -263,7 +266,8 @@ static bool admit_boot_steps(t64_machine *machine, const uint8_t *image,
 
 /* Advance in 64-tick chunks, draining after each, until the boot address
  * retires, the run stops for a non-bound reason, or the guest bound is hit. */
-static void run_chunks(t64_machine *machine, observations *obs) {
+static void run_chunks(t64_machine *machine, observations *obs,
+                       uint32_t boot_pc) {
   uint64_t target = CHUNK_TICKS;
 
   for (;;) {
@@ -276,7 +280,7 @@ static void run_chunks(t64_machine *machine, observations *obs) {
       T64_CHECK_INT(status, T64_STATUS_OK);
       return;
     }
-    drain_chunk(machine, obs);
+    drain_chunk(machine, obs, boot_pc);
     if (obs->boot_retired) {
       return;
     }
@@ -290,6 +294,12 @@ static void run_chunks(t64_machine *machine, observations *obs) {
   }
 }
 
+static uint32_t header_be32(const uint8_t *image, uint32_t offset) {
+  return ((uint32_t)image[offset] << 24u) |
+         ((uint32_t)image[offset + 1u] << 16u) |
+         ((uint32_t)image[offset + 2u] << 8u) | (uint32_t)image[offset + 3u];
+}
+
 static void case_boot_steps(void) {
   const char *rom_path = getenv("T64_TEST_BOOT_STEPS_ROM_PATH");
   const char *crc_path = getenv("T64_TEST_BOOT_STEPS_CRC_PATH");
@@ -298,6 +308,7 @@ static void case_boot_steps(void) {
       T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
   uint8_t *image;
   uint32_t crc = 0u;
+  uint32_t boot_pc;
   t64_machine *machine;
   observations obs = {0};
 
@@ -313,7 +324,12 @@ static void case_boot_steps(void) {
   T64_CHECK(machine != NULL);
   if (machine != NULL) {
     if (admit_boot_steps(machine, image, crc)) {
-      run_chunks(machine, &obs);
+      boot_pc = header_be32(image, UINT32_C(0x08));
+      /* The fixture header names a boot address distinct from the old fixed
+       * pin, and the machine parses exactly that header word. */
+      T64_CHECK(boot_pc != T64_RETAIL_BOOT_PC);
+      T64_CHECK_INT(machine->boot.boot_entry_pc, boot_pc);
+      run_chunks(machine, &obs, boot_pc);
     }
     t64_machine_destroy(machine);
   }

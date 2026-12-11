@@ -379,6 +379,10 @@ static int run_milestone_mode(t64_machine *machine,
   milestone.seed_present = true;
   milestone.seed_s6 = machine->boot.seed_s6_entropy;
   milestone.seed_s7 = machine->boot.seed_s7_boot_info_version;
+  /* The completion target is the admitted image header's boot address, never a
+   * fixed pin: a coincidental retirement at some other PC is not completion. */
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = machine->boot.boot_entry_pc;
   if (clock_gettime(CLOCK_MONOTONIC, &start) != 0 ||
       !milestone_drain(machine, &milestone) ||
       !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {

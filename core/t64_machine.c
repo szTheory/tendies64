@@ -2618,6 +2618,7 @@ static t64_status prepare_openipl3_warm_entry(t64_machine *machine) {
   machine->boot.payload_length = UINT32_C(0xfc0);
   machine->boot.dmem_offset = UINT32_C(0x40);
   machine->boot.entry_pc = UINT32_C(0xa4000040);
+  machine->boot.boot_entry_pc = UINT32_C(0);
   machine->boot.seed_reset_version = UINT32_C(1);
   machine->boot.seed_s3_rom_type = UINT32_C(0);
   machine->boot.seed_s4_tv_type = UINT32_C(1);
@@ -2716,6 +2717,7 @@ static t64_status prepare_openipl3_vr4300_entry(t64_machine *machine) {
   machine->boot.payload_length = UINT32_C(0xfc0);
   machine->boot.dmem_offset = UINT32_C(0x40);
   machine->boot.entry_pc = UINT32_C(0xa4000040);
+  machine->boot.boot_entry_pc = UINT32_C(0);
   machine->boot.seed_reset_version = t1_policy ? UINT32_C(3) : UINT32_C(2);
   machine->boot.seed_s3_rom_type = UINT32_C(0);
   machine->boot.seed_s4_tv_type = UINT32_C(1);
@@ -2741,6 +2743,15 @@ static t64_status prepare_openipl3_vr4300_entry(t64_machine *machine) {
                                       rdram_protocol_policy);
 }
 
+/* Read one canonical big-endian 32-bit header word. The retail admission path
+ * has already required at least T64_RETAIL_ROM_MIN_BYTES, so the header window
+ * is in bounds. */
+static uint32_t read_canonical_be32(const uint8_t *bytes, uint32_t offset) {
+  return ((uint32_t)bytes[offset] << 24u) |
+         ((uint32_t)bytes[offset + 1u] << 16u) |
+         ((uint32_t)bytes[offset + 2u] << 8u) | (uint32_t)bytes[offset + 3u];
+}
+
 /* Phase 22 retail entry (plan 22-03, BOOT-11): do what IPL1/IPL2 do before the
  * ROM's own IPL3. Copy exactly the [0x40,0x1000) window into RSP DMEM at 0x40
  * and enter at 0xA4000040. DMEM 0x40 holds the first IPL3 instruction, so no
@@ -2756,6 +2767,10 @@ static t64_status prepare_retail_entry(t64_machine *machine) {
   machine->boot.payload_length = T64_RETAIL_PAYLOAD_LENGTH;
   machine->boot.dmem_offset = T64_RETAIL_DMEM_OFFSET;
   machine->boot.entry_pc = T64_RETAIL_ENTRY_PC;
+  /* The canonical header's boot address at offset 0x08 is the game entry this
+   * image's IPL3 will jump to. It is the only valid milestone completion
+   * target; 0xA4000040 above is the IPL3 entry, not the game entry. */
+  machine->boot.boot_entry_pc = read_canonical_be32(image, UINT32_C(0x08));
   machine->boot.seed_reset_version = t1_policy ? UINT32_C(3) : UINT32_C(2);
   machine->boot.seed_s3_rom_type = UINT32_C(0);
   machine->boot.seed_s4_tv_type = UINT32_C(1);
@@ -2784,6 +2799,7 @@ static t64_status prepare_phase17_entry(t64_machine *machine) {
   machine->boot.payload_length = T64_PHASE17_DMEM_BYTES;
   machine->boot.dmem_offset = 0u;
   machine->boot.entry_pc = T64_PHASE17_ENTRY_PC;
+  machine->boot.boot_entry_pc = UINT32_C(0);
   machine->boot.seed_reset_version = 4u;
   machine->boot.seed_s3_rom_type = 0u;
   machine->boot.seed_s4_tv_type = 1u;
