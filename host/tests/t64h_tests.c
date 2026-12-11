@@ -1248,7 +1248,8 @@ static void input_map_axes(tally *t) {
 
 static void input_map_buttons(tally *t) {
   /* The mapped controls and their bits, written here from the standard controller mask
-   * (A 15, B 14, Z 13, Start 12, up 11, down 10, left 9, right 8). */
+   * (A 15, B 14, Z 13, Start 12, up 11, down 10, left 9, right 8, L 5, R 4, C-up 3,
+   * C-down 2, C-left 1, C-right 0). */
   static const struct {
     uint32_t raw;
     uint16_t logical;
@@ -1256,13 +1257,17 @@ static void input_map_buttons(tally *t) {
       {T64H_RAW_A, UINT16_C(0x8000)},          {T64H_RAW_B, UINT16_C(0x4000)},
       {T64H_RAW_START, UINT16_C(0x1000)},      {T64H_RAW_DPAD_UP, UINT16_C(0x0800)},
       {T64H_RAW_DPAD_DOWN, UINT16_C(0x0400)},  {T64H_RAW_DPAD_LEFT, UINT16_C(0x0200)},
-      {T64H_RAW_DPAD_RIGHT, UINT16_C(0x0100)},
+      {T64H_RAW_DPAD_RIGHT, UINT16_C(0x0100)}, {T64H_RAW_LEFT_SHOULDER, UINT16_C(0x0020)},
+      {T64H_RAW_RIGHT_SHOULDER, UINT16_C(0x0010)},
   };
-  static const uint32_t unmapped[] = {T64H_RAW_X,           T64H_RAW_Y,
-                                      T64H_RAW_BACK,        T64H_RAW_GUIDE,
-                                      T64H_RAW_LEFT_STICK,  T64H_RAW_RIGHT_STICK,
-                                      T64H_RAW_LEFT_SHOULDER, T64H_RAW_RIGHT_SHOULDER,
-                                      UINT32_C(0x80000000), UINT32_C(0x00008000)};
+  static const uint32_t unmapped[] = {T64H_RAW_X,
+                                      T64H_RAW_Y,
+                                      T64H_RAW_BACK,
+                                      T64H_RAW_GUIDE,
+                                      T64H_RAW_LEFT_STICK,
+                                      T64H_RAW_RIGHT_STICK,
+                                      UINT32_C(0x80000000),
+                                      UINT32_C(0x00008000)};
   t64h_raw_pad raw;
   t64h_pad pad;
   uint16_t all = 0u;
@@ -1282,7 +1287,7 @@ static void input_map_buttons(tally *t) {
     raw.buttons |= mapped[i].raw;
   }
   CHECK_U64(t, t64h_map_pad(&raw).buttons, all);
-  CHECK_U64(t, all, UINT16_C(0xdf00));
+  CHECK_U64(t, all, UINT16_C(0xdf30));
   /* An unmapped control sets nothing, alone or with every mapped one. */
   for (i = 0u; i < sizeof unmapped / sizeof unmapped[0]; i++) {
     raw = neutral_pad();
@@ -1297,7 +1302,7 @@ static void input_map_buttons(tally *t) {
   raw.right_y = -32768;
   raw.right_trigger = 32767;
   pad = t64h_map_pad(&raw);
-  CHECK_U64(t, pad.buttons, 0u);
+  CHECK_U64(t, pad.buttons, UINT16_C(0x0009));  /* C-right and C-up; the right trigger is unmapped */
   CHECK_U64(t, pad.x, 0u);
   CHECK_U64(t, pad.y, 0u);
 }
@@ -1342,12 +1347,59 @@ static void input_map_trigger_and_removal(tally *t) {
   CHECK(t, t64h_map_pad(&raw).buttons != 0u);
 }
 
+/* The right stick sets the C buttons from a raw magnitude of 2048 on: positive X C-right,
+ * negative X C-left, positive Y (host down) C-down, negative Y C-up. 2047 (either sign)
+ * sets nothing, and a diagonal sets one C button per axis. */
+static void input_map_stick_buttons(tally *t) {
+  static const struct {
+    int16_t x;
+    int16_t y;
+    uint16_t logical;
+  } rows[] = {
+      {2048, 0, UINT16_C(0x0001)},    {32767, 0, UINT16_C(0x0001)},
+      {-2048, 0, UINT16_C(0x0002)},   {-32768, 0, UINT16_C(0x0002)},
+      {0, 2048, UINT16_C(0x0004)},    {0, 32767, UINT16_C(0x0004)},
+      {0, -2048, UINT16_C(0x0008)},   {0, -32768, UINT16_C(0x0008)},
+      {2047, 0, 0u},                  {-2047, 0, 0u},
+      {0, 2047, 0u},                  {0, -2047, 0u},
+      {0, 0, 0u},
+      {2048, 2048, UINT16_C(0x0005)},   /* C-right and C-down */
+      {-2048, -2048, UINT16_C(0x000a)}, /* C-left and C-up */
+  };
+  t64h_raw_pad raw;
+  size_t i;
+
+  CHECK_U64(t, T64H_STICK_BUTTON_RAW, 2048u);
+  for (i = 0u; i < sizeof rows / sizeof rows[0]; i++) {
+    raw = neutral_pad();
+    raw.right_x = rows[i].x;
+    raw.right_y = rows[i].y;
+    CHECK_U64(t, t64h_map_pad(&raw).buttons, rows[i].logical);
+  }
+  /* The shoulders combine with the C buttons and with the old controls; the analog axes are
+   * the left stick's alone. */
+  raw = neutral_pad();
+  raw.buttons = T64H_RAW_LEFT_SHOULDER | T64H_RAW_RIGHT_SHOULDER | T64H_RAW_A;
+  raw.right_x = -32768;
+  raw.right_y = 32767;
+  raw.left_x = 32767;
+  raw.left_y = -32768;
+  {
+    const t64h_pad pad = t64h_map_pad(&raw);
+
+    CHECK_U64(t, pad.buttons, UINT16_C(0x8036)); /* A, L, R, C-down, C-left */
+    CHECK_U64(t, pad.x, 127u);
+    CHECK_U64(t, pad.y, 127u);
+  }
+}
+
 static int case_input_map(const args *a) {
   tally t = {0ul, 0ul};
 
   (void)a;
   input_map_axes(&t);
   input_map_buttons(&t);
+  input_map_stick_buttons(&t);
   input_map_trigger_and_removal(&t);
   return report("input-map", &t);
 }

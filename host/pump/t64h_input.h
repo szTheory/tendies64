@@ -16,10 +16,14 @@
  *             negation of -32768 does not fit and +32767, full host down, must reach -128,
  *             full controller down); the dead zone of that axis is therefore the raw range
  *             -2048..2046, one unit off the horizontal one
- *   buttons   A is bit 15, B 14, Start 12, D-pad up 11, down 10, left 9, right 8; the left
- *             trigger sets Z (bit 13) from half travel (16384 of 32767) on
- *   others    every other control (X, Y, back, guide, the stick buttons, the shoulders, the
- *             right stick and the right trigger) is unmapped and sets nothing
+ *   buttons   A is bit 15, B 14, Z 13, Start 12, D-pad up 11, down 10, left 9, right 8;
+ *             L is bit 5, R bit 4, C-up 3, C-down 2, C-left 1, C-right 0
+ *   trigger   the left trigger sets Z from half travel (16384 of 32767) on
+ *   sticks    the left stick sets the analog axes; the right stick sets a C button from a raw
+ *             magnitude of 2048 (T64H_STICK_BUTTON_RAW) on: positive X C-right, negative X
+ *             C-left, positive Y (host down) C-down, negative Y C-up
+ *   others    every other control (X, Y, back, guide, the stick buttons and the right
+ *             trigger) is unmapped and sets nothing
  *   absent    a pad that is not present (never plugged, or removed) maps to neutral input;
  *             hotplug is unsupported and keyboard input is off
  */
@@ -54,18 +58,26 @@
 #define T64H_PAD_DOWN UINT16_C(0x0400)
 #define T64H_PAD_LEFT UINT16_C(0x0200)
 #define T64H_PAD_RIGHT UINT16_C(0x0100)
+#define T64H_PAD_L UINT16_C(0x0020)
+#define T64H_PAD_R UINT16_C(0x0010)
+#define T64H_PAD_C_UP UINT16_C(0x0008)
+#define T64H_PAD_C_DOWN UINT16_C(0x0004)
+#define T64H_PAD_C_LEFT UINT16_C(0x0002)
+#define T64H_PAD_C_RIGHT UINT16_C(0x0001)
 
 #define T64H_AXIS_DIVISOR 256
 #define T64H_AXIS_DEADZONE 8
 #define T64H_TRIGGER_HALF 16384
+/* The raw right-stick magnitude at which a C button is set (the scaled dead zone of 8 ends). */
+#define T64H_STICK_BUTTON_RAW 2048
 
 typedef struct {
   int present;            /* 0: no pad; every other field is then ignored */
   uint32_t buttons;       /* T64H_RAW_* bits */
   int16_t left_x;         /* host stick: right positive */
   int16_t left_y;         /* host stick: down positive */
-  int16_t right_x;        /* unmapped */
-  int16_t right_y;        /* unmapped */
+  int16_t right_x;        /* host stick: right positive; C-left/C-right from 2048 on */
+  int16_t right_y;        /* host stick: down positive; C-up/C-down from 2048 on */
   int16_t left_trigger;   /* 0..32767; Z from T64H_TRIGGER_HALF on */
   int16_t right_trigger;  /* unmapped */
 } t64h_raw_pad;
