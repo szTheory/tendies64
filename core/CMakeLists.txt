@@ -208,6 +208,11 @@ add_custom_target(t64-boot-fixtures DEPENDS ${T64_BOOT_FIXTURE_OUTPUTS})
 # build/fixtures directory. It is authored test data, is never added to
 # fixtures/manifest.json and is never committed.
 set(T64_RETAIL_FIXTURE "${T64_BOOT_FIXTURE_DIR}/retail-synthetic.z64")
+# Phase 23 plan 23-01: an admitted authored variant whose window CRC matches a
+# published CIC identifier and whose stub self-loops, so the milestone probe
+# can run end-to-end without reaching the header boot address.
+set(T64_RETAIL_MILESTONE_FIXTURE
+  "${T64_BOOT_FIXTURE_DIR}/retail-milestone.z64")
 add_custom_command(
   OUTPUT "${T64_RETAIL_FIXTURE}"
   COMMAND python3 -B "${CMAKE_SOURCE_DIR}/scripts/build-retail-fixture.py"
@@ -215,7 +220,15 @@ add_custom_command(
   DEPENDS "${CMAKE_SOURCE_DIR}/scripts/build-retail-fixture.py"
   COMMENT "Generating the authored synthetic retail fixture"
   VERBATIM)
-add_custom_target(t64-retail-fixture DEPENDS "${T64_RETAIL_FIXTURE}")
+add_custom_command(
+  OUTPUT "${T64_RETAIL_MILESTONE_FIXTURE}"
+  COMMAND python3 -B "${CMAKE_SOURCE_DIR}/scripts/build-retail-fixture.py"
+    --out "${T64_RETAIL_MILESTONE_FIXTURE}" --milestone
+  DEPENDS "${CMAKE_SOURCE_DIR}/scripts/build-retail-fixture.py"
+  COMMENT "Generating the authored admitted milestone fixture"
+  VERBATIM)
+add_custom_target(t64-retail-fixture
+  DEPENDS "${T64_RETAIL_FIXTURE}" "${T64_RETAIL_MILESTONE_FIXTURE}")
 
 # Phase 13 UCODE-01: the pinned microcode sources are fetched by raw URL into the ignored
 # build/fixtures/ucode tree, hash-checked as a whole set, and stamped. Custom targets here

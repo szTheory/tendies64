@@ -24,6 +24,10 @@
  * the oversize observation. */
 #define T64_RETAIL_PROBE_READ_LIMIT ((size_t)T64_RETAIL_ROM_MAX_BYTES + 1u)
 #define T64_RETAIL_PROBE_LINE_CAPACITY 512u
+#define T64_RETAIL_PROBE_MILESTONE_LINE_CAPACITY 1024u
+/* Per-chunk drain buffer. One 64-tick chunk retires at most 64 instructions,
+ * so this empties in one call and never overflows the 256-record ring. */
+#define T64_RETAIL_PROBE_CHUNK_RECORDS 64u
 
 #define T64_RETAIL_PROBE_EXIT_OK 0
 #define T64_RETAIL_PROBE_EXIT_REFUSED 1
@@ -195,6 +199,177 @@ static bool wall_deadline_reached(struct timespec start) {
   return milliseconds >= (int64_t)T64_RETAIL_WALL_MS;
 }
 
+/* Milestone-mode wall guard: the plan's longer run gets its own bound. */
+static bool milestone_wall_deadline_reached(struct timespec start) {
+  struct timespec now;
+  int64_t milliseconds;
+
+  if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) {
+    return true;
+  }
+  milliseconds =
+      ((int64_t)now.tv_sec - (int64_t)start.tv_sec) * INT64_C(1000) +
+      ((int64_t)now.tv_nsec - (int64_t)start.tv_nsec) / INT64_C(1000000);
+  return milliseconds >= (int64_t)T64_RETAIL_MILESTONE_WALL_MS;
+}
+
+static t64_retail_milestone_stop map_milestone_reason(uint32_t reason) {
+  switch (reason) {
+    case T64_STOP_REASON_BOUND:
+    case T64_STOP_REASON_INSTRUCTION_COUNT:
+    case T64_STOP_REASON_FRAME_EVENT_COUNT:
+      return T64_RETAIL_MILESTONE_STOP_BOUND;
+    case T64_STOP_REASON_HALT:
+      return T64_RETAIL_MILESTONE_STOP_HALT;
+    case T64_STOP_REASON_QUIESCENT:
+      return T64_RETAIL_MILESTONE_STOP_QUIESCENT;
+    case T64_STOP_REASON_RESOURCE_LIMIT:
+      return T64_RETAIL_MILESTONE_STOP_RESOURCE_LIMIT;
+    case T64_STOP_REASON_CPU_UNSUPPORTED:
+      return T64_RETAIL_MILESTONE_STOP_CPU_UNSUPPORTED;
+    case T64_STOP_REASON_GUEST_COMPLETION:
+      return T64_RETAIL_MILESTONE_STOP_GUEST_COMPLETION;
+    default:
+      return T64_RETAIL_MILESTONE_STOP_NONE;
+  }
+}
+
+/* Emits the milestone JSON line. Returns 0 on success, -1 on a defect. */
+static int emit_milestone_line(const char *admission, const char *reason,
+                               const char *cic_label, const char *region_label,
+                               const t64_retail_milestone *milestone,
+                               uint64_t bound) {
+  char line[T64_RETAIL_PROBE_MILESTONE_LINE_CAPACITY];
+  int length = t64_retail_milestone_format_json(
+      line, sizeof line, T64_RETAIL_PROFILE_ID, admission, cic_label,
+      region_label, reason, milestone, bound);
+
+  if (length < 0) {
+    return -1;
+  }
+  if (printf("%s\n", line) < 0) {
+    return -1;
+  }
+  return 0;
+}
+
+/* Drains every queued record into the milestone observer. Returns false only
+ * on a trace API failure. */
+static bool milestone_drain(t64_machine *machine,
+                            t64_retail_milestone *milestone) {
+  t64_trace_record records[T64_RETAIL_PROBE_CHUNK_RECORDS];
+
+  for (;;) {
+    size_t count = 0u;
+    uint64_t dropped = 0u;
+    bool saturated = false;
+    size_t index;
+    t64_status status = t64_machine_trace_drain(
+        machine, records, (uint32_t)sizeof(t64_trace_record),
+        (size_t)T64_RETAIL_PROBE_CHUNK_RECORDS, &count, &dropped, &saturated);
+
+    (void)saturated;
+    if (status != T64_STATUS_OK) {
+      return false;
+    }
+    for (index = 0u; index < count; index++) {
+      t64_retail_milestone_observe(milestone, &records[index]);
+    }
+    milestone->dropped += dropped;
+    if (count < (size_t)T64_RETAIL_PROBE_CHUNK_RECORDS) {
+      return true;
+    }
+  }
+}
+
+static bool parse_bound(const char *text, uint64_t *out) {
+  char *end = NULL;
+  unsigned long long value;
+
+  if (text == NULL || *text == '\0' || out == NULL) {
+    return false;
+  }
+  errno = 0;
+  value = strtoull(text, &end, 10);
+  if (errno != 0 || end == text || *end != '\0' ||
+      value < 1ull || value > (unsigned long long)T64_RETAIL_MILESTONE_BOUND_MAX) {
+    return false;
+  }
+  *out = (uint64_t)value;
+  return true;
+}
+
+/* Runs the chunked milestone loop on an admitted machine and emits the one
+ * sanitized line. A stall, bound or wall stop ends the run with exit 0: only
+ * usage and a tool failure exit 2. */
+static int run_milestone_mode(t64_machine *machine,
+                              const t64_retail_metadata *metadata,
+                              uint64_t bound) {
+  t64_retail_milestone milestone;
+  struct timespec start;
+  uint64_t target = T64_RETAIL_MILESTONE_CHUNK_TICKS;
+  bool failed = false;
+
+  t64_retail_milestone_init(&milestone);
+  if (clock_gettime(CLOCK_MONOTONIC, &start) != 0 ||
+      !milestone_drain(machine, &milestone)) {
+    (void)fprintf(stderr, "t64-retail-probe: milestone setup failed\n");
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+  for (;;) {
+    t64_stop_request request =
+        T64_STOP_REQUEST_INIT(T64_STOP_GUEST_TICK, target);
+    t64_stop_result result = T64_STOP_RESULT_INIT;
+    t64_status advance_status;
+
+    if (milestone_wall_deadline_reached(start)) {
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_WALL;
+      break;
+    }
+    advance_status = t64_machine_advance(machine, &request, &result);
+    if (advance_status != T64_STATUS_OK ||
+        !milestone_drain(machine, &milestone)) {
+      failed = true;
+      break;
+    }
+    if (milestone.boot_present) {
+      milestone.stop = map_milestone_reason(result.reason);
+      break;
+    }
+    if (result.reason != T64_STOP_REASON_BOUND) {
+      milestone.stop = map_milestone_reason(result.reason);
+      break;
+    }
+    if (result.tick >= bound) {
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+      break;
+    }
+    target = result.tick + T64_RETAIL_MILESTONE_CHUNK_TICKS;
+  }
+  if (failed) {
+    (void)fprintf(stderr, "t64-retail-probe: milestone run failed\n");
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+  {
+    t64_cpu_stop_detail detail = T64_CPU_STOP_DETAIL_INIT;
+
+    if (t64_machine_cpu_stop_detail(machine, &detail) == T64_STATUS_OK) {
+      milestone.stop_detail_present = true;
+      milestone.stop_retired = detail.retired_instructions;
+      milestone.stop_pc = detail.pc;
+      milestone.stop_opcode = detail.opcode;
+    }
+  }
+  /* A dropped trace record with no observed boot is a loss, never a pass. */
+  if (milestone.dropped > 0u && !milestone.boot_present) {
+    milestone.stop = T64_RETAIL_MILESTONE_STOP_LOST;
+  }
+  return emit_milestone_line("ok", "none", metadata->cic_label,
+                             metadata->region_label, &milestone, bound) == 0
+             ? T64_RETAIL_PROBE_EXIT_OK
+             : T64_RETAIL_PROBE_EXIT_USAGE;
+}
+
 int main(int argc, char **argv) {
   uint8_t *bytes = NULL;
   size_t length = 0u;
@@ -214,14 +389,36 @@ int main(int argc, char **argv) {
       T64_HOST_ALLOCATOR_INIT(probe_allocate, probe_release, NULL);
   t64_status status;
   int exit_code = T64_RETAIL_PROBE_EXIT_USAGE;
+  bool milestone_mode = false;
+  bool bound_seen = false;
+  uint64_t bound = T64_RETAIL_MILESTONE_TICK_BOUND;
+  int argi;
 
-  (void)argv;
   (void)memset(&metadata, 0, sizeof metadata);
   (void)memset(&run, 0, sizeof run);
 
-  /* No argument is accepted: the image arrives on standard input only. */
-  if (argc != 1) {
-    (void)fprintf(stderr, "t64-retail-probe: no arguments; pipe an image\n");
+  /* The image always arrives on standard input; the only arguments are the
+   * Phase 23 milestone mode and its optional bound override. */
+  for (argi = 1; argi < argc; argi++) {
+    if (strcmp(argv[argi], "--milestone") == 0) {
+      milestone_mode = true;
+    } else if (strcmp(argv[argi], "--bound") == 0) {
+      if (bound_seen || argi + 1 >= argc ||
+          !parse_bound(argv[argi + 1], &bound)) {
+        (void)fprintf(stderr,
+                      "t64-retail-probe: usage: [--milestone [--bound N]]\n");
+        return T64_RETAIL_PROBE_EXIT_USAGE;
+      }
+      bound_seen = true;
+      argi++;
+    } else {
+      (void)fprintf(stderr, "t64-retail-probe: no arguments; pipe an image\n");
+      return T64_RETAIL_PROBE_EXIT_USAGE;
+    }
+  }
+  if (bound_seen && !milestone_mode) {
+    (void)fprintf(stderr,
+                  "t64-retail-probe: usage: [--milestone [--bound N]]\n");
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
   if (read_stdin(&bytes, &length, &oversize) != 0) {
@@ -229,9 +426,20 @@ int main(int argc, char **argv) {
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
   if (oversize) {
-    exit_code = emit_line("oversize", "oversize", NULL, NULL, &run) == 0
-                    ? T64_RETAIL_PROBE_EXIT_REFUSED
-                    : T64_RETAIL_PROBE_EXIT_USAGE;
+    if (milestone_mode) {
+      t64_retail_milestone empty;
+
+      t64_retail_milestone_init(&empty);
+      exit_code =
+          emit_milestone_line("oversize", "oversize", NULL, NULL, &empty,
+                              bound) == 0
+              ? T64_RETAIL_PROBE_EXIT_REFUSED
+              : T64_RETAIL_PROBE_EXIT_USAGE;
+    } else {
+      exit_code = emit_line("oversize", "oversize", NULL, NULL, &run) == 0
+                      ? T64_RETAIL_PROBE_EXIT_REFUSED
+                      : T64_RETAIL_PROBE_EXIT_USAGE;
+    }
     free(bytes);
     return exit_code;
   }
@@ -243,10 +451,22 @@ int main(int argc, char **argv) {
 
   classification = t64_rom_retail_classify(bytes, length, &metadata, &refusal);
   if (classification != T64_RETAIL_ROM_OK) {
-    exit_code = emit_line("invalid_rom", t64_retail_refusal_label(refusal),
-                          metadata.cic_label, metadata.region_label, &run) == 0
-                    ? T64_RETAIL_PROBE_EXIT_REFUSED
-                    : T64_RETAIL_PROBE_EXIT_USAGE;
+    if (milestone_mode) {
+      t64_retail_milestone empty;
+
+      t64_retail_milestone_init(&empty);
+      exit_code = emit_milestone_line("invalid_rom",
+                                      t64_retail_refusal_label(refusal),
+                                      metadata.cic_label, metadata.region_label,
+                                      &empty, bound) == 0
+                      ? T64_RETAIL_PROBE_EXIT_REFUSED
+                      : T64_RETAIL_PROBE_EXIT_USAGE;
+    } else {
+      exit_code = emit_line("invalid_rom", t64_retail_refusal_label(refusal),
+                            metadata.cic_label, metadata.region_label, &run) == 0
+                      ? T64_RETAIL_PROBE_EXIT_REFUSED
+                      : T64_RETAIL_PROBE_EXIT_USAGE;
+    }
     free(bytes);
     return exit_code;
   }
@@ -275,10 +495,29 @@ int main(int argc, char **argv) {
   }
   status = t64_machine_admit_rom(machine, bytes, length);
   if (status != T64_STATUS_OK) {
-    exit_code = emit_line("invalid_rom", t64_retail_refusal_label(refusal),
-                          metadata.cic_label, metadata.region_label, &run) == 0
-                    ? T64_RETAIL_PROBE_EXIT_REFUSED
-                    : T64_RETAIL_PROBE_EXIT_USAGE;
+    if (milestone_mode) {
+      t64_retail_milestone empty;
+
+      t64_retail_milestone_init(&empty);
+      exit_code = emit_milestone_line("invalid_rom",
+                                      t64_retail_refusal_label(refusal),
+                                      metadata.cic_label, metadata.region_label,
+                                      &empty, bound) == 0
+                      ? T64_RETAIL_PROBE_EXIT_REFUSED
+                      : T64_RETAIL_PROBE_EXIT_USAGE;
+    } else {
+      exit_code = emit_line("invalid_rom", t64_retail_refusal_label(refusal),
+                            metadata.cic_label, metadata.region_label, &run) == 0
+                      ? T64_RETAIL_PROBE_EXIT_REFUSED
+                      : T64_RETAIL_PROBE_EXIT_USAGE;
+    }
+    t64_machine_destroy(machine);
+    free(bytes);
+    return exit_code;
+  }
+
+  if (milestone_mode) {
+    exit_code = run_milestone_mode(machine, &metadata, bound);
     t64_machine_destroy(machine);
     free(bytes);
     return exit_code;

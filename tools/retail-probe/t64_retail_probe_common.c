@@ -206,3 +206,200 @@ int t64_retail_format_json(char *out, size_t cap, const char *profile_id,
   }
   return (int)used;
 }
+
+void t64_retail_milestone_init(t64_retail_milestone *milestone) {
+  if (milestone == NULL) {
+    return;
+  }
+  (void)memset(milestone, 0, sizeof *milestone);
+  milestone->stop = T64_RETAIL_MILESTONE_STOP_NONE;
+}
+
+void t64_retail_milestone_observe(t64_retail_milestone *milestone,
+                                  const t64_trace_record *record) {
+  uint32_t pc;
+
+  if (milestone == NULL || record == NULL ||
+      record->device != T64_TRACE_DEVICE_MACHINE) {
+    return;
+  }
+  switch (record->kind) {
+    case T64_TRACE_KIND_CPU_ENTRY:
+      if (!milestone->entry_present) {
+        milestone->entry_present = true;
+        milestone->entry_pc = (uint32_t)record->value;
+      }
+      break;
+    case T64_TRACE_KIND_CPU_RETIREMENT:
+      pc = (uint32_t)(record->value >> 32u);
+      if (!milestone->boot_present && pc == T64_RETAIL_BOOT_PC) {
+        milestone->boot_present = true;
+        milestone->boot_pc = pc;
+        milestone->boot_tick = record->tick;
+      }
+      milestone->retirement_count++;
+      if (milestone->last_pc_count < (size_t)T64_RETAIL_MILESTONE_LAST_PCS) {
+        milestone->last_pcs[milestone->last_pc_count] = pc;
+        milestone->last_pc_count++;
+      } else {
+        (void)memmove(&milestone->last_pcs[0], &milestone->last_pcs[1],
+                      (size_t)(T64_RETAIL_MILESTONE_LAST_PCS - 1u) *
+                          sizeof milestone->last_pcs[0]);
+        milestone->last_pcs[T64_RETAIL_MILESTONE_LAST_PCS - 1u] = pc;
+      }
+      break;
+    case T64_TRACE_KIND_CPU_EXCEPTION:
+      if (!milestone->exception_present) {
+        milestone->exception_present = true;
+        milestone->exception_epc = (uint32_t)record->value;
+      }
+      break;
+    case T64_TRACE_KIND_CPU_EXCEPTION_STATE:
+      if (milestone->exception_present && !milestone->cause_present) {
+        milestone->cause_present = true;
+        milestone->exception_cause = (uint32_t)record->value;
+      }
+      break;
+    case T64_TRACE_KIND_CPU_UNSUPPORTED:
+      if (!milestone->unsupported_present) {
+        milestone->unsupported_present = true;
+        milestone->unsupported_pc = (uint32_t)(record->value >> 32u);
+        milestone->unsupported_opcode = (uint32_t)record->value;
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop) {
+  switch (stop) {
+    case T64_RETAIL_MILESTONE_STOP_BOUND:
+      return "bound";
+    case T64_RETAIL_MILESTONE_STOP_HALT:
+      return "halt";
+    case T64_RETAIL_MILESTONE_STOP_QUIESCENT:
+      return "quiescent";
+    case T64_RETAIL_MILESTONE_STOP_RESOURCE_LIMIT:
+      return "resource_limit";
+    case T64_RETAIL_MILESTONE_STOP_CPU_UNSUPPORTED:
+      return "cpu_unsupported";
+    case T64_RETAIL_MILESTONE_STOP_GUEST_COMPLETION:
+      return "guest_completion";
+    case T64_RETAIL_MILESTONE_STOP_WALL:
+      return "wall";
+    case T64_RETAIL_MILESTONE_STOP_LOST:
+      return "lost";
+    case T64_RETAIL_MILESTONE_STOP_NONE:
+    default:
+      return NULL;
+  }
+}
+
+const char *t64_retail_milestone_label(const t64_retail_milestone *milestone) {
+  if (milestone != NULL && milestone->boot_present &&
+      milestone->boot_pc == T64_RETAIL_BOOT_PC) {
+    return "ipl3_complete";
+  }
+  return "stalled";
+}
+
+bool t64_retail_milestone_complete(const t64_retail_milestone *milestone) {
+  return milestone != NULL && milestone->boot_present &&
+         milestone->boot_pc == T64_RETAIL_BOOT_PC;
+}
+
+int t64_retail_milestone_format_json(char *out, size_t cap,
+                                     const char *profile_id,
+                                     const char *admission,
+                                     const char *cic_label,
+                                     const char *region_label,
+                                     const char *reason,
+                                     const t64_retail_milestone *milestone,
+                                     uint64_t guest_bound) {
+  size_t used = 0u;
+  size_t index;
+  const char *stop;
+
+  if (out == NULL || cap == 0u || milestone == NULL) {
+    return -1;
+  }
+  stop = t64_retail_milestone_stop_label(milestone->stop);
+  out[0] = '\0';
+  if (append_text(out, cap, &used, "{\"mode\":\"milestone\",\"profile\":") !=
+          0 ||
+      append_quoted(out, cap, &used, profile_id) != 0 ||
+      append_text(out, cap, &used, ",\"admission\":") != 0 ||
+      append_quoted(out, cap, &used, admission) != 0 ||
+      append_text(out, cap, &used, ",\"cic\":") != 0 ||
+      append_quoted(out, cap, &used, cic_label) != 0 ||
+      append_text(out, cap, &used, ",\"region\":") != 0 ||
+      append_quoted(out, cap, &used, region_label) != 0 ||
+      append_text(out, cap, &used, ",\"reason\":") != 0 ||
+      append_quoted(out, cap, &used, reason) != 0 ||
+      append_text(out, cap, &used, ",\"milestone\":") != 0 ||
+      append_quoted(out, cap, &used, t64_retail_milestone_label(milestone)) !=
+          0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"boot_tick\":") != 0) {
+    return -1;
+  }
+  if (milestone->boot_present) {
+    if (append_u64(out, cap, &used, milestone->boot_tick) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"boot_pc\":") != 0) {
+    return -1;
+  }
+  if (milestone->boot_present) {
+    if (append_u32(out, cap, &used, milestone->boot_pc) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"entry_pc\":") != 0) {
+    return -1;
+  }
+  if (milestone->entry_present) {
+    if (append_u32(out, cap, &used, milestone->entry_pc) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"retired\":") != 0 ||
+      append_bool(out, cap, &used, milestone->retirement_count > 0u ||
+                                       (milestone->stop_detail_present &&
+                                        milestone->stop_retired > 0u)) !=
+          0 ||
+      append_text(out, cap, &used, ",\"retirement_count\":") != 0 ||
+      append_u64(out, cap, &used, milestone->retirement_count) != 0 ||
+      append_text(out, cap, &used, ",\"last_pcs\":[") != 0) {
+    return -1;
+  }
+  for (index = 0u; index < milestone->last_pc_count; index++) {
+    if (index != 0u && append_text(out, cap, &used, ",") != 0) {
+      return -1;
+    }
+    if (append_u32(out, cap, &used, milestone->last_pcs[index]) != 0) {
+      return -1;
+    }
+  }
+  if (append_text(out, cap, &used, "]") != 0 ||
+      append_text(out, cap, &used, ",\"stop\":") != 0 ||
+      append_quoted(out, cap, &used, stop) != 0 ||
+      append_text(out, cap, &used, ",\"guest_bound\":") != 0 ||
+      append_u64(out, cap, &used, guest_bound) != 0 ||
+      append_text(out, cap, &used, "}") != 0) {
+    return -1;
+  }
+  if (used > (size_t)INT_MAX) {
+    return -1;
+  }
+  return (int)used;
+}

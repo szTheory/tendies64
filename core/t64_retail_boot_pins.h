@@ -16,6 +16,18 @@
 #define T64_RETAIL_GUEST_TICK_BOUND UINT64_C(1000000)
 #define T64_RETAIL_WALL_MS UINT32_C(30000)
 
+/* Phase 23 long-run milestone mode. The header boot address is where a
+ * successful IPL3 jumps; a retirement there is the completion observation.
+ * The milestone advances in 64-tick chunks so one chunk cannot overflow the
+ * 256-record trace ring between drains, and carries its own larger guest and
+ * wall bounds. */
+#define T64_RETAIL_BOOT_PC UINT32_C(0x80000400)
+#define T64_RETAIL_MILESTONE_CHUNK_TICKS UINT64_C(64)
+#define T64_RETAIL_MILESTONE_TICK_BOUND UINT64_C(20000000)
+#define T64_RETAIL_MILESTONE_WALL_MS UINT32_C(300000)
+#define T64_RETAIL_MILESTONE_LAST_PCS 16u
+#define T64_RETAIL_MILESTONE_BOUND_MAX UINT64_C(100000000)
+
 /* The retail profile runs the ROM's own IPL3, so no pinned asset, payload or
  * boot-policy digest exists. The three unused digest fields are defined zero. */
 #define T64_RETAIL_ZERO_SHA256_BYTES                                         \

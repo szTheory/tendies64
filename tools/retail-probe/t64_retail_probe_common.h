@@ -7,6 +7,8 @@
 
 #include "tendies64/t64_machine.h"
 
+#include "t64_retail_boot_pins.h"
+
 /* Why the bounded advance stopped. NONE means no classified stop. */
 typedef enum {
   T64_RETAIL_STOP_NONE = 0,
@@ -54,5 +56,78 @@ int t64_retail_format_json(char *out, size_t cap, const char *profile_id,
                            const char *region_label, const char *reason,
                            const t64_retail_run_outcome *run,
                            uint64_t guest_bound);
+
+/* Milestone-mode stop labels. BOUND means the chunk target was reached and is
+ * diagnostic, not a failure; the others are terminal or guard stops. */
+typedef enum {
+  T64_RETAIL_MILESTONE_STOP_NONE = 0,
+  T64_RETAIL_MILESTONE_STOP_BOUND,
+  T64_RETAIL_MILESTONE_STOP_HALT,
+  T64_RETAIL_MILESTONE_STOP_QUIESCENT,
+  T64_RETAIL_MILESTONE_STOP_RESOURCE_LIMIT,
+  T64_RETAIL_MILESTONE_STOP_CPU_UNSUPPORTED,
+  T64_RETAIL_MILESTONE_STOP_GUEST_COMPLETION,
+  T64_RETAIL_MILESTONE_STOP_WALL,
+  T64_RETAIL_MILESTONE_STOP_LOST
+} t64_retail_milestone_stop;
+
+/* The long-run milestone observation. last_pcs keeps at most the 16 most
+ * recent retirement PCs in oldest-to-newest order; boot_present/boot_tick name
+ * the first retirement at the header boot address. dropped accumulates trace
+ * losses. stop_detail_* carry a terminal CPU stop, when one exists. */
+typedef struct {
+  bool entry_present;
+  uint32_t entry_pc;
+  bool boot_present;
+  uint32_t boot_pc;
+  uint64_t boot_tick;
+  bool exception_present;
+  uint32_t exception_epc;
+  uint32_t exception_cause;
+  bool cause_present;
+  bool unsupported_present;
+  uint32_t unsupported_pc;
+  uint32_t unsupported_opcode;
+  uint64_t retirement_count;
+  uint32_t last_pcs[T64_RETAIL_MILESTONE_LAST_PCS];
+  size_t last_pc_count;
+  uint64_t dropped;
+  bool stop_detail_present;
+  uint64_t stop_retired;
+  uint32_t stop_pc;
+  uint32_t stop_opcode;
+  t64_retail_milestone_stop stop;
+} t64_retail_milestone;
+
+/* Clears the outcome. */
+void t64_retail_milestone_init(t64_retail_milestone *milestone);
+
+/* Folds one drained trace record into the outcome. Non-CPU records and
+ * unrelated kinds are ignored. */
+void t64_retail_milestone_observe(t64_retail_milestone *milestone,
+                                  const t64_trace_record *record);
+
+/* The stable lowercase stop label, or NULL for NONE. */
+const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop);
+
+/* "ipl3_complete" only when a retirement at the header boot address was
+ * observed, otherwise "stalled". */
+const char *t64_retail_milestone_label(const t64_retail_milestone *milestone);
+
+/* True only in the ipl3_complete case. */
+bool t64_retail_milestone_complete(const t64_retail_milestone *milestone);
+
+/* The milestone compact-JSON producer. Fixed key order
+ * mode, profile, admission, cic, region, reason, milestone, boot_tick, boot_pc,
+ * entry_pc, retired, retirement_count, last_pcs, stop, guest_bound with no
+ * spaces; mode is always "milestone". Returns the written length or -1. */
+int t64_retail_milestone_format_json(char *out, size_t cap,
+                                     const char *profile_id,
+                                     const char *admission,
+                                     const char *cic_label,
+                                     const char *region_label,
+                                     const char *reason,
+                                     const t64_retail_milestone *milestone,
+                                     uint64_t guest_bound);
 
 #endif /* T64_RETAIL_PROBE_COMMON_H */
