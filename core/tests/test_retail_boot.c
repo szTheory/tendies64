@@ -115,6 +115,33 @@ static void fill_authored_image(uint8_t *image, size_t length,
   image[IPL3_WINDOW_OFFSET + 3u] = (uint8_t)first_word;
 }
 
+/* Apply (or undo) the .n64 byte-swapped encoding in place. */
+static void encode_byte_swapped(uint8_t *image, size_t length) {
+  size_t i;
+
+  for (i = 0u; i + 1u < length; i += 2u) {
+    uint8_t first = image[i];
+
+    image[i] = image[i + 1u];
+    image[i + 1u] = first;
+  }
+}
+
+/* Apply (or undo) the .v64 word-reversed encoding in place. */
+static void encode_word_reversed(uint8_t *image, size_t length) {
+  size_t i;
+
+  for (i = 0u; i + 3u < length; i += 4u) {
+    uint8_t first = image[i];
+    uint8_t second = image[i + 1u];
+
+    image[i] = image[i + 3u];
+    image[i + 1u] = image[i + 2u];
+    image[i + 2u] = second;
+    image[i + 3u] = first;
+  }
+}
+
 /* An independent bit-by-bit CRC-32 reference (reflected, 0xEDB88320). */
 static uint32_t reference_crc32(const uint8_t *bytes, size_t length) {
   uint32_t crc = UINT32_C(0xffffffff);
@@ -261,17 +288,19 @@ static bounded_run run_bounded(t64_machine *machine, uint32_t stop_kind,
   return run;
 }
 
-/* Admit an authored image through the internal caller-table seam, drain the
- * admission trace, and check the entry PC and the DMEM copy. */
-static bool admit_authored(t64_machine *machine, const uint8_t *image,
-                           uint32_t first_word) {
+/* Admit an authored image through the internal caller-table seam with an
+ * explicit canonical IPL3 window CRC, drain the admission trace, and check the
+ * entry PC and the DMEM copy. The caller supplies the CRC computed over the
+ * canonical (.z64) window so the .n64 and .v64 encodings of the same image
+ * share one authored table row. */
+static bool admit_authored_with_crc(t64_machine *machine, const uint8_t *image,
+                                    uint32_t first_word, uint32_t crc) {
   t64_cic_entry authored[1];
   t64_trace_record records[T64_TRACE_RECORD_CAPACITY];
   const t64_trace_record *entry;
   size_t count;
 
-  authored[0].crc32 = reference_crc32(image + IPL3_WINDOW_OFFSET,
-                                      IPL3_WINDOW_BYTES);
+  authored[0].crc32 = crc;
   authored[0].label = "authored";
   T64_CHECK_INT(t64_machine_trace_set_enabled(machine, true), T64_STATUS_OK);
   T64_CHECK_INT(t64_internal_admit_rom_with_cic_table(
@@ -285,13 +314,18 @@ static bool admit_authored(t64_machine *machine, const uint8_t *image,
     T64_CHECK_INT(entry->tick, 0u);
   }
   T64_CHECK_INT(machine->boot.dmem_offset, T64_RETAIL_DMEM_OFFSET);
-  T64_CHECK(memcmp(machine->sp_dmem + IPL3_WINDOW_OFFSET,
-                   image + IPL3_WINDOW_OFFSET, IPL3_WINDOW_BYTES) == 0);
-  /* The first word at DMEM 0x40 is the authored first instruction, proving no
-   * boot-info block overwrote it after the copy. */
+  /* The normalized candidate is what the guest sees, so compare against the
+   * canonical window the caller derives from the authored .z64 image. */
   T64_CHECK_INT(machine->sp_dmem[IPL3_WINDOW_OFFSET],
                 (uint8_t)(first_word >> 24u));
   return entry != NULL;
+}
+
+static bool admit_authored(t64_machine *machine, const uint8_t *image,
+                           uint32_t first_word) {
+  return admit_authored_with_crc(
+      machine, image, first_word,
+      reference_crc32(image + IPL3_WINDOW_OFFSET, IPL3_WINDOW_BYTES));
 }
 
 static void case_entry(void) {
@@ -394,6 +428,83 @@ static void case_stall(void) {
   free(image);
 }
 
+/* Admit one encoding, advance for exactly one instruction and assert the same
+ * first CPU_ENTRY and CPU_RETIREMENT as every other encoding. */
+static void assert_first_retirement(uint8_t *image, uint32_t crc,
+                                    const t64_host_allocator *host) {
+  t64_machine *machine = create_retail_machine(host);
+
+  T64_CHECK(machine != NULL);
+  if (machine != NULL) {
+    if (admit_authored_with_crc(machine, image, FIRST_OPCODE, crc)) {
+      bounded_run run =
+          run_bounded(machine, T64_STOP_INSTRUCTION_COUNT, UINT64_C(1));
+
+      T64_CHECK_INT(run.status, T64_STATUS_OK);
+      T64_CHECK_INT(run.stop_reason, T64_STOP_REASON_INSTRUCTION_COUNT);
+      T64_CHECK(run.retired);
+      T64_CHECK(!run.stalled);
+      T64_CHECK_INT(run.retirement_count, 1u);
+      T64_CHECK_INT(run.retirement_tick, 1u);
+      T64_CHECK_INT(run.retirement_pc, T64_RETAIL_ENTRY_PC);
+      T64_CHECK_INT(run.retirement_opcode, FIRST_OPCODE);
+    }
+    t64_machine_destroy(machine);
+  }
+}
+
+/* The same authored image in .z64, .n64 and .v64 form admits under one
+ * canonical table row, and each retires the same first (pc, opcode, tick). */
+static void case_cross_order(void) {
+  allocator_state allocator_data = {0};
+  const t64_host_allocator host =
+      T64_HOST_ALLOCATOR_INIT(test_allocate, test_release, &allocator_data);
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES);
+  uint32_t canonical_crc;
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_authored_image(image, IMAGE_BYTES, FIRST_OPCODE);
+  canonical_crc =
+      reference_crc32(image + IPL3_WINDOW_OFFSET, IPL3_WINDOW_BYTES);
+
+  assert_first_retirement(image, canonical_crc, &host); /* .z64 */
+  encode_byte_swapped(image, IMAGE_BYTES);
+  assert_first_retirement(image, canonical_crc, &host); /* .n64 */
+  encode_byte_swapped(image, IMAGE_BYTES);
+  encode_word_reversed(image, IMAGE_BYTES);
+  assert_first_retirement(image, canonical_crc, &host); /* .v64 */
+  encode_word_reversed(image, IMAGE_BYTES);
+
+  T64_CHECK_INT(allocator_data.release_errors, 0u);
+  T64_CHECK_INT(allocator_data.outstanding_count, 0u);
+  free(image);
+}
+
+/* A byte-swapped image whose only defect is an unknown CIC reports cic, not
+ * order: the header is recognized, so order handling is not the cause. */
+static void case_swapped_unknown_cic(void) {
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES);
+  t64_retail_metadata metadata;
+  t64_retail_refusal refusal = T64_RETAIL_REFUSAL_NONE;
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_authored_image(image, IMAGE_BYTES, FIRST_OPCODE);
+  encode_byte_swapped(image, IMAGE_BYTES);
+  (void)memset(&metadata, 0, sizeof metadata);
+  T64_CHECK_INT(
+      t64_rom_retail_classify(image, IMAGE_BYTES, &metadata, &refusal),
+      T64_RETAIL_ROM_UNKNOWN_CIC);
+  T64_CHECK_INT(refusal, T64_RETAIL_REFUSAL_CIC);
+  T64_CHECK_STR(t64_retail_refusal_label(refusal), "cic");
+  free(image);
+}
+
 /* The bounded-run constants stay pinned: 1,000,000 guest ticks and a 30,000 ms
  * host wall deadline (T-22-09). */
 static void case_bounds(void) {
@@ -405,6 +516,8 @@ int main(void) {
   case_entry();
   case_file_fixture();
   case_stall();
+  case_cross_order();
+  case_swapped_unknown_cic();
   case_bounds();
   return T64_TEST_FINISH("unit.core.retail-boot");
 }

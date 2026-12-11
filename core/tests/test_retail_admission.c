@@ -521,6 +521,85 @@ static void case_refusal_matrix(void) {
   free(image);
 }
 
+/* The refusal matrix reports exactly one distinct internal reason per defect:
+ * ORDER for an unknown header, LENGTH for a non-canonical length, REGION for a
+ * PAL destination or a non-Game-Pak category, CIC for an unknown CRC and NONE
+ * for the authored match. */
+static void case_reason_matrix(void) {
+  uint8_t *image = (uint8_t *)malloc(IMAGE_BYTES);
+  t64_cic_entry authored[1];
+  t64_retail_refusal refusal;
+
+  T64_CHECK(image != NULL);
+  if (image == NULL) {
+    return;
+  }
+  fill_canonical_image(image, IMAGE_BYTES);
+  authored[0].crc32 =
+      reference_crc32(image + IPL3_WINDOW_OFFSET, IPL3_WINDOW_BYTES);
+  authored[0].label = "authored";
+
+  /* The authored match admits with no refusal. */
+  refusal = (t64_retail_refusal)0x7f;
+  T64_CHECK_INT(t64_rom_retail_classify_with_table(
+                    image, IMAGE_BYTES, authored, 1u, NULL, &refusal),
+                T64_RETAIL_ROM_OK);
+  T64_CHECK_INT(refusal, T64_RETAIL_REFUSAL_NONE);
+
+  /* Unrecognized byte order. */
+  image[0] = 0x00u;
+  refusal = T64_RETAIL_REFUSAL_NONE;
+  T64_CHECK_INT(t64_rom_retail_classify_with_table(
+                    image, IMAGE_BYTES, authored, 1u, NULL, &refusal),
+                T64_RETAIL_ROM_MALFORMED);
+  T64_CHECK_INT(refusal, T64_RETAIL_REFUSAL_ORDER);
+  fill_canonical_image(image, IMAGE_BYTES);
+
+  /* A non-canonical length (4 MiB + 4 bytes) is LENGTH, distinguishable from
+   * an unrecognized order even though both are malformed. */
+  refusal = T64_RETAIL_REFUSAL_NONE;
+  T64_CHECK_INT(t64_rom_retail_classify_with_table(
+                    image, IMAGE_BYTES + 4u, authored, 1u, NULL, &refusal),
+                T64_RETAIL_ROM_MALFORMED);
+  T64_CHECK_INT(refusal, T64_RETAIL_REFUSAL_LENGTH);
+
+  /* PAL destination. */
+  image[0x3eu] = (uint8_t)'P';
+  refusal = T64_RETAIL_REFUSAL_NONE;
+  T64_CHECK_INT(t64_rom_retail_classify_with_table(
+                    image, IMAGE_BYTES, authored, 1u, NULL, &refusal),
+                T64_RETAIL_ROM_MALFORMED);
+  T64_CHECK_INT(refusal, T64_RETAIL_REFUSAL_REGION);
+  fill_canonical_image(image, IMAGE_BYTES);
+
+  /* Non-Game-Pak category. */
+  image[0x3bu] = (uint8_t)'X';
+  refusal = T64_RETAIL_REFUSAL_NONE;
+  T64_CHECK_INT(t64_rom_retail_classify_with_table(
+                    image, IMAGE_BYTES, authored, 1u, NULL, &refusal),
+                T64_RETAIL_ROM_MALFORMED);
+  T64_CHECK_INT(refusal, T64_RETAIL_REFUSAL_REGION);
+  fill_canonical_image(image, IMAGE_BYTES);
+
+  /* Unknown CIC: the authored stub is mutated, so no table row matches. */
+  image[IPL3_WINDOW_OFFSET] ^= 0xffu;
+  refusal = T64_RETAIL_REFUSAL_NONE;
+  T64_CHECK_INT(t64_rom_retail_classify_with_table(
+                    image, IMAGE_BYTES, authored, 1u, NULL, &refusal),
+                T64_RETAIL_ROM_UNKNOWN_CIC);
+  T64_CHECK_INT(refusal, T64_RETAIL_REFUSAL_CIC);
+
+  /* The labels are the exact stable lowercase strings; an unknown value is
+   * reported as order rather than mistaken for a match. */
+  T64_CHECK_STR(t64_retail_refusal_label(T64_RETAIL_REFUSAL_NONE), "none");
+  T64_CHECK_STR(t64_retail_refusal_label(T64_RETAIL_REFUSAL_ORDER), "order");
+  T64_CHECK_STR(t64_retail_refusal_label(T64_RETAIL_REFUSAL_LENGTH), "length");
+  T64_CHECK_STR(t64_retail_refusal_label(T64_RETAIL_REFUSAL_REGION), "region");
+  T64_CHECK_STR(t64_retail_refusal_label(T64_RETAIL_REFUSAL_CIC), "cic");
+  T64_CHECK_STR(t64_retail_refusal_label((t64_retail_refusal)99), "order");
+  free(image);
+}
+
 static void case_seam_and_public_refusal(void) {
   allocator_state allocator_data = {0};
   const t64_host_allocator host =
@@ -574,6 +653,7 @@ int main(void) {
   case_canonical_lengths();
   case_production_table();
   case_classifier();
+  case_reason_matrix();
   case_lifecycle();
   case_seam_and_public_refusal();
   case_refusal_matrix();
