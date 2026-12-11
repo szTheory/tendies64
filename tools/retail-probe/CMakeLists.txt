@@ -29,6 +29,19 @@ set_tests_properties(harness.retail.probe PROPERTIES
   TIMEOUT 60
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# The local wrapper's privacy, ignore and permission contract: unset T64_RETAIL_ROM
+# is a usage error, the refused fixture writes a slash-free invalid_rom receipt
+# with no permission bits for group or other, and git ignores it.
+add_test(NAME harness.retail.check
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_retail_check.py
+    --script ${CMAKE_SOURCE_DIR}/scripts/check-retail-boot.sh
+    --rom ${CMAKE_SOURCE_DIR}/build/fixtures/retail-synthetic.z64
+    --root ${CMAKE_SOURCE_DIR})
+set_tests_properties(harness.retail.check PROPERTIES
+  LABELS "runner;phase22"
+  TIMEOUT 60
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # The shared decode, exit classification and compact JSON formatter are proven
 # over synthetic trace records: no production-table image and no test hook.
 add_executable(test_retail_probe_format

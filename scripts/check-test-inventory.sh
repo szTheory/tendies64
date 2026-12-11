@@ -522,13 +522,15 @@ repo.release-docs-selftest'
 # Phase 22 names (retail admission and first guest instruction): the retail
 # profile identity/predicate/hash pin test, the CIC classifier and
 # transactional admission seam test, the retail boot entry/bounds test, the
-# local probe harness and its shared decode/format component test. One name per
-# line, closing quote on the last name.
+# local probe harness, its shared decode/format component test, and the local
+# wrapper's privacy/permission harness. One name per line, closing quote on the
+# last name.
 PHASE22_TESTS='unit.core.retail-profile
 unit.core.retail-admission
 unit.core.retail-boot
 harness.retail.probe
-unit.tool.retail-probe-format'
+unit.tool.retail-probe-format
+harness.retail.check'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
