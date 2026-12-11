@@ -132,6 +132,20 @@ set_tests_properties(host.sdl.retail-retry PROPERTIES
   FIXTURES_REQUIRED t64_host
   REQUIRED_FILES "${T64_HOST_RETAIL_ROM}")
 
+# host.sdl.receipt (plan 23-10): a bounded run of the authored demo fixture writes exactly one
+# sanitized receipt line with the fixed keys and mode 0600 (the shared pump helper is exercised
+# here; the SDL host calls the same helper on a clean exit).
+add_test(NAME host.sdl.receipt
+  COMMAND sh ${CMAKE_SOURCE_DIR}/scripts/check-host.sh
+          --build ${CMAKE_BINARY_DIR} run receipt --rom ${T64_HOST_TITLE_ROM}
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(host.sdl.receipt PROPERTIES
+  LABELS "host;phase23"
+  TIMEOUT 120
+  COST 0.40
+  FIXTURES_REQUIRED t64_host
+  REQUIRED_FILES "${T64_HOST_TITLE_ROM}")
+
 # host.pump.script (plan 12-08, decision DR-13, T-12-24 and T-12-25): the strict t64.input
 # v1 reader (a seeded refusal per rule, the size and event caps), the committed title
 # scripts against the events python3 reads from the same files, the scripted source against

@@ -127,6 +127,8 @@ static int shell_video(void *context, const t64_video_packet_info *info, const u
     shell->dirty = 1;
     shell->frame_width = info->width;
     shell->frame_height = info->height;
+    shell->frame_stride = info->stride_bytes;
+    shell->frame_sequence = info->sequence;
   } else {
     shell->bad_frames++;
   }
@@ -509,6 +511,24 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
     SDL_Delay(1);  /* caught up with the clock: do not spin */
   }
   return shell->quit;
+}
+
+t64h_status t64h_sdl_write_receipt(const t64h_sdl_shell *shell) {
+  t64h_receipt receipt;
+
+  if (shell == NULL) {
+    return T64H_BAD_ARGUMENT;
+  }
+  (void)memset(&receipt, 0, sizeof receipt);
+  (void)snprintf(receipt.profile_id, sizeof receipt.profile_id, "%s", shell->profile_id);
+  receipt.frames = shell->frames;
+  receipt.last_frame_width = shell->frame_width;
+  receipt.last_frame_height = shell->frame_height;
+  receipt.last_frame_stride = shell->frame_stride;
+  receipt.last_frame_sequence = shell->frame_sequence;
+  receipt.input_events = shell->input_events;
+  receipt.last_tick = shell->pump.tick;
+  return t64h_receipt_write(&receipt, NULL);
 }
 
 void t64h_sdl_close(t64h_sdl_shell *shell) {

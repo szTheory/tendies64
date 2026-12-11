@@ -3,7 +3,8 @@
  *
  * Pure C99 on the installed package: this file and t64h_pump.c include only
  * <tendies64/t64_machine.h> and C99 standard headers (scripts/check-host-includes.sh
- * guards it). The pump reads no clock, file, entropy or thread of its own: host
+ * guards it), except the receipt writer below, which needs <sys/stat.h> for mkdir,
+ * umask and chmod. The pump reads no clock, file, entropy or thread of its own: host
  * time enters through the injected clock callback and nothing else, so the pacing
  * is a pure function of the clock values the host supplies and a test can drive it
  * with a fake clock.
@@ -58,7 +59,8 @@ typedef enum {
   T64H_TERMINAL,        /* the guest ended earlier: nothing is advanced or queued */
   T64H_API_ERROR,       /* a core call answered a status the pump can not handle */
   T64H_INPUT_ERROR,     /* the input hook reported a failure */
-  T64H_BAD_ARGUMENT     /* a NULL or unusable argument of init or step */
+  T64H_BAD_ARGUMENT,    /* a NULL or unusable argument of init or step */
+  T64H_IO_ERROR         /* the receipt could not be written */
 } t64h_status;
 
 /* The name of a status, for logs. */
@@ -167,5 +169,29 @@ t64h_status t64h_pump_init(t64h_pump *pump, const t64h_config *config);
  * produced and report. The result is filled on every return. */
 t64h_status t64h_pump_step(t64h_pump *pump, uint64_t max_ticks,
                            t64h_step_result *result);
+
+/* The host receipt: fixed fields only, never the image path, a title, a game code or a hash.
+ * The selected profile id is a fixed profile string. */
+#define T64H_RECEIPT_DEFAULT_PATH ".planning/local/retail/host.json"
+#define T64H_RECEIPT_PATH_ENV "T64H_RECEIPT_PATH"
+
+typedef struct {
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  uint64_t frames;
+  uint32_t last_frame_width;
+  uint32_t last_frame_height;
+  uint32_t last_frame_stride;
+  uint64_t last_frame_sequence;
+  uint64_t input_events;
+  uint64_t last_tick;
+} t64h_receipt;
+
+/* Write the receipt as one sanitized JSON line with the fixed key order profile, frames,
+ * last_frame_width, last_frame_height, last_frame_stride, last_frame_sequence, input_events,
+ * last_tick. The parent directory is created if absent, the file is written under umask 077
+ * to a temporary name and renamed, and its mode is 0600. path NULL or empty selects the
+ * T64H_RECEIPT_PATH environment value and then T64H_RECEIPT_DEFAULT_PATH. T64H_OK, or
+ * T64H_BAD_ARGUMENT / T64H_IO_ERROR. */
+t64h_status t64h_receipt_write(const t64h_receipt *receipt, const char *path);
 
 #endif /* T64H_PUMP_H */

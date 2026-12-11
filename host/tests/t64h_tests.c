@@ -39,6 +39,8 @@
  *                 queued after the guest completed)
  *   retail-retry  (plan 23-10) the authored retail-shaped image is refused by the demo
  *                 profile as an invalid ROM and admitted under the retail profile id
+ *   receipt       (plan 23-10) a bounded demo run writes one sanitized receipt line through
+ *                 the shared pump helper: the fixed keys, no slash and mode 0600
  *
  * A --event argument that follows a --script argument belongs to that script (the events
  * the case expects the reader to find); before any --script it belongs to the case.
@@ -47,6 +49,7 @@
  * t64-phase12-title-fixture). The expected frame digest and the events come from
  * fixtures/title/ through scripts/check-host.sh, never from this file or the pump.
  */
+#define _POSIX_C_SOURCE 200809L
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -54,6 +57,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
 #include <tendies64/t64_machine.h>
@@ -2139,6 +2143,82 @@ static int case_retail_retry(const args *a) {
   return report("retail-retry", &t);
 }
 
+/* ---- receipt -------------------------------------------------------------------- */
+
+#define RECEIPT_LINE_MAX 1024u
+
+/* A bounded run of the authored demo fixture renders frames; the shared receipt writer then
+ * writes one sanitized line. The case checks the fixed keys, the single line, the absence of
+ * a slash and mode 0600. */
+static int case_receipt(const args *a) {
+  tally t = {0ul, 0ul};
+  bench b;
+  t64h_step_result result;
+  t64h_receipt receipt;
+  const char *env = getenv(T64H_RECEIPT_PATH_ENV);
+  const char *path = (env != NULL && env[0] != '\0') ? env : T64H_RECEIPT_DEFAULT_PATH;
+  char line[RECEIPT_LINE_MAX];
+  FILE *file;
+  struct stat info;
+  size_t length = 0u;
+  unsigned steps = 0u;
+  size_t i;
+  static const char *const keys[] = {
+      "\"profile\":",      "\"frames\":",          "\"last_frame_width\":",
+      "\"last_frame_height\":", "\"last_frame_stride\":", "\"last_frame_sequence\":",
+      "\"input_events\":", "\"last_tick\":"};
+
+  CHECK(&t, a->rom_path != NULL);
+  if (a->rom_path == NULL) {
+    return report("receipt", &t) | 1;
+  }
+  if (!bench_open(&b, a, false, sizeof video_buffer)) {
+    bench_close(&b, &t);
+    return report("receipt", &t) | 1;
+  }
+  while (b.rec.packets[KIND_VIDEO] == 0u && steps < MAX_STEPS * 8u) {
+    b.clock.now += UINT64_C(65536) * T64H_TICK_NS;
+    steps++;
+    if (t64h_pump_step(&b.pump, UINT64_C(65536), &result) != T64H_OK) {
+      break;
+    }
+    if (result.stop_reason == T64_STOP_REASON_GUEST_COMPLETION) {
+      break;
+    }
+  }
+  CHECK(&t, b.rec.packets[KIND_VIDEO] > 0u);
+  (void)memset(&receipt, 0, sizeof receipt);
+  (void)snprintf(receipt.profile_id, sizeof receipt.profile_id, "%s", TITLE_PROFILE_ID);
+  receipt.frames = b.rec.packets[KIND_VIDEO];
+  receipt.last_frame_width = TITLE_FRAME_WIDTH;
+  receipt.last_frame_height = TITLE_FRAME_HEIGHT;
+  receipt.last_frame_stride = TITLE_FRAME_WIDTH * 4u;
+  receipt.last_frame_sequence = receipt.frames - 1u;
+  receipt.input_events = b.input_calls;
+  receipt.last_tick = b.pump.tick;
+  (void)remove(path); /* so the mode and line checks see this run's file */
+  CHECK(&t, t64h_receipt_write(&receipt, NULL) == T64H_OK);
+  CHECK(&t, stat(path, &info) == 0);
+  CHECK_U64(&t, (unsigned)(info.st_mode & 0777u), 0600u);
+  file = fopen(path, "rb");
+  CHECK(&t, file != NULL);
+  if (file != NULL) {
+    length = fread(line, 1u, sizeof line - 1u, file);
+    (void)fclose(file);
+    line[length] = '\0';
+    CHECK(&t, length > 0u && length + 1u < sizeof line);
+    CHECK(&t, length > 0u && line[0] == '{' && line[length - 1u] == '\n');
+    CHECK(&t, length == 0u || memchr(line, '\n', length - 1u) == NULL);
+    CHECK(&t, strchr(line, '/') == NULL);
+    for (i = 0u; i < sizeof keys / sizeof keys[0]; i++) {
+      CHECK(&t, strstr(line, keys[i]) != NULL);
+    }
+    (void)printf("receipt: %s", line);
+  }
+  bench_close(&b, &t);
+  return report("receipt", &t);
+}
+
 static int case_bench(const args *a) {
   bench b;
   tally t = {0ul, 0ul};
@@ -2199,6 +2279,7 @@ static const test_case cases[] = {
     {"script", case_script},
     {"frames", case_frames},
     {"retail-retry", case_retail_retry},
+    {"receipt", case_receipt},
     {"bench", case_bench},
 };
 

@@ -12,7 +12,8 @@
 #   HOST-INCLUDE      a #include in a *.c or *.h file below host/ that is none of: <tendies64/t64_machine.h> (the one
 #                     public header; any other tendies64 header, and any ".." in the
 #                     name, is a finding), a C99 standard header of the fixed list
-#                     STD_HEADERS below, or a quoted header that exists inside host/
+#                     STD_HEADERS below (plus <sys/stat.h> for the receipt writer), or a
+#                     quoted header that exists inside host/
 #                     (no ".." and not a .c file, and never one of the names in
 #                     DENY_NAMES, which are the repository's private headers); a
 #                     computed include (#include MACRO) is also a finding
@@ -43,8 +44,10 @@ export LC_ALL
 
 HOST_DIR=host
 
-# The C99 standard headers (ISO/IEC 9899:1999 section 4, clause 7).
-STD_HEADERS='assert.h complex.h ctype.h errno.h fenv.h float.h inttypes.h iso646.h limits.h locale.h math.h setjmp.h signal.h stdarg.h stdbool.h stddef.h stdint.h stdio.h stdlib.h string.h tgmath.h time.h wchar.h wctype.h'
+# The C99 standard headers (ISO/IEC 9899:1999 section 4, clause 7), plus the
+# POSIX file-status header the pump's receipt writer needs for mkdir, umask and
+# chmod (the host has no other platform dependency).
+STD_HEADERS='assert.h complex.h ctype.h errno.h fenv.h float.h inttypes.h iso646.h limits.h locale.h math.h setjmp.h signal.h stdarg.h stdbool.h stddef.h stdint.h stdio.h stdlib.h string.h tgmath.h time.h wchar.h wctype.h sys/stat.h'
 
 # Private repository headers that the host must never include, even when a file of
 # the same name were placed inside host/.

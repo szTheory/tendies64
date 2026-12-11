@@ -11,7 +11,14 @@
  * copy made possible is not progress. After a terminal stop of the guest the pump
  * advances and queues nothing.
  */
+#define _POSIX_C_SOURCE 200809L
 #include "t64h_pump.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
 
 const char *t64h_status_name(t64h_status status) {
   switch (status) {
@@ -22,6 +29,7 @@ const char *t64h_status_name(t64h_status status) {
     case T64H_API_ERROR: return "api-error";
     case T64H_INPUT_ERROR: return "input-error";
     case T64H_BAD_ARGUMENT: return "bad-argument";
+    case T64H_IO_ERROR: return "io-error";
     default: return "unknown";
   }
 }
@@ -369,4 +377,106 @@ t64h_status t64h_pump_step(t64h_pump *pump, uint64_t max_ticks, t64h_step_result
     pump->counters.stall_retries++;
   }
   return drain_pass(pump, &delivered, result);
+}
+
+/* ---- the receipt ------------------------------------------------------------ */
+
+#define T64H_RECEIPT_PATH_MAX 4096u
+
+/* Create every directory component of path's parent; an existing component is not an error.
+ * Returns 0 on success (or when the path names no directory) and -1 on a real failure. */
+static int ensure_parent_directory(const char *path) {
+  char directory[T64H_RECEIPT_PATH_MAX];
+  const size_t length = strlen(path);
+  size_t i;
+
+  if (length == 0u || length >= sizeof directory) {
+    return -1;
+  }
+  (void)memcpy(directory, path, length + 1u);
+  for (i = length; i > 0u; i--) {
+    if (directory[i - 1u] == '/') {
+      directory[i - 1u] = '\0';
+      break;
+    }
+  }
+  if (i == 0u) {
+    return 0; /* no directory component: the current directory exists */
+  }
+  for (i = 1u; directory[i] != '\0'; i++) {
+    if (directory[i] == '/') {
+      directory[i] = '\0';
+      if (mkdir(directory, S_IRWXU) != 0 && errno != EEXIST) {
+        return -1;
+      }
+      directory[i] = '/';
+    }
+  }
+  if (mkdir(directory, S_IRWXU) != 0 && errno != EEXIST) {
+    return -1;
+  }
+  return 0;
+}
+
+/* The path named by path, else the environment, else the default. */
+static void receipt_path(char *out, size_t capacity, const char *path) {
+  const char *chosen = path;
+
+  if (chosen == NULL || chosen[0] == '\0') {
+    chosen = getenv(T64H_RECEIPT_PATH_ENV);
+    if (chosen == NULL || chosen[0] == '\0') {
+      chosen = T64H_RECEIPT_DEFAULT_PATH;
+    }
+  }
+  (void)snprintf(out, capacity, "%s", chosen);
+}
+
+t64h_status t64h_receipt_write(const t64h_receipt *receipt, const char *path) {
+  char target[T64H_RECEIPT_PATH_MAX];
+  char temporary[T64H_RECEIPT_PATH_MAX + 8u];
+  mode_t previous_mask;
+  FILE *file;
+  int written;
+
+  if (receipt == NULL) {
+    return T64H_BAD_ARGUMENT;
+  }
+  receipt_path(target, sizeof target, path);
+  if (target[0] == '\0' || snprintf(temporary, sizeof temporary, "%s.tmp", target) < 0 ||
+      strlen(target) + 5u > sizeof temporary) {
+    return T64H_BAD_ARGUMENT;
+  }
+  previous_mask = umask(077);
+  if (ensure_parent_directory(target) != 0) {
+    (void)umask(previous_mask);
+    return T64H_IO_ERROR;
+  }
+  file = fopen(temporary, "wb");
+  if (file == NULL) {
+    (void)umask(previous_mask);
+    return T64H_IO_ERROR;
+  }
+  written = fprintf(file,
+                    "{\"profile\":\"%s\",\"frames\":%llu,\"last_frame_width\":%u,"
+                    "\"last_frame_height\":%u,\"last_frame_stride\":%u,"
+                    "\"last_frame_sequence\":%llu,\"input_events\":%llu,\"last_tick\":%llu}\n",
+                    receipt->profile_id, (unsigned long long)receipt->frames,
+                    (unsigned)receipt->last_frame_width,
+                    (unsigned)receipt->last_frame_height,
+                    (unsigned)receipt->last_frame_stride,
+                    (unsigned long long)receipt->last_frame_sequence,
+                    (unsigned long long)receipt->input_events,
+                    (unsigned long long)receipt->last_tick);
+  if (fclose(file) != 0 || written < 0) {
+    (void)remove(temporary);
+    (void)umask(previous_mask);
+    return T64H_IO_ERROR;
+  }
+  if (chmod(temporary, S_IRUSR | S_IWUSR) != 0 || rename(temporary, target) != 0) {
+    (void)remove(temporary);
+    (void)umask(previous_mask);
+    return T64H_IO_ERROR;
+  }
+  (void)umask(previous_mask);
+  return T64H_OK;
 }

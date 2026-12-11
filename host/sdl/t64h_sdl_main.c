@@ -53,6 +53,11 @@ int main(int argc, char **argv) {
   while (turn == 0) {
     turn = t64h_sdl_turn(&shell);
   }
+  /* A clean end with at least one rendered frame writes the sanitized receipt; an error or a
+   * frameless run writes nothing, so a stale or empty file cannot stand as evidence. */
+  if (turn > 0 && shell.frames > 0u && t64h_sdl_write_receipt(&shell) != T64H_OK) {
+    (void)fprintf(stderr, "t64h_sdl: the host receipt was not written\n");
+  }
   (void)printf("t64h_sdl: profile %s, frames %llu, audio packets %llu, underruns %llu, "
                "ended by %s\n",
                shell.profile_id, (unsigned long long)shell.frames,

@@ -53,6 +53,8 @@ typedef struct {
   char profile_id[T64_PROFILE_TEXT_CAPACITY]; /* the profile the image was admitted under */
   uint32_t frame_width;     /* the geometry of the last presented frame */
   uint32_t frame_height;
+  uint32_t frame_stride;    /* the source stride of the last presented frame */
+  uint64_t frame_sequence;  /* the sequence number of the last presented frame */
   uint64_t frames;          /* video packets blitted to the window surface */
   uint64_t bad_frames;      /* video packets refused by t64h_frame_copy or SDL */
   uint64_t audio_packets;   /* packets queued to the audio stream */
@@ -94,6 +96,11 @@ t64h_pad t64h_sdl_sample_pad(t64h_sdl_shell *shell);
 
 /* The tight RGBA copy (width * 4 bytes a row) of the last frame blitted, for the smoke. */
 const uint8_t *t64h_sdl_frame_pixels(const t64h_sdl_shell *shell);
+
+/* Write the sanitized host receipt (the selected profile, the frame counters and the last
+ * frame geometry, the input events and the last guest tick) to the default path. Call it only
+ * on a clean end with at least one rendered frame; an error or frameless run writes nothing. */
+t64h_status t64h_sdl_write_receipt(const t64h_sdl_shell *shell);
 
 /* Release everything t64h_sdl_open made and quit SDL. */
 void t64h_sdl_close(t64h_sdl_shell *shell);
