@@ -69,7 +69,8 @@ typedef enum {
   T64_RETAIL_MILESTONE_STOP_GUEST_COMPLETION,
   T64_RETAIL_MILESTONE_STOP_WALL,
   T64_RETAIL_MILESTONE_STOP_LOST,
-  T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED
+  T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED,
+  T64_RETAIL_MILESTONE_STOP_VIDEO_OVERSIZE
 } t64_retail_milestone_stop;
 
 /* The long-run milestone observation. last_pcs keeps at most the 16 most
@@ -80,7 +81,9 @@ typedef enum {
  * address, width, region and status; refusal_present distinguishes a real
  * zero value from one that never happened. seed_present distinguishes the
  * admitted-entry seed pair from an absent image; seed_s6/seed_s7 carry the
- * machine's prepared seed inputs. */
+ * machine's prepared seed inputs. frames counts drained video packets, and the
+ * first_frame_* members record the first drained packet's metadata only ---
+ * never a pixel byte (T-23-17). */
 typedef struct {
   bool entry_present;
   uint32_t entry_pc;
@@ -110,6 +113,15 @@ typedef struct {
   uint32_t last_refusal_width;
   uint32_t last_refusal_region;
   uint32_t last_refusal_status;
+  uint64_t frames;
+  bool first_frame_present;
+  uint64_t first_frame_tick;
+  uint32_t first_frame_width;
+  uint32_t first_frame_height;
+  uint32_t first_frame_stride;
+  uint32_t first_frame_format;
+  uint32_t first_frame_encoding;
+  uint64_t first_frame_sequence;
   t64_retail_milestone_stop stop;
 } t64_retail_milestone;
 
@@ -121,12 +133,19 @@ void t64_retail_milestone_init(t64_retail_milestone *milestone);
 void t64_retail_milestone_observe(t64_retail_milestone *milestone,
                                   const t64_trace_record *record);
 
+/* Folds one dequeued video packet's metadata into the outcome. The first
+ * packet supplies the first_frame_* members; every packet increments frames.
+ * No pixel byte is retained. */
+void t64_retail_milestone_observe_frame(t64_retail_milestone *milestone,
+                                        const t64_video_packet_info *info);
+
 /* The stable lowercase stop label, or NULL for NONE. */
 const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop);
 
-/* "ipl3_complete" only when a retirement at the header boot address was
- * observed, otherwise "stalled". */
-const char *t64_retail_milestone_label(const t64_retail_milestone *milestone);/* True only in the ipl3_complete case. */
+/* "first_frame" once at least one frame follows an observed retirement at the
+ * header boot address, "ipl3_complete" when completion was observed with no
+ * frame, otherwise "stalled". */
+const char *t64_retail_milestone_label(const t64_retail_milestone *milestone);/* True only when ipl3 completion was observed. */
 bool t64_retail_milestone_complete(const t64_retail_milestone *milestone);
 
 /* Applies the loss rule: a dropped record with no observed boot makes the
@@ -136,13 +155,17 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
 /* The milestone compact-JSON producer. Fixed key order
  * mode, profile, admission, cic, region, reason, milestone, ipl3_complete,
  * boot_tick, boot_pc, seed_s6, seed_s7, entry_pc, retired, retirement_count,
- * last_pcs, stop, last_refusal_address, last_refusal_width,
+ * last_pcs, frames, first_frame_tick, first_frame_width, first_frame_height,
+ * first_frame_stride, first_frame_format, first_frame_encoding,
+ * first_frame_sequence, stop, last_refusal_address, last_refusal_width,
  * last_refusal_region, last_refusal_status, guest_bound with no spaces; mode is
  * always "milestone". ipl3_complete is a boolean true only for an observed
  * retirement at the header boot address. Each seed member is a number when the
- * admitted machine supplied the seed and JSON null otherwise. Each
- * last_refusal_* member is a number when a BUS/device-refused record was
- * observed and JSON null otherwise. Returns the written length or -1. */
+ * admitted machine supplied the seed and JSON null otherwise. Each frame member
+ * is a number when a frame was drained and JSON null otherwise; no member
+ * carries a pixel byte. Each last_refusal_* member is a number when a
+ * BUS/device-refused record was observed and JSON null otherwise. Returns the
+ * written length or -1. */
 int t64_retail_milestone_format_json(char *out, size_t cap,
                                      const char *profile_id,
                                      const char *admission,

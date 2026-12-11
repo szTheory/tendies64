@@ -164,7 +164,10 @@ static void case_milestone_boot_retirement(void) {
       "\"boot_pc\":2147484672,\"seed_s6\":63,\"seed_s7\":1,"
       "\"entry_pc\":2751463488,"
       "\"retired\":true,\"retirement_count\":1,"
-      "\"last_pcs\":[2147484672],\"stop\":\"bound\","
+      "\"last_pcs\":[2147484672],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":20000000}";
@@ -192,6 +195,110 @@ static void case_milestone_boot_retirement(void) {
   T64_CHECK_STR(line, expected);
 }
 
+static void make_video_info(t64_video_packet_info *info, uint64_t tick,
+                            uint32_t width, uint32_t height, uint64_t sequence) {
+  *info = (t64_video_packet_info)T64_VIDEO_PACKET_INFO_INIT;
+  info->width = width;
+  info->height = height;
+  info->stride_bytes = width * UINT32_C(4);
+  info->source_format = T64_VIDEO_SOURCE_RGBA5551;
+  info->output_encoding = T64_VIDEO_ENCODING_RGBA8;
+  info->start_tick = tick;
+  info->sequence = sequence;
+}
+
+/* One drained frame after completion is the first_frame milestone; the frame
+ * members carry metadata only and no pixel byte. */
+static void case_milestone_first_frame(void) {
+  t64_trace_record records[2];
+  t64_retail_milestone milestone;
+  t64_video_packet_info info;
+  char line[1024];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"first_frame\",\"ipl3_complete\":true,"
+      "\"boot_tick\":100,\"boot_pc\":2147484672,\"seed_s6\":63,\"seed_s7\":1,"
+      "\"entry_pc\":2751463488,\"retired\":true,\"retirement_count\":1,"
+      "\"last_pcs\":[2147484672],\"frames\":1,\"first_frame_tick\":200,"
+      "\"first_frame_width\":320,\"first_frame_height\":240,"
+      "\"first_frame_stride\":1280,\"first_frame_format\":2,"
+      "\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
+      "\"stop\":\"bound\",\"last_refusal_address\":null,"
+      "\"last_refusal_width\":null,\"last_refusal_region\":null,"
+      "\"last_refusal_status\":null,\"guest_bound\":20000000}";
+
+  make_entry(&records[0], CASE_ENTRY_PC);
+  make_retirement(&records[1], UINT64_C(100), UINT32_C(0x80000400),
+                  CASE_FIRST_OPCODE);
+  make_video_info(&info, UINT64_C(200), 320u, 240u, UINT64_C(0));
+  t64_retail_milestone_init(&milestone);
+  t64_retail_milestone_observe(&milestone, &records[0]);
+  t64_retail_milestone_observe(&milestone, &records[1]);
+  t64_retail_milestone_observe_frame(&milestone, &info);
+  milestone.seed_present = true;
+  milestone.seed_s6 = UINT32_C(0x3f);
+  milestone.seed_s7 = UINT32_C(1);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  t64_retail_milestone_finalize(&milestone);
+  T64_CHECK_INT(milestone.frames, 1u);
+  T64_CHECK(milestone.first_frame_present);
+  T64_CHECK_INT(milestone.first_frame_tick, 200u);
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "first_frame");
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone,
+                    T64_RETAIL_MILESTONE_TICK_BOUND),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+/* A multi-frame sequence keeps the first packet's metadata and counts every
+ * drained packet. */
+static void case_milestone_frame_sequence(void) {
+  t64_retail_milestone milestone;
+  t64_video_packet_info first;
+  t64_video_packet_info second;
+  char line[1024];
+  static const char head[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"first_frame\",\"ipl3_complete\":true,"
+      "\"boot_tick\":100,\"boot_pc\":2147484672,\"seed_s6\":null,\"seed_s7\":null,"
+      "\"entry_pc\":null,\"retired\":true,\"retirement_count\":1,"
+      "\"last_pcs\":[2147484672],\"frames\":2,\"first_frame_tick\":200,"
+      "\"first_frame_width\":320,\"first_frame_height\":240,"
+      "\"first_frame_stride\":1280,\"first_frame_format\":2,"
+      "\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
+      "\"stop\":\"bound\",\"last_refusal_address\":null,"
+      "\"last_refusal_width\":null,\"last_refusal_region\":null,"
+      "\"last_refusal_status\":null,\"guest_bound\":20000000}";
+  t64_trace_record retirement;
+  size_t index;
+
+  make_retirement(&retirement, UINT64_C(100), UINT32_C(0x80000400),
+                  CASE_FIRST_OPCODE);
+  make_video_info(&first, UINT64_C(200), 320u, 240u, UINT64_C(0));
+  make_video_info(&second, UINT64_C(300), 640u, 480u, UINT64_C(1));
+  t64_retail_milestone_init(&milestone);
+  t64_retail_milestone_observe(&milestone, &retirement);
+  t64_retail_milestone_observe_frame(&milestone, &first);
+  t64_retail_milestone_observe_frame(&milestone, &second);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  T64_CHECK_INT(milestone.frames, 2u);
+  T64_CHECK_INT(milestone.first_frame_width, 320u);
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone,
+                    T64_RETAIL_MILESTONE_TICK_BOUND),
+                (int)strlen(head));
+  T64_CHECK_STR(line, head);
+  index = count_occurrences(line, "\"first_frame_width\":");
+  T64_CHECK_INT(index, 1u);
+}
+
 static void case_milestone_other_retirement(void) {
   t64_trace_record records[2];
   t64_retail_milestone milestone;
@@ -204,7 +311,10 @@ static void case_milestone_other_retirement(void) {
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":2751463488,\"retired\":true,\"retirement_count\":1,"
-      "\"last_pcs\":[2751463488],\"stop\":\"bound\","
+      "\"last_pcs\":[2751463488],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -236,7 +346,10 @@ static void case_milestone_different_seed_pair(void) {
       "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":15,\"seed_s7\":2,\"entry_pc\":null,\"retired\":false,"
-      "\"retirement_count\":0,\"last_pcs\":[],\"stop\":\"bound\","
+      "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -263,7 +376,10 @@ static void case_milestone_refused(void) {
       "\"reason\":\"cic\",\"milestone\":\"stalled\",\"ipl3_complete\":false,"
       "\"boot_tick\":null,\"boot_pc\":null,\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,"
-      "\"retirement_count\":0,\"last_pcs\":[],\"stop\":null,"
+      "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":null,"
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -288,7 +404,10 @@ static void case_milestone_refusal_record(void) {
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
-      "\"last_pcs\":[],\"stop\":\"device_refused\","
+      "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":4,"
       "\"last_refusal_region\":2,\"last_refusal_status\":19,"
       "\"guest_bound\":4096}";
@@ -325,7 +444,10 @@ static void case_milestone_refusal_zero_width_region(void) {
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
-      "\"last_pcs\":[],\"stop\":\"device_refused\","
+      "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":0,"
       "\"last_refusal_region\":0,\"last_refusal_status\":19,"
       "\"guest_bound\":4096}";
@@ -356,7 +478,10 @@ static void case_milestone_no_refusal_record(void) {
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
-      "\"last_pcs\":[],\"stop\":\"bound\","
+      "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -383,7 +508,10 @@ static void case_milestone_last_pc_ring(void) {
       "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":true,\"retirement_count\":20,"
       "\"last_pcs\":[4112,4116,4120,4124,4128,4132,4136,4140,4144,4148,"
-      "4152,4156,4160,4164,4168,4172],\"stop\":\"bound\","
+      "4152,4156,4160,4164,4168,4172],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":5000}";
@@ -422,7 +550,10 @@ static void case_milestone_dropped_is_a_loss(void) {
       "\"boot_tick\":null,\"boot_pc\":null,"
       "\"seed_s6\":null,\"seed_s7\":null,"
       "\"entry_pc\":null,\"retired\":false,\"retirement_count\":0,"
-      "\"last_pcs\":[],\"stop\":\"lost\","
+      "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
+      "\"first_frame_height\":null,\"first_frame_stride\":null,"
+      "\"first_frame_format\":null,\"first_frame_encoding\":null,"
+      "\"first_frame_sequence\":null,\"stop\":\"lost\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -511,6 +642,8 @@ int main(void) {
   case_lost_records();
   case_reason_labels();
   case_milestone_boot_retirement();
+  case_milestone_first_frame();
+  case_milestone_frame_sequence();
   case_milestone_other_retirement();
   case_milestone_different_seed_pair();
   case_milestone_refused();

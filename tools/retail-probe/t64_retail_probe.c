@@ -33,6 +33,18 @@
 #define T64_RETAIL_PROBE_EXIT_REFUSED 1
 #define T64_RETAIL_PROBE_EXIT_USAGE 2
 
+/* A video packet larger than this is a tool failure label, never a pass
+ * (T-23-16/T-23-17): the probe never keeps a pixel byte and only records
+ * metadata. */
+#define T64_RETAIL_PROBE_VIDEO_CAPACITY (UINT64_C(4) * UINT64_C(1024) * UINT64_C(1024))
+
+/* Buffer reused to dequeue and discard frame pixels; allocated to the first
+ * packet's size and only grown if a later packet is larger. */
+typedef struct {
+  uint8_t *bytes;
+  size_t capacity;
+} milestone_video;
+
 /* Enough room for the admission records plus a bounded run's observations
  * before the first retirement; a run that overflows this counts the excess as
  * a lost record rather than a pass. */
@@ -282,8 +294,57 @@ static bool milestone_drain(t64_machine *machine,
   }
 }
 
-static bool parse_bound(const char *text, uint64_t *out) {
-  char *end = NULL;
+/* Drains every queued video packet, records its metadata and discards its
+ * bytes. A full ring must never hold guest time, so this runs after every
+ * chunk. Returns false only on an API or allocation failure; a packet beyond
+ * the cap sets *oversize and ends the drain as a labeled tool failure. */
+static bool milestone_video_drain(t64_machine *machine,
+                                  t64_retail_milestone *milestone,
+                                  milestone_video *video, bool *oversize) {
+  for (;;) {
+    t64_video_packet_info info = T64_VIDEO_PACKET_INFO_INIT;
+    size_t required = 0u;
+    size_t copied = 0u;
+    t64_status status = t64_video_info(machine, &info);
+
+    if (status == T64_STATUS_NOT_READY) {
+      return true; /* the ring is empty */
+    }
+    if (status != T64_STATUS_OK) {
+      return false;
+    }
+    /* Record metadata first, then query the byte size and dequeue into the
+     * reusable discard buffer. No pixel byte is retained past the copy. */
+    t64_retail_milestone_observe_frame(milestone, &info);
+    status = t64_video_copy(machine, NULL, 0u, &required);
+    if (status != T64_STATUS_OK && status != T64_STATUS_BUFFER_TOO_SMALL) {
+      return false;
+    }
+    if ((uint64_t)required > T64_RETAIL_PROBE_VIDEO_CAPACITY) {
+      *oversize = true;
+      return true;
+    }
+    if (required > video->capacity) {
+      uint8_t *grown = NULL;
+
+      if (required != 0u) {
+        grown = (uint8_t *)malloc(required);
+        if (grown == NULL) {
+          return false;
+        }
+      }
+      free(video->bytes);
+      video->bytes = grown;
+      video->capacity = required;
+    }
+    status = t64_video_copy(machine, video->bytes, video->capacity, &copied);
+    if (status != T64_STATUS_OK) {
+      return false;
+    }
+  }
+}
+
+static bool parse_bound(const char *text, uint64_t *out) {  char *end = NULL;
   unsigned long long value;
 
   if (text == NULL || *text == '\0' || out == NULL) {
@@ -306,9 +367,11 @@ static int run_milestone_mode(t64_machine *machine,
                               const t64_retail_metadata *metadata,
                               uint64_t bound) {
   t64_retail_milestone milestone;
+  milestone_video video = {NULL, 0u};
   struct timespec start;
   uint64_t target = T64_RETAIL_MILESTONE_CHUNK_TICKS;
   bool failed = false;
+  bool video_oversize = false;
 
   t64_retail_milestone_init(&milestone);
   /* The machine is admitted here, so the prepared seed inputs are available.
@@ -317,7 +380,9 @@ static int run_milestone_mode(t64_machine *machine,
   milestone.seed_s6 = machine->boot.seed_s6_entropy;
   milestone.seed_s7 = machine->boot.seed_s7_boot_info_version;
   if (clock_gettime(CLOCK_MONOTONIC, &start) != 0 ||
-      !milestone_drain(machine, &milestone)) {
+      !milestone_drain(machine, &milestone) ||
+      !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
+    free(video.bytes);
     (void)fprintf(stderr, "t64-retail-probe: milestone setup failed\n");
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
@@ -337,19 +402,34 @@ static int run_milestone_mode(t64_machine *machine,
        * readable stall, not a tool failure: drain the refusal record and end
        * the run with exit 0. The wrapper treats stop "device_refused" as
        * FAIL, so this still never reports a milestone. */
-      if (!milestone_drain(machine, &milestone)) {
+      if (!milestone_drain(machine, &milestone) ||
+          !milestone_video_drain(machine, &milestone, &video,
+                                 &video_oversize)) {
         failed = true;
         break;
       }
-      milestone.stop = T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED;
+      milestone.stop = video_oversize
+                           ? T64_RETAIL_MILESTONE_STOP_VIDEO_OVERSIZE
+                           : T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED;
       break;
     }
+    /* Drain the trace and the video ring after every chunk: a full video ring
+     * holds the field event and stops guest time (T-23-16). */
     if (advance_status != T64_STATUS_OK ||
-        !milestone_drain(machine, &milestone)) {
+        !milestone_drain(machine, &milestone) ||
+        !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
       failed = true;
       break;
     }
-    if (milestone.boot_present) {
+    if (video_oversize) {
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_VIDEO_OVERSIZE;
+      break;
+    }
+    if (milestone.frames > 0u) {
+      /* A frame is the first visual evidence after completion: stop at the
+       * first drained packet and let the label decide first_frame vs
+       * ipl3_complete. A run that reaches completion with no frame keeps
+       * looking until the bound, so a fixed-but-stalled run is never a pass. */
       milestone.stop = map_milestone_reason(result.reason);
       break;
     }
@@ -363,6 +443,7 @@ static int run_milestone_mode(t64_machine *machine,
     }
     target = result.tick + T64_RETAIL_MILESTONE_CHUNK_TICKS;
   }
+  free(video.bytes);
   if (failed) {
     (void)fprintf(stderr, "t64-retail-probe: milestone run failed\n");
     return T64_RETAIL_PROBE_EXIT_USAGE;

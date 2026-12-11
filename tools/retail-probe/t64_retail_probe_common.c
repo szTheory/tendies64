@@ -308,16 +308,36 @@ const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop) {
       return "lost";
     case T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED:
       return "device_refused";
+    case T64_RETAIL_MILESTONE_STOP_VIDEO_OVERSIZE:
+      return "video_oversize";
     case T64_RETAIL_MILESTONE_STOP_NONE:
     default:
       return NULL;
   }
 }
 
+void t64_retail_milestone_observe_frame(t64_retail_milestone *milestone,
+                                        const t64_video_packet_info *info) {
+  if (milestone == NULL || info == NULL) {
+    return;
+  }
+  if (!milestone->first_frame_present) {
+    milestone->first_frame_present = true;
+    milestone->first_frame_tick = info->start_tick;
+    milestone->first_frame_width = info->width;
+    milestone->first_frame_height = info->height;
+    milestone->first_frame_stride = info->stride_bytes;
+    milestone->first_frame_format = info->source_format;
+    milestone->first_frame_encoding = info->output_encoding;
+    milestone->first_frame_sequence = info->sequence;
+  }
+  milestone->frames++;
+}
+
 const char *t64_retail_milestone_label(const t64_retail_milestone *milestone) {
   if (milestone != NULL && milestone->boot_present &&
       milestone->boot_pc == T64_RETAIL_BOOT_PC) {
-    return "ipl3_complete";
+    return milestone->frames > 0u ? "first_frame" : "ipl3_complete";
   }
   return "stalled";
 }
@@ -440,7 +460,56 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
     }
   }
   if (append_text(out, cap, &used, "]") != 0 ||
-      append_text(out, cap, &used, ",\"stop\":") != 0 ||
+      append_text(out, cap, &used, ",\"frames\":") != 0 ||
+      append_u64(out, cap, &used, milestone->frames) != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"first_frame_tick\":") != 0) {
+    return -1;
+  }
+  if (milestone->first_frame_present) {
+    if (append_u64(out, cap, &used, milestone->first_frame_tick) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  {
+    static const char *const frame_keys[] = {
+        ",\"first_frame_width\":", ",\"first_frame_height\":",
+        ",\"first_frame_stride\":", ",\"first_frame_format\":",
+        ",\"first_frame_encoding\":"};
+    const uint32_t frame_values[] = {
+        milestone->first_frame_width, milestone->first_frame_height,
+        milestone->first_frame_stride, milestone->first_frame_format,
+        milestone->first_frame_encoding};
+    size_t key_index;
+
+    for (key_index = 0u; key_index < sizeof frame_keys / sizeof frame_keys[0];
+         key_index++) {
+      if (append_text(out, cap, &used, frame_keys[key_index]) != 0) {
+        return -1;
+      }
+      if (milestone->first_frame_present) {
+        if (append_u32(out, cap, &used, frame_values[key_index]) != 0) {
+          return -1;
+        }
+      } else if (append_text(out, cap, &used, "null") != 0) {
+        return -1;
+      }
+    }
+  }
+  if (append_text(out, cap, &used, ",\"first_frame_sequence\":") != 0) {
+    return -1;
+  }
+  if (milestone->first_frame_present) {
+    if (append_u64(out, cap, &used, milestone->first_frame_sequence) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"stop\":") != 0 ||
       append_quoted(out, cap, &used, stop) != 0) {
     return -1;
   }
