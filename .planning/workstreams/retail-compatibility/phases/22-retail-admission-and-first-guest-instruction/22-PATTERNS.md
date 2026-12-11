@@ -4,20 +4,18 @@
 **Files analyzed:** 14 (11 new, 3 modified)
 **Analogs found:** 14 / 14 (every new file has a tracked in-tree analog; one expected analog path does not exist — see Notes)
 
-## Scope Note: Two Conflicting Tuple Decisions
+## Scope Note: Resolved Tuple (15 / 22 / 27)
 
-The two required inputs disagree on the version tuple, and this changes how much of
-`core/t64_machine.c` / `core/t64_internal.h` is modified:
+`22-CONTEXT.md` and `22-RESEARCH.md` agree on the retail tuple: descriptor 15,
+model 22, state 27. The descriptor-15 route reuses the existing 22/27 capability
+predicates, so only the descriptor-15 id gate, the serialization/validation
+version lists and the widened `t64_has_si_v27_profile` change. No new state
+version, digest domain or container row is added. The file list and analogs
+below are final; the plans implement this tuple.
 
 | Source | Descriptor | Model | State | Predicate work |
 |--------|-----------|-------|-------|----------------|
-| `22-CONTEXT.md` lines 24-31 | 15 | 22 | 27 | Reuses the existing 22/27 capability predicates; only the descriptor-15 id gate and serialization lists change |
-| `22-RESEARCH.md` "User Constraints" lines 14-15 | 15 | 23 | 28 | New tuple must be added to every capability predicate, the state registry, container version and digest domain (research Open Question 4 / Pitfall 7) |
-
-The **file list and analogs below are identical either way**. The planner must pick one
-tuple before writing tasks; the 22/27 route is the smallest change and inherits the
-Phase 17 device family, the 23/28 route is a dedicated family-plumbing plan. This document
-maps patterns, not the tuple choice.
+| `22-CONTEXT.md` lines 24-31 and `22-RESEARCH.md` User Constraints | 15 | 22 | 27 | Reuses the existing 22/27 capability predicates; only the descriptor-15 id gate and serialization lists change |
 
 ## File Classification
 
@@ -215,8 +213,8 @@ largest integration risk (Pitfalls 4, 6).
 
 ### `core/t64_internal.h` (internal header / tuple predicates)
 
-**Analog:** the exact-tuple predicate block, lines 1385-1439 (and the 1766-1831 capability
-predicates if the 23/28 route is chosen):
+**Analog:** the exact-tuple predicate block, lines 1385-1439 and the 1766-1831 capability
+predicates:
 
 ```c
 static inline bool t64_has_si_v27_profile(const t64_machine *machine) {
@@ -227,14 +225,13 @@ static inline bool t64_has_si_v27_profile(const t64_machine *machine) {
 ```
 and the header comment pattern that states the exact tuple and why (lines 1416-1422).
 
-Convention: if the retail profile reuses descriptor 15 on 22/27, widen
+Convention: the retail profile reuses descriptor 15 on 22/27, so widen
 `t64_has_si_v27_profile` to `(descriptor_version == 14u || descriptor_version == 15u) &&
 model == 22 && state == 27` — but be aware `t64_has_si_profile` (1631-1634) and every
 `t64_has_*_policy` predicate built on the exact 14/22/27 tuple must also accept 15, or the
 new profile silently runs the legacy path. Prefer adding a named `t64_has_retail_profile`
 predicate and OR-ing it into each capability predicate rather than mutating the shared
-v27 tuple semantics. If the 23/28 route is chosen, add `(23,28)` to the same predicate
-list as `(22,27)`.
+v27 tuple semantics.
 
 Internal function declarations live at the bottom (lines 2391-2403):
 ```c
@@ -388,9 +385,10 @@ predicate. The registry/identity/predicate-matrix cases follow in the same file.
 
 **Planner warning:** this file already contains a negative row `{"descriptor 15", 15u, 22u,
 27u, ..., false, ...}` at line 65 and `{"state 28", 14u, 22u, 28u, ... false, ...}` at line
-64. Adding descriptor 15 (and/or state 28) **will break `unit.core.profile.v27-predicates`
-/ `v27-predicate-matrix`** unless those rows are updated in the same change. This is an
-intentional cross-test consequence of the shared tuple predicates, not a bug.
+64. Adding descriptor 15 **will break `unit.core.profile.v27-predicates`
+/ `v27-predicate-matrix`** unless the descriptor-15 row is updated in the same change; the
+state-28 row stays a valid negative control. This is an intentional cross-test consequence
+of the shared tuple predicates, not a bug.
 
 Convention: pin the new profile's canonical hash as a literal, assert old profile hashes
 are unchanged, assert `t64_machine_create` refuses a hand-built descriptor 15 whose id is
@@ -671,15 +669,16 @@ receipt, no digest/title in output.
    `tools/claims/CMakeLists.txt` for the tool CMakeLists style, and the core test target
    for `t64_core` linking.
 2. **`core/tests/test_profile_v27.c` has hard-coded negative rows for descriptor 15 and
-   state 28** (lines 64-65). Adding either tuple makes the existing v27 predicate tests
-   fail until those rows are updated. Budget that edit into the same plan.
-3. **The tuple conflict (22/27 vs 23/28)** changes the size of the `t64_internal.h`
-   predicate work and adds a state-28 digest/container/registry requirement on the 23/28
-   route. Resolve before task breakdown; the file list and analogs are unaffected.
-4. **Entry address:** the CONTEXT code block and the research correction agree on DMEM
-   `0x40` / PC `0xA4000040`; the research's "User Constraints" paraphrase still says RDRAM
-   `0x400` / `0x80000400`. Use the DMEM entry (verified in-repo), and keep `0x80000400`
-   only as the synthetic header's `0x08` Boot Address.
+   state 28** (lines 64-65). Adding descriptor 15 makes the existing v27 predicate tests
+   fail until the descriptor-15 row is updated; the state-28 row remains valid. Budget
+   that edit into the same plan.
+3. **The tuple is resolved: descriptor 15 on model 22 / state 27.** CONTEXT and
+   RESEARCH agree, so the `t64_internal.h` work is the widened v27 predicate plus
+   the named retail predicate; no state-28 digest, container or registry row is
+   added.
+4. **Entry address:** CONTEXT, the research correction and the primary facts all
+   agree on DMEM `0x40` / PC `0xA4000040`; `0x80000400` is only the synthetic
+   header's `0x08` Boot Address, recorded but not followed.
 5. **Region check:** use destination `game_code[3] == 'E'` (and category `game_code[0] ==
    'N'`); `0x3B` alone is the Game Pak category, not the region.
 6. **48 MiB:** not a documented canonical size. Either drop it or document it as an
