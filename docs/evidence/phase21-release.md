@@ -75,6 +75,20 @@ launch/visual evidence; the two findings are tracked separately.
 REL-04 is completed by this owner-attested result. The release itself is published and
 independently verified above.
 
+## Preview.3 — controller hot-plug
+
+- Tag `v1.5.0-preview.3`; workflow run `48701129089` — success.
+- URL: https://github.com/szTheory/tendies64/releases/tag/v1.5.0-preview.3
+- Artifact: 1,889,990 bytes, SHA-256
+  `ce092d34ba6f7f2af415a039b0de2b7f462862e83349084dc93d9d23da830304`
+- Tarball-level and in-artifact `SHA256SUMS` both verify; the demo ROM digest matches.
+- Changes: gamepad hot-plug (added/removed events plus a one-second retry) and stderr
+  diagnostics (FPS, ticks/s, input events, pad name). The window title stays fixed; the host
+  policy check passes.
+- Preview.2's workflow failed at the gate because its diagnostic changed the window title; no
+  preview.2 release was created. Preview.3 is the corrected build.
+- Owner Deck result for preview.3: pending (controller response and reported ticks/s).
+
 ## Limits
 
 Developer preview only: one authored demo ROM, no commercial games, no general ROM admission,
