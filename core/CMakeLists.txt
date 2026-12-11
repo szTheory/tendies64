@@ -1347,6 +1347,20 @@ add_test(NAME unit.core.retail-admission COMMAND test_retail_admission)
 set_tests_properties(unit.core.retail-admission PROPERTIES
   LABELS "unit;phase22")
 
+# Retail boot entry (Phase 22, plan 22-03, BOOT-11): the ROM's own IPL3 at
+# DMEM 0x40 / PC 0xA4000040, the first authored retirement at tick 1, and the
+# stalled-versus-retired distinction.
+add_executable(test_retail_boot tests/test_retail_boot.c)
+target_include_directories(test_retail_boot PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_retail_boot PRIVATE t64_core)
+t64_target_warnings(test_retail_boot)
+add_test(NAME unit.core.retail-boot COMMAND test_retail_boot)
+set_tests_properties(unit.core.retail-boot PROPERTIES
+  LABELS "unit;phase22")
+
 # RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
 # docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the
 # functional and si-v2 ids. COST is the measured native seconds; TIMEOUT is a literal of at

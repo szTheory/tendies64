@@ -2738,6 +2738,40 @@ static t64_status prepare_openipl3_vr4300_entry(t64_machine *machine) {
                                       rdram_protocol_policy);
 }
 
+/* Phase 22 retail entry (plan 22-03, BOOT-11): do what IPL1/IPL2 do before the
+ * ROM's own IPL3. Copy exactly the [0x40,0x1000) window into RSP DMEM at 0x40
+ * and enter at 0xA4000040. DMEM 0x40 holds the first IPL3 instruction, so no
+ * boot-info block is written there (T-22-07). The prepared VR4300 seed values
+ * are recorded as software inputs, not hardware measurements. */
+static t64_status prepare_retail_entry(t64_machine *machine) {
+  const uint8_t *image = (const uint8_t *)machine->image_storage.data;
+  bool t1_policy = t64_has_t1_policy(machine);
+  bool rdram_protocol_policy = t64_has_rdram_protocol_policy(machine);
+
+  machine->boot.source_offset = T64_RETAIL_SOURCE_OFFSET;
+  machine->boot.payload_length = T64_RETAIL_PAYLOAD_LENGTH;
+  machine->boot.dmem_offset = T64_RETAIL_DMEM_OFFSET;
+  machine->boot.entry_pc = T64_RETAIL_ENTRY_PC;
+  machine->boot.seed_reset_version = t1_policy ? UINT32_C(3) : UINT32_C(2);
+  machine->boot.seed_s3_rom_type = UINT32_C(0);
+  machine->boot.seed_s4_tv_type = UINT32_C(1);
+  machine->boot.seed_s5_reset_type = UINT32_C(1);
+  machine->boot.seed_s6_entropy = UINT32_C(0);
+  machine->boot.seed_s7_boot_info_version = UINT32_C(1);
+  (void)memcpy(machine->boot.asset_sha256, machine->profile.asset_sha256,
+               sizeof machine->boot.asset_sha256);
+  (void)memcpy(machine->boot.payload_sha256, machine->profile.payload_sha256,
+               sizeof machine->boot.payload_sha256);
+  (void)memcpy(machine->boot.policy_sha256,
+               machine->profile.boot_policy_sha256,
+               sizeof machine->boot.policy_sha256);
+  (void)memcpy(machine->sp_dmem + machine->boot.dmem_offset,
+               image + machine->boot.source_offset,
+               machine->boot.payload_length);
+  return prepare_vr4300_software_seed(machine, t1_policy,
+                                      rdram_protocol_policy);
+}
+
 static t64_status prepare_phase17_entry(t64_machine *machine) {
   const uint8_t *image = (const uint8_t *)machine->image_storage.data;
 
@@ -2825,6 +2859,9 @@ static void clear_guest_state(t64_machine *machine) {
 
 static t64_status reset_guest_state(t64_machine *machine) {
   clear_guest_state(machine);
+  if (is_retail_profile(&machine->profile)) {
+    return prepare_retail_entry(machine);
+  }
   if (is_phase17_profile(&machine->profile)) {
     return prepare_phase17_entry(machine);
   }

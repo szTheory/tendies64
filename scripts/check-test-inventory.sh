@@ -524,7 +524,8 @@ repo.release-docs-selftest'
 # transactional admission seam test. One name per line, closing quote on the
 # last name.
 PHASE22_TESTS='unit.core.retail-profile
-unit.core.retail-admission'
+unit.core.retail-admission
+unit.core.retail-boot'
 
 CPU_COVERAGE_OPCODES='ADD
 ADDU
