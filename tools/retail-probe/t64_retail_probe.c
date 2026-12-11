@@ -108,13 +108,13 @@ static int read_stdin(uint8_t **bytes_out, size_t *length_out,
 
 /* Emits the one JSON line. Returns 0 on success, -1 when the line would not
  * fit (a defect of this tool, never guest input). */
-static int emit_line(const char *admission, const char *cic_label,
-                     const char *region_label,
+static int emit_line(const char *admission, const char *reason,
+                     const char *cic_label, const char *region_label,
                      const t64_retail_run_outcome *run) {
   char line[T64_RETAIL_PROBE_LINE_CAPACITY];
   int length = t64_retail_format_json(
       line, sizeof line, T64_RETAIL_PROFILE_ID, admission, cic_label,
-      region_label, run, T64_RETAIL_GUEST_TICK_BOUND);
+      region_label, reason, run, T64_RETAIL_GUEST_TICK_BOUND);
 
   if (length < 0) {
     return -1;
@@ -229,7 +229,7 @@ int main(int argc, char **argv) {
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
   if (oversize) {
-    exit_code = emit_line("oversize", NULL, NULL, &run) == 0
+    exit_code = emit_line("oversize", "oversize", NULL, NULL, &run) == 0
                     ? T64_RETAIL_PROBE_EXIT_REFUSED
                     : T64_RETAIL_PROBE_EXIT_USAGE;
     free(bytes);
@@ -243,8 +243,8 @@ int main(int argc, char **argv) {
 
   classification = t64_rom_retail_classify(bytes, length, &metadata, &refusal);
   if (classification != T64_RETAIL_ROM_OK) {
-    exit_code = emit_line("invalid_rom", metadata.cic_label,
-                          metadata.region_label, &run) == 0
+    exit_code = emit_line("invalid_rom", t64_retail_refusal_label(refusal),
+                          metadata.cic_label, metadata.region_label, &run) == 0
                     ? T64_RETAIL_PROBE_EXIT_REFUSED
                     : T64_RETAIL_PROBE_EXIT_USAGE;
     free(bytes);
@@ -275,8 +275,8 @@ int main(int argc, char **argv) {
   }
   status = t64_machine_admit_rom(machine, bytes, length);
   if (status != T64_STATUS_OK) {
-    exit_code = emit_line("invalid_rom", metadata.cic_label,
-                          metadata.region_label, &run) == 0
+    exit_code = emit_line("invalid_rom", t64_retail_refusal_label(refusal),
+                          metadata.cic_label, metadata.region_label, &run) == 0
                     ? T64_RETAIL_PROBE_EXIT_REFUSED
                     : T64_RETAIL_PROBE_EXIT_USAGE;
     t64_machine_destroy(machine);
@@ -339,8 +339,10 @@ int main(int argc, char **argv) {
     free(bytes);
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
-  exit_code = emit_line("ok", metadata.cic_label, metadata.region_label, &run) ==
-                      0
+  /* An admitted image, including one whose bounded run stalls before its first
+   * retirement, was not refused: the reason stays "none". */
+  exit_code = emit_line("ok", "none", metadata.cic_label, metadata.region_label,
+                        &run) == 0
                   ? t64_retail_exit_code(&run)
                   : T64_RETAIL_PROBE_EXIT_USAGE;
   t64_machine_destroy(machine);

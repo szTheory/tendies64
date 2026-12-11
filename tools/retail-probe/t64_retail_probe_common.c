@@ -129,7 +129,7 @@ static int append_bool(char *out, size_t cap, size_t *used, bool value) {
 
 int t64_retail_format_json(char *out, size_t cap, const char *profile_id,
                            const char *admission, const char *cic_label,
-                           const char *region_label,
+                           const char *region_label, const char *reason,
                            const t64_retail_run_outcome *run,
                            uint64_t guest_bound) {
   size_t used = 0u;
@@ -145,7 +145,9 @@ int t64_retail_format_json(char *out, size_t cap, const char *profile_id,
       append_text(out, cap, &used, ",\"cic\":") != 0 ||
       append_quoted(out, cap, &used, cic_label) != 0 ||
       append_text(out, cap, &used, ",\"region\":") != 0 ||
-      append_quoted(out, cap, &used, region_label) != 0) {
+      append_quoted(out, cap, &used, region_label) != 0 ||
+      append_text(out, cap, &used, ",\"reason\":") != 0 ||
+      append_quoted(out, cap, &used, reason) != 0) {
     return -1;
   }
   if (append_text(out, cap, &used, ",\"entry_pc\":") != 0) {

@@ -26,6 +26,7 @@ ALLOWED_KEYS = {
     "admission",
     "cic",
     "region",
+    "reason",
     "entry_pc",
     "first_pc",
     "first_opcode",
@@ -35,6 +36,7 @@ ALLOWED_KEYS = {
     "stop",
     "guest_bound",
 }
+REASON_LABELS = {"none", "order", "length", "region", "cic", "oversize"}
 FORBIDDEN_TEXTS = ("/", "title", "digest", "sha256")
 
 
@@ -67,6 +69,7 @@ class ProbeContract(unittest.TestCase):
             self.assertNotIn(forbidden, line)
         self.assertEqual(document["profile"], PROFILE)
         self.assertEqual(document["guest_bound"], GUEST_BOUND)
+        self.assertIn(document["reason"], REASON_LABELS)
         return document
 
     def test_fixture_is_refused_with_a_sanitized_line(self) -> None:
@@ -75,6 +78,9 @@ class ProbeContract(unittest.TestCase):
         self.assertEqual(completed.returncode, 1)
         document = self.parse_single_line(completed)
         self.assertEqual(document["admission"], "invalid_rom")
+        # The authored fixture has a canonical header and length, so its only
+        # refusal is the unknown CIC, not an order or length fault.
+        self.assertEqual(document["reason"], "cic")
         self.assertIs(document["retired"], False)
         self.assertIs(document["stalled"], False)
         self.assertIsNone(document["entry_pc"])
@@ -88,6 +94,7 @@ class ProbeContract(unittest.TestCase):
         self.assertEqual(completed.returncode, 1)
         document = self.parse_single_line(completed)
         self.assertEqual(document["admission"], "invalid_rom")
+        self.assertEqual(document["reason"], "length")
         self.assertIs(document["retired"], False)
         self.assertIs(document["stalled"], False)
 
@@ -98,6 +105,7 @@ class ProbeContract(unittest.TestCase):
         self.assertEqual(completed.returncode, 1)
         document = self.parse_single_line(completed)
         self.assertEqual(document["admission"], "oversize")
+        self.assertEqual(document["reason"], "oversize")
         self.assertIs(document["retired"], False)
         self.assertIs(document["stalled"], False)
         self.assertIsNone(document["entry_pc"])

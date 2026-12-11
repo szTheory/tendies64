@@ -45,13 +45,13 @@ bool t64_retail_decode_run(const t64_trace_record *records, size_t count,
 int t64_retail_exit_code(const t64_retail_run_outcome *run);
 
 /* The one compact-JSON producer. Writes the fixed key order
- * profile, admission, cic, region, entry_pc, first_pc, first_opcode,
+ * profile, admission, cic, region, reason, entry_pc, first_pc, first_opcode,
  * first_tick, retired, stalled, stop, guest_bound with no spaces after ':' or
  * ','; a NULL string emits null and an absent numeric emits null. Returns the
  * written length, or -1 on a NULL argument or truncation. */
 int t64_retail_format_json(char *out, size_t cap, const char *profile_id,
                            const char *admission, const char *cic_label,
-                           const char *region_label,
+                           const char *region_label, const char *reason,
                            const t64_retail_run_outcome *run,
                            uint64_t guest_bound);
 
