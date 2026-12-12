@@ -186,8 +186,9 @@ const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop);
 const char *t64_retail_milestone_label(const t64_retail_milestone *milestone);/* True only when ipl3 completion was observed. */
 bool t64_retail_milestone_complete(const t64_retail_milestone *milestone);
 
-/* Applies the loss rule: a dropped record with no observed boot makes the
- * stop "lost", so a loss is never reported as a pass. */
+/* Applies the loss rule: a dropped record with no observed boot makes the stop
+ * "lost", so a loss is never reported as a pass. In title mode the pass
+ * evidence is a drained frame, so a loss only labels a frameless title run. */
 void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
 
 /* The milestone compact-JSON producer. Fixed key order

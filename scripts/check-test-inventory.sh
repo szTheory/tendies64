@@ -539,6 +539,7 @@ harness.retail.check'
 # registered under unit.tool.retail-probe-format. One name per line, closing
 # quote on the last name.
 PHASE23_TESTS='harness.retail.milestone-check
+harness.retail.title-mode
 unit.core.vi.scanout-scale
 unit.core.retail-refusal-trace
 unit.core.retail-boot-steps

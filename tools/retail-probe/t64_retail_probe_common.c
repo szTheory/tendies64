@@ -393,6 +393,16 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone) {
   if (milestone == NULL) {
     return;
   }
+  if (milestone->title_mode) {
+    /* A title run's pass evidence is a drained frame, not boot completion (an
+     * authored fixture has no retail header entry). A dropped trace record
+     * only turns a frameless run into a loss; a run that drained a frame keeps
+     * its own stop and label. */
+    if (milestone->dropped > 0u && !milestone->last_frame_present) {
+      milestone->stop = T64_RETAIL_MILESTONE_STOP_LOST;
+    }
+    return;
+  }
   if (milestone->dropped > 0u && !milestone->boot_present) {
     milestone->stop = T64_RETAIL_MILESTONE_STOP_LOST;
   }

@@ -58,6 +58,21 @@ set_tests_properties(harness.retail.milestone-check PROPERTIES
   RESOURCE_LOCK retail_receipt
   ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 
+# Phase 23 plan 23-07: the bounded title run on the committed authored title
+# fixture, admitted under the fixture's own pinned openIPL3 profile. Automated
+# infrastructure evidence over authored content; the owner's visual title
+# confirmation is the display-owning plan's gate.
+add_dependencies(t64-retail-probe t64-phase12-title-fixture)
+add_test(NAME harness.retail.title-mode
+  COMMAND python3 -B ${CMAKE_SOURCE_DIR}/scripts/tests/test_retail_title_mode.py
+    --probe $<TARGET_FILE:t64-retail-probe>
+    --rom ${CMAKE_SOURCE_DIR}/build/fixtures/phase12-title-s32k.z64
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(harness.retail.title-mode PROPERTIES
+  LABELS "runner;phase23"
+  TIMEOUT 120
+  ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+
 # The shared decode, exit classification and compact JSON formatter are proven
 # over synthetic trace records: no production-table image and no test hook.
 add_executable(test_retail_probe_format
