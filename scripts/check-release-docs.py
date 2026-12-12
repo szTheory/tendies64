@@ -5,6 +5,7 @@ and the v1.5 release notes, against the Phase 19 artifact receipt.
     python3 -I -B scripts/check-release-docs.py --steam-deck
     python3 -I -B scripts/check-release-docs.py --claim
     python3 -I -B scripts/check-release-docs.py --notes
+    python3 -I -B scripts/check-release-docs.py --notes-v16
     python3 -I -B scripts/check-release-docs.py --all
     python3 -I -B scripts/check-release-docs.py --selftest
 
@@ -25,7 +26,12 @@ the RECORDS tuple of scripts/check-claim-wording.py.
 to appear in docs/evidence/phase19-artifact.md, the documented launch, ES-DE,
 visual and limit facts, and no private home path or non-allowlisted email.
 
---all runs the three document checks and exits 1 if any fails. Every failed
+--notes-v16 reads docs/release/v1.6.0-preview.1.md and requires the
+demo-advertised wording, the generic `--rom PATH` interface statement, the
+launch, ES-DE, visual and limit facts, no retail-capability claim, and no
+private home path or non-allowlisted email.
+
+--all runs the four document checks and exits 1 if any fails. Every failed
 check prints one line with the repository-relative file and the reason; exit 0
 is clean, 1 is a failed check, and 2 is a read or parse error. No absolute path
 is printed.
@@ -45,6 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "docs" / "install" / "steam-deck.md"
 CLAIM = ROOT / "docs" / "claims" / "v15.md"
 NOTES = ROOT / "docs" / "release" / "v1.5.0-preview.1.md"
+NOTES_V16 = ROOT / "docs" / "release" / "v1.6.0-preview.1.md"
 RECEIPT = ROOT / "docs" / "evidence" / "phase19-artifact.md"
 SDL3_LOCK = ROOT / "scripts" / "release" / "sdl3.lock"
 WORDING = ROOT / "scripts" / "check-claim-wording.py"
@@ -64,6 +71,10 @@ REQUIRED_STRINGS = (
     "Add a Non-Steam Game",
     "custom_systems",
     SOURCE_URL,
+    "authored demo",
+    "--rom PATH",
+    "passes admission",
+    "No compatibility list, support statement, guarantee or claim is made",
 )
 
 NOTES_STRINGS = (
@@ -78,6 +89,36 @@ NOTES_STRINGS = (
     "developer preview",
     "commercial games",
     "general ROM",
+)
+
+# The v1.6 notes describe the authored demo and the generic interface only.
+# They must not repeat the absolute "does not run commercial games" limits of
+# the earlier preview, and they must not make a retail-capability claim.
+V16_STRINGS = (
+    "./run-tendies64.sh",
+    "t64h_sdl --rom %ROM%",
+    "%ROMPATH%/tendies64",
+    "128x96",
+    "#203060",
+    "16x16",
+    "#f0c020",
+    "(56,40)",
+    "developer preview",
+    "authored demo",
+    "--rom PATH",
+    "passes admission",
+    "No compatibility list, support statement, guarantee or claim is made",
+)
+
+# Unambiguous positive claims the v1.6 notes must not carry. A negative
+# statement such as "does not run commercial games" does not match these.
+FORBIDDEN_CLAIM_PHRASES = (
+    "runs commercial games",
+    "plays commercial games",
+    "commercial games are supported",
+    "runs retail",
+    "retail games are supported",
+    "playable retail",
 )
 
 # Private paths are assembled at run time so this source file carries no
@@ -110,6 +151,11 @@ def email_ok(match):
     if parts[-1] in ("png", "jpg", "jpeg", "gif", "svg", "webp", "ico"):
         return True
     return False
+
+
+def collapse(text):
+    """Collapse whitespace runs so required phrases match across line wraps."""
+    return re.sub(r"\s+", " ", text)
 
 
 def private_and_email_errors(text, prefix):
@@ -206,8 +252,9 @@ def check_xml(block, errors):
 def check_steam_deck_text(text):
     """Return (errors, parse_error_line)."""
     errors = []
+    flat = collapse(text)
     for required in REQUIRED_STRINGS:
-        if required not in text:
+        if required not in flat:
             errors.append("doc: required text is missing: %s" % required)
 
     errors.extend(private_and_email_errors(text, "doc"))
@@ -363,8 +410,9 @@ def check_claim_text(text, receipt_text, sdl3_text, wording_text, manifest_sha):
 
 def check_notes_text(text, receipt_text, manifest_sha):
     errors = []
+    flat = collapse(text)
     for required in NOTES_STRINGS:
-        if required not in text:
+        if required not in flat:
             errors.append("notes: required text is missing: %s" % required)
 
     digests = set(HEX64_RE.findall(text))
@@ -372,6 +420,22 @@ def check_notes_text(text, receipt_text, manifest_sha):
         errors.append("notes: carries no 64-hex artifact digest from the receipt")
 
     errors.extend(private_and_email_errors(text, "notes"))
+    return errors
+
+
+def check_notes_v16_text(text):
+    errors = []
+    flat = collapse(text)
+    for required in V16_STRINGS:
+        if required not in flat:
+            errors.append("notes-v16: required text is missing: %s" % required)
+
+    lowered = flat.lower()
+    for phrase in FORBIDDEN_CLAIM_PHRASES:
+        if phrase in lowered:
+            errors.append("notes-v16: contains a retail-capability claim: %s" % phrase)
+
+    errors.extend(private_and_email_errors(text, "notes-v16"))
     return errors
 
 
@@ -432,8 +496,18 @@ def run_notes():
     return report(errors, None, relative(NOTES))
 
 
+def run_notes_v16():
+    try:
+        text = NOTES_V16.read_text(encoding="utf-8")
+    except OSError as exc:
+        print("FAIL %s: cannot read: %s" % (relative(NOTES_V16), exc))
+        return 2
+    errors = check_notes_v16_text(text)
+    return report(errors, None, relative(NOTES_V16))
+
+
 def run_all():
-    codes = (run_steam_deck(), run_claim(), run_notes())
+    codes = (run_steam_deck(), run_claim(), run_notes(), run_notes_v16())
     if 2 in codes:
         return 2
     return 0 if all(code == 0 for code in codes) else 1
@@ -449,6 +523,9 @@ def selftest():
             "",
             "Panel 128x96 navy #203060, square 16x16 orange #f0c020 at (56,40).",
             "Run ./run-tendies64.sh and add it with Add a Non-Steam Game.",
+            "Advertised content is the authored demo; the host also accepts --rom PATH",
+            "for any image that passes admission.",
+            "No compatibility list, support statement, guarantee or claim is made.",
             "The custom_systems file is documented at",
             SOURCE_URL,
             "",
@@ -547,6 +624,7 @@ def selftest():
 
         failures += claim_selftest(tmp)
         failures += notes_selftest(tmp)
+        failures += notes_v16_selftest(tmp)
 
     print("check-release-docs selftest: failures=%d" % failures)
     return 0 if failures == 0 else 1
@@ -684,6 +762,72 @@ def notes_selftest(tmp):
     return failures
 
 
+def seed_notes_v16():
+    return "\n".join(
+        [
+            "# Tendies64 v1.6.0-preview.1",
+            "",
+            "This is a developer preview. The advertised content is the authored demo",
+            "ROM. The host also accepts --rom PATH for any image that passes admission.",
+            "No compatibility list, support statement, guarantee or claim is made, and",
+            "no claim covers commercial games or general ROM compatibility.",
+            "",
+            "Run `./run-tendies64.sh`, or `./t64h_sdl --rom demo.z64 --scale 4`.",
+            "ES-DE uses `~/Applications/tendies64-preview/t64h_sdl --rom %ROM%` under",
+            "`%ROMPATH%/tendies64`.",
+            "",
+            "Expected result: a 128x96 navy `#203060` panel with a 16x16 orange",
+            "`#f0c020` square starting at (56,40).",
+            "",
+        ]
+    )
+
+
+def notes_v16_selftest(tmp):
+    failures = 0
+    good = seed_notes_v16()
+    private_path = "/" + "home" + "/" + "jane" + "/roms"
+
+    def run(name, text, expected=1):
+        errors = check_notes_v16_text(text)
+        code = 1 if errors else 0
+        if code == expected:
+            print("ok notes-v16 %s (exit %d)" % (name, code))
+            return 0
+        print("FAIL notes-v16 %s: exit %d, expected %d" % (name, code, expected))
+        return 1
+
+    if not check_notes_v16_text(good):
+        print("ok notes-v16 good document (exit 0)")
+    else:
+        print("FAIL notes-v16 good document was rejected")
+        failures += 1
+
+    failures += run(
+        "missing generic interface",
+        good.replace(
+            "The host also accepts --rom PATH for any image that passes admission",
+            "The host also accepts an image",
+        ),
+    )
+    failures += run(
+        "retail-capability claim",
+        good + "It runs commercial games.\n",
+    )
+    failures += run(
+        "missing no-claim statement",
+        good.replace(
+            "No compatibility list, support statement, guarantee or claim is made, and\n"
+            "no claim covers commercial games or general ROM compatibility.",
+            "Compatibility is not discussed.",
+        ),
+    )
+    failures += run("missing ES-DE command", good.replace("t64h_sdl --rom %ROM%", "the host"))
+    failures += run("missing demo fact", good.replace("#203060", "navy"))
+    failures += run("private path", good + "See " + private_path + ".\n")
+    return failures
+
+
 # -------------------------------------------------------------------- main
 
 
@@ -706,13 +850,19 @@ def main(argv):
         if code == 0:
             print("ok")
         return code
+    if args == ["--notes-v16"]:
+        code = run_notes_v16()
+        if code == 0:
+            print("ok")
+        return code
     if args == ["--all"]:
         code = run_all()
         if code == 0:
             print("ok")
         return code
     print(
-        "usage: check-release-docs.py [--steam-deck | --claim | --notes | --all | --selftest]",
+        "usage: check-release-docs.py "
+        "[--steam-deck | --claim | --notes | --notes-v16 | --all | --selftest]",
         file=sys.stderr,
     )
     return 2

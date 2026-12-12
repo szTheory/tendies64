@@ -1,8 +1,9 @@
 # Tendies64 developer preview on Steam Deck
 
 This document is the supported install and launch path for the Tendies64 developer preview on a
-Steam Deck. The preview plays one authored demo ROM. It does not run commercial games and is not
-a general N64 emulator.
+Steam Deck. The advertised content is the authored demo ROM. The host also accepts `--rom PATH`
+for any image that passes admission. No compatibility list, support statement, guarantee or
+claim is made, and no claim covers commercial games or general ROM compatibility.
 
 ## Download and verify
 
@@ -64,6 +65,17 @@ If more than one controller is connected, list the pads and pick the one you wan
 (case-insensitive). The launcher passes the flags through. The host logs the enumerated pads and
 the selected pad on stderr.
 
+## Generic image interface
+
+The host accepts `--rom PATH` for any image that passes admission. The direct form is:
+
+```sh
+./t64h_sdl --rom /path/to/your/image.z64 --scale 4
+```
+
+The image must pass admission; the host makes no compatibility statement about any image it
+accepts.
+
 ## First-instruction check (developer probe)
 
 The package also contains `t64-retail-probe` and `check-retail-boot.sh`. This is a local-only
@@ -92,8 +104,9 @@ Expected result: a 128x96 navy `#203060` panel with a 16x16 orange `#f0c020` squ
 
 ## ES-DE custom system
 
-Place the bundled `demo.z64` in the ES-DE ROM directory under a `tendies64` directory, for
-example `~/ROMs/tendies64/demo.z64` when `~/ROMs` is the ROM directory configured in ES-DE.
+Place an image that passes admission (such as the bundled `demo.z64`) in the ES-DE ROM directory
+under a `tendies64` directory, for example `~/ROMs/tendies64/demo.z64` when `~/ROMs` is the ROM
+directory configured in ES-DE.
 
 Create `~/ES-DE/custom_systems/es_systems.xml` and add this system entry:
 
@@ -114,8 +127,8 @@ Create `~/ES-DE/custom_systems/es_systems.xml` and add this system entry:
 
 This is a distinct `tendies64` system under `%ROMPATH%/tendies64`, not an override of the bundled
 `n64` system. It adds one system to the custom file and changes no bundled N64 handling. The
-entry is intended only for the bundled demo ROM, and the extracted artifact must remain at
-`~/Applications/tendies64-preview` for the command to resolve.
+command launches any admitted image placed in that directory; the extracted artifact must remain
+at `~/Applications/tendies64-preview` for the command to resolve.
 
 Shape verification: the entry was checked on 2026-12-10 against the current ES-DE `INSTALL.md`,
 section `es_systems.xml`, at
@@ -127,13 +140,16 @@ is replaced by the absolute path to the selected ROM, both as used above.
 
 ## Limits
 
-- Developer preview: one authored demo ROM.
-- No commercial games and no general ROM admission.
+- Developer preview: the advertised content is the authored demo ROM.
+- The host accepts `--rom PATH` for any image that passes admission; no compatibility list,
+  support statement, guarantee or claim is made, and no claim covers commercial games or general
+  ROM compatibility.
 - No saves and no real-game audio or video.
 - No accuracy, hardware, performance or broad-support statement.
 - The Steam Deck result is owner-attested in Phase 21; this document records the supported path,
   not a measured Deck result.
-- ES-DE is documented only for launching the bundled demo, not for general game launching.
+- ES-DE is documented for launching an admitted image through the `tendies64` system; it makes no
+  compatibility statement.
 
 ## Sources
 

@@ -1,8 +1,10 @@
 # Tendies64 developer preview
 
-This is a developer preview of the minimal Tendies64 host. It plays one authored demo ROM and
-does not run commercial games. The preview exists to validate the Linux and Steam Deck install
-and launch path before the general-compatibility milestone.
+This is a developer preview of the Tendies64 host. The advertised content is the authored demo
+ROM. The host also accepts `--rom PATH` for any image that passes admission. No compatibility
+list, support statement, guarantee or claim is made, and no claim covers commercial games or
+general ROM compatibility. The preview exists to validate the Linux and Steam Deck install and
+launch path before the general-compatibility milestone.
 
 ## Install and launch
 
@@ -26,6 +28,17 @@ On a Steam Deck, the launcher can be added as a non-Steam game for Game Mode.
 
 If more than one controller is connected, use `./t64h_sdl --list-pads` and select one with
 `./run-tendies64.sh --pad N` or `./run-tendies64.sh --pad-name TEXT`.
+
+## Generic image interface
+
+The host accepts `--rom PATH` for any image that passes admission. The direct form is:
+
+```sh
+./t64h_sdl --rom /path/to/your/image.z64 --scale 4
+```
+
+The image must pass admission; the host makes no compatibility statement about any image it
+accepts.
 
 ## First-instruction check (developer probe)
 
@@ -55,8 +68,10 @@ The tarball ships `SHA256SUMS`, covering every packaged file. Extract the tarbal
 
 ## Limits
 
-- Authored demo ROM only for play; the retail probe performs one first-instruction check and
-  does not run gameplay.
+- The advertised content is the authored demo ROM; the host also accepts `--rom PATH` for any
+  image that passes admission.
+- No compatibility list, support statement, guarantee or claim is made, and no claim covers
+  commercial games or general ROM compatibility.
 - No accuracy, hardware, performance or broad-support claim.
 - The Steam Deck check is owner-attested in the later phase.
 
