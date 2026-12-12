@@ -743,6 +743,18 @@ set_tests_properties(unit.core.rdp.combiner PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+add_executable(test_rdp_retail_title tests/test_rdp_retail_title.c)
+target_include_directories(test_rdp_retail_title PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_rdp_retail_title PRIVATE t64_core)
+t64_target_warnings(test_rdp_retail_title)
+add_dependencies(test_rdp_retail_title t64-rdp-fill-fixture)
+add_test(NAME unit.core.rdp.retail-title COMMAND test_rdp_retail_title)
+set_tests_properties(unit.core.rdp.retail-title PROPERTIES
+  LABELS unit
+  ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
 add_executable(test_rdp_blender tests/test_rdp_blender.c)
 target_include_directories(test_rdp_blender PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"

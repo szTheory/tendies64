@@ -162,6 +162,7 @@ unit.core.rdp.copy
 unit.core.rdp.triangles
 unit.core.rdp.texture
 unit.core.rdp.combiner
+unit.core.rdp.retail-title
 unit.core.rdp.blender
 unit.core.rdp.depth
 runner.rdp-fill

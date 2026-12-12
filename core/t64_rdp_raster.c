@@ -61,8 +61,7 @@ static bool shade_products_are_bounded(const uint64_t *words,
   return true;
 }
 
-static bool texture_products_are_bounded(uint64_t other_modes,
-                                         const uint64_t *words,
+static bool texture_products_are_bounded(const uint64_t *words,
                                          uint32_t opcode,
                                          uint32_t x0, uint32_t x1,
                                          uint32_t first_y,
@@ -80,10 +79,18 @@ static bool texture_products_are_bounded(uint64_t other_modes,
   uint64_t y_bound = magnitude_i64(y0 - yh16);
   uint64_t current = magnitude_i64(y1 - yh16);
   uint64_t edge_product, edge_bound, x_bound;
-  uint64_t max_s, max_t;
   uint64_t contribution[3] = {0u, 0u, 0u};
   int64_t base[3];
   unsigned lane;
+  /* The per-pixel sampler (t64_rdp_tmem_triangle_pixel_rgba8) enforces the
+   * signed 32-bit texture-coordinate range, so this command pre-check must
+   * not refuse a triangle merely because the extrapolated coordinate reaches
+   * past int32. Its only job here is to prove the 16.16 products stay inside
+   * int64: the sampled coordinate |s| <= |base| + contribution and the
+   * sampler forms s * 65536, so contribution must stay below
+   * INT64_MAX / 65536 / 2 to leave room for the base term. */
+  const uint64_t coordinate_limit =
+      (uint64_t)INT64_MAX / UINT64_C(65536) / UINT64_C(2);
 
   if (current > y_bound) y_bound = current;
   if (y_bound > UINT64_MAX - UINT64_C(65536)) return false;
@@ -124,9 +131,7 @@ static bool texture_products_are_bounded(uint64_t other_modes,
             product_y / UINT64_C(65536) + UINT64_C(3);
     base[lane] = pair_q16(words[texture_offset],
                           words[texture_offset + 2u], shift);
-    if (total > (uint64_t)INT32_MAX ||
-        magnitude_i64(base[lane]) > (uint64_t)INT32_MAX - total)
-      return false;
+    if (total > coordinate_limit) return false;
     contribution[lane] = total;
   }
 
@@ -134,15 +139,6 @@ static bool texture_products_are_bounded(uint64_t other_modes,
     int64_t min_w = base[2] - (int64_t)contribution[2];
     const int64_t max_w = base[2] + (int64_t)contribution[2];
     if (min_w <= 0 && max_w >= 0) return false;
-    min_w = min_w > 0 ? min_w : (int64_t)magnitude_i64(max_w);
-    max_s = magnitude_i64(base[0]) + contribution[0];
-    max_t = magnitude_i64(base[1]) + contribution[1];
-    if (((other_modes >> 51) & UINT64_C(1)) != 0u) {
-      uint64_t s_numerator = max_s * UINT64_C(65536);
-      uint64_t t_numerator = max_t * UINT64_C(65536);
-      if (s_numerator / (uint64_t)min_w > (uint64_t)INT32_MAX ||
-          t_numerator / (uint64_t)min_w > (uint64_t)INT32_MAX) return false;
-    }
   }
   return true;
 }
@@ -277,7 +273,7 @@ bool t64_rdp_triangle_extent(const t64_machine *machine, uint32_t opcode,
       return false;
   }
   if (texture_triangle &&
-      !texture_products_are_bounded(view->other_modes, words, opcode, x0, x1,
+      !texture_products_are_bounded(words, opcode, x0, x1,
                                    (uint32_t)first, (uint32_t)last,
                                    yh16)) return false;
   *y_begin_out = (uint32_t)first;
