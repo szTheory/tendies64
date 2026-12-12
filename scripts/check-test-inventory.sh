@@ -545,6 +545,7 @@ unit.core.vi.scanout-scale
 unit.core.retail-refusal-trace
 unit.core.retail-boot-steps
 unit.core.retail-save
+unit.core.retail-input
 host.sdl.retail-retry
 host.sdl.receipt'
 

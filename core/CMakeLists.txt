@@ -1483,6 +1483,22 @@ add_test(NAME unit.core.retail-save COMMAND test_retail_save)
 set_tests_properties(unit.core.retail-save PROPERTIES
   LABELS "unit;phase23")
 
+# Retail input queue (Phase 23, plan 23-09, BOOT-12 / PLAY-01): a retail-profile
+# port-0 event is accepted and traced as exactly one input-submitted record at
+# the event tick, and an event stamped before the current guest tick is refused
+# without changing the queue. Guest consumption through SI is covered by the
+# existing host.pump.title-two-speeds case; this case pins the general queue.
+add_executable(test_retail_input tests/test_retail_input.c)
+target_include_directories(test_retail_input PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_retail_input PRIVATE t64_core)
+t64_target_warnings(test_retail_input)
+add_test(NAME unit.core.retail-input COMMAND test_retail_input)
+set_tests_properties(unit.core.retail-input PROPERTIES
+  LABELS "unit;phase23")
+
 
 # RSP BREAK resume, SP_PC discard and SP_STATUS mask (plan 13-11, RSP-06): the rows of
 # docs/spec/rsp-break-resume-cases.md on the four si-v3 ids and the legacy pins on the
