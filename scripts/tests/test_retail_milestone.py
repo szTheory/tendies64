@@ -82,6 +82,33 @@ FRAME_MEMBERS = (
     "first_frame_encoding",
     "first_frame_sequence",
 )
+# The bounded title run reports the most recent packet's metadata as well as
+# the first. These are numbers, never pixels.
+LAST_FRAME_MEMBERS = (
+    "last_frame_tick",
+    "last_frame_width",
+    "last_frame_height",
+    "last_frame_stride",
+    "last_frame_format",
+    "last_frame_sequence",
+)
+TITLE_MILESTONES = {"title_frames", "first_frame", "stalled", "ipl3_complete"}
+# A title-run receipt: title_frames with last-frame geometry and no private
+# content. The literal "title_frames" label is the only permitted title text.
+TITLE_SUCCESS_LINE = (
+    '{"mode":"milestone","profile":"ntsc-cart-4m-retail-local-v1",'
+    '"admission":"ok","cic":"6102","region":"US","reason":"none",'
+    '"milestone":"title_frames","ipl3_complete":true,"boot_tick":1,'
+    '"boot_pc":2147484672,"entry_pc":2751463488,"retired":true,'
+    '"retirement_count":1,"last_pcs":[2147484672],"frames":2,'
+    '"first_frame_tick":2,"first_frame_width":320,"first_frame_height":240,'
+    '"first_frame_stride":1280,"first_frame_format":2,'
+    '"first_frame_encoding":1,"first_frame_sequence":0,'
+    '"last_frame_tick":3,"last_frame_width":320,"last_frame_height":240,'
+    '"last_frame_stride":1280,"last_frame_format":2,'
+    '"last_frame_sequence":1,"audio_partial":false,"stop":"bound",'
+    '"guest_bound":20000000}\n'
+)
 # Any receipt key that could carry raw pixels is forbidden (T-23-17).
 PIXEL_PAYLOAD_KEYS = (
     "pixels",
@@ -146,14 +173,18 @@ class MilestoneContract(unittest.TestCase):
     def _assert_private(self, label: str, text: str) -> None:
         """The sanitized receipt boundary shared by the positive and seeded
         negative cases: no image path, no path separator, no game code and no
-        title/digest text."""
+        title/digest text. The stable milestone label "title_frames" is the one
+        permitted occurrence of the word "title"; any other title text (a game
+        title label, for example) is rejected."""
         self.assertFalse(self.rom in text,
                          f"the {label} must not carry the image path")
         self.assertNotIn("/", text,
                          f"the {label} must not carry a path separator")
         self.assertNotIn(GAME_CODE, text,
                          f"the {label} must not carry a game code")
-        for forbidden in ("title", "digest", "sha256"):
+        self.assertNotIn("title", text.replace("title_frames", ""),
+                         f"the {label} must not carry a title label")
+        for forbidden in ("digest", "sha256"):
             self.assertNotIn(forbidden, text)
         self.assertIsNone(
             HASH_LIKE.search(text),
@@ -333,6 +364,68 @@ class MilestoneContract(unittest.TestCase):
             self._assert_private(label, blob)
         self.assertEqual(stat.S_IMODE(receipt.stat().st_mode) & 0o077, 0,
                          "the frame receipt must stay 0600")
+
+    def test_title_receipt_is_frame_metadata_only(self) -> None:
+        # A title_frames receipt carries numeric frame and last-frame metadata,
+        # stays one line, and never carries a path, a title label, a hash or a
+        # pixel payload. The wrapper still prints PASS/FAIL only.
+        wrapper, package = self._make_packaged(
+            "#!/bin/sh\ncat >/dev/null\nprintf '%s' '"
+            + TITLE_SUCCESS_LINE + "'\n")
+        completed = run_wrapper(wrapper, package, self.rom)
+        self.assertEqual(completed.returncode, 0,
+                         "a title_frames milestone must pass")
+        self.assertEqual(completed.stdout, b"retail-milestone: PASS\n")
+
+        receipt = package / RECEIPT_RELATIVE
+        self.addCleanup(lambda: receipt.unlink(missing_ok=True))
+        text = receipt.read_text(encoding="utf-8")
+        self.assertEqual(len(text.splitlines()), 1,
+                         "the title receipt is exactly one line")
+        document = json.loads(text)
+        self.assertIn(document["milestone"], TITLE_MILESTONES)
+        self.assertEqual(document["milestone"], "title_frames")
+        self.assertIsInstance(document["frames"], int)
+        self.assertNotIsInstance(document["frames"], bool)
+        self.assertGreater(document["frames"], 0,
+                           "a title_frames run must count at least one frame")
+        for key in LAST_FRAME_MEMBERS:
+            self.assertIn(key, document, f"the receipt must report {key}")
+            self.assertIsInstance(document[key], int,
+                                  f"{key} must be numeric metadata")
+            self.assertNotIsInstance(document[key], bool,
+                                     f"{key} must be a number, not a flag")
+        for label, blob in (
+            ("receipt", text),
+            ("stdout", completed.stdout.decode("utf-8")),
+            ("stderr", completed.stderr.decode("utf-8")),
+        ):
+            self._assert_private(label, blob)
+        self.assertEqual(stat.S_IMODE(receipt.stat().st_mode) & 0o077, 0,
+                         "the title receipt must stay 0600")
+        if (self.root / ".planning" / ".git").exists():
+            ignored = subprocess.run(
+                ["git", "-C", str(self.root / ".planning"), "check-ignore",
+                 "-q", "local/retail/last.json"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30,
+                check=False)
+        else:
+            ignored = subprocess.run(
+                ["git", "-C", str(self.root), "check-ignore", "-q",
+                 str(RECEIPT_RELATIVE)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30,
+                check=False)
+        self.assertEqual(ignored.returncode, 0,
+                         "git must ignore the title receipt")
+
+    def test_seeded_title_label_is_rejected(self) -> None:
+        # The sanitizer is not vacuous: a receipt carrying a quoted title-like
+        # string (as opposed to the stable title_frames label) must trip it.
+        seeded = TITLE_SUCCESS_LINE.replace(
+            '"audio_partial":false',
+            '"audio_partial":false,"title":"SUPER MARIO 64"')
+        with self.assertRaises(AssertionError):
+            self._assert_private("receipt", seeded)
 
     def test_seeded_base64_pixel_blob_is_rejected(self) -> None:
         # The sanitizer is not vacuous: a receipt with a base64 pixel payload
