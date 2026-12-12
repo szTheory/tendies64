@@ -137,6 +137,24 @@ typedef struct {
   uint32_t first_frame_format;
   uint32_t first_frame_encoding;
   uint64_t first_frame_sequence;
+  /* The most recent drained packet's metadata. First_frame_* above stay the
+   * first packet; these advance on every packet and never carry a pixel byte. */
+  bool last_frame_present;
+  uint64_t last_frame_tick;
+  uint32_t last_frame_width;
+  uint32_t last_frame_height;
+  uint32_t last_frame_stride;
+  uint32_t last_frame_format;
+  uint64_t last_frame_sequence;
+  /* Title mode: the label is title-specific. title_target is the requested
+   * frame count, or 0 when --until-frames was absent (stop at the first frame).
+   * title_target_reached is true only when at least title_target frames were
+   * drained. audio_partial is true when audio traffic was observed and
+   * discarded (the probe does not play audio) or an audio ring stayed queued. */
+  bool title_mode;
+  uint64_t title_target;
+  bool title_target_reached;
+  bool audio_partial;
   bool rdp_present;
   uint32_t rdp_refusal_reason;
   uint32_t rdp_last_opcode_field;
@@ -152,8 +170,8 @@ void t64_retail_milestone_observe(t64_retail_milestone *milestone,
                                   const t64_trace_record *record);
 
 /* Folds one dequeued video packet's metadata into the outcome. The first
- * packet supplies the first_frame_* members; every packet increments frames.
- * No pixel byte is retained. */
+ * packet supplies the first_frame_* members; every packet updates the
+ * last_frame_* members and increments frames. No pixel byte is retained. */
 void t64_retail_milestone_observe_frame(t64_retail_milestone *milestone,
                                         const t64_video_packet_info *info);
 
@@ -162,7 +180,9 @@ const char *t64_retail_milestone_stop_label(t64_retail_milestone_stop stop);
 
 /* "first_frame" once at least one frame follows an observed retirement at the
  * header boot address, "ipl3_complete" when completion was observed with no
- * frame, otherwise "stalled". */
+ * frame, otherwise "stalled". In title mode the label is title-specific:
+ * "title_frames" when the requested frame count was reached, "first_frame"
+ * when --until-frames was absent and a frame was drained, otherwise "stalled". */
 const char *t64_retail_milestone_label(const t64_retail_milestone *milestone);/* True only when ipl3 completion was observed. */
 bool t64_retail_milestone_complete(const t64_retail_milestone *milestone);
 
@@ -176,7 +196,9 @@ void t64_retail_milestone_finalize(t64_retail_milestone *milestone);
  * retirement_count,
  * last_pcs, frames, first_frame_tick, first_frame_width, first_frame_height,
  * first_frame_stride, first_frame_format, first_frame_encoding,
- * first_frame_sequence, unsupported_pc, unsupported_opcode, exception_epc,
+ * first_frame_sequence, last_frame_tick, last_frame_width, last_frame_height,
+ * last_frame_stride, last_frame_format, last_frame_sequence, audio_partial,
+ * unsupported_pc, unsupported_opcode, exception_epc,
  * exception_cause, exception_exccode, exception_badvaddr, exception_status,
  * stop_pc, stop_opcode,
  * rdp_refusal_reason,

@@ -33,6 +33,13 @@
 #define T64_RETAIL_PROBE_EXIT_REFUSED 1
 #define T64_RETAIL_PROBE_EXIT_USAGE 2
 
+#define T64_RETAIL_PROBE_USAGE                                               \
+  "t64-retail-probe: usage: [--milestone [title] [--bound N] "               \
+  "[--until-frames N] [--profile ID]]\n"
+
+/* The bounded title run accepts a frame target in this range. */
+#define T64_RETAIL_PROBE_UNTIL_FRAMES_MAX UINT64_C(100000)
+
 /* A video packet larger than this is a tool failure label, never a pass
  * (T-23-16/T-23-17): the probe never keeps a pixel byte and only records
  * metadata. */
@@ -247,14 +254,15 @@ static t64_retail_milestone_stop map_milestone_reason(uint32_t reason) {
 }
 
 /* Emits the milestone JSON line. Returns 0 on success, -1 on a defect. */
-static int emit_milestone_line(const char *admission, const char *reason,
-                               const char *cic_label, const char *region_label,
+static int emit_milestone_line(const char *profile_id, const char *admission,
+                               const char *reason, const char *cic_label,
+                               const char *region_label,
                                const t64_retail_milestone *milestone,
                                uint64_t bound) {
   char line[T64_RETAIL_PROBE_MILESTONE_LINE_CAPACITY];
   int length = t64_retail_milestone_format_json(
-      line, sizeof line, T64_RETAIL_PROFILE_ID, admission, cic_label,
-      region_label, reason, milestone, bound);
+      line, sizeof line, profile_id, admission, cic_label, region_label,
+      reason, milestone, bound);
 
   if (length < 0) {
     return -1;
@@ -346,9 +354,11 @@ static bool milestone_video_drain(t64_machine *machine,
 
 /* Drains every queued audio packet and discards its bytes. The AI sample
  * event waits for host capacity once the two-packet ring is full, so a full
- * ring would hold guest time exactly like the video ring. Returns false only
- * on an API or allocation failure. */
-static bool milestone_audio_drain(t64_machine *machine) {
+ * ring would hold guest time exactly like the video ring. Audio traffic that
+ * is observed and discarded (the probe does not play audio) sets audio_partial
+ * on the milestone. Returns false only on an API or allocation failure. */
+static bool milestone_audio_drain(t64_machine *machine,
+                                  t64_retail_milestone *milestone) {
   for (;;) {
     t64_audio_packet_info info = T64_AUDIO_PACKET_INFO_INIT;
     size_t required = 0u;
@@ -362,6 +372,9 @@ static bool milestone_audio_drain(t64_machine *machine) {
     }
     if (status != T64_STATUS_OK) {
       return false;
+    }
+    if (milestone != NULL) {
+      milestone->audio_partial = true;
     }
     status = t64_audio_copy(machine, NULL, 0u, &required);
     if (status != T64_STATUS_OK && status != T64_STATUS_BUFFER_TOO_SMALL) {
@@ -396,12 +409,30 @@ static bool parse_bound(const char *text, uint64_t *out) {  char *end = NULL;
   return true;
 }
 
+/* Parses the title run's frame target: 1..T64_RETAIL_PROBE_UNTIL_FRAMES_MAX. */
+static bool parse_until_frames(const char *text, uint64_t *out) {
+  char *end = NULL;
+  unsigned long long value;
+
+  if (text == NULL || *text == '\0' || out == NULL) {
+    return false;
+  }
+  errno = 0;
+  value = strtoull(text, &end, 10);
+  if (errno != 0 || end == text || *end != '\0' || value < 1ull ||
+      value > (unsigned long long)T64_RETAIL_PROBE_UNTIL_FRAMES_MAX) {
+    return false;
+  }
+  *out = (uint64_t)value;
+  return true;
+}
+
 /* Runs the chunked milestone loop on an admitted machine and emits the one
  * sanitized line. A stall, bound or wall stop ends the run with exit 0: only
  * usage and a tool failure exit 2. */
 static int run_milestone_mode(t64_machine *machine,
                               const t64_retail_metadata *metadata,
-                              uint64_t bound) {
+                              const char *profile_id, uint64_t bound) {
   t64_retail_milestone milestone;
   milestone_video video = {NULL, 0u};
   struct timespec start;
@@ -421,7 +452,7 @@ static int run_milestone_mode(t64_machine *machine,
   milestone.boot_entry = machine->boot.boot_entry_pc;
   if (clock_gettime(CLOCK_MONOTONIC, &start) != 0 ||
       !milestone_drain(machine, &milestone) ||
-      !milestone_audio_drain(machine) ||
+      !milestone_audio_drain(machine, &milestone) ||
       !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
     free(video.bytes);
     (void)fprintf(stderr, "t64-retail-probe: milestone setup failed\n");
@@ -444,7 +475,7 @@ static int run_milestone_mode(t64_machine *machine,
        * the run with exit 0. The wrapper treats stop "device_refused" as
        * FAIL, so this still never reports a milestone. */
       if (!milestone_drain(machine, &milestone) ||
-          !milestone_audio_drain(machine) ||
+          !milestone_audio_drain(machine, &milestone) ||
           !milestone_video_drain(machine, &milestone, &video,
                                  &video_oversize)) {
         failed = true;
@@ -459,7 +490,7 @@ static int run_milestone_mode(t64_machine *machine,
      * holds the field event and stops guest time (T-23-16). */
     if (advance_status != T64_STATUS_OK ||
         !milestone_drain(machine, &milestone) ||
-        !milestone_audio_drain(machine) ||
+        !milestone_audio_drain(machine, &milestone) ||
         !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
       failed = true;
       break;
@@ -508,7 +539,117 @@ static int run_milestone_mode(t64_machine *machine,
   milestone.rdp_last_opcode_field = machine->rdp.last_opcode_field;
   /* A dropped trace record with no observed boot is a loss, never a pass. */
   t64_retail_milestone_finalize(&milestone);
-  return emit_milestone_line("ok", "none", metadata->cic_label,
+  return emit_milestone_line(profile_id, "ok", "none", metadata->cic_label,
+                             metadata->region_label, &milestone, bound) == 0
+             ? T64_RETAIL_PROBE_EXIT_OK
+             : T64_RETAIL_PROBE_EXIT_USAGE;
+}
+
+/* Runs the bounded title loop: drain the trace, audio and video rings after
+ * every chunk, count frames and keep last-frame metadata, and stop when the
+ * requested frame count is reached. An absent target (0) stops at the first
+ * frame. A guest bound, wall guard or terminal guest stop labels the run
+ * "stalled" unless the target was already reached. */
+static int run_title_mode(t64_machine *machine,
+                          const t64_retail_metadata *metadata,
+                          const char *profile_id, uint64_t bound,
+                          uint64_t until_frames) {
+  t64_retail_milestone milestone;
+  milestone_video video = {NULL, 0u};
+  struct timespec start;
+  uint64_t next_tick = T64_RETAIL_MILESTONE_CHUNK_TICKS;
+  uint64_t want = until_frames == 0u ? 1u : until_frames;
+  bool failed = false;
+  bool video_oversize = false;
+
+  t64_retail_milestone_init(&milestone);
+  milestone.title_mode = true;
+  milestone.title_target = until_frames;
+  milestone.seed_present = true;
+  milestone.seed_s6 = machine->boot.seed_s6_entropy;
+  milestone.seed_s7 = machine->boot.seed_s7_boot_info_version;
+  milestone.boot_entry_known = true;
+  milestone.boot_entry = machine->boot.boot_entry_pc;
+  if (clock_gettime(CLOCK_MONOTONIC, &start) != 0 ||
+      !milestone_drain(machine, &milestone) ||
+      !milestone_audio_drain(machine, &milestone) ||
+      !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
+    free(video.bytes);
+    (void)fprintf(stderr, "t64-retail-probe: title setup failed\n");
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+  for (;;) {
+    t64_stop_request request =
+        T64_STOP_REQUEST_INIT(T64_STOP_GUEST_TICK, next_tick);
+    t64_stop_result result = T64_STOP_RESULT_INIT;
+    t64_status advance_status;
+
+    if (milestone_wall_deadline_reached(start)) {
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_WALL;
+      break;
+    }
+    advance_status = t64_machine_advance(machine, &request, &result);
+    if (advance_status == T64_STATUS_BUS_DEVICE_REFUSED) {
+      if (!milestone_drain(machine, &milestone) ||
+          !milestone_audio_drain(machine, &milestone) ||
+          !milestone_video_drain(machine, &milestone, &video,
+                                 &video_oversize)) {
+        failed = true;
+        break;
+      }
+      milestone.stop = video_oversize
+                           ? T64_RETAIL_MILESTONE_STOP_VIDEO_OVERSIZE
+                           : T64_RETAIL_MILESTONE_STOP_DEVICE_REFUSED;
+      break;
+    }
+    if (advance_status != T64_STATUS_OK ||
+        !milestone_drain(machine, &milestone) ||
+        !milestone_audio_drain(machine, &milestone) ||
+        !milestone_video_drain(machine, &milestone, &video, &video_oversize)) {
+      failed = true;
+      break;
+    }
+    if (video_oversize) {
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_VIDEO_OVERSIZE;
+      break;
+    }
+    if (milestone.frames >= want) {
+      /* A reached target is diagnostic, not a failure: the stop label "bound"
+       * is the same non-failure class a bounded milestone run uses. */
+      milestone.title_target_reached = until_frames != 0u;
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+      break;
+    }
+    if (result.reason != T64_STOP_REASON_BOUND) {
+      milestone.stop = map_milestone_reason(result.reason);
+      break;
+    }
+    if (result.tick >= bound) {
+      milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+      break;
+    }
+    next_tick = result.tick + T64_RETAIL_MILESTONE_CHUNK_TICKS;
+  }
+  free(video.bytes);
+  if (failed) {
+    (void)fprintf(stderr, "t64-retail-probe: title run failed\n");
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+  {
+    t64_cpu_stop_detail detail = T64_CPU_STOP_DETAIL_INIT;
+
+    if (t64_machine_cpu_stop_detail(machine, &detail) == T64_STATUS_OK) {
+      milestone.stop_detail_present = true;
+      milestone.stop_retired = detail.retired_instructions;
+      milestone.stop_pc = detail.pc;
+      milestone.stop_opcode = detail.opcode;
+    }
+  }
+  milestone.rdp_present = true;
+  milestone.rdp_refusal_reason = machine->rdp.refusal_reason;
+  milestone.rdp_last_opcode_field = machine->rdp.last_opcode_field;
+  t64_retail_milestone_finalize(&milestone);
+  return emit_milestone_line(profile_id, "ok", "none", metadata->cic_label,
                              metadata->region_label, &milestone, bound) == 0
              ? T64_RETAIL_PROBE_EXIT_OK
              : T64_RETAIL_PROBE_EXIT_USAGE;
@@ -534,37 +675,79 @@ int main(int argc, char **argv) {
   t64_status status;
   int exit_code = T64_RETAIL_PROBE_EXIT_USAGE;
   bool milestone_mode = false;
+  bool title_mode = false;
   bool bound_seen = false;
+  bool until_seen = false;
+  uint64_t until_frames = 0u;
+  bool profile_seen = false;
+  bool authored_profile = false;
+  const char *profile_id = T64_RETAIL_PROFILE_ID;
   uint64_t bound = T64_RETAIL_MILESTONE_TICK_BOUND;
   int argi;
 
   (void)memset(&metadata, 0, sizeof metadata);
   (void)memset(&run, 0, sizeof run);
 
-  /* The image always arrives on standard input; the only arguments are the
-   * Phase 23 milestone mode and its optional bound override. */
+  /* The image always arrives on standard input; the arguments are the Phase 23
+   * milestone mode, its optional bound and frame target, and an optional
+   * authored-profile override for a committed fixture. */
   for (argi = 1; argi < argc; argi++) {
     if (strcmp(argv[argi], "--milestone") == 0) {
       milestone_mode = true;
+      if (argi + 1 < argc && strcmp(argv[argi + 1], "title") == 0) {
+        title_mode = true;
+        argi++;
+      }
     } else if (strcmp(argv[argi], "--bound") == 0) {
       if (bound_seen || argi + 1 >= argc ||
           !parse_bound(argv[argi + 1], &bound)) {
-        (void)fprintf(stderr,
-                      "t64-retail-probe: usage: [--milestone [--bound N]]\n");
+        (void)fprintf(stderr, T64_RETAIL_PROBE_USAGE);
         return T64_RETAIL_PROBE_EXIT_USAGE;
       }
       bound_seen = true;
+      argi++;
+    } else if (strcmp(argv[argi], "--until-frames") == 0) {
+      if (until_seen || argi + 1 >= argc ||
+          !parse_until_frames(argv[argi + 1], &until_frames)) {
+        (void)fprintf(stderr, T64_RETAIL_PROBE_USAGE);
+        return T64_RETAIL_PROBE_EXIT_USAGE;
+      }
+      until_seen = true;
+      argi++;
+    } else if (strcmp(argv[argi], "--profile") == 0) {
+      if (profile_seen || argi + 1 >= argc || argv[argi + 1][0] == '\0') {
+        (void)fprintf(stderr, T64_RETAIL_PROBE_USAGE);
+        return T64_RETAIL_PROBE_EXIT_USAGE;
+      }
+      profile_seen = true;
+      profile_id = argv[argi + 1];
       argi++;
     } else {
       (void)fprintf(stderr, "t64-retail-probe: no arguments; pipe an image\n");
       return T64_RETAIL_PROBE_EXIT_USAGE;
     }
   }
-  if (bound_seen && !milestone_mode) {
-    (void)fprintf(stderr,
-                  "t64-retail-probe: usage: [--milestone [--bound N]]\n");
+  if ((bound_seen || until_seen || profile_seen) && !milestone_mode) {
+    (void)fprintf(stderr, T64_RETAIL_PROBE_USAGE);
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
+  if (until_seen && !title_mode) {
+    (void)fprintf(stderr, T64_RETAIL_PROBE_USAGE);
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+  if (!until_seen) {
+    until_frames = 0u; /* absent: a title run stops at the first frame */
+  }
+  /* Resolve the profile before reading the image. An authored-fixture profile
+   * is admitted by its own registry rules (a pinned image), not by the retail
+   * header classifier; the retail profile keeps the full retail admission. */
+  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK ||
+      profile == NULL) {
+    (void)fprintf(stderr, "t64-retail-probe: unknown profile id\n");
+    return T64_RETAIL_PROBE_EXIT_USAGE;
+  }
+  profile_id = profile->profile_id;
+  authored_profile = strcmp(profile_id, T64_RETAIL_PROFILE_ID) != 0;
   if (read_stdin(&bytes, &length, &oversize) != 0) {
     (void)fprintf(stderr, "t64-retail-probe: cannot read standard input\n");
     return T64_RETAIL_PROBE_EXIT_USAGE;
@@ -575,8 +758,8 @@ int main(int argc, char **argv) {
 
       t64_retail_milestone_init(&empty);
       exit_code =
-          emit_milestone_line("oversize", "oversize", NULL, NULL, &empty,
-                              bound) == 0
+          emit_milestone_line(profile_id, "oversize", "oversize", NULL, NULL,
+                              &empty, bound) == 0
               ? T64_RETAIL_PROBE_EXIT_REFUSED
               : T64_RETAIL_PROBE_EXIT_USAGE;
     } else {
@@ -593,34 +776,35 @@ int main(int argc, char **argv) {
     return T64_RETAIL_PROBE_EXIT_USAGE;
   }
 
-  classification = t64_rom_retail_classify(bytes, length, &metadata, &refusal);
-  if (classification != T64_RETAIL_ROM_OK) {
-    if (milestone_mode) {
-      t64_retail_milestone empty;
+  /* Resolve the profile before classifying. An authored-fixture profile is
+   * admitted by its own registry rules (a pinned image), not by the retail
+   * header classifier; the retail profile keeps the full retail admission. */
+  if (!authored_profile) {
+    classification =
+        t64_rom_retail_classify(bytes, length, &metadata, &refusal);
+    if (classification != T64_RETAIL_ROM_OK) {
+      if (milestone_mode) {
+        t64_retail_milestone empty;
 
-      t64_retail_milestone_init(&empty);
-      exit_code = emit_milestone_line("invalid_rom",
-                                      t64_retail_refusal_label(refusal),
-                                      metadata.cic_label, metadata.region_label,
-                                      &empty, bound) == 0
-                      ? T64_RETAIL_PROBE_EXIT_REFUSED
-                      : T64_RETAIL_PROBE_EXIT_USAGE;
-    } else {
-      exit_code = emit_line("invalid_rom", t64_retail_refusal_label(refusal),
-                            metadata.cic_label, metadata.region_label, &run) == 0
-                      ? T64_RETAIL_PROBE_EXIT_REFUSED
-                      : T64_RETAIL_PROBE_EXIT_USAGE;
+        t64_retail_milestone_init(&empty);
+        exit_code = emit_milestone_line(
+                        profile_id, "invalid_rom",
+                        t64_retail_refusal_label(refusal), metadata.cic_label,
+                        metadata.region_label, &empty, bound) == 0
+                        ? T64_RETAIL_PROBE_EXIT_REFUSED
+                        : T64_RETAIL_PROBE_EXIT_USAGE;
+      } else {
+        exit_code =
+            emit_line("invalid_rom", t64_retail_refusal_label(refusal),
+                      metadata.cic_label, metadata.region_label, &run) == 0
+                ? T64_RETAIL_PROBE_EXIT_REFUSED
+                : T64_RETAIL_PROBE_EXIT_USAGE;
+      }
+      free(bytes);
+      return exit_code;
     }
-    free(bytes);
-    return exit_code;
   }
 
-  if (t64_profile_lookup(T64_RETAIL_PROFILE_ID, &profile) != T64_STATUS_OK ||
-      profile == NULL) {
-    (void)fprintf(stderr, "t64-retail-probe: retail profile unavailable\n");
-    free(bytes);
-    return T64_RETAIL_PROBE_EXIT_USAGE;
-  }
   status = t64_machine_create(
       &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator,
                                                               profile),
@@ -643,10 +827,12 @@ int main(int argc, char **argv) {
       t64_retail_milestone empty;
 
       t64_retail_milestone_init(&empty);
-      exit_code = emit_milestone_line("invalid_rom",
-                                      t64_retail_refusal_label(refusal),
-                                      metadata.cic_label, metadata.region_label,
-                                      &empty, bound) == 0
+      exit_code = emit_milestone_line(
+                      profile_id, "invalid_rom",
+                      authored_profile ? "admission"
+                                       : t64_retail_refusal_label(refusal),
+                      metadata.cic_label, metadata.region_label, &empty,
+                      bound) == 0
                       ? T64_RETAIL_PROBE_EXIT_REFUSED
                       : T64_RETAIL_PROBE_EXIT_USAGE;
     } else {
@@ -661,7 +847,10 @@ int main(int argc, char **argv) {
   }
 
   if (milestone_mode) {
-    exit_code = run_milestone_mode(machine, &metadata, bound);
+    exit_code = title_mode
+                    ? run_title_mode(machine, &metadata, profile_id, bound,
+                                     until_frames)
+                    : run_milestone_mode(machine, &metadata, profile_id, bound);
     t64_machine_destroy(machine);
     free(bytes);
     return exit_code;
