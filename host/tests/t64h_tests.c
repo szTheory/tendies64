@@ -338,8 +338,33 @@ static uint8_t *read_file(const char *path, size_t *length_out) {
   return bytes;
 }
 
-/* Create a machine of the title profile, admit the ROM and, on request, queue the
- * events of the arguments before the machine runs. */
+/* The demo profile first; a refusal of the image as an invalid ROM retries once
+ * under the retail profile, mirroring the SDL shell (no title-specific branch). */
+static bool rig_open_profile(rig *r, const char *profile_id) {
+  const t64_profile_descriptor *profile = NULL;
+  t64_status status;
+
+  status = t64_profile_lookup(profile_id, &profile);
+  if (status != T64_STATUS_OK || profile == NULL) {
+    (void)fprintf(stderr, "t64h_tests: profile lookup failed (%u)\n", (unsigned)status);
+    return false;
+  }
+  r->allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release,
+                                                             &r->counts);
+  r->profile = profile;
+  status = t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
+                                  &r->allocator, r->profile),
+                              &r->machine);
+  if (status != T64_STATUS_OK || r->machine == NULL) {
+    (void)fprintf(stderr, "t64h_tests: create failed (%u)\n", (unsigned)status);
+    r->machine = NULL;
+    return false;
+  }
+  return true;
+}
+
+/* Create a machine, admit the ROM and, on request, queue the events of the
+ * arguments before the machine runs. */
 static bool rig_open(rig *r, const args *a, bool with_events) {
   t64_status status;
   size_t i;
@@ -353,22 +378,18 @@ static bool rig_open(rig *r, const args *a, bool with_events) {
   if (r->rom == NULL) {
     return false;
   }
-  status = t64_profile_lookup(TITLE_PROFILE_ID, &r->profile);
-  if (status != T64_STATUS_OK || r->profile == NULL) {
-    (void)fprintf(stderr, "t64h_tests: profile lookup failed (%u)\n", (unsigned)status);
-    return false;
-  }
-  r->allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release,
-                                                             &r->counts);
-  status = t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
-                                  &r->allocator, r->profile),
-                              &r->machine);
-  if (status != T64_STATUS_OK || r->machine == NULL) {
-    (void)fprintf(stderr, "t64h_tests: create failed (%u)\n", (unsigned)status);
-    r->machine = NULL;
+  if (!rig_open_profile(r, TITLE_PROFILE_ID)) {
     return false;
   }
   status = t64_machine_admit_rom(r->machine, r->rom, r->rom_length);
+  if (status == T64_STATUS_INVALID_ROM) {
+    t64_machine_destroy(r->machine);
+    r->machine = NULL;
+    if (!rig_open_profile(r, RETAIL_PROFILE_ID)) {
+      return false;
+    }
+    status = t64_machine_admit_rom(r->machine, r->rom, r->rom_length);
+  }
   if (status != T64_STATUS_OK) {
     (void)fprintf(stderr, "t64h_tests: admission failed (%u)\n", (unsigned)status);
     return false;
