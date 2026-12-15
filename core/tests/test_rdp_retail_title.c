@@ -147,7 +147,7 @@ static void case_steep_offscreen_textured_triangle_is_accepted(void) {
   t64_machine_destroy(machine);
 }
 
-static void case_w_spanning_zero_is_still_refused(void) {
+static void case_w_spanning_zero_is_accepted(void) {
   uint64_t words[20];
   t64_rdp_triangle_view view = authored_view();
   uint32_t y_begin = 1u, y_end = 0u;
@@ -155,14 +155,14 @@ static void case_w_spanning_zero_is_still_refused(void) {
 
   if (machine == NULL) return;
   build_authored_triangle(words);
-  words[12] = 0u; /* W base 0 with a zero-width bound spans zero */
-  T64_CHECK(!t64_rdp_triangle_extent(machine, UINT32_C(0x0e), words, 20u,
-                                     &view, &y_begin, &y_end));
+  words[12] = 0u; /* W base 0: the reference divide carry path is defined */
+  T64_CHECK(t64_rdp_triangle_extent(machine, UINT32_C(0x0e), words, 20u,
+                                    &view, &y_begin, &y_end));
   t64_machine_destroy(machine);
 }
 
 int main(void) {
   case_steep_offscreen_textured_triangle_is_accepted();
-  case_w_spanning_zero_is_still_refused();
+  case_w_spanning_zero_is_accepted();
   return T64_TEST_FINISH("unit.core.rdp.retail-title");
 }

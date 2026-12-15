@@ -161,6 +161,7 @@ unit.core.dp.transport
 unit.core.rdp.copy
 unit.core.rdp.triangles
 unit.core.rdp.texture
+unit.core.rdp.retail-gameplay
 unit.core.rdp.combiner
 unit.core.rdp.retail-title
 unit.core.rdp.blender

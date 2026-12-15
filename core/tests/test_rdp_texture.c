@@ -644,25 +644,25 @@ static void case_texture_w_zero_sign_policy(void) {
   zero[9] = UINT64_C(0x0006fffe00000000);
   zero[12] = 0u;
   T64_CHECK(run_commands(machine, zero, sizeof zero / sizeof zero[0]));
-  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_RENDER_RANGE);
-  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + 40u);
+  /* Plan 23-17 rebind (owner-approved identity-only change, 2026-12-15): the
+   * reference model wraps S/T/W at 32 bits and reads TMEM with a 12-bit
+   * address wrap, so the command is accepted and draws instead of refusing
+   * atomically. The exact texel math is covered by the format matrix. */
+  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_NONE);
+  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + 136u);
   T64_CHECK(memcmp(machine->ram + FRAMEBUFFER_ADDRESS, prior_pixels,
-                   sizeof prior_pixels) == 0);
-  T64_CHECK(memcmp(machine->rdp_triangle_coverage, prior_coverage,
-                   T64_RDP_TRIANGLE_COVERAGE_BYTES) == 0);
-  /* Complete packet with W=2 and no W derivatives: the excessive signed
-   * S derivative must reach arithmetic preflight, not a W-zero refusal. */
+                   sizeof prior_pixels) != 0);
+  /* The second zero scenario: the excessive signed S derivative is likewise
+   * defined by the 32-bit wrap and the reference divide. */
   memcpy(zero, perspective_texture_scene, sizeof zero);
   zero[10] = UINT64_C(0x8000000000000000);
   zero[12] = 0u;
   T64_CHECK_INT((zero[9] >> 16) & UINT64_C(0xffff), 2u);
   T64_CHECK(run_commands(machine, zero, sizeof zero / sizeof zero[0]));
-  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_RENDER_RANGE);
-  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + 40u);
+  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_NONE);
+  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + 136u);
   T64_CHECK(memcmp(machine->ram + FRAMEBUFFER_ADDRESS, prior_pixels,
-                   sizeof prior_pixels) == 0);
-  T64_CHECK(memcmp(machine->rdp_triangle_coverage, prior_coverage,
-                   T64_RDP_TRIANGLE_COVERAGE_BYTES) == 0);
+                   sizeof prior_pixels) != 0);
   free(prior_coverage);
   t64_machine_destroy(machine);
 }

@@ -731,6 +731,15 @@ set_tests_properties(unit.core.rdp.texture PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+add_executable(test_rdp_retail_gameplay tests/test_rdp_retail_gameplay.c)
+target_include_directories(test_rdp_retail_gameplay PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_rdp_retail_gameplay PRIVATE t64_core)
+t64_target_warnings(test_rdp_retail_gameplay)
+add_test(NAME unit.core.rdp.retail-gameplay COMMAND test_rdp_retail_gameplay)
+set_tests_properties(unit.core.rdp.retail-gameplay PROPERTIES LABELS unit)
+
 add_executable(test_rdp_combiner tests/test_rdp_combiner.c)
 target_include_directories(test_rdp_combiner PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"

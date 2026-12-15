@@ -169,17 +169,14 @@ static bool texture_products_are_bounded(const uint64_t *words,
             abs_dy * distance_y / UINT64_C(65536) + UINT64_C(3);
     base[lane] = pair_q16(words[texture_offset],
                           words[texture_offset + 2u], shift);
-    if (total > (uint64_t)INT32_MAX ||
-        magnitude_i64(base[lane]) > (uint64_t)INT32_MAX - total)
-      return false;
+    /* The sampler wraps the interpolated coordinate to 32 bits (reference
+     * behavior), so the covered-region check no longer refuses on the signed
+     * 32-bit range; the product guards above stay. */
     contribution[lane] = total;
   }
 
-  {
-    int64_t min_w = base[2] - (int64_t)contribution[2];
-    const int64_t max_w = base[2] + (int64_t)contribution[2];
-    if (min_w <= 0 && max_w >= 0) return false;
-  }
+  /* The reference divide handles a wrapped or zero W (angrylion's carry
+   * path); the conservative zero-crossing refusal is not part of that model. */
   return true;
 }
 

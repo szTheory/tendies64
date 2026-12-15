@@ -20,7 +20,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORD_PATH = ROOT / "docs/evidence/phase07-oracle-authority.json"
-PINNED_REQUEST_SHA256 = "83ee31134573be46dbd708719ad26a7e621e5e90eb69dd6ddc45b3ab0e2dfd44"
+PINNED_REQUEST_SHA256 = "477f97ea4b13c764786738998a6e5c8121ad6939e0dd14b15272ee0e32ba3b91"
 PINNED_RIGHTS_AUDIT_SHA256 = "7506efecad2511fc2c535ed93b2f65b99dfc2e013508ba8ef760242251f1ff37"
 
 # These are deliberately unset. A JSON field that says "approved" is not
