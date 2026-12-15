@@ -2084,6 +2084,71 @@ static void frames_swap_cases(tally *t) {
   CHECK_U64(t, samples[0], 0x5555u);
 }
 
+/* The PPM writer lives under the ignored build tree, so the test leaves no file behind. */
+#define PPM_TEST_PATH "build/t64h-frames-test.ppm"
+#define PPM_TEST_TMP PPM_TEST_PATH ".tmp"
+
+static bool file_exists(const char *path) {
+  struct stat info;
+
+  return stat(path, &info) == 0;
+}
+
+static void frames_ppm_cases(tally *t) {
+  /* Two pixels, alpha 0x04 and 0x08 dropped: the exact P6 bytes of a 2 x 1 frame. */
+  static const uint8_t rgba[] = {1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u};
+  static const char expected[] = "P6\n2 1\n255\n";
+  static const uint8_t expected_rgb[] = {1u, 2u, 3u, 5u, 6u, 7u};
+  uint8_t file_bytes[64];
+  struct stat info;
+  size_t length = 0u;
+  FILE *file;
+
+  (void)remove(PPM_TEST_PATH);
+  (void)remove(PPM_TEST_TMP);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 2u, 1u) == T64H_FRAME_OK);
+  CHECK(t, stat(PPM_TEST_PATH, &info) == 0);
+  CHECK_U64(t, (unsigned)(info.st_mode & 0777u), 0600u);
+  CHECK(t, !file_exists(PPM_TEST_TMP));
+  file = fopen(PPM_TEST_PATH, "rb");
+  CHECK(t, file != NULL);
+  if (file != NULL) {
+    length = fread(file_bytes, 1u, sizeof file_bytes, file);
+    (void)fclose(file);
+  }
+  CHECK_U64(t, length, sizeof expected - 1u + sizeof expected_rgb);
+  CHECK(t, length >= sizeof expected - 1u &&
+               memcmp(file_bytes, expected, sizeof expected - 1u) == 0);
+  CHECK(t, length >= sizeof expected - 1u + sizeof expected_rgb &&
+               memcmp(file_bytes + sizeof expected - 1u, expected_rgb, sizeof expected_rgb) == 0);
+  (void)remove(PPM_TEST_PATH);
+
+  /* Refusals create no file: NULL path or pixels, an empty path, zero size, an oversize frame. */
+  (void)remove(PPM_TEST_PATH);
+  CHECK(t, t64h_frame_write_ppm(NULL, rgba, 2u, 1u) == T64H_FRAME_BAD_ARGUMENT);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, NULL, 2u, 1u) == T64H_FRAME_BAD_ARGUMENT);
+  CHECK(t, t64h_frame_write_ppm("", rgba, 2u, 1u) == T64H_FRAME_BAD_ARGUMENT);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 0u, 1u) == T64H_FRAME_BAD_GEOMETRY);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 2u, 0u) == T64H_FRAME_BAD_GEOMETRY);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, T64H_FRAME_MAX_WIDTH + 1u, 1u) ==
+               T64H_FRAME_TOO_LARGE);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 1u, T64H_FRAME_MAX_HEIGHT + 1u) ==
+               T64H_FRAME_TOO_LARGE);
+  CHECK(t, !file_exists(PPM_TEST_PATH));
+  CHECK(t, !file_exists(PPM_TEST_TMP));
+  /* A path too long to name its temporary is refused before any open. */
+  {
+    char long_path[4200];
+    const size_t prefix = sizeof "build/" - 1u;
+
+    (void)memset(long_path, 'a', sizeof long_path - 1u);
+    (void)memcpy(long_path, "build/", prefix);
+    long_path[sizeof long_path - 1u] = '\0';
+    CHECK(t, t64h_frame_write_ppm(long_path, rgba, 2u, 1u) == T64H_FRAME_IO_ERROR);
+  }
+}
+
+
 static int case_frames(const args *a) {
   tally t = {0ul, 0ul};
 
@@ -2091,6 +2156,7 @@ static int case_frames(const args *a) {
   frames_copy_cases(&t);
   frames_refusal_cases(&t);
   frames_swap_cases(&t);
+  frames_ppm_cases(&t);
   return report("frames", &t);
 }
 
