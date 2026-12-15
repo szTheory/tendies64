@@ -341,7 +341,7 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_rdp.c :: schedule_work_after_committed": "dd9806898e39a57176c4bbe00dfa4c8b898ec0fa830c761700a2d17c55169be5",
     "core/t64_rdp.c :: set_refusal": "6d3ec8d27ab09ea74c4c52628b9f6dd13649528c77d19e62be521cbb1c0ee00e",
     "core/t64_rdp.c :: supported_opcode": "cde7ebb019e433216f08cf5f11050df084e9585af9baaf53efacc7eb400bae18",
-    "core/t64_rdp.c :: t64_rdp_event": "b3c7b3499b92b42d983d1f96d3548e8a3f927644218e08ca1e5614e6cc079a8d",
+    "core/t64_rdp.c :: t64_rdp_event": "af0c7d7f86b7042fe83c66bef07ce01f5e754b8a84992f72e504929a49acf8c1",
     "core/t64_rdp.c :: t64_rdp_read_register": "eb4f6011ae8b9a879669b5f30ba602b56ebcbeee887d73f694766623ae7cef37",
     "core/t64_rdp.c :: t64_rdp_reset_machine_state": "b18b1126b2bddb74b4ba5d0162dda1742d897c06d397972ed62adda0472be8cb",
     "core/t64_rdp.c :: t64_rdp_write_register": "b44d3d4969700805a1fc9c7dfccafab3a89a8fbcb50ddea3885718e26fad0ee1",

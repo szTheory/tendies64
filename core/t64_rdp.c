@@ -869,6 +869,14 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
 
     address = rdp->dpc_current;
     if (!command_span_valid(machine, address, &reason)) {
+      if (reason == T64_RDP_REFUSAL_TRUNCATED_WORD &&
+          machine->profile.descriptor_version == 15u) {
+        /* The retail profile streams command words: the second word has not
+         * been written yet, so wait for a later DPC_END to extend the
+         * transfer instead of refusing the split command. */
+        finish_if_idle(machine, address);
+        return T64_STATUS_OK;
+      }
       rdp->dpc_current = first_address;
       increment_counter(&rdp->dpc_clock_counter);
       set_refusal(machine, reason);
@@ -911,6 +919,12 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
     return T64_STATUS_OK;
   }
   if (!command_span_valid(machine, address, &reason)) {
+    if (reason == T64_RDP_REFUSAL_TRUNCATED_WORD &&
+        machine->profile.descriptor_version == 15u) {
+      /* The retail profile waits for the rest of the word. */
+      finish_if_idle(machine, address);
+      return T64_STATUS_OK;
+    }
     increment_counter(&rdp->dpc_clock_counter);
     set_refusal(machine, reason);
     return T64_STATUS_OK;
@@ -940,6 +954,11 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
         return T64_STATUS_OK;
       }
       if (packet_end > t64_rdp_fetch_bound(machine)) {
+        if (machine->profile.descriptor_version == 15u) {
+          /* The retail profile waits for a later END to extend the packet. */
+          finish_if_idle(machine, address);
+          return T64_STATUS_OK;
+        }
         increment_counter(&rdp->dpc_clock_counter);
         record_command(machine, word, command_byte, opcode);
         set_refusal(machine, T64_RDP_REFUSAL_TRUNCATED_WORD);
@@ -955,6 +974,11 @@ t64_status t64_rdp_event(t64_machine *machine, const t64_event *event) {
   }
   if ((opcode == RDP_OP_TEX_RECT || opcode == RDP_OP_TEX_RECT_FLIP) &&
       (uint64_t)address + UINT64_C(16) > t64_rdp_fetch_bound(machine)) {
+    if (machine->profile.descriptor_version == 15u) {
+      /* The retail profile waits for the 16-byte rectangle's second word. */
+      finish_if_idle(machine, address);
+      return T64_STATUS_OK;
+    }
     increment_counter(&rdp->dpc_clock_counter);
     record_command(machine, word, command_byte, opcode);
     set_refusal(machine, T64_RDP_REFUSAL_TRUNCATED_WORD);
