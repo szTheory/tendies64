@@ -261,9 +261,6 @@ static bool rsp_plan_vector_memory(const t64_machine *machine,
   case 1u:
     offset_scale = 1u;
     size = 2u;
-    if ((element & UINT32_C(1)) != 0u || element > 14u) {
-      return false;
-    }
     break;
   case 2u:
     offset_scale = 2u;
@@ -348,6 +345,9 @@ static bool rsp_plan_vector_memory(const t64_machine *machine,
       uint32_t memory_address = address + index;
 
       if (load) {
+        if (vector_byte >= UINT32_C(16)) {
+          break; /* a load truncates at the vector end; it never wraps */
+        }
         if (!rsp_vector_memory_add_address(plan, memory_address,
                                           &memory_index) ||
             !rsp_vector_memory_add_load_byte(
@@ -357,7 +357,8 @@ static bool rsp_plan_vector_memory(const t64_machine *machine,
         }
       } else if (!rsp_vector_memory_add_store_byte(
                      plan, memory_address,
-                     machine->rsp.vector[vector_register][vector_byte])) {
+                     machine->rsp.vector[vector_register][vector_byte &
+                                                          UINT32_C(0x0f)])) {
         return false;
       }
     }
@@ -779,7 +780,7 @@ static bool rsp_decode_divider(const t64_machine *machine,
       (selector & UINT32_C(0x10)) == 0u ||
       (destination_element > 7u &&
        !(t64_has_rsp_dest_element_policy(machine) &&
-         destination_element <= 15u && function <= UINT32_C(0x32)))) {
+         destination_element <= 15u && function <= UINT32_C(0x36)))) {
     return false;
   }
   switch (function) {

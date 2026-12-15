@@ -218,6 +218,15 @@ static int shell_audio(void *context, const t64_audio_packet_info *info, const u
   return 0;
 }
 
+/* The scripted source's queue callback: submit the scripted pad state at the
+ * event tick through the same machine API the live pad uses. */
+static t64_status shell_script_queue(void *context, t64_machine *machine,
+                                     uint64_t tick, uint16_t buttons,
+                                     int32_t x, int32_t y) {
+  (void)context;
+  return t64_machine_queue_input(machine, tick, 0u, buttons, x, y);
+}
+
 /* Before every advance: give the guest the sampled pad when it changed, stamped with the tick the
  * guest has reached (never behind it). A full queue is not an error: the change is offered again
  * at the next call and the bound is left alone. */
@@ -487,7 +496,8 @@ int t64h_sdl_open_options(t64h_sdl_shell *shell, const char *rom_path, int scale
   config.sinks.video = shell_video;
   config.sinks.audio = shell_audio;
   if (shell->script != NULL) {
-    t64h_script_source_init(&shell->script_source, shell->script, NULL, NULL);
+    t64h_script_source_init(&shell->script_source, shell->script,
+                              shell_script_queue, NULL);
     config.input = t64h_script_feed;
     config.input_context = &shell->script_source;
   } else {

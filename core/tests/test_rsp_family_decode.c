@@ -297,6 +297,30 @@ static void refused_row(const char *id, const char *row, uint32_t word) {
   fx_destroy(&fx);
 }
 
+/* A decoder-acceptance row: the instruction retires and the program halts. The
+ * exact divider arithmetic is covered by unit.core.rsp-divider. */
+static void accepted_only(const char *id, const char *row, uint32_t word) {
+  fixture fx;
+  run_result result;
+
+  if (!fx_create(&fx, id)) {
+    T64_CHECK(false);
+    return;
+  }
+  put_program(&fx, &word, 1u);
+  result = run_program(&fx);
+  T64_CHECK(!result.refused);
+  T64_CHECK(result.halted);
+  if (result.refused) {
+    fprintf(stderr,
+            "%s on %s: refused at pc 0x%03x (refusal reason %u); the refined "
+            "document expects acceptance\n",
+            row, id, (unsigned)result.refused_pc,
+            (unsigned)result.refusal_reason);
+  }
+  fx_destroy(&fx);
+}
+
 static void case_dest_bits(void) {
   expected_state want;
   uint32_t lane;
@@ -346,10 +370,12 @@ static void case_dest_bits(void) {
     want.divider_high_valid = true;
     accepted_row(FAMILY_ID, "B2", words, 4u, &want);
   }
-  /* B3a, B3b, B3c (software policy): still refused on the family. */
+  /* B3a, B3b (software policy): still refused on the family. B3c is refined
+   * by plan 23-16: the retail graphics task executes VRSQ/VRSQH with a high
+   * destination element, so the family accepts it and writes lane field & 7. */
   refused_row(FAMILY_ID, "B3a", UINT32_C(0x4B6180B3));
   refused_row(FAMILY_ID, "B3b", UINT32_C(0x4B018130));
-  refused_row(FAMILY_ID, "B3c", UINT32_C(0x4B014134));
+  accepted_only(FAMILY_ID, "B3c", UINT32_C(0x4B014134));
 }
 
 static void case_ldv_element4(void) {

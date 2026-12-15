@@ -1045,7 +1045,7 @@ MUTANTS = [
         "edits": [
             (
                 "core/t64_rsp.c",
-                "         destination_element <= 15u && function <= UINT32_C(0x32)))) {\n",
+                "         destination_element <= 15u && function <= UINT32_C(0x36)))) {\n",
                 "         destination_element <= 7u && function <= UINT32_C(0x32)))) {\n",
             )
         ],

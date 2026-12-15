@@ -132,15 +132,16 @@ unchanged.
 
 ### B3 Destination fields the family still refuses (software policy, unqualified against hardware)
 
-The page says all five bits are accepted with the high bits ignored. The family accepts only `de = 8..15` and only
-for VMOV, VRCP, VRCPL and VRCPH, which covers every pinned word of slot P15-B; the rest keep today's refusal
-because no pinned word needs them and nothing in this repository checks them.
+The page says all five bits are accepted with the high bits ignored. The family accepts `de = 8..15` for VMOV,
+VRCP, VRCPL, VRCPH and the VRSQ forms (VRSQ, VRSQL, VRSQH), which covers every pinned word of slot P15-B and the
+retail graphics task's `vrsqh` at IMEM 0x8A4 (guest tick 494,064,960, secondary observation); fields 16..31 keep
+today's refusal because no pinned word needs them and nothing in this repository checks them.
 
 | Row | Word and arithmetic | Hand-derived result |
 | --- | --- | --- |
 | B3a | `vmov v2[de=16], v1[e=11]`: `0x4B610000 | (16 << 11 = 0x8000) | 0x80 | 0x33 = 0x4B6180B3` | refused at PC 0x000 before any effect: PC stays 0x000, no instruction retires, every register, accumulator lane and latch keeps its authored value |
 | B3b | `vrcp v4[de=16], v1[e=8]`: `0x4B010000 | 0x8000 | 0x100 | 0x30 = 0x4B018130` | refused at PC 0x000 before any effect, as B3a |
-| B3c | `vrsq v4[de=8], v1[e=8]`: `0x4B010000 | 0x4000 | 0x100 | 0x34 = 0x4B014134` | refused at PC 0x000 before any effect, as B3a (the VRSQ forms keep the guide-transcribed refusal on the family) |
+| B3c | `vrsq v4[de=8], v1[e=8]`: `0x4B010000 | 0x4000 | 0x100 | 0x34 = 0x4B014134` | refined 2026-12-15: retires on the 14/15/22/27 tuple and writes lane `de & 7` (lane 0) with the divider's high result; every earlier profile id keeps the refusal at PC 0x000 before any effect, as B3a |
 
 ### C1 LDV element 4 (cited (secondary), S-C)
 
