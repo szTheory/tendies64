@@ -83,6 +83,48 @@ static uint8_t *read_rom(const char *path, size_t *length_out) {
   return bytes;
 }
 
+/* Read and parse a bounded t64.input document into a heap script. A file over the parser's
+ * byte limit is refused before the read is parsed, and a refusal names only the parser rule:
+ * the caller's path never reaches the log. False, with one line on stderr, on any failure. */
+static bool shell_load_script(t64h_sdl_shell *shell, const char *path) {
+  FILE *file = fopen(path, "rb");
+  uint8_t bytes[T64H_SCRIPT_MAX_BYTES + 1u];
+  size_t length;
+  t64h_script_error error;
+
+  if (file == NULL) {
+    (void)fprintf(stderr, "t64h_sdl: cannot read the script file\n");
+    return false;
+  }
+  length = fread(bytes, 1u, sizeof bytes, file);
+  if (ferror(file) != 0) {
+    (void)fclose(file);
+    (void)fprintf(stderr, "t64h_sdl: cannot read the script file\n");
+    return false;
+  }
+  if (fclose(file) != 0) {
+    (void)fprintf(stderr, "t64h_sdl: cannot read the script file\n");
+    return false;
+  }
+  if (length > T64H_SCRIPT_MAX_BYTES) {
+    (void)fprintf(stderr, "t64h_sdl: the script is over the size limit\n");
+    return false;
+  }
+  shell->script = (t64h_script *)malloc(sizeof *shell->script);
+  if (shell->script == NULL) {
+    (void)fprintf(stderr, "t64h_sdl: cannot hold the script\n");
+    return false;
+  }
+  if (t64h_script_parse(bytes, length, NULL, shell->script, &error) != T64H_SCRIPT_OK) {
+    (void)fprintf(stderr, "t64h_sdl: the script was refused: %s\n",
+                  t64h_script_status_name(error.status));
+    free(shell->script);
+    shell->script = NULL;
+    return false;
+  }
+  return true;
+}
+
 /* ---- the sinks and the input hook of the pump -------------------------------------------- */
 
 /* A video packet: copied (stride and all) into the tight RGBA pixel buffer, wrapped as a surface
@@ -373,6 +415,12 @@ static int create_and_admit(t64h_sdl_shell *shell, const char *profile_id, size_
 
 int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
                   const t64h_sdl_pad_choice *choice) {
+  return t64h_sdl_open_options(shell, rom_path, scale, choice, NULL);
+}
+
+int t64h_sdl_open_options(t64h_sdl_shell *shell, const char *rom_path, int scale,
+                          const t64h_sdl_pad_choice *choice,
+                          const t64h_sdl_run_options *options) {
   const char *selected = PROFILE_ID;
   size_t rom_length = 0u;
   t64_status admit_status = T64_STATUS_OK;
@@ -380,6 +428,13 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
 
   (void)memset(shell, 0, sizeof *shell);
   copy_pad_choice(shell, choice);
+  if (options != NULL) {
+    shell->script_path = options->script_path;
+    shell->stop_tick = options->stop_tick;
+    shell->capture_tick = options->capture_tick;
+    shell->capture_path = options->capture_path;
+    shell->receipt_path = options->receipt_path;
+  }
   if (scale < 1 || scale > 8) {
     return open_fail(shell, "the scale must be 1 to 8");
   }
@@ -410,6 +465,9 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
     return open_fail(shell, "the machine refused the ROM");
   }
   (void)snprintf(shell->profile_id, sizeof shell->profile_id, "%s", selected);
+  if (shell->script_path != NULL && !shell_load_script(shell, shell->script_path)) {
+    return open_fail(shell, "the script was not accepted");
+  }
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS)) {
     return open_fail(shell, SDL_GetError());
   }
@@ -428,8 +486,14 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
   config.sinks.context = shell;
   config.sinks.video = shell_video;
   config.sinks.audio = shell_audio;
-  config.input = shell_input;
-  config.input_context = shell;
+  if (shell->script != NULL) {
+    t64h_script_source_init(&shell->script_source, shell->script, NULL, NULL);
+    config.input = t64h_script_feed;
+    config.input_context = &shell->script_source;
+  } else {
+    config.input = shell_input;
+    config.input_context = shell;
+  }
   config.video_buffer = shell->buffers;
   config.video_capacity = T64H_VIDEO_BUFFER_BYTES;
   config.audio_buffer = shell->buffers + T64H_VIDEO_BUFFER_BYTES;
@@ -500,12 +564,24 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
       shell->diag_ticks = shell->pump.tick;
     }
   }
+  if (shell->capture_path != NULL && !shell->capture_done && shell->frames > 0u &&
+      (shell->capture_tick == 0u || shell->pump.tick >= shell->capture_tick)) {
+    shell->capture_done = 1;
+    if (t64h_frame_write_ppm(shell->capture_path, t64h_sdl_frame_pixels(shell),
+                             shell->frame_width, shell->frame_height) != T64H_FRAME_OK) {
+      (void)fprintf(stderr, "t64h_sdl: the frame capture was not written\n");
+      return -1;
+    }
+  }
   if (shell->status == T64H_TERMINAL) {
     return 1;
   }
   if (shell->status != T64H_OK) {
     (void)fprintf(stderr, "t64h_sdl: the pump ended the run: %s\n", t64h_status_name(shell->status));
     return -1;
+  }
+  if (shell->stop_tick != 0u && shell->pump.tick >= shell->stop_tick) {
+    return 1;
   }
   if (result.tick - before < STEP_TICKS) {
     SDL_Delay(1);  /* caught up with the clock: do not spin */
@@ -514,6 +590,10 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
 }
 
 t64h_status t64h_sdl_write_receipt(const t64h_sdl_shell *shell) {
+  return t64h_sdl_write_receipt_to(shell, NULL);
+}
+
+t64h_status t64h_sdl_write_receipt_to(const t64h_sdl_shell *shell, const char *path) {
   t64h_receipt receipt;
 
   if (shell == NULL) {
@@ -528,7 +608,7 @@ t64h_status t64h_sdl_write_receipt(const t64h_sdl_shell *shell) {
   receipt.last_frame_sequence = shell->frame_sequence;
   receipt.input_events = shell->input_events;
   receipt.last_tick = shell->pump.tick;
-  return t64h_receipt_write(&receipt, NULL);
+  return t64h_receipt_write(&receipt, path);
 }
 
 void t64h_sdl_close(t64h_sdl_shell *shell) {
@@ -546,6 +626,7 @@ void t64h_sdl_close(t64h_sdl_shell *shell) {
   }
   free(shell->rom);
   free(shell->buffers);
+  free(shell->script);
   SDL_Quit();
   (void)memset(shell, 0, sizeof *shell);
 }

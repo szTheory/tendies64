@@ -24,6 +24,7 @@
 #include "t64h_frames.h"
 #include "t64h_input.h"
 #include "t64h_pump.h"
+#include "t64h_script.h"
 
 /* The only window title of the shell (decision D7: no product name, no branding). */
 #define T64H_SDL_TITLE "t64 minimal host (development)"
@@ -67,6 +68,14 @@ typedef struct {
   uint64_t pad_retry_ns;    /* the last retry to enumerate a gamepad */
   int pad_choice_index;     /* the selected gamepad index, or -1 for the first */
   char pad_choice_name[64]; /* the selected name substring, or empty for none */
+  const char *script_path;  /* the caller's t64.input document, or NULL for the live pad */
+  const char *capture_path; /* the caller's PPM path, or NULL for no capture */
+  const char *receipt_path; /* the caller's receipt path, or NULL for the default selection */
+  uint64_t stop_tick;       /* end the run when the guest reaches this tick; 0 is no bound */
+  uint64_t capture_tick;    /* capture at or after this tick; 0 is the first presented frame */
+  int capture_done;         /* the one capture of this run was attempted */
+  t64h_script *script;      /* the heap script of script_path, freed on close, or NULL */
+  t64h_script_source script_source; /* the pump input source over script, when set */
 } t64h_sdl_shell;
 
 /* How to choose the gamepad. index is the 0-based gamepad index, or -1; name is a
@@ -75,6 +84,19 @@ typedef struct {
   int index;
   const char *name;
 } t64h_sdl_pad_choice;
+
+/* The optional headless evidence options of one run. Every field is absent by default (NULL
+ * or 0): without them the shell is the interactive run of t64h_sdl_open. script_path names a
+ * bounded t64.input v1 document that replaces the live pad; stop_tick ends the turn loop
+ * cleanly once the guest reaches it; capture_tick delays the one capture; capture_path names
+ * a private PPM written once; receipt_path overrides the sanitized receipt destination. */
+typedef struct {
+  const char *script_path;
+  uint64_t stop_tick;
+  uint64_t capture_tick;
+  const char *capture_path;
+  const char *receipt_path;
+} t64h_sdl_run_options;
 
 /* Print the enumerated gamepads (index, name, vendor:product) to stdout and return the count,
  * or -1 on a gamepad-subsystem error. */
@@ -85,6 +107,13 @@ int t64h_sdl_list_pads(void);
  * on failure it prints one path-free line to stderr, releases what it made and returns nonzero. */
 int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
                   const t64h_sdl_pad_choice *choice);
+
+/* The same open with the optional headless evidence options; options may be NULL (the
+ * interactive default of t64h_sdl_open). A script that cannot be read or parsed fails the
+ * open before any advance, with one path-free line on stderr. */
+int t64h_sdl_open_options(t64h_sdl_shell *shell, const char *rom_path, int scale,
+                          const t64h_sdl_pad_choice *choice,
+                          const t64h_sdl_run_options *options);
 
 /* One loop turn: window events, the pad, one pump step of at most 65,536 ticks, the present of
  * the window surface and the audio poll. 0 continues; 1 ends normally (window closed or the
@@ -101,6 +130,10 @@ const uint8_t *t64h_sdl_frame_pixels(const t64h_sdl_shell *shell);
  * frame geometry, the input events and the last guest tick) to the default path. Call it only
  * on a clean end with at least one rendered frame; an error or frameless run writes nothing. */
 t64h_status t64h_sdl_write_receipt(const t64h_sdl_shell *shell);
+
+/* The same receipt to path; path NULL or empty keeps the T64H_RECEIPT_PATH / default
+ * selection of t64h_receipt_write. */
+t64h_status t64h_sdl_write_receipt_to(const t64h_sdl_shell *shell, const char *path);
 
 /* Release everything t64h_sdl_open made and quit SDL. */
 void t64h_sdl_close(t64h_sdl_shell *shell);

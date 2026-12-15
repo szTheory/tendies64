@@ -2232,6 +2232,97 @@ static int case_retail_retry(const args *a) {
 /* ---- receipt -------------------------------------------------------------------- */
 
 #define RECEIPT_LINE_MAX 1024u
+#define RECEIPT_OVERRIDE_PATH "build/t64h-receipt-override.json"
+#define OPTION_STOP_TICKS UINT64_C(2000000)
+
+/* The headless-evidence options at the library seam the SDL shell uses: a scripted event
+ * reaches the guest through t64h_script_feed, a bounded loop stops cleanly at or above the
+ * requested tick, and a receipt written to a caller-supplied path lands there (the path the
+ * shell's --receipt override names). The script's tick is inside the first steps, so whether
+ * the guest later completes is irrelevant: the source must have queued it. */
+static void receipt_options_run(const args *a, tally *t) {
+  static const char doc[] = "{\"events\":[{\"buttons\":0,\"port\":0,\"tick\":\"1000\","
+                            "\"x\":0,\"y\":0}],\"schema\":\"t64.input\",\"schema_version\":1}";
+  rig r;
+  fake_clock clock = {0u, 0u};
+  t64h_pump pump;
+  t64h_config config;
+  t64h_script_source source;
+  t64h_script script;
+  t64h_script_error error;
+  t64h_step_result result = {0u, 0u, T64_STATUS_OK, NULL};
+  t64h_receipt receipt;
+  struct stat info;
+  char line[RECEIPT_LINE_MAX];
+  uint64_t stop_tick = 0u;
+  unsigned steps = 0u;
+  bool stopped = false;
+  FILE *file;
+  size_t length;
+
+  CHECK(t, t64h_script_parse((const uint8_t *)doc, sizeof doc - 1u, NULL, &script, &error) ==
+               T64H_SCRIPT_OK);
+  CHECK_U64(t, script.count, 1u);
+  if (!rig_open(&r, a, false)) {
+    t->checks++;
+    t->failures++;
+    rig_close(&r, t);
+    return;
+  }
+  t64h_script_source_init(&source, &script, NULL, NULL);
+  (void)memset(&config, 0, sizeof config);
+  config.machine = r.machine;
+  config.clock = fake_clock_read;
+  config.clock_context = &clock;
+  config.input = t64h_script_feed;
+  config.input_context = &source;
+  config.video_buffer = video_buffer;
+  config.video_capacity = sizeof video_buffer;
+  config.audio_buffer = audio_buffer;
+  config.audio_capacity = sizeof audio_buffer;
+  config.text_buffer = text_buffer;
+  config.text_capacity = sizeof text_buffer;
+  CHECK(t, t64h_pump_init(&pump, &config) == T64H_OK);
+  while (!stopped && steps < MAX_STEPS * 8u) {
+    clock.now += UINT64_C(65536) * T64H_TICK_NS;
+    steps++;
+    if (t64h_pump_step(&pump, UINT64_C(65536), &result) != T64H_OK) {
+      break;
+    }
+    stopped = pump.tick >= OPTION_STOP_TICKS ||
+              result.stop_reason == T64_STOP_REASON_GUEST_COMPLETION;
+  }
+  stop_tick = pump.tick;
+  CHECK(t, stopped);
+  CHECK(t, stop_tick >= OPTION_STOP_TICKS || result.stop_reason == T64_STOP_REASON_GUEST_COMPLETION);
+  CHECK(t, source.queued >= 1u);  /* the scripted event reached the guest */
+  CHECK_U64(t, source.refusal, T64_STATUS_OK);
+
+  /* The caller-supplied receipt path: one sanitized line, mode 0600, no slash. */
+  (void)memset(&receipt, 0, sizeof receipt);
+  (void)snprintf(receipt.profile_id, sizeof receipt.profile_id, "%s", TITLE_PROFILE_ID);
+  receipt.frames = 0u;
+  receipt.last_tick = pump.tick;
+  (void)remove(RECEIPT_OVERRIDE_PATH);
+  CHECK(t, t64h_receipt_write(&receipt, RECEIPT_OVERRIDE_PATH) == T64H_OK);
+  CHECK(t, stat(RECEIPT_OVERRIDE_PATH, &info) == 0);
+  CHECK_U64(t, (unsigned)(info.st_mode & 0777u), 0600u);
+  file = fopen(RECEIPT_OVERRIDE_PATH, "rb");
+  CHECK(t, file != NULL);
+  if (file != NULL) {
+    length = fread(line, 1u, sizeof line - 1u, file);
+    (void)fclose(file);
+    line[length] = '\0';
+    CHECK(t, length > 0u && line[0] == '{' && line[length - 1u] == '\n');
+    CHECK(t, length == 0u || memchr(line, '\n', length - 1u) == NULL);
+    CHECK(t, strchr(line, '/') == NULL);
+  }
+  (void)remove(RECEIPT_OVERRIDE_PATH);
+  (void)printf("receipt: options: %llu scripted event(s) queued, stopped at tick %llu, "
+               "override path written\n",
+               (unsigned long long)source.queued, (unsigned long long)stop_tick);
+  rig_close(&r, t);
+}
 
 /* A bounded run of the authored demo fixture renders frames; the shared receipt writer then
  * writes one sanitized line. The case checks the fixed keys, the single line, the absence of
@@ -2302,6 +2393,7 @@ static int case_receipt(const args *a) {
     (void)printf("receipt: %s", line);
   }
   bench_close(&b, &t);
+  receipt_options_run(a, &t);
   return report("receipt", &t);
 }
 
