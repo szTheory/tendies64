@@ -133,7 +133,7 @@ static int check_rows(t64h_sdl_shell *shell, SDL_Joystick *joystick, int *rows_o
 static int check_title(t64h_sdl_shell *shell, SDL_Joystick *joystick) {
   int w = 0;
   int h = 0;
-  char profile_line[64];
+  char profile_line[96];
   const Uint64 deadline = SDL_GetTicksNS() + UINT64_C(10) * 1000000000u;
 
   if (strcmp(shell->profile_id, DEMO_PROFILE_ID) != 0) {
