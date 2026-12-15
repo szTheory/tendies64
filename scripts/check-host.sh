@@ -39,11 +39,14 @@
 #                empty or a CMake tree), builds the shell and its smoke, exports
 #                SDL_VIDEO_DRIVER=dummy and SDL_AUDIO_DRIVER=dummy, runs t64h_sdl_smoke (a virtual
 #                gamepad through the mapping table, the title through the pump into a window and an
-#                audio stream) and prints only its sanitized "[host-sdl] ..." lines, ending in
-#                "[host-sdl] PASS". The raw logs stay under build/host-sdl and are never committed
-#                (SDL can print local paths). A found SDL3 with a failing smoke is a failure
-#                (exit 1), never a skip. The pass is self-checking host glue only: no rendering,
-#                timing or audio claim. To play the title in a real window (a display is needed):
+#                audio stream), then one authored-fixture headless evidence pass (plan 23-15: a tiny
+#                scripted Start, a --ticks bound, a private --capture PPM at 128 x 96 and a private
+#                --receipt, plus a second run that writes no capture without the flag), and prints
+#                only its sanitized "[host-sdl] ..." lines, ending in "[host-sdl] PASS". The raw
+#                logs stay under build/host-sdl and are never committed (SDL can print local paths).
+#                A found SDL3 with a failing smoke is a failure (exit 1), never a skip. The pass is
+#                self-checking host glue only: no rendering, timing or audio claim. To play the
+#                title in a real window (a display is needed):
 #                build/host-sdl/t64h_sdl --rom build/fixtures/phase12-title-s32k.z64 [--scale N]
 #
 # --build DIR   the configured and built tree whose install-check prefix is used
@@ -338,6 +341,48 @@ cmd_sdl() {
     echo "[host-sdl] FAIL: the pad test printed no PASS line"
     return 1
   fi
+  # The authored-fixture headless evidence pass (plan 23-15): one Start press at a tick the
+  # authored title reaches, a bound just past it, a private capture and a private receipt under
+  # the ignored build tree. A second run without --capture proves the default writes no frame.
+  # No owner image, path, title or hash is named here and the temporary files are removed.
+  _pass=$_sdl_build/headless-pass
+  rm -rf "$_pass"
+  mkdir -p "$_pass/plain" || {
+    echo "[host-sdl] FAIL: cannot create the headless pass directory"
+    return 1
+  }
+  printf '%s' '{"events":[{"buttons":4096,"port":0,"tick":"3156771","x":0,"y":0}],' \
+    '"schema":"t64.input","schema_version":1}' > "$_pass/start.input.json"
+  _rc=0
+  SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$_sdl_build/t64h_sdl" --rom "$_rom" \
+    --script "$_pass/start.input.json" --ticks 3400000 \
+    --capture "$_pass/frame.ppm" --capture-tick 3200000 \
+    --receipt "$_pass/host.json" > "$_pass/pass.out" 2> "$_pass/pass.err" || _rc=$?
+  if [ "$_rc" -ne 0 ]; then
+    echo "[host-sdl] FAIL: the headless pass ended with exit $_rc (raw log: build/host-sdl/headless-pass/pass.err)"
+    return 1
+  fi
+  if [ ! -f "$_pass/host.json" ] || [ "$(wc -l < "$_pass/host.json")" -ne 1 ] ||
+    ! grep -Eq '^\{"profile":"[a-z0-9-]+","frames":[0-9]+,"last_frame_width":128,' \
+      "$_pass/host.json" || grep -q '/' "$_pass/host.json"; then
+    echo "[host-sdl] FAIL: the receipt is missing, unsanitized or not one fixed-key line"
+    return 1
+  fi
+  if [ ! -f "$_pass/frame.ppm" ] ||
+    [ "$(head -c 14 "$_pass/frame.ppm")" != "$(printf 'P6\n128 96\n255\n')" ]; then
+    echo "[host-sdl] FAIL: the capture is not a P6 128x96 PPM"
+    return 1
+  fi
+  _rc=0
+  SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$_sdl_build/t64h_sdl" --rom "$_rom" \
+    --script "$_pass/start.input.json" --ticks 3400000 --receipt "$_pass/plain/host.json" \
+    > "$_pass/plain/out" 2> "$_pass/plain/err" || _rc=$?
+  if [ "$_rc" -ne 0 ] || [ -n "$(find "$_pass/plain" -name '*.ppm' -print)" ]; then
+    echo "[host-sdl] FAIL: a run without --capture wrote a frame or did not end cleanly"
+    return 1
+  fi
+  echo "[host-sdl] headless pass ok"
+  rm -rf "$_pass"
   return 0
 }
 
