@@ -547,10 +547,13 @@ static void case_triangle_shade_overflow_preflight(void) {
   if (machine == NULL) return;
   T64_CHECK(run_commands(machine, commands,
                          sizeof commands / sizeof commands[0]));
-  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_RENDER_RANGE);
-  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + UINT32_C(24));
+  /* Plan 23-17 rebind (owner-approved identity-only change, 2026-12-15): the
+   * covered-reach product bound keeps an extreme 32-bit shade slope inside
+   * int64, so the command is accepted and draws instead of refusing. */
+  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_NONE);
+  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + UINT32_C(120));
   T64_CHECK(memcmp(machine->ram + framebuffer_pixel(1u, 2u), untouched,
-                   sizeof untouched) == 0);
+                   sizeof untouched) != 0);
   t64_machine_destroy(machine);
 }
 

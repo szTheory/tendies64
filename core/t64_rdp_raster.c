@@ -61,17 +61,19 @@ static bool shade_products_are_bounded(const uint64_t *words,
   return true;
 }
 
-static bool texture_products_are_bounded(const uint64_t *words,
-                                         uint32_t opcode, bool family_edges,
-                                         uint32_t x0, uint32_t x1,
-                                         uint32_t first_y,
-                                         uint32_t last_y,
-                                         int64_t yh16) {
-  const unsigned texture_offset =
-      (opcode == UINT32_C(0x0e) || opcode == UINT32_C(0x0f)) ? 12u : 4u;
-  const int64_t ym16 =
-      sign_extend_u14((uint32_t)((words[0] >> 16) & UINT64_C(0x3fff))) *
-      INT64_C(16384);
+/* The covered reach of a triangle: the farthest covered pixel centre from the
+ * major edge (distance_x), from the xh origin (distance_e) and from the yh
+ * origin (distance_y), over the rows first_y..last_y clipped to the scissor.
+ * The texture and shade product pre-checks bound their products with these
+ * distances, so a tall triangle that is mostly off-screen is not refused for a
+ * reach it never covers. */
+static void triangle_covered_reach(const uint64_t *words, bool family_edges,
+                                   uint32_t x0, uint32_t x1,
+                                   uint32_t first_y, uint32_t last_y,
+                                   int64_t yh16, int64_t ym16,
+                                   uint64_t *distance_x_out,
+                                   uint64_t *distance_e_out,
+                                   uint64_t *distance_y_out) {
   const int64_t xh16 = signed_u32((uint32_t)(words[2] >> 32));
   const int64_t dxh = signed_u32((uint32_t)words[2]);
   const int64_t xm16 = signed_u32((uint32_t)(words[3] >> 32));
@@ -87,21 +89,8 @@ static bool texture_products_are_bounded(const uint64_t *words,
   uint64_t distance_x = 0u;
   uint64_t distance_e = 0u;
   uint64_t distance_y = 0u;
-  uint64_t contribution[3] = {0u, 0u, 0u};
-  int64_t base[3];
   uint64_t row;
-  unsigned lane;
-  /* The per-pixel sampler (t64_rdp_tmem_triangle_pixel_rgba8) enforces the
-   * signed 32-bit texture-coordinate range, so the command pre-check must
-   * bound the coordinate over the pixels this command actually covers, not
-   * over the full extrapolated triangle. A legal steep, partially off-screen
-   * triangle can have an extrapolated S/T bound past INT32_MAX while every
-   * covered pixel stays in range. This loop walks the covered rows (first_y
-   * through last_y), takes each row's horizontal edge span across its sample
-   * positions, clips it to the scissor's pixel centres (with a one-pixel
-   * margin), and records how far those centres reach from the major edge.
-   * base + these contributions then bounds every covered coordinate: outside
-   * int32 the command is refused atomically, before any pixel is written. */
+
   for (row = first_y; row <= last_y; row++) {
     const int64_t row_y = (int64_t)row * INT64_C(65536);
     const int64_t ycenter = row_y + INT64_C(32768);
@@ -146,6 +135,24 @@ static bool texture_products_are_bounded(const uint64_t *words,
     if (reach > distance_y) distance_y = reach;
   }
 
+  *distance_x_out = distance_x;
+  *distance_e_out = distance_e;
+  *distance_y_out = distance_y;
+}
+
+/* The per-lane product guards of the texture coordinates over the covered
+ * reach. The sampler wraps the interpolated coordinate to 32 bits (reference
+ * behavior), so this check no longer refuses on the signed 32-bit range; it
+ * only keeps the products inside int64. */
+static bool texture_products_are_bounded(const uint64_t *words,
+                                         uint32_t opcode,
+                                         uint64_t distance_x,
+                                         uint64_t distance_e,
+                                         uint64_t distance_y) {
+  const unsigned texture_offset =
+      (opcode == UINT32_C(0x0e) || opcode == UINT32_C(0x0f)) ? 12u : 4u;
+  unsigned lane;
+
   for (lane = 0u; lane < 3u; lane++) {
     const unsigned shift = 48u - lane * 16u;
     const int64_t dx = pair_q16(words[texture_offset + 1u],
@@ -157,26 +164,13 @@ static bool texture_products_are_bounded(const uint64_t *words,
     const uint64_t abs_dx = magnitude_i64(dx);
     const uint64_t abs_de = magnitude_i64(de);
     const uint64_t abs_dy = magnitude_i64(dy);
-    uint64_t total;
 
     if ((distance_x != 0u &&
          abs_dx > (uint64_t)INT64_MAX / distance_x) ||
         (distance_e != 0u && abs_de > (uint64_t)INT64_MAX / distance_e) ||
         (distance_y != 0u && abs_dy > (uint64_t)INT64_MAX / distance_y))
       return false;
-    total = abs_dx * distance_x / UINT64_C(65536) +
-            abs_de * distance_e / UINT64_C(65536) +
-            abs_dy * distance_y / UINT64_C(65536) + UINT64_C(3);
-    base[lane] = pair_q16(words[texture_offset],
-                          words[texture_offset + 2u], shift);
-    /* The sampler wraps the interpolated coordinate to 32 bits (reference
-     * behavior), so the covered-region check no longer refuses on the signed
-     * 32-bit range; the product guards above stay. */
-    contribution[lane] = total;
   }
-
-  /* The reference divide handles a wrapped or zero W (angrylion's carry
-   * path); the conservative zero-crossing refusal is not part of that model. */
   return true;
 }
 
@@ -299,21 +293,29 @@ bool t64_rdp_triangle_extent(const t64_machine *machine, uint32_t opcode,
     *y_end_out = 0u;
     return true;
   }
-  if (shade_triangle) {
-    uint64_t y_delta_bound = (uint64_t)(yl16 - yh16) + UINT64_C(65536);
-    uint64_t maximum_slope = UINT64_C(0x80000000);
-    uint64_t x_delta_bound = UINT64_C(0x80000000) +
-        (maximum_slope * y_delta_bound) / UINT64_C(65536) +
-        UINT64_C(1024) * UINT64_C(65536);
-    if (!shade_products_are_bounded(words, 4u, x_delta_bound,
-                                    y_delta_bound))
+  {
+    uint64_t distance_x = 0u;
+    uint64_t distance_e = 0u;
+    uint64_t distance_y = 0u;
+
+    if (shade_triangle || texture_triangle) {
+      triangle_covered_reach(words, t64_has_rdp_triangle_edge_policy(machine),
+                             x0, x1, (uint32_t)first, (uint32_t)last, yh16,
+                             ym16, &distance_x, &distance_e, &distance_y);
+    }
+    if (shade_triangle) {
+      const uint64_t x_bound =
+          (distance_x > distance_e ? distance_x : distance_e) +
+          UINT64_C(65536);
+      if (!shade_products_are_bounded(words, 4u, x_bound,
+                                      distance_y + UINT64_C(65536)))
+        return false;
+    }
+    if (texture_triangle &&
+        !texture_products_are_bounded(words, opcode, distance_x, distance_e,
+                                      distance_y))
       return false;
   }
-  if (texture_triangle &&
-      !texture_products_are_bounded(words, opcode,
-                                   t64_has_rdp_triangle_edge_policy(machine),
-                                   x0, x1, (uint32_t)first, (uint32_t)last,
-                                   yh16)) return false;
   *y_begin_out = (uint32_t)first;
   *y_end_out = (uint32_t)last;
   return true;
