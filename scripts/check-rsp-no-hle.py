@@ -470,7 +470,7 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_vi.c :: vi_gamma_channel": "1093e82d6fa498335c5c42af84a46298b9b61ae6dd92ccc2e274edd7e7756384",
     "core/t64_vi.c :: vi_gamma_adjust": "64ab1921d07ef53a958e12989086d3a82b68412cc249ba49844d7586a4ea9702",
     "core/t64_vi.c :: render_filter_packet": "834971eb1821e5701dcb9c6e484213a7978f730ca61f0dd7dbc0947de63a1cab",
-    "core/t64_vi.c :: render_packet": "52d89b382b157313ec96bd6f13f6cf3d2d48b9eec59a5ea95b45366093adc89e",
+    "core/t64_vi.c :: render_packet": "6b1605956a3b5349796bee59409b6ed04ae0b6f956df7be17aa02b4933964619",
     "core/t64_vi.c :: t64_vi_event": "59c5f1a20b7669e6d064062c9bebff68f039679c2364e85344237f37608a805c",
     "core/t64_vi.c :: vi_v8_event": "77e4827b36622259fb0a0283e8f8f407c7e1425830cb156d02f3c10e110dfb25",
     "core/t64_vi.c :: t64_vi_read_register": "dec8d91eaf14db9cd26becbcd4b99ae30d7e872995386299ae594bf96626c2c9",
