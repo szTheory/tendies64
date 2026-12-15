@@ -2,6 +2,7 @@
  * The frame and audio helpers of the minimal host (Phase 12, plan 12-08, DR-14). See
  * t64h_frames.h for the contract.
  */
+#define _POSIX_C_SOURCE 200809L
 #include "t64h_frames.h"
 
 #include <stdio.h>
