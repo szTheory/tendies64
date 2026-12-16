@@ -120,6 +120,10 @@ typedef struct {
    * after every run. Freed only by core_unload. */
   t64l_save_state save_state;
 
+  /* The last save import result, for the one sanitized summary line at
+   * unload/deinit: 0 none, 1 imported, 2 refused. */
+  uint32_t save_import_state;
+
   /* A hidden, non-ABI observer of every drained raw packet, for the headless
    * determinism and SDL-capture comparison cases. */
   t64l_raw_video_fn raw_video_sink;

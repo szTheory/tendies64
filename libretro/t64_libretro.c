@@ -14,6 +14,7 @@
  */
 #include "t64_libretro.h"
 
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -197,6 +198,38 @@ static void t64l_log_message(enum retro_log_level level, const char *message) {
   }
 }
 
+/* The one sanitized summary line the lane parses from --log-file: fixed key
+ * order, integer counters and a fixed import word. Never a path, title or
+ * content byte, and the save generation is the core's own write counter. */
+static void t64l_log_summary(void) {
+  const char *import_state;
+  char line[192];
+  uint64_t generation = 0u;
+
+  switch (g_shell.save_import_state) {
+    case 1u:
+      import_state = "ok";
+      break;
+    case 2u:
+      import_state = "refused";
+      break;
+    default:
+      import_state = "none";
+      break;
+  }
+  if (g_shell.machine != NULL && g_shell.save_state.kind != T64_SAVE_NONE) {
+    generation = t64l_test_save_write_generation();
+  }
+  (void)snprintf(line, sizeof line,
+                 "summary runs=%" PRIu64 " audio_frames=%" PRIu64
+                 " input_events=%" PRIu64 " sram_bytes=%" PRIu32
+                 " save_import=%s save_generation=%" PRIu64 " terminal=%u",
+                 g_shell.run_index, g_shell.audio_state.emitted_frames,
+                 g_shell.input_events, g_shell.save_state.size, import_state,
+                 generation, g_shell.terminal ? 1u : 0u);
+  t64l_log_message(RETRO_LOG_INFO, line);
+}
+
 /* Query and cache the allow-listed capabilities once per retro_init. */
 static void t64l_refresh_environment(void) {
   bool can_dupe = false;
@@ -366,6 +399,7 @@ static void core_unload(void) {
   (void)memset(&g_shell.queued_input, 0, sizeof g_shell.queued_input);
   g_shell.input_events = 0u;
   g_shell.profile_id[0] = '\0';
+  g_shell.save_import_state = 0u;
   g_shell.clock.now_ns = 0u;
   /* The shadow is freed only here: the frontend writes the .srm at process
    * teardown before retro_unload_game, after the last retro_run export. */
@@ -479,6 +513,11 @@ RETRO_API void retro_init(void) {
 }
 
 RETRO_API void retro_deinit(void) {
+  if (g_shell.loaded) {
+    /* Exactly one summary at unload/deinit; a normal teardown emits it from
+     * retro_unload_game first, so this branch covers a deinit-only teardown. */
+    t64l_log_summary();
+  }
   core_deinit();
   t64l_log_message(RETRO_LOG_INFO, "retro_deinit");
 }
@@ -536,6 +575,7 @@ RETRO_API void retro_reset(void) {
   (void)memset(&g_shell.pending_input, 0, sizeof g_shell.pending_input);
   (void)memset(&g_shell.queued_input, 0, sizeof g_shell.queued_input);
   g_shell.input_events = 0u;
+  g_shell.save_import_state = 0u;
 }
 
 /* Sample the frontend's RetroPad state once per run: the 16 digital ids and the
@@ -665,10 +705,12 @@ RETRO_API void retro_run(void) {
   if (g_shell.run_index == 0u) {
     save_status = t64l_save_import(&g_shell.save_state, g_shell.machine);
     if (save_status != T64L_SAVE_OK && save_status != T64L_SAVE_NO_DEVICE) {
+      g_shell.save_import_state = 2u;
       t64l_log_message(RETRO_LOG_ERROR, "the save import was refused");
       g_shell.terminal = true;
       return;
     }
+    g_shell.save_import_state = save_status == T64L_SAVE_OK ? 1u : 0u;
   }
   t64l_retro_run_step();
   /* Export after every post-step exit path so the final guest write is not
@@ -778,6 +820,10 @@ RETRO_API bool retro_load_game_special(unsigned game_type,
 
 RETRO_API void retro_unload_game(void) {
   if (g_shell.loaded) {
+    /* The counters and the save generation are still live here; core_unload
+     * clears them. The frontend has already run SAVE_FILES at process
+     * teardown, so the .srm is written before this line. */
+    t64l_log_summary();
     core_unload();
     t64l_log_message(RETRO_LOG_INFO, "content unloaded");
   }

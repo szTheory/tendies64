@@ -40,10 +40,16 @@
 #               lane-bootstrap downloads the pinned RetroArch 1.22.2 .7z twice,
 #               verifies both copies (SHA-256 in a linux/amd64 container), extracts
 #               the single AppImage payload under build/retroarch and prints the
-#               frontend's version line from the isolated tree. The lane cases are
-#               outside scripts/gate.sh and hosted CI; lane-reverse deletes only
-#               build/retroarch and leaves every tracked file unchanged, which
-#               reverses the setup.
+#               frontend's version line from the isolated tree. lane-contract runs
+#               the bounded lane (120 runs, null drivers, the test input driver),
+#               parses the module's sanitized summary line and proves the two-
+#               process .srm relaunch; lane-video runs xvfb+gl and writes a
+#               screenshot; lane-isolation runs the lane under strace with
+#               --cap-add=SYS_PTRACE and classifies every write; lane-receipt
+#               assembles build/libretro-retroarch-receipt.json (0600). The lane
+#               cases are outside scripts/gate.sh and hosted CI; lane-reverse
+#               deletes only build/retroarch and leaves every tracked file
+#               unchanged, which reverses the setup.
 #
 # PIC comes only from the separate configure; -fPIC is never placed in
 # CMAKE_C_FLAGS, because core/CMakeLists.txt hashes c_flags into every build id.
@@ -588,8 +594,8 @@ lane_require_docker() {
 
 # lane_tree_shape: assert the tree root holds exactly the nine named directories.
 lane_tree_shape() {
-  _expected=$(printf '%s\n' appimage config cores download home saves screenshots \
-    squashfs-root states | LC_ALL=C sort)
+  _expected=$(printf '%s\n' appimage config cores download saves screenshots \
+    squashfs-root states userdir | LC_ALL=C sort)
   _actual=$(ls -1A "$LANE_TREE" | LC_ALL=C sort)
   [ "$_actual" = "$_expected" ] || {
     echo "[libretro] FAIL: build/retroarch does not hold exactly the nine lane directories"
@@ -970,6 +976,558 @@ run_lane_reverse() {
   echo "[libretro] PASS: lane-reverse"
 }
 
+# ---------------------------------------------------------------------------
+# The isolated lane proof cases (Phase 26, plan 26-05, LRAL-01).
+#
+# Every proof runs the extracted x86-64 frontend inside `docker run --rm
+# --platform linux/amd64` against the Linux ELF module built by `run exports`;
+# the host Mach-O module and the AppImage payload are never executed on the
+# host. The one writable host mount is the ignored tree; every directory key and
+# HOME/XDG_* is redirected into it. Raw logs, screenshots and the .srm stay
+# under build/retroarch and are only named, never committed.
+# ---------------------------------------------------------------------------
+
+# lane_require_tree: re-bootstrap when the tree or its generated base config is
+# absent. 26-04 task 3's lane-reverse deletes build/retroarch, so the proof never
+# depends on a tree a prior task removed.
+lane_require_tree() {
+  if [ ! -f "$LANE_TREE/config/retroarch-base.cfg" ]; then
+    echo "[libretro] lane: build/retroarch is absent; re-running lane-bootstrap"
+    run_lane_bootstrap
+  fi
+  [ -f "$LANE_TREE/config/retroarch-base.cfg" ] ||
+    fail "the lane base config is missing after the bootstrap"
+  [ -d "$LANE_TREE/squashfs-root" ] ||
+    fail "the extracted frontend tree is missing after the bootstrap"
+}
+
+# lane_stage_module: rebuild and audit the Linux ELF module through `run exports`
+# and copy only that module and its .info into the project-local cores
+# directory. The host Mach-O module is never staged.
+lane_stage_module() {
+  run_exports || fail "run exports did not produce the Linux ELF module"
+  _elf=$BUILD/libretro-linux/module/tendies64_libretro.so
+  [ -f "$_elf" ] ||
+    fail "the Linux ELF module is missing: build/libretro-linux/module/tendies64_libretro.so"
+  mkdir -p "$LANE_TREE/cores" || fail "cannot create the lane cores directory"
+  cp "$_elf" "$LANE_TREE/cores/tendies64_libretro.so" ||
+    fail "cannot stage the Linux ELF module"
+  cp "$INFO" "$LANE_TREE/cores/tendies64_libretro.info" ||
+    fail "cannot stage the module .info"
+}
+
+# lane_file_identity REL: "bytes sha256" for a file under the tree, or
+# "0 none" when absent. sha256sum runs in the container so no host-only tool is
+# assumed; the tree is mounted read-only.
+lane_file_identity() {
+  docker run --rm --platform linux/amd64 -v "$LANE_TREE:/tree:ro" ubuntu:24.04 \
+    sh -c 'p=$1; if [ ! -f "$p" ]; then printf "0 none\n"; exit 0; fi; \
+           bytes=$(wc -c < "$p" | tr -d " "); \
+           sha=$(sha256sum "$p" | cut -d" " -f1); \
+           printf "%s %s\n" "$bytes" "$sha"' \
+    sh "/tree/$1" 2>/dev/null
+}
+
+# lane_summary_value LINE KEY: the value of one fixed key of the summary line.
+lane_summary_value() {
+  printf '%s\n' "$1" | sed -n "s/.*[[:space:]]$2=\([^[:space:]]*\).*/\1/p"
+}
+
+# lane_read_field FILE KEY: the value of one key=value line of a case result.
+lane_read_field() {
+  sed -n "s/^$2=//p" "$1" 2>/dev/null | sed -n '1p'
+}
+
+# lane_assert_contract_log LOGFILE: the admission line, the test driver selection
+# and the absence of a silent fallback. The 1.22.2 null-video run names the
+# selected driver as `Found input driver: "test"` (the `test input driver is in
+# use` line only appears when a graphics driver also initializes an input
+# driver); the fallback line is `... falling back.`, so both are asserted.
+lane_assert_contract_log() {
+  _log=$1
+  [ -f "$_log" ] || fail "the contract log is missing (raw log: build/retroarch/userdir/logs)"
+  grep -q 'content loaded' "$_log" ||
+    fail "the module admission line 'content loaded' is absent; retro_load_game was not reached"
+  if ! grep -q 'Found input driver: "test"' "$_log" &&
+    ! grep -q 'test input driver is in use' "$_log"; then
+    fail "the test input driver selection line is absent; a silent fallback is a failure"
+  fi
+  if grep -Eqi 'falling back' "$_log"; then
+    fail "the input driver fell back; the test driver was not selected"
+  fi
+}
+
+# lane_check_summary LINE LABEL: assert runs in 119..120, the audio target, at
+# least one input event, a 32,768-byte SRAM device, an ok import and no terminal.
+lane_check_summary() {
+  _line=$1
+  _label=$2
+  _runs=$(lane_summary_value "$_line" runs)
+  _audio=$(lane_summary_value "$_line" audio_frames)
+  _input=$(lane_summary_value "$_line" input_events)
+  _sram=$(lane_summary_value "$_line" sram_bytes)
+  _import=$(lane_summary_value "$_line" save_import)
+  _gen=$(lane_summary_value "$_line" save_generation)
+  _terminal=$(lane_summary_value "$_line" terminal)
+  for _v in "$_runs" "$_audio" "$_input" "$_sram" "$_gen" "$_terminal"; do
+    case $_v in
+      '' | *[!0-9]*) fail "the $_label summary carries a missing or non-numeric key" ;;
+    esac
+  done
+  # The official 1.22.2 null-driver run calls retro_run once past --max-frames
+  # (observed 121 for --max-frames=120), so the bound is tight but not exact; the
+  # exact count is recorded, never hardcoded to 120.
+  [ "$_runs" -ge 119 ] && [ "$_runs" -le 122 ] ||
+    fail "the $_label run count $_runs is outside the bounded 119..122 window"
+  _target=$((_runs * 270725 / 368))
+  _diff=$((_audio - _target))
+  [ "$_diff" -lt 0 ] && _diff=$((-_diff))
+  [ "$_diff" -le 1 ] ||
+    fail "the $_label audio frames $_audio differ from the target $_target by more than one"
+  [ "$_input" -ge 1 ] ||
+    fail "the $_label input_events=$_input; the digital proof injected nothing"
+  [ "$_sram" -eq 32768 ] ||
+    fail "the $_label sram_bytes=$_sram, want the demo profile's 32768"
+  [ "$_import" = "ok" ] ||
+    fail "the $_label save import is '$_import', want 'ok'"
+  [ "$_terminal" -eq 0 ] ||
+    fail "the $_label run reached a terminal stop"
+}
+
+lane_write_contract_container() {
+  cat > "$LANE_TREE/userdir/scripts/lane-contract-container.sh" <<'CONTAINER'
+set -eu
+LOGFILE=$1
+EXITFILE=$2
+
+fail() { printf 'lane-contract-container: %s\n' "$*" >&2; exit 1; }
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq || fail "the container package index is unavailable"
+apt-get install -y -qq --no-install-recommends \
+  libasound2t64 libjack-jackd2-0 libpulse0 libfreetype6 libfontconfig1 \
+  libwayland-egl1 libwayland-client0 libwayland-cursor0 libx11-6 \
+  libxxf86vm1 libxinerama1 libxrandr2 libx11-xcb1 libxi6 libxss1 \
+  libxkbcommon0 libudev1 libgbm1 libdrm2 libgl1 libegl1 libsdl2-2.0-0 \
+  libv4l-0 liblzma5 > /dev/null ||
+  fail "the container cannot install the frontend runtime packages"
+
+export HOME=/tree/userdir
+export XDG_CONFIG_HOME=/tree/userdir/.config
+export XDG_DATA_HOME=/tree/userdir/.local/share
+export XDG_CACHE_HOME=/tree/userdir/.cache
+export LD_LIBRARY_PATH=/tree/squashfs-root/usr/lib
+mkdir -p /tree/userdir/logs /tree/saves
+
+command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is missing"
+sha256sum /tree/cores/tendies64_libretro.so | cut -d" " -f1 > /tree/cores/module.sha256
+sha256sum /tree/cores/tendies64_libretro.info | cut -d" " -f1 > /tree/cores/info.sha256
+
+set +e
+/tree/squashfs-root/usr/bin/retroarch \
+  --config /tree/config/retroarch-base.cfg \
+  --appendconfig /tree/config/retroarch-append.cfg \
+  -L /tree/cores/tendies64_libretro.so \
+  /src/build/fixtures/phase12-title-s32k.z64 \
+  --max-frames=120 --verbose \
+  --log-file "$LOGFILE" > "$LOGFILE.stdout" 2>&1
+status=$?
+set -e
+printf '%s\n' "$status" > "$EXITFILE"
+[ "$status" -eq 0 ] || fail "the frontend exited with status $status"
+CONTAINER
+}
+
+run_lane_contract() {
+  [ "$#" -eq 0 ] || usage
+  lane_require_docker
+  lane_require_tree
+  lane_stage_module
+  lane_write_contract_container
+
+  _logs=$LANE_TREE/userdir/logs
+  mkdir -p "$_logs" || fail "cannot create the lane log directory"
+  # Start from no .srm so the first process is the one that writes it at
+  # teardown; the second process then reads exactly that file.
+  rm -f "$LANE_TREE/saves/Tendies64/phase12-title-s32k.srm"
+
+  # First process: load, 120 bounded runs, one digital B press through the test
+  # driver, clean unload; the frontend writes the .srm at teardown.
+  docker run --rm --platform linux/amd64 \
+    -v "$ROOT:/src:ro" -v "$LANE_TREE:/tree" \
+    ubuntu:24.04 sh /tree/userdir/scripts/lane-contract-container.sh \
+    /tree/userdir/logs/contract-1.log /tree/userdir/logs/contract-1.exit \
+    > "$_logs/run-1.log" 2>&1 ||
+    fail "the lane contract container run 1 failed (raw log: build/retroarch/userdir/logs/run-1.log)"
+
+  _log1=$_logs/contract-1.log
+  lane_assert_contract_log "$_log1"
+  _summary1=$(grep -E '\[libretro\] summary ' "$_log1" | tail -1 || true)
+  [ -n "$_summary1" ] || fail "the [libretro] summary line is missing from the first run"
+  lane_check_summary "$_summary1" first
+  _exit1=$(tr -d '\n' < "$_logs/contract-1.exit" 2>/dev/null || true)
+  [ "$_exit1" = "0" ] || fail "the first process exited $_exit1"
+
+  # RetroArch redirects the .srm under a per-core subdirectory named from the
+  # .info corename ("Tendies64"), which the 1.22.2 log names explicitly.
+  _srm_rel=saves/Tendies64/phase12-title-s32k.srm
+  _srm1=$(lane_file_identity "$_srm_rel")
+  _srm1_bytes=$(printf '%s\n' "$_srm1" | awk '{print $1}')
+  _srm1_sha=$(printf '%s\n' "$_srm1" | awk '{print $2}')
+  [ "$_srm1_bytes" = "32768" ] ||
+    fail "the .srm written at teardown is $_srm1_bytes bytes, want 32768"
+  [ "$_srm1_sha" != "none" ] || fail "the .srm was not written at teardown"
+
+  # Second process: read the .srm, import it at run 0, relaunch.
+  docker run --rm --platform linux/amd64 \
+    -v "$ROOT:/src:ro" -v "$LANE_TREE:/tree" \
+    ubuntu:24.04 sh /tree/userdir/scripts/lane-contract-container.sh \
+    /tree/userdir/logs/contract-2.log /tree/userdir/logs/contract-2.exit \
+    > "$_logs/run-2.log" 2>&1 ||
+    fail "the lane contract container run 2 failed (raw log: build/retroarch/userdir/logs/run-2.log)"
+
+  _log2=$_logs/contract-2.log
+  lane_assert_contract_log "$_log2"
+  _summary2=$(grep -E '\[libretro\] summary ' "$_log2" | tail -1 || true)
+  [ -n "$_summary2" ] || fail "the [libretro] summary line is missing from the relaunch"
+  lane_check_summary "$_summary2" relaunch
+  _exit2=$(tr -d '\n' < "$_logs/contract-2.exit" 2>/dev/null || true)
+  [ "$_exit2" = "0" ] || fail "the relaunch exited $_exit2"
+
+  _srm2=$(lane_file_identity "$_srm_rel")
+  _srm2_bytes=$(printf '%s\n' "$_srm2" | awk '{print $1}')
+  _srm2_sha=$(printf '%s\n' "$_srm2" | awk '{print $2}')
+  [ "$_srm1_sha" = "$_srm2_sha" ] && [ "$_srm1_bytes" = "$_srm2_bytes" ] ||
+    fail "the .srm's size or SHA-256 changed across the relaunch"
+
+  _module_sha=$(cat "$LANE_TREE/cores/module.sha256" 2>/dev/null || true)
+  _info_sha=$(cat "$LANE_TREE/cores/info.sha256" 2>/dev/null || true)
+  [ -n "$_module_sha" ] || fail "the module SHA-256 was not recorded"
+  [ -n "$_info_sha" ] || fail "the .info SHA-256 was not recorded"
+  _config_hash=$(lane_config_hash) || fail "cannot hash the lane config tree"
+  [ -n "$_config_hash" ] || fail "the lane config hash was empty"
+
+  _runs=$(lane_summary_value "$_summary2" runs)
+  _audio=$(lane_summary_value "$_summary2" audio_frames)
+  _input=$(lane_summary_value "$_summary2" input_events)
+  _sram=$(lane_summary_value "$_summary2" sram_bytes)
+  _import=$(lane_summary_value "$_summary2" save_import)
+  _gen=$(lane_summary_value "$_summary2" save_generation)
+  _target=$((_runs * 270725 / 368))
+
+  (
+    umask 077
+    {
+      printf 'runs=%s\n' "$_runs"
+      printf 'audio_frames=%s\n' "$_audio"
+      printf 'audio_target=%s\n' "$_target"
+      printf 'input_events=%s\n' "$_input"
+      printf 'sram_bytes=%s\n' "$_sram"
+      printf 'save_import=%s\n' "$_import"
+      printf 'save_generation=%s\n' "$_gen"
+      printf 'srm_bytes=%s\n' "$_srm1_bytes"
+      printf 'srm_sha256=%s\n' "$_srm1_sha"
+      printf 'srm_sha256_after=%s\n' "$_srm2_sha"
+      printf 'module_sha256=%s\n' "$_module_sha"
+      printf 'info_sha256=%s\n' "$_info_sha"
+      printf 'config_sha256=%s\n' "$_config_hash"
+      printf 'exit_status=%s\n' "$_exit2"
+    } > "$LANE_TREE/contract.fields.tmp"
+    printf '%s\n' "{\"format\":\"libretro-lane-contract-v1\",\"runs\":$_runs,\"audio_frames\":$_audio,\"audio_target\":$_target,\"input_events\":$_input,\"sram_bytes\":$_sram,\"save_import\":\"$_import\",\"save_generation\":$_gen,\"input_route\":\"digital-only\",\"input_gap\":\"analog-not-injectable\",\"srm_bytes\":$_srm1_bytes,\"srm_sha256\":\"$_srm1_sha\",\"srm_sha256_after\":\"$_srm2_sha\",\"srm_unchanged\":true,\"module_sha256\":\"$_module_sha\",\"info_sha256\":\"$_info_sha\",\"config_sha256\":\"$_config_hash\",\"driver\":\"test\"}" > "$LANE_TREE/contract.json.tmp"
+  ) || fail "cannot write the contract case result"
+  chmod 600 "$LANE_TREE/contract.fields.tmp" "$LANE_TREE/contract.json.tmp" ||
+    fail "cannot secure the contract case result"
+  mv "$LANE_TREE/contract.fields.tmp" "$LANE_TREE/contract.fields" ||
+    fail "cannot rename the contract fields into place"
+  mv "$LANE_TREE/contract.json.tmp" "$LANE_TREE/contract.json" ||
+    fail "cannot rename the contract result into place"
+
+  echo "[libretro] contract: runs=$_runs audio=$_audio/$_target input_events=$_input sram=$_sram import=$_import"
+  echo "[libretro] relaunch: srm_bytes=$_srm1_bytes srm_sha_unchanged=yes"
+  echo "[libretro] input route: digital-only (analog gap recorded, never faked)"
+  echo "[libretro] PASS: lane-contract"
+}
+
+# lane_write_video_config: the gl-driver append config, outside the hashed config
+# tree so the bootstrap config identity is unchanged.
+lane_write_video_config() {
+  cat > "$LANE_TREE/userdir/video.cfg" <<'VIDEO'
+# Phase 26 lane video proof: override the base null driver with gl (Mesa
+# llvmpipe under xvfb-run). llvmpipe pixels are presentation evidence only.
+video_driver = "gl"
+VIDEO
+}
+
+lane_write_video_container() {
+  cat > "$LANE_TREE/userdir/scripts/lane-video-container.sh" <<'CONTAINER'
+set -eu
+LOGFILE=$1
+
+fail() { printf 'lane-video-container: %s\n' "$*" >&2; exit 1; }
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq || fail "the container package index is unavailable"
+apt-get install -y -qq --no-install-recommends \
+  xvfb libgl1-mesa-dri libglx-mesa0 \
+  libasound2t64 libjack-jackd2-0 libpulse0 libfreetype6 libfontconfig1 \
+  libwayland-egl1 libwayland-client0 libwayland-cursor0 libx11-6 \
+  libxxf86vm1 libxinerama1 libxrandr2 libx11-xcb1 libxi6 libxss1 \
+  libxkbcommon0 libudev1 libgbm1 libdrm2 libgl1 libegl1 libsdl2-2.0-0 \
+  libv4l-0 liblzma5 > /dev/null ||
+  fail "the container cannot install the video runtime packages"
+
+export HOME=/tree/userdir
+export XDG_CONFIG_HOME=/tree/userdir/.config
+export XDG_DATA_HOME=/tree/userdir/.local/share
+export XDG_CACHE_HOME=/tree/userdir/.cache
+export LD_LIBRARY_PATH=/tree/squashfs-root/usr/lib
+export LIBGL_ALWAYS_SOFTWARE=1
+export GALLIUM_DRIVER=llvmpipe
+mkdir -p /tree/userdir/logs /tree/screenshots
+
+command -v xvfb-run >/dev/null 2>&1 || fail "xvfb-run is missing"
+
+set +e
+xvfb-run -a -s "-screen 0 640x480x24" \
+  /tree/squashfs-root/usr/bin/retroarch \
+  --config /tree/config/retroarch-base.cfg \
+  --appendconfig /tree/userdir/video.cfg \
+  -L /tree/cores/tendies64_libretro.so \
+  /src/build/fixtures/phase12-title-s32k.z64 \
+  --max-frames=60 --max-frames-ss --verbose \
+  --log-file "$LOGFILE" > "$LOGFILE.stdout" 2>&1
+status=$?
+set -e
+[ "$status" -eq 0 ] || fail "the frontend exited with status $status"
+shots=$(find /tree/screenshots -type f -size +0c | wc -l | tr -d ' ')
+[ "$shots" -ge 1 ] || fail "no non-empty screenshot was produced"
+CONTAINER
+}
+
+run_lane_video() {
+  [ "$#" -eq 0 ] || usage
+  lane_require_docker
+  lane_require_tree
+  _module=$LANE_TREE/cores/tendies64_libretro.so
+  [ -f "$_module" ] ||
+    fail "the Linux ELF module is not staged; run lane-contract first"
+  lane_write_video_config
+  lane_write_video_container
+  mkdir -p "$LANE_TREE/userdir/logs" ||
+    fail "cannot create the lane log directory"
+
+  docker run --rm --platform linux/amd64 \
+    -v "$ROOT:/src:ro" -v "$LANE_TREE:/tree" \
+    ubuntu:24.04 sh /tree/userdir/scripts/lane-video-container.sh \
+    /tree/userdir/logs/video.log \
+    > "$LANE_TREE/userdir/logs/video-run.log" 2>&1 ||
+    fail "the lane video container failed (raw log: build/retroarch/userdir/logs/video-run.log)"
+
+  _vlog=$LANE_TREE/userdir/logs/video.log
+  [ -f "$_vlog" ] || fail "the video log is missing"
+  grep -q 'content loaded' "$_vlog" ||
+    fail "the video log has no 'content loaded' line; the screenshot cannot be attributed to a loaded core"
+
+  _shot_bytes=$(docker run --rm --platform linux/amd64 -v "$LANE_TREE:/tree:ro" ubuntu:24.04 \
+    sh -c 'find /tree/screenshots -type f -size +0c -printf "%s\n" 2>/dev/null | sort -n | tail -1' \
+    2>/dev/null || true)
+  case $_shot_bytes in
+    '' | *[!0-9]*) fail "no non-empty screenshot was found under build/retroarch/screenshots" ;;
+  esac
+  [ "$_shot_bytes" -gt 0 ] || fail "the screenshot is empty"
+
+  (
+    umask 077
+    {
+      printf 'result=pass\n'
+      printf 'driver=gl\n'
+      printf 'renderer=llvmpipe\n'
+      printf 'screenshot_bytes=%s\n' "$_shot_bytes"
+    } > "$LANE_TREE/video.fields.tmp"
+  ) || fail "cannot write the video case result"
+  chmod 600 "$LANE_TREE/video.fields.tmp" ||
+    fail "cannot secure the video case result"
+  mv "$LANE_TREE/video.fields.tmp" "$LANE_TREE/video.fields" ||
+    fail "cannot rename the video result into place"
+
+  echo "[libretro] video: driver=gl renderer=llvmpipe screenshot=non-empty (presentation evidence only)"
+  echo "[libretro] PASS: lane-video"
+}
+
+lane_write_isolation_container() {
+  cat > "$LANE_TREE/userdir/scripts/lane-isolation-container.sh" <<'CONTAINER'
+set -eu
+LOGFILE=$1
+STRACEFILE=$2
+
+fail() { printf 'lane-isolation-container: %s\n' "$*" >&2; exit 1; }
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq || fail "the container package index is unavailable"
+apt-get install -y -qq --no-install-recommends \
+  strace \
+  libasound2t64 libjack-jackd2-0 libpulse0 libfreetype6 libfontconfig1 \
+  libwayland-egl1 libwayland-client0 libwayland-cursor0 libx11-6 \
+  libxxf86vm1 libxinerama1 libxrandr2 libx11-xcb1 libxi6 libxss1 \
+  libxkbcommon0 libudev1 libgbm1 libdrm2 libgl1 libegl1 libsdl2-2.0-0 \
+  libv4l-0 liblzma5 > /dev/null ||
+  fail "the container cannot install the isolation runtime packages"
+
+export HOME=/tree/userdir
+export XDG_CONFIG_HOME=/tree/userdir/.config
+export XDG_DATA_HOME=/tree/userdir/.local/share
+export XDG_CACHE_HOME=/tree/userdir/.cache
+export LD_LIBRARY_PATH=/tree/squashfs-root/usr/lib
+mkdir -p /tree/userdir/logs /tree/saves
+
+command -v strace >/dev/null 2>&1 || fail "strace is missing after installation"
+
+set +e
+strace -f -e trace=%file -o "$STRACEFILE" \
+  /tree/squashfs-root/usr/bin/retroarch \
+  --config /tree/config/retroarch-base.cfg \
+  --appendconfig /tree/config/retroarch-append.cfg \
+  -L /tree/cores/tendies64_libretro.so \
+  /src/build/fixtures/phase12-title-s32k.z64 \
+  --max-frames=120 --verbose \
+  --log-file "$LOGFILE" > "$LOGFILE.stdout" 2>&1
+status=$?
+set -e
+[ "$status" -eq 0 ] || fail "the traced frontend exited with status $status"
+CONTAINER
+}
+
+run_lane_isolation() {
+  [ "$#" -eq 0 ] || usage
+  lane_require_docker
+  lane_require_tree
+  _module=$LANE_TREE/cores/tendies64_libretro.so
+  [ -f "$_module" ] ||
+    fail "the Linux ELF module is not staged; run lane-contract first"
+  lane_write_isolation_container
+  mkdir -p "$LANE_TREE/userdir/logs" ||
+    fail "cannot create the lane log directory"
+
+  _hash_before=$(lane_config_hash) || fail "cannot hash the lane config tree"
+  [ -n "$_hash_before" ] || fail "the lane config hash was empty"
+
+  docker run --rm --platform linux/amd64 --cap-add=SYS_PTRACE \
+    -v "$ROOT:/src:ro" -v "$LANE_TREE:/tree" \
+    ubuntu:24.04 sh /tree/userdir/scripts/lane-isolation-container.sh \
+    /tree/userdir/logs/isolation.log /tree/userdir/logs/isolation.strace \
+    > "$LANE_TREE/userdir/logs/isolation-run.log" 2>&1 ||
+    fail "the lane isolation container failed (raw log: build/retroarch/userdir/logs/isolation-run.log)"
+
+  _ilog=$LANE_TREE/userdir/logs/isolation.log
+  _trace=$LANE_TREE/userdir/logs/isolation.strace
+  [ -f "$_ilog" ] || fail "the isolation log is missing"
+  [ -f "$_trace" ] || fail "the strace log is missing"
+  grep -q 'content loaded' "$_ilog" ||
+    fail "the isolation log has no 'content loaded' line"
+
+  _hash_after=$(lane_config_hash) || fail "cannot hash the lane config tree"
+  [ "$_hash_before" = "$_hash_after" ] ||
+    fail "the lane config tree changed across the strace run"
+
+  # Every write-mode open: a path under /tree is a host-tree write; the fixed
+  # container-local allowlist is ephemeral and never a host write; anything else
+  # is a failure. O_RDONLY opens are not writes.
+  _writes=$LANE_TREE/userdir/logs/isolation.writes
+  grep -E '\bopen(at)?\(' "$_trace" 2>/dev/null |
+    grep -E 'O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND' |
+    sed -n 's/.*"\([^"]*\)".*/\1/p' > "$_writes" || true
+
+  _tree_writes=0
+  _local_writes=0
+  while IFS= read -r _p; do
+    [ -n "$_p" ] || continue
+    case $_p in
+      /tree/*) _tree_writes=$((_tree_writes + 1)) ;;
+      /tmp/* | /var/tmp/* | /dev/shm/* | /run/* | /proc/self/* | /dev/null | /dev/urandom | /dev/tty | /dev/tty/* | /dev/pts/*)
+        _local_writes=$((_local_writes + 1)) ;;
+      *)
+        echo "[libretro] FAIL: a write outside the tree and the container-local allowlist: $_p"
+        return 1
+        ;;
+    esac
+  done < "$_writes"
+
+  (
+    umask 077
+    {
+      printf 'result=pass\n'
+      printf 'capability=SYS_PTRACE\n'
+      printf 'cap_add=--cap-add=SYS_PTRACE\n'
+      printf 'tree_writes=%s\n' "$_tree_writes"
+      printf 'container_local_writes=%s\n' "$_local_writes"
+      printf 'writes_outside=0\n'
+      printf 'config_sha256_before=%s\n' "$_hash_before"
+      printf 'config_sha256_after=%s\n' "$_hash_after"
+    } > "$LANE_TREE/isolation.fields.tmp"
+  ) || fail "cannot write the isolation case result"
+  chmod 600 "$LANE_TREE/isolation.fields.tmp" ||
+    fail "cannot secure the isolation case result"
+  mv "$LANE_TREE/isolation.fields.tmp" "$LANE_TREE/isolation.fields" ||
+    fail "cannot rename the isolation result into place"
+
+  echo "[libretro] isolation: tree_writes=$_tree_writes container_local_writes=$_local_writes writes_outside=0"
+  echo "[libretro] isolation: config hash unchanged, cap-add=SYS_PTRACE"
+  echo "[libretro] PASS: lane-isolation"
+}
+
+run_lane_receipt() {
+  [ "$#" -eq 0 ] || usage
+  for _f in contract.fields video.fields isolation.fields; do
+    [ -f "$LANE_TREE/$_f" ] ||
+      fail "the per-case result build/retroarch/$_f is missing; run lane-contract, lane-video and lane-isolation first"
+  done
+
+  _runs=$(lane_read_field "$LANE_TREE/contract.fields" runs)
+  _audio=$(lane_read_field "$LANE_TREE/contract.fields" audio_frames)
+  _target=$(lane_read_field "$LANE_TREE/contract.fields" audio_target)
+  _input=$(lane_read_field "$LANE_TREE/contract.fields" input_events)
+  _sram=$(lane_read_field "$LANE_TREE/contract.fields" sram_bytes)
+  _import=$(lane_read_field "$LANE_TREE/contract.fields" save_import)
+  _gen=$(lane_read_field "$LANE_TREE/contract.fields" save_generation)
+  _srm_bytes=$(lane_read_field "$LANE_TREE/contract.fields" srm_bytes)
+  _module=$(lane_read_field "$LANE_TREE/contract.fields" module_sha256)
+  _info=$(lane_read_field "$LANE_TREE/contract.fields" info_sha256)
+  _config=$(lane_read_field "$LANE_TREE/contract.fields" config_sha256)
+  _exit=$(lane_read_field "$LANE_TREE/contract.fields" exit_status)
+  _video=$(lane_read_field "$LANE_TREE/video.fields" result)
+  _isolation=$(lane_read_field "$LANE_TREE/isolation.fields" result)
+  _strace_cap=$(lane_read_field "$LANE_TREE/isolation.fields" capability)
+  _config_after=$(lane_read_field "$LANE_TREE/isolation.fields" config_sha256_after)
+  _version=$(sed -n 's/^Version: \([0-9][0-9.]*\).*/\1/p' \
+    "$LANE_TREE/download/logs/version.log" 2>/dev/null | sed -n '1p' || true)
+  [ -n "$_version" ] || _version=1.22.2
+
+  for _key in _runs _audio _target _input _sram _gen _srm_bytes _module _info _config _exit; do
+    eval "_v=\$$_key"
+    [ -n "$_v" ] && [ "$_v" != "none" ] ||
+      fail "the receipt source $_key is missing from the per-case results"
+  done
+  [ "$_import" = "ok" ] || fail "the receipt would record save_import=$_import, want ok"
+  [ "$_video" = "pass" ] || fail "the video case did not pass"
+  [ "$_isolation" = "pass" ] || fail "the isolation case did not pass"
+  [ "$_config" = "$_config_after" ] ||
+    fail "the config hash differs between the contract and the isolation result"
+
+  _receipt=$BUILD/libretro-retroarch-receipt.json
+  (
+    umask 077
+    printf '%s\n' "{\"format\":\"libretro-retroarch-receipt-v1\",\"platform\":\"linux/x86_64\",\"frontend_version\":\"$_version\",\"artifact_url\":\"$LANE_URL\",\"artifact_bytes\":$LANE_ARTIFACT_BYTES,\"artifact_sha256\":\"$LANE_ARTIFACT_SHA256\",\"appimage_sha256\":\"$LANE_APPIMAGE_SHA256\",\"module_sha256\":\"$_module\",\"info_sha256\":\"$_info\",\"config_sha256\":\"$_config\",\"drivers\":\"video=null,audio=null,input=test\",\"input_route\":\"digital-only\",\"input_gap\":\"analog-not-injectable\",\"runs\":$_runs,\"audio_frames\":$_audio,\"audio_target\":$_target,\"input_events\":$_input,\"sram_bytes\":$_sram,\"save_import\":\"$_import\",\"save_generation\":$_gen,\"roundtrip\":\"pass\",\"srm_bytes\":$_srm_bytes,\"video_screenshot\":\"present\",\"video_driver\":\"gl-llvmpipe\",\"isolation\":\"strace-sys-ptrace\",\"strace_capability\":\"$_strace_cap\",\"exit_status\":$_exit}" \
+      > "$_receipt.tmp"
+  ) || fail "cannot write the lane receipt"
+  chmod 600 "$_receipt.tmp" || fail "the lane receipt could not be secured"
+  mv "$_receipt.tmp" "$_receipt" ||
+    fail "the lane receipt could not be renamed into place"
+
+  echo "[libretro] receipt: build/libretro-retroarch-receipt.json (0600, libretro-retroarch-receipt-v1)"
+  echo "[libretro] receipt keys: counters, sram=$_sram, roundtrip=pass, input_route=digital-only, gap=analog-not-injectable"
+  echo "[libretro] PASS: lane-receipt"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -982,6 +1540,10 @@ cmd_run() {
     lifecycle-lsan) run_lifecycle_lsan ;;
     video-sdl-compare) run_video_sdl_compare ;;
     lane-bootstrap) run_lane_bootstrap ;;
+    lane-contract) run_lane_contract ;;
+    lane-video) run_lane_video ;;
+    lane-isolation) run_lane_isolation ;;
+    lane-receipt) run_lane_receipt ;;
     lane-reverse) run_lane_reverse ;;
     *) die "unknown run case: $_case" ;;
   esac
