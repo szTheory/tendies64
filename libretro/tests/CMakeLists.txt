@@ -263,6 +263,17 @@ set_tests_properties(libretro.compare.identity PROPERTIES
   TIMEOUT 2400
   COST 700.0)
 
+# The controlled-divergence proof: the same two paths with one hidden test
+# perturbation (terminal after run 10) must be named, never passed, and the
+# unperturbed comparison must still agree.
+add_test(NAME libretro.compare.divergence
+  COMMAND t64_libretro_tests --case compare.divergence)
+set_tests_properties(libretro.compare.divergence PROPERTIES
+  LABELS "libretro;phase27"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 2400
+  COST 700.0)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)

@@ -3386,12 +3386,13 @@ static bool run_libretro_compare(const uint8_t *bytes, size_t length,
 
   for (n = 1u; n <= T64L_COMPARE_RUNS; n++) {
     out->sink.current_run = n;
-    retro_run();
-    if (perturb && n == 10u) {
-      /* One controlled mismatch: the libretro path stops after run 10, so the
-       * run-11 terminal surface differs from the pump path's. */
+    if (perturb && n == 11u) {
+      /* One controlled mismatch: after run 10 the libretro path is put into the
+       * terminal state, so run 11 does not advance and its terminal surface
+       * differs from the pump path's. The guest input schedule is untouched. */
       t64l_test_set_terminal(true);
     }
+    retro_run();
     out->runs[n - 1u].terminal = t64l_test_terminal() ? 1u : 0u;
     out->runs[n - 1u].stop_reason = t64l_test_last_stop_reason();
     out->runs[n - 1u].tick = t64l_test_tick();
@@ -3703,6 +3704,8 @@ static int case_compare_divergence(void) {
   CHECK(&t, run_pump_compare(bytes, length, &g_compare_pump));
   CHECK(&t, run_libretro_compare(bytes, length, &g_compare_lib, true));
   injected = compare_paths(&g_compare_pump, &g_compare_lib);
+  (void)printf("compare.divergence: injected surface=%s run=%llu\n",
+               injected.surface, (unsigned long long)injected.run);
 
   /* The controlled perturbation is named, never passed. */
   CHECK(&t, !injected.match);
@@ -3729,6 +3732,8 @@ static int case_compare_divergence(void) {
   CHECK(&t, run_libretro_compare(bytes, length, &g_compare_lib, false));
   clean = compare_paths(&g_compare_pump, &g_compare_lib);
   CHECK(&t, clean.match);
+  (void)printf("compare.divergence: unperturbed %s\n",
+               clean.match ? "PASS" : "FALLBACK");
 
   free(bytes);
   return report("compare.divergence", &t);
