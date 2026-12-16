@@ -46,8 +46,7 @@ set_tests_properties(libretro.header.provenance PROPERTIES
   TIMEOUT 60
   COST 0.10)
 
-add_test(NAME libretro.info.fields
-  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run info-fields)
+add_test(NAME libretro.info.fields COMMAND t64_libretro_tests --case info.fields)
 set_tests_properties(libretro.info.fields PROPERTIES
   LABELS "libretro;phase25"
   WORKING_DIRECTORY "${T64L_REPO_ROOT}"

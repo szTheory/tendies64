@@ -165,6 +165,7 @@ static bool fake_environment(unsigned cmd, void *data) {
 }
 
 #define T64L_FIXTURE_PATH "build/fixtures/phase12-title-s32k.z64"
+#define T64L_INFO_PATH "libretro/tendies64_libretro.info"
 
 static uint8_t *read_fixture(size_t *length_out) {
   FILE *file = fopen(T64L_FIXTURE_PATH, "rb");
@@ -188,6 +189,54 @@ static uint8_t *read_fixture(size_t *length_out) {
   (void)fclose(file);
   *length_out = (size_t)size;
   return bytes;
+}
+
+/* The unquoted value of a KEY = "value" line, or false when the key is absent. */
+static bool info_value(const char *text, const char *key, char *out,
+                       size_t capacity) {
+  const char *at = text;
+  const size_t key_length = strlen(key);
+
+  if (capacity == 0u) {
+    return false;
+  }
+  while (at != NULL && *at != '\0') {
+    const char *newline = strchr(at, '\n');
+    const size_t line_length =
+        newline != NULL ? (size_t)(newline - at) : strlen(at);
+    const char *equals = (const char *)memchr(at, '=', line_length);
+
+    if (equals != NULL) {
+      size_t key_end = (size_t)(equals - at);
+      const char *value = equals + 1;
+      size_t value_length =
+          newline != NULL ? (size_t)(newline - value) : strlen(value);
+
+      while (key_end > 0u && (at[key_end - 1u] == ' ' || at[key_end - 1u] == '\t')) {
+        key_end--;
+      }
+      if (key_end == key_length && memcmp(at, key, key_length) == 0) {
+        while (value_length > 0u &&
+               (value[0] == ' ' || value[0] == '\t')) {
+          value++;
+          value_length--;
+        }
+        if (value_length >= 2u && value[0] == '"' &&
+            value[value_length - 1u] == '"') {
+          value++;
+          value_length -= 2u;
+        }
+        if (value_length >= capacity) {
+          value_length = capacity - 1u;
+        }
+        (void)memcpy(out, value, value_length);
+        out[value_length] = '\0';
+        return true;
+      }
+    }
+    at = newline != NULL ? newline + 1 : NULL;
+  }
+  return false;
 }
 
 /* ---- cases ---------------------------------------------------------------- */
@@ -361,6 +410,97 @@ static int case_abi_env(void) {
   }
 
   return report("libretro.abi.env", &t);
+}
+
+/* ---- the .info contract --------------------------------------------------- */
+
+/*
+ * The parser-visible keys of RetroArch 1.22.2 that are deliberately omitted here,
+ * each with its reason:
+ *   permissions                 the core exposes no permission/entitlement flags
+ *   database                    the local-only profiles have no database entry
+ *   notes                       no free-form notes; unsupported surfaces are in code
+ *   required_hw_api             software video only; no GPU API is required
+ *   single_purpose              content is a cartridge image, not a subsystem
+ *   database_match_archive_member  no database
+ *   savestate_features          save states are unsupported
+ * The functional need_fullpath switch is the retro_system_info field, not an .info
+ * key; RetroArch 1.22.2 does not parse needs_fullpath.
+ */
+static int case_info_fields(void) {
+  tally t = {0ul, 0ul};
+  struct retro_system_info info;
+  FILE *file = fopen(T64L_INFO_PATH, "rb");
+  char *text = NULL;
+  char value[128];
+  long file_size = 0L;
+  size_t length = 0u;
+  static const char *const present_keys[] = {
+      "display_name",     "display_version", "corename",   "systemname",
+      "systemid",         "manufacturer",    "authors",    "license",
+      "categories",       "description",     "is_experimental"};
+  static const char *const omitted_keys[] = {
+      "permissions", "database", "notes", "required_hw_api", "single_purpose",
+      "database_match_archive_member", "savestate_features"};
+  size_t i;
+
+  CHECK(&t, file != NULL);
+  if (file != NULL) {
+    if (fseek(file, 0L, SEEK_END) == 0 && (file_size = ftell(file)) > 0L &&
+        fseek(file, 0L, SEEK_SET) == 0) {
+      length = (size_t)file_size;
+      text = (char *)malloc(length + 1u);
+      CHECK(&t, text != NULL);
+      if (text != NULL) {
+        CHECK(&t, fread(text, 1u, length, file) == length);
+        text[length] = '\0';
+      }
+    } else {
+      CHECK(&t, false);
+    }
+    (void)fclose(file);
+  }
+  CHECK(&t, text != NULL);
+  if (text == NULL) {
+    return report("libretro.info.fields", &t);
+  }
+
+  (void)memset(&info, 0, sizeof info);
+  retro_get_system_info(&info);
+
+  /* The .info shares the module base name; this literal path is that basename. */
+  CHECK(&t, strcmp(T64L_INFO_PATH, "libretro/tendies64_libretro.info") == 0);
+
+  /* supported_extensions is byte-equal to the struct's valid_extensions. */
+  CHECK(&t, info_value(text, "supported_extensions", value, sizeof value));
+  CHECK(&t, info.valid_extensions != NULL &&
+                strcmp(value, info.valid_extensions) == 0);
+  CHECK(&t, strcmp(value, "z64|n64|v64") == 0);
+
+  CHECK(&t, info_value(text, "display_name", value, sizeof value));
+  CHECK(&t, strcmp(value, "Tendies64") == 0);
+  CHECK(&t, info.library_name != NULL && strcmp(value, info.library_name) == 0);
+
+  CHECK(&t, info_value(text, "systemid", value, sizeof value));
+  CHECK(&t, strcmp(value, "nintendo_64") == 0);
+
+  CHECK(&t, info_value(text, "savestate", value, sizeof value));
+  CHECK(&t, strcmp(value, "false") == 0);
+  CHECK(&t, info_value(text, "needs_fullpath", value, sizeof value));
+  CHECK(&t, strcmp(value, "false") == 0);
+  /* The functional switch is the struct field. */
+  CHECK(&t, info.need_fullpath == false);
+
+  for (i = 0u; i < sizeof present_keys / sizeof present_keys[0]; i++) {
+    CHECK(&t, info_value(text, present_keys[i], value, sizeof value));
+    CHECK(&t, value[0] != '\0');
+  }
+  for (i = 0u; i < sizeof omitted_keys / sizeof omitted_keys[0]; i++) {
+    CHECK(&t, info_value(text, omitted_keys[i], value, sizeof value) == false);
+  }
+
+  free(text);
+  return report("libretro.info.fields", &t);
 }
 
 /* ---- header provenance ---------------------------------------------------- */
@@ -576,6 +716,7 @@ static const t64l_case CASES[] = {
     {"abi.unsupported", case_abi_unsupported},
     {"abi.env", case_abi_env},
     {"header.provenance", case_header_provenance},
+    {"info.fields", case_info_fields},
     {"load.run", case_load_run},
 };
 
