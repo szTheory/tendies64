@@ -381,6 +381,9 @@ static int t64l_audio_sink(void *context, const t64_audio_packet_info *info,
   if (shell == NULL) {
     return 0;
   }
+  if (shell->raw_audio_sink != NULL) {
+    shell->raw_audio_sink(shell->raw_audio_sink_context, info, bytes, length);
+  }
   (void)t64l_audio_accept(&shell->audio_state, info, bytes, length);
   return 0;
 }
