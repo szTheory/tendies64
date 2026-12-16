@@ -918,7 +918,7 @@ static int case_lifecycle_reload(void) {
   retro_run();
   retro_run();
   CHECK(&t, t64l_test_run_index() == 3u);
-  CHECK(&t, t64l_test_tick() == UINT64_C(3) * UINT64_C(1042709));
+  CHECK(&t, t64l_test_tick() == UINT64_C(3128126)); /* ceil(3 * field) */
   retro_unload_game();
 
   /* Unload clears the run and load state but keeps the init buffers. */

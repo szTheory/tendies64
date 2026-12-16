@@ -75,6 +75,26 @@ void t64l_test_set_allocator(const t64_host_allocator *allocator) {
   g_allocator = allocator != NULL ? allocator : &t64l_default_allocator;
 }
 
+uint64_t t64l_test_drops(void) { return g_shell.video_state.drops; }
+
+uint32_t t64l_test_last_stop_reason(void) { return g_shell.last_stop_reason; }
+
+bool t64l_test_terminal(void) { return g_shell.terminal; }
+
+bool t64l_test_digest(uint8_t out[T64_DIGEST_SIZE]) {
+  if (out == NULL || g_shell.machine == NULL) {
+    return false;
+  }
+  return t64_machine_digest(g_shell.machine, out) == T64_STATUS_OK;
+}
+
+void t64l_test_set_terminal(bool terminal) { g_shell.terminal = terminal; }
+
+void t64l_test_set_raw_video_sink(t64l_raw_video_fn sink, void *context) {
+  g_shell.raw_video_sink = sink;
+  g_shell.raw_video_sink_context = context;
+}
+
 /* ---- environment and logging ---------------------------------------------- */
 
 /* Only the allow-listed commands reach the frontend; every other command answers
@@ -141,6 +161,32 @@ static void t64l_refresh_environment(void) {
   }
 }
 
+/* ---- the video sink --------------------------------------------------------- */
+
+/* The pump drains every queued video packet through this sink, oldest first. Each
+ * packet is converted into the retained XRGB8888 frame and the drop count records
+ * the older packets, so the frame left in the buffer is always the newest. The
+ * sink always consumes: it never refuses a packet and never stalls the guest. */
+static int t64l_video_sink(void *context, const t64_video_packet_info *info,
+                           const uint8_t *bytes, size_t length) {
+  t64l_shell *shell = (t64l_shell *)context;
+
+  if (shell == NULL) {
+    return 0;
+  }
+  if (shell->raw_video_sink != NULL) {
+    shell->raw_video_sink(shell->raw_video_sink_context, info, bytes, length);
+  }
+  if (info == NULL || bytes == NULL || shell->frame_buffer == NULL) {
+    return 0;
+  }
+  /* A refused conversion leaves the retained frame untouched; the packet is
+   * still consumed so the ring drains and the guest cannot stall on it. */
+  (void)t64l_video_accept(&shell->video_state, info, bytes, length,
+                          shell->frame_buffer, T64L_VIDEO_BUFFER_BYTES);
+  return 0;
+}
+
 /* ---- lifecycle helpers ----------------------------------------------------- */
 
 static void core_unload(void) {
@@ -153,6 +199,8 @@ static void core_unload(void) {
   g_shell.have_pump = false;
   g_shell.run_index = 0u;
   g_shell.tick = 0u;
+  g_shell.last_stop_reason = 0u;
+  (void)memset(&g_shell.video_state, 0, sizeof g_shell.video_state);
   g_shell.profile_id[0] = '\0';
   g_shell.clock.now_ns = 0u;
 }
@@ -161,6 +209,8 @@ static void core_deinit(void) {
   core_unload();
   free(g_shell.video_buffer);
   g_shell.video_buffer = NULL;
+  free(g_shell.frame_buffer);
+  g_shell.frame_buffer = NULL;
   free(g_shell.audio_buffer);
   g_shell.audio_buffer = NULL;
   free(g_shell.text_buffer);
@@ -181,7 +231,8 @@ static bool core_start_pump(void) {
   t64h_config config;
 
   if (g_shell.machine == NULL || g_shell.video_buffer == NULL ||
-      g_shell.audio_buffer == NULL || g_shell.text_buffer == NULL) {
+      g_shell.frame_buffer == NULL || g_shell.audio_buffer == NULL ||
+      g_shell.text_buffer == NULL) {
     return false;
   }
   (void)memset(&config, 0, sizeof config);
@@ -190,6 +241,8 @@ static bool core_start_pump(void) {
   config.clock_context = &g_shell.clock;
   config.video_buffer = g_shell.video_buffer;
   config.video_capacity = T64L_VIDEO_BUFFER_BYTES;
+  config.sinks.context = &g_shell;
+  config.sinks.video = t64l_video_sink;
   config.audio_buffer = g_shell.audio_buffer;
   config.audio_capacity = T64L_AUDIO_BUFFER_BYTES;
   config.text_buffer = g_shell.text_buffer;
@@ -233,9 +286,11 @@ RETRO_API void retro_init(void) {
   g_shell.controller_device = 0u;
 
   g_shell.video_buffer = (uint8_t *)malloc(T64L_VIDEO_BUFFER_BYTES);
+  g_shell.frame_buffer = (uint8_t *)malloc(T64L_VIDEO_BUFFER_BYTES);
   g_shell.audio_buffer = (uint8_t *)malloc(T64L_AUDIO_BUFFER_BYTES);
   g_shell.text_buffer = (uint8_t *)malloc(T64L_TEXT_BUFFER_BYTES);
   g_shell.initialized = (g_shell.video_buffer != NULL &&
+                         g_shell.frame_buffer != NULL &&
                          g_shell.audio_buffer != NULL &&
                          g_shell.text_buffer != NULL);
   if (!g_shell.initialized) {
@@ -296,12 +351,17 @@ RETRO_API void retro_reset(void) {
   g_shell.run_index = 0u;
   g_shell.tick = 0u;
   g_shell.terminal = false;
+  g_shell.last_stop_reason = 0u;
+  (void)memset(&g_shell.video_state, 0, sizeof g_shell.video_state);
 }
 
 RETRO_API void retro_run(void) {
+  uint64_t run;
   uint64_t target;
   t64h_status status;
   t64h_step_result result;
+  bool had_frame;
+  t64l_present_decision decision;
 
   if (!g_shell.loaded || g_shell.machine == NULL || g_shell.terminal ||
       !g_shell.have_pump) {
@@ -315,31 +375,59 @@ RETRO_API void retro_run(void) {
                               (unsigned)RETRO_DEVICE_ID_JOYPAD_A);
   }
 
-  /* One field period per run. Plan 25-05 replaces this with the cumulative
-   * rational target ceil(n * 746484375000 / 715909). */
-  if (g_shell.tick > UINT64_MAX - T64L_FIELD_TICKS_ONE) {
+  /* One VI field per run: the nth run reaches ceil(n * field period). */
+  run = g_shell.run_index + 1u;
+  target = t64l_target_tick(run);
+  if (target == UINT64_MAX || target < g_shell.pump.tick ||
+      target > UINT64_MAX / T64H_TICK_NS) {
     g_shell.terminal = true;
     return;
   }
-  target = g_shell.tick + T64L_FIELD_TICKS_ONE;
-  if (target > UINT64_MAX / T64H_TICK_NS) {
-    g_shell.terminal = true;
-    return;
-  }
-  g_shell.clock.now_ns = target * T64H_TICK_NS;
 
+  had_frame = g_shell.video_state.have_frame;
+  g_shell.video_state.run_packets = 0u;
+  g_shell.video_state.run_new_frame = false;
+
+  g_shell.clock.now_ns = target * T64H_TICK_NS;
   (void)memset(&result, 0, sizeof result);
-  status = t64h_pump_step(&g_shell.pump, UINT64_MAX, &result);
-  if (status == T64H_OK || status == T64H_TERMINAL) {
-    g_shell.tick = result.tick;
-    g_shell.run_index++;
-    if (status == T64H_TERMINAL) {
-      g_shell.terminal = true;
-    }
-  } else {
+  status = t64h_pump_step(&g_shell.pump, target - g_shell.pump.tick, &result);
+  if (status != T64H_OK && status != T64H_TERMINAL) {
     /* A refused advance, a clock the pump refused or a permanent stall: stop
      * advancing rather than spin. The guest is not moved. */
     g_shell.terminal = true;
+    return;
+  }
+
+  g_shell.tick = result.tick;
+  g_shell.run_index = run;
+  g_shell.last_stop_reason = result.stop_reason;
+  if (status == T64H_TERMINAL) {
+    /* No callback at or after a terminal stop. */
+    g_shell.terminal = true;
+    return;
+  }
+
+  if (!g_shell.video_enabled || g_shell.video_refresh == NULL) {
+    return;
+  }
+  decision = t64l_video_present(had_frame, g_shell.video_state.run_new_frame,
+                                g_shell.can_dupe);
+  switch (decision) {
+    case T64L_PRESENT_NEW:
+    case T64L_PRESENT_RETAINED:
+      g_shell.video_refresh(g_shell.frame_buffer,
+                            g_shell.video_state.last_width,
+                            g_shell.video_state.last_height,
+                            g_shell.video_state.last_pitch);
+      break;
+    case T64L_PRESENT_NULL_DUPE:
+      g_shell.video_refresh(NULL, g_shell.video_state.last_width,
+                            g_shell.video_state.last_height,
+                            g_shell.video_state.last_pitch);
+      break;
+    case T64L_PRESENT_NONE:
+    default:
+      break;
   }
 }
 

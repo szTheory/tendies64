@@ -23,6 +23,7 @@
 #include <tendies64/t64_machine.h>
 
 #include "libretro.h"
+#include "t64_libretro_video.h"
 #include "t64h_pump.h"
 
 /* The status of one module operation. */
@@ -45,8 +46,6 @@ const char *t64l_status_name(t64l_status status);
 #define T64L_MAX_WIDTH 320u
 #define T64L_MAX_HEIGHT 240u
 #define T64L_FIELD_TICKS_ONE UINT64_C(1042709)
-#define T64L_FIELD_TICKS_NUM UINT64_C(746484375000)
-#define T64L_FIELD_TICKS_DEN UINT64_C(715909)
 #define T64L_FPS_NUM 2863636.0
 #define T64L_FPS_DEN 47775.0
 
@@ -55,6 +54,15 @@ const char *t64l_status_name(t64l_status status);
 typedef struct {
   uint64_t now_ns;
 } t64l_clock;
+
+/*
+ * A hidden, non-ABI observer of every drained raw RGBA8 packet. The headless
+ * determinism case hashes the raw bytes before the conversion overwrites the
+ * retained frame; the compare case checks the first packet against the committed
+ * SDL capture. Never called by a frontend.
+ */
+typedef void (*t64l_raw_video_fn)(void *context, const t64_video_packet_info *info,
+                                  const uint8_t *bytes, size_t length);
 
 /* One static shell instance. Setters store the frontend callbacks and never call
  * back; the environment capability cache is per-process, the load state is
@@ -79,7 +87,8 @@ typedef struct {
 
   /* Buffers allocated once by retro_init and kept across reloads. */
   bool initialized;
-  uint8_t *video_buffer;
+  uint8_t *video_buffer;   /* the pump's raw RGBA8 packet scratch */
+  uint8_t *frame_buffer;   /* the XRGB8888 destination, one 320 x 240 frame */
   uint8_t *audio_buffer;
   uint8_t *text_buffer;
 
@@ -92,8 +101,15 @@ typedef struct {
   unsigned controller_device;
   uint64_t run_index;
   uint64_t tick;
+  uint32_t last_stop_reason;
+  t64l_video_sink_state video_state;
   t64l_clock clock;
   t64h_pump pump;
+
+  /* A hidden, non-ABI observer of every drained raw packet, for the headless
+   * determinism and SDL-capture comparison cases. */
+  t64l_raw_video_fn raw_video_sink;
+  void *raw_video_sink_context;
 } t64l_shell;
 
 /*
@@ -109,6 +125,12 @@ uint64_t t64l_test_tick(void);
 unsigned t64l_test_controller_device(void);
 const char *t64l_test_profile_id(void);
 bool t64l_test_loaded(void);
+uint64_t t64l_test_drops(void);
+uint32_t t64l_test_last_stop_reason(void);
+bool t64l_test_terminal(void);
+bool t64l_test_digest(uint8_t out[T64_DIGEST_SIZE]);
+void t64l_test_set_terminal(bool terminal);
+void t64l_test_set_raw_video_sink(t64l_raw_video_fn sink, void *context);
 
 /*
  * Replace the allocator admission uses (NULL restores the default shared

@@ -35,7 +35,7 @@ find_package(tendies64 1.0 CONFIG REQUIRED)
 # because the 300-target pump-versus-direct probe recorded pump-reuse PASS
 # (25-02-SUMMARY.md); if it had recorded FALLBACK the module would carry the direct
 # frame-step loop instead.
-set(t64l_module_sources t64_libretro.c
+set(t64l_module_sources t64_libretro.c t64_libretro_video.c
   "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump/t64h_content.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump/t64h_pump.c")
 add_library(t64_libretro_objects OBJECT ${t64l_module_sources})
