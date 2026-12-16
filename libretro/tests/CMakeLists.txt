@@ -60,6 +60,15 @@ set_tests_properties(libretro.load.run PROPERTIES
   TIMEOUT 60
   COST 0.10)
 
+# Reload after unload and the two-level teardown.
+add_test(NAME libretro.lifecycle.reload
+  COMMAND t64_libretro_tests --case lifecycle.reload)
+set_tests_properties(libretro.lifecycle.reload PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.10)
+
 add_test(NAME libretro.load.path
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run load-path)
 set_tests_properties(libretro.load.path PROPERTIES

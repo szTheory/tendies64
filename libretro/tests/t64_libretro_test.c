@@ -702,6 +702,100 @@ static int case_load_run(void) {
   return report("libretro.load.run", &t);
 }
 
+/* ---- reload after unload --------------------------------------------------- */
+
+static int case_lifecycle_reload(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  size_t length = 0u;
+  static const char *const expected[] = {
+      "[libretro] retro_init\n",       "[libretro] content loaded\n",
+      "[libretro] content unloaded\n", "[libretro] content loaded\n",
+      "[libretro] content unloaded\n", "[libretro] retro_deinit\n",
+      "[libretro] retro_deinit\n"};
+  size_t i;
+
+  (void)memset(&g_env, 0, sizeof g_env);
+  g_env.set_pixel_format_result = true;
+  g_env.provide_log = true;
+  g_env.provide_dirs = true;
+  g_log_count = 0u;
+  g_poll_calls = 0u;
+  g_state_calls = 0u;
+  g_video_calls = 0u;
+
+  retro_set_environment(fake_environment);
+  retro_set_input_poll(recording_input_poll);
+  retro_set_input_state(recording_input_state);
+  retro_set_video_refresh(recording_video);
+
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  CHECK(&t, length > 0u);
+  if (bytes == NULL) {
+    return report("libretro.lifecycle.reload", &t);
+  }
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+
+  retro_init();
+  CHECK(&t, g_log_count == 1u);
+
+  /* First load: a clean run origin. */
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, strcmp(t64l_test_profile_id(), T64H_DEMO_PROFILE_ID) == 0);
+  CHECK(&t, t64l_test_run_index() == 0u);
+  CHECK(&t, t64l_test_tick() == 0u);
+  retro_run();
+  retro_run();
+  retro_run();
+  CHECK(&t, t64l_test_run_index() == 3u);
+  CHECK(&t, t64l_test_tick() == UINT64_C(3) * UINT64_C(1042709));
+  retro_unload_game();
+
+  /* Unload clears the run and load state but keeps the init buffers. */
+  CHECK(&t, t64l_test_run_index() == 0u);
+  CHECK(&t, t64l_test_tick() == 0u);
+  CHECK(&t, t64l_test_profile_id()[0] == '\0');
+  retro_run();
+  CHECK(&t, t64l_test_run_index() == 0u);
+
+  /* Reload without deinit: a fresh machine and a clean run origin. */
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, strcmp(t64l_test_profile_id(), T64H_DEMO_PROFILE_ID) == 0);
+  CHECK(&t, t64l_test_run_index() == 0u);
+  CHECK(&t, t64l_test_tick() == 0u);
+  retro_run();
+  CHECK(&t, t64l_test_run_index() == 1u);
+  CHECK(&t, t64l_test_tick() == UINT64_C(1042709));
+  retro_unload_game();
+  retro_deinit();
+
+  /* After deinit: no advance, no callback, and a second deinit is safe. */
+  g_poll_calls = 0u;
+  g_state_calls = 0u;
+  retro_run();
+  CHECK(&t, t64l_test_run_index() == 0u);
+  CHECK(&t, t64l_test_tick() == 0u);
+  CHECK(&t, g_poll_calls == 0u);
+  CHECK(&t, g_state_calls == 0u);
+  retro_deinit();
+  CHECK(&t, g_log_count == 7u);
+
+  for (i = 0u; i < (size_t)g_log_count && i < T64L_LOG_LINES; i++) {
+    CHECK(&t, i < sizeof expected / sizeof expected[0]);
+    if (i < sizeof expected / sizeof expected[0]) {
+      CHECK(&t, strcmp(g_log_lines[i], expected[i]) == 0);
+      CHECK(&t, strchr(g_log_lines[i], '/') == NULL);
+    }
+  }
+
+  free(bytes);
+  return report("libretro.lifecycle.reload", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -718,6 +812,7 @@ static const t64l_case CASES[] = {
     {"header.provenance", case_header_provenance},
     {"info.fields", case_info_fields},
     {"load.run", case_load_run},
+    {"lifecycle.reload", case_lifecycle_reload},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
