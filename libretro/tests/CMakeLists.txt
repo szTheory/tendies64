@@ -24,11 +24,13 @@ target_compile_options(t64_libretro_tests PRIVATE
 add_test(NAME libretro.abi.version COMMAND t64_libretro_tests --case abi.version)
 set_tests_properties(libretro.abi.version PROPERTIES
   LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
   TIMEOUT 60
   COST 0.10)
 
 add_test(NAME libretro.header.provenance COMMAND t64_libretro_tests --case header.provenance)
 set_tests_properties(libretro.header.provenance PROPERTIES
   LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
   TIMEOUT 60
   COST 0.10)

@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "libretro.h"
@@ -72,6 +73,96 @@ static int case_abi_version(void) {
   return report("libretro.abi.version", &t);
 }
 
+/* ---- header provenance ---------------------------------------------------- */
+
+#define T64L_HEADER_PATH "libretro/libretro.h"
+#define T64L_HEADER_SHA256                                                     \
+  "469b0fbe2919ca9f5372b48a94ff8af51f70ee00c364798ec70670ecf6b7f9da"
+
+static bool contains_text(const unsigned char *bytes, size_t length,
+                          const char *needle) {
+  const size_t n = strlen(needle);
+  size_t i;
+
+  if (n == 0u) {
+    return true;
+  }
+  for (i = 0u; i + n <= length; i++) {
+    if (memcmp(bytes + i, needle, n) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static int case_header_provenance(void) {
+  tally t = {0ul, 0ul};
+  FILE *file = fopen(T64L_HEADER_PATH, "rb");
+  unsigned char *bytes = NULL;
+  long file_size = 0L;
+  size_t length = 0u;
+  size_t offset = 0u;
+  size_t first_twenty = 0u;
+  unsigned newlines = 0u;
+  size_t i;
+
+  CHECK(&t, file != NULL);
+  if (file != NULL) {
+    if (fseek(file, 0L, SEEK_END) == 0 && (file_size = ftell(file)) > 0L &&
+        fseek(file, 0L, SEEK_SET) == 0) {
+      length = (size_t)file_size;
+      bytes = (unsigned char *)malloc(length);
+      CHECK(&t, bytes != NULL);
+      if (bytes != NULL) {
+        CHECK(&t, fread(bytes, 1u, length, file) == length);
+      }
+    } else {
+      CHECK(&t, false);
+    }
+    (void)fclose(file);
+  }
+
+  if (bytes != NULL) {
+    char hex[T64H_SHA256_HEX_SIZE];
+    unsigned char digest[T64H_SHA256_SIZE];
+
+    /* Skip exactly the two prepended SPDX lines; the rest must be the upstream body. */
+    for (i = 0u; i < length && newlines < 2u; i++) {
+      if (bytes[i] == (unsigned char)'\n') {
+        newlines++;
+        if (newlines == 2u) {
+          offset = i + 1u;
+        }
+      }
+    }
+    CHECK(&t, newlines == 2u);
+    if (newlines == 2u) {
+      t64h_sha256(bytes + offset, length - offset, digest);
+      t64h_sha256_hex(digest, hex);
+      CHECK(&t, strcmp(hex, T64L_HEADER_SHA256) == 0);
+    }
+
+    /* Both SPDX lines must sit inside the first 20 lines. */
+    newlines = 0u;
+    first_twenty = length;
+    for (i = 0u; i < length; i++) {
+      if (bytes[i] == (unsigned char)'\n') {
+        newlines++;
+        if (newlines == 20u) {
+          first_twenty = i;
+          break;
+        }
+      }
+    }
+    CHECK(&t, contains_text(bytes, first_twenty, "SPDX-License-Identifier: MIT"));
+    CHECK(&t, contains_text(bytes, first_twenty,
+                            "SPDX-FileCopyrightText: Copyright (C) 2010-2024 The RetroArch team"));
+    free(bytes);
+  }
+
+  return report("libretro.header.provenance", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -81,6 +172,7 @@ typedef struct {
 
 static const t64l_case CASES[] = {
     {"abi.version", case_abi_version},
+    {"header.provenance", case_header_provenance},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
