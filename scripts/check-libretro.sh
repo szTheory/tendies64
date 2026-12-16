@@ -37,6 +37,12 @@
 #               video-sdl-compare reads fixtures/title/title.expected.json with
 #               python3 -I -B and compares the first raw packet and converted
 #               frame to the committed SDL capture fixture at the same tick.
+#               lane-bootstrap downloads the pinned RetroArch 1.22.2 .7z twice,
+#               verifies both copies (SHA-256 in a linux/amd64 container), extracts
+#               the single AppImage payload under build/retroarch and prints the
+#               frontend's version line from the isolated tree. The lane cases are
+#               outside scripts/gate.sh and hosted CI; deleting build/retroarch
+#               reverses the setup.
 #
 # PIC comes only from the separate configure; -fPIC is never placed in
 # CMAKE_C_FLAGS, because core/CMakeLists.txt hashes c_flags into every build id.
@@ -542,6 +548,258 @@ print(" ".join(out))
   fi
 }
 
+# ---------------------------------------------------------------------------
+# The isolated RetroArch lane (Phase 26, plan 26-04, LRAL-01).
+#
+# Everything below is project-local and ignored: the only writable host path is
+# build/retroarch/{download,appimage,squashfs-root,config,cores,saves,states,
+# screenshots,home}, and `rm -rf build/retroarch` reverses the whole setup. The
+# pinned artifact is trust-on-first-use (the buildbot directory publishes no
+# checksum), re-confirmed by a second independent download on every run and
+# failed closed on any mismatch before extraction. The host is arm64 macOS: the
+# .7z, the AppImage and the extracted x86-64 payload are never executed here;
+# every ELF step runs in `docker run --rm --platform linux/amd64` with the tree
+# mounted at /tree. The lane is not a step of scripts/gate.sh or hosted CI.
+# ---------------------------------------------------------------------------
+
+LANE_URL=https://buildbot.libretro.com/stable/1.22.2/linux/x86_64/RetroArch.7z
+LANE_ARTIFACT_BYTES=179361448
+LANE_ARTIFACT_SHA256=7d62da9a21397d6e1b9490785cedbeafd262781b50115076736fbe8a77ef30e9
+LANE_ARTIFACT_LASTMODIFIED="Thu, 20 Nov 2025 02:51:11 GMT"
+LANE_APPIMAGE_NAME=RetroArch-Linux-x86_64.AppImage
+LANE_APPIMAGE_BYTES=10390008
+LANE_APPIMAGE_SHA256=794b0f65d4efa918e2ad05cac34b444a4f3207ed6c74834b7c14eb5fb15e1cc4
+LANE_HSQS_OFFSET=944632
+LANE_TREE=$BUILD/retroarch
+
+# The lane's container path for the tree; every config directory key names a
+# location under it, never a host or container default.
+LANE_TREE_IN_CONTAINER=/tree
+
+lane_require_docker() {
+  command -v docker >/dev/null 2>&1 ||
+    fail "docker not found (the lane requires it; it is never skipped)"
+  docker info >/dev/null 2>&1 ||
+    fail "the docker daemon is unavailable (the lane requires it; it is never skipped)"
+}
+
+# lane_tree_shape: assert the tree root holds exactly the nine named directories.
+lane_tree_shape() {
+  _expected=$(printf '%s\n' appimage config cores download home saves screenshots \
+    squashfs-root states | LC_ALL=C sort)
+  _actual=$(ls -1A "$LANE_TREE" | LC_ALL=C sort)
+  [ "$_actual" = "$_expected" ] || {
+    echo "[libretro] FAIL: build/retroarch does not hold exactly the nine lane directories"
+    printf '%s\n' "$_actual" >&2
+    return 1
+  }
+}
+
+# lane_download: create the tree, record the pinned identity and fetch the
+# archive twice. The second copy is an independent download; both are compared
+# on the host by byte count and content, then again by SHA-256 inside the
+# linux/amd64 container before anything is extracted.
+lane_download() {
+  mkdir -p "$LANE_TREE/download/logs" "$LANE_TREE/appimage" "$LANE_TREE/cores" \
+    "$LANE_TREE/config" "$LANE_TREE/saves" "$LANE_TREE/states" \
+    "$LANE_TREE/screenshots" "$LANE_TREE/home/scripts" "$LANE_TREE/home/.config" \
+    "$LANE_TREE/home/.local/share" "$LANE_TREE/home/.cache" ||
+    fail "cannot create the lane tree under build/retroarch"
+  mkdir -p "$LANE_TREE/squashfs-root" ||
+    fail "cannot create the lane tree under build/retroarch"
+
+  _lastmod=$(curl -fsSI "$LANE_URL" 2> "$LANE_TREE/download/logs/curl-head.log" |
+    sed -n 's/^[Ll]ast-[Mm]odified:[[:space:]]*//p' | tr -d '\r') ||
+    fail "the pinned URL did not answer a HEAD request"
+  [ -n "$_lastmod" ] || fail "the pinned URL returned no Last-Modified header"
+  case $_lastmod in
+    *"20 Nov 2025"*) ;;
+    *) fail "the pinned URL Last-Modified changed (got '$_lastmod')" ;;
+  esac
+
+  curl -fsSL "$LANE_URL" -o "$LANE_TREE/download/RetroArch.7z" \
+    > "$LANE_TREE/download/logs/curl-1.log" 2>&1 ||
+    fail "the first pinned download failed"
+  curl -fsSL "$LANE_URL" -o "$LANE_TREE/download/RetroArch-secondary.7z" \
+    > "$LANE_TREE/download/logs/curl-2.log" 2>&1 ||
+    fail "the second independent pinned download failed"
+
+  _size1=$(wc -c < "$LANE_TREE/download/RetroArch.7z" | tr -d ' ')
+  _size2=$(wc -c < "$LANE_TREE/download/RetroArch-secondary.7z" | tr -d ' ')
+  [ "$_size1" = "$LANE_ARTIFACT_BYTES" ] ||
+    fail "the first download is $_size1 bytes, want $LANE_ARTIFACT_BYTES"
+  [ "$_size2" = "$LANE_ARTIFACT_BYTES" ] ||
+    fail "the second download is $_size2 bytes, want $LANE_ARTIFACT_BYTES"
+  cmp -s "$LANE_TREE/download/RetroArch.7z" \
+    "$LANE_TREE/download/RetroArch-secondary.7z" ||
+    fail "the two independent downloads differ"
+
+  (
+    umask 077
+    {
+      printf 'url=%s\n' "$LANE_URL"
+      printf 'bytes=%s\n' "$LANE_ARTIFACT_BYTES"
+      printf 'sha256=%s\n' "$LANE_ARTIFACT_SHA256"
+      printf 'last_modified=%s\n' "$_lastmod"
+    } > "$LANE_TREE/download/artifact-record.txt"
+  ) || fail "cannot record the pinned artifact identity"
+  echo "[libretro] artifact: bytes=$_size1 sha256=$LANE_ARTIFACT_SHA256 last_modified='$_lastmod'"
+}
+
+# lane_extract: verify both downloads with sha256sum in the linux/amd64
+# container, extract the outer archive, assert the payload inventory, extract
+# the AppImage with --appimage-extract (falling back to the verified squashfs
+# offset on an asserted exec-format failure) and read the version line. No ELF
+# payload is ever executed on the host.
+lane_extract() {
+  cat > "$LANE_TREE/home/scripts/bootstrap-container.sh" <<'CONTAINER'
+set -eu
+EXPECTED_BYTES=$1
+EXPECTED_SHA=$2
+EXPECTED_LASTMOD=$3
+APPIMAGE_NAME=$4
+APPIMAGE_BYTES=$5
+APPIMAGE_SHA=$6
+HSQS_EXPECTED=$7
+URL=$8
+
+LOGS=/tree/download/logs
+fail() {
+  printf 'lane-container: %s\n' "$*" >&2
+  exit 1
+}
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq ||
+  fail "the container package index is unavailable"
+# p7zip-full and squashfs-tools parse the archive; the rest are the frontend's
+# NEEDED runtime libraries (the payload bundles a 2016-era subset, so the
+# container supplies the current system libraries the binary also links).
+apt-get install -y -qq --no-install-recommends \
+  p7zip-full squashfs-tools \
+  libasound2t64 libjack-jackd2-0 libpulse0 libfreetype6 libfontconfig1 \
+  libwayland-egl1 libwayland-client0 libwayland-cursor0 libx11-6 \
+  libxxf86vm1 libxinerama1 libxrandr2 libx11-xcb1 libxi6 libxss1 \
+  libxkbcommon0 libudev1 libgbm1 libdrm2 libgl1 libegl1 libsdl2-2.0-0 \
+  libv4l-0 liblzma5 > /dev/null ||
+  fail "the container cannot install the extraction and runtime packages"
+command -v 7z >/dev/null 2>&1 || fail "7z is missing"
+command -v unsquashfs >/dev/null 2>&1 || fail "unsquashfs is missing"
+command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is missing"
+
+# Record the pinned identity; trust-on-first-use, re-confirmed by two downloads.
+{
+  printf 'url=%s\n' "$URL"
+  printf 'bytes=%s\n' "$EXPECTED_BYTES"
+  printf 'sha256=%s\n' "$EXPECTED_SHA"
+  printf 'last_modified=%s\n' "$EXPECTED_LASTMOD"
+} > /tree/download/artifact-record.txt
+
+# Both copies must match the pinned identity before anything is extracted.
+i=0
+for f in /tree/download/RetroArch.7z /tree/download/RetroArch-secondary.7z; do
+  i=$((i + 1))
+  [ -f "$f" ] || fail "download $i is missing"
+  bytes=$(wc -c < "$f" | tr -d ' ')
+  [ "$bytes" = "$EXPECTED_BYTES" ] ||
+    fail "download $i is $bytes bytes, want $EXPECTED_BYTES"
+  sha=$(sha256sum "$f" | awk '{print $1}')
+  [ "$sha" = "$EXPECTED_SHA" ] || fail "download $i digest differs from the pin"
+done
+cmp -s /tree/download/RetroArch.7z /tree/download/RetroArch-secondary.7z ||
+  fail "the two downloads differ"
+
+7z x -y /tree/download/RetroArch.7z -o/tree/download > "$LOGS/7z.log" 2>&1 ||
+  fail "7z could not extract the archive"
+
+# Payload inventory: exactly one AppImage, no bare retroarch, no core module.
+count=$(find /tree/download -type f -name '*.AppImage' | wc -l | tr -d ' ')
+[ "$count" = "1" ] || fail "the archive holds $count AppImages, want exactly 1"
+APPIMAGE=$(find /tree/download -type f -name '*.AppImage')
+[ "$(basename "$APPIMAGE")" = "$APPIMAGE_NAME" ] ||
+  fail "the AppImage is not $APPIMAGE_NAME"
+bytes=$(wc -c < "$APPIMAGE" | tr -d ' ')
+[ "$bytes" = "$APPIMAGE_BYTES" ] ||
+  fail "the AppImage is $bytes bytes, want $APPIMAGE_BYTES"
+sha=$(sha256sum "$APPIMAGE" | awk '{print $1}')
+[ "$sha" = "$APPIMAGE_SHA" ] || fail "the AppImage digest differs from the pin"
+if find /tree/download -type f -name retroarch | grep -q .; then
+  fail "the archive holds a bare retroarch"
+fi
+if find /tree/download -type f -name '*_libretro.so' | grep -q .; then
+  fail "the archive holds a *_libretro.so"
+fi
+mv "$APPIMAGE" /tree/appimage/ || fail "cannot move the AppImage into appimage/"
+APPIMAGE=/tree/appimage/$APPIMAGE_NAME
+chmod +x "$APPIMAGE" || fail "cannot make the AppImage executable"
+
+# --appimage-extract writes squashfs-root in the current directory; cwd is the
+# tree root, so the payload lands at /tree/squashfs-root beside appimage/.
+rm -rf /tree/squashfs-root
+cd /tree
+if "./appimage/$APPIMAGE_NAME" --appimage-extract > "$LOGS/appimage-extract.log" 2>&1; then
+  route=appimage-extract
+else
+  status=$?
+  grep -Eq 'Exec format error|ENOEXEC|cannot execute' "$LOGS/appimage-extract.log" ||
+    fail "the AppImage runtime failed with a non-exec-format error (status $status)"
+  rm -rf /tree/squashfs-root
+  off=$(grep -abo 'hsqs' "$APPIMAGE" | cut -d: -f1 | tail -1)
+  [ "$off" = "$HSQS_EXPECTED" ] ||
+    fail "the squashfs superblock is at $off, want $HSQS_EXPECTED"
+  unsquashfs -o "$off" -d /tree/squashfs-root "$APPIMAGE" > "$LOGS/unsquashfs.log" 2>&1 ||
+    fail "unsquashfs could not extract the payload"
+  route=unsquashfs
+fi
+
+[ -x /tree/squashfs-root/usr/bin/retroarch ] ||
+  fail "the payload has no usr/bin/retroarch"
+[ ! -e /tree/appimage/squashfs-root ] ||
+  fail "a squashfs-root appeared under appimage/"
+
+LD_LIBRARY_PATH=/tree/squashfs-root/usr/lib \
+  /tree/squashfs-root/usr/bin/retroarch --version > "$LOGS/version.log" 2>&1 ||
+  fail "the extracted frontend did not run"
+grep -q '^Version: 1\.22\.2' "$LOGS/version.log" ||
+  fail "the extracted frontend did not report version 1.22.2"
+printf 'route=%s\n' "$route" > /tree/download/extraction-route.txt
+CONTAINER
+
+  docker run --rm --platform linux/amd64 \
+    -v "$LANE_TREE:/tree" \
+    ubuntu:24.04 sh /tree/home/scripts/bootstrap-container.sh \
+    "$LANE_ARTIFACT_BYTES" "$LANE_ARTIFACT_SHA256" "$LANE_ARTIFACT_LASTMODIFIED" \
+    "$LANE_APPIMAGE_NAME" "$LANE_APPIMAGE_BYTES" "$LANE_APPIMAGE_SHA256" \
+    "$LANE_HSQS_OFFSET" "$LANE_URL" \
+    > "$LANE_TREE/download/logs/container.log" 2>&1 ||
+    fail "the lane bootstrap container failed (raw log: build/retroarch/download/logs/container.log)"
+
+  grep -q '^Version: 1\.22\.2' "$LANE_TREE/download/logs/version.log" ||
+    fail "the extracted frontend did not report RetroArch 1.22.2 (raw log: build/retroarch/download/logs/version.log)"
+  [ ! -e "$LANE_TREE/appimage/squashfs-root" ] ||
+    fail "a squashfs-root appeared under build/retroarch/appimage"
+
+  _route=$(sed -n 's/^route=//p' "$LANE_TREE/download/extraction-route.txt" 2>/dev/null || true)
+  [ -n "$_route" ] || fail "the extraction route was not recorded"
+  _version=$(sed -n 's/^Version: //p' "$LANE_TREE/download/logs/version.log" | sed -n '1p')
+  [ -n "$_version" ] || fail "the frontend printed no version line"
+  echo "[libretro] appimage: name=$LANE_APPIMAGE_NAME bytes=$LANE_APPIMAGE_BYTES sha256=$LANE_APPIMAGE_SHA256"
+  echo "[libretro] extraction: route=$_route"
+  echo "[libretro] version: $_version"
+}
+
+run_lane_bootstrap() {
+  [ "$#" -eq 0 ] || usage
+  lane_require_docker
+  lane_download
+  lane_extract
+  lane_tree_shape || return 1
+  [ -d "$LANE_TREE/squashfs-root" ] ||
+    fail "the tree root is missing squashfs-root"
+  echo "[libretro] tree: build/retroarch holds 9 directories, all payload paths below it"
+  echo "[libretro] PASS: lane-bootstrap"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -553,6 +811,7 @@ cmd_run() {
     exports) run_exports ;;
     lifecycle-lsan) run_lifecycle_lsan ;;
     video-sdl-compare) run_video_sdl_compare ;;
+    lane-bootstrap) run_lane_bootstrap ;;
     *) die "unknown run case: $_case" ;;
   esac
 }
