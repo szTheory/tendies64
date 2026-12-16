@@ -383,6 +383,12 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
                                     game->size, &machine, profile_id);
   if (admit_status != T64_STATUS_OK || machine == NULL) {
     core_unload();
+    /* The existing sanitized labels from the SDL admission path (D-16): no new
+     * label and no content detail, path, title or hash in the line. */
+    t64l_log_message(RETRO_LOG_ERROR,
+                     admit_status == T64_STATUS_INVALID_ROM
+                         ? "the machine refused the ROM"
+                         : "cannot create the machine");
     return false;
   }
 
