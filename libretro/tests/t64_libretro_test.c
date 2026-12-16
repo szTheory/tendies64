@@ -2749,6 +2749,122 @@ static int case_save_shadow(void) {
   return report("libretro.save.shadow", &t);
 }
 
+/* ---- retail 512-byte exposure and the hidden -e4k guest-write proof ------ */
+
+#define T64L_E4K_FIXTURE_PATH "build/fixtures/phase09-eeprom-rw-e4k-v1.z64"
+#define T64L_E4K_PROFILE_ID "ntsc-cart-4m-openipl3-rdram-b-t1-si-v3-e4k"
+#define T64L_RETAIL_SAVE_BYTES 512u
+#define T64L_EEPROM_BLOCK_BYTES 8u
+
+static int case_save_retail_descriptor(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *retail = NULL;
+  uint8_t *e4k = NULL;
+  size_t retail_length = 0u;
+  size_t e4k_length = 0u;
+  uint8_t preseed[T64L_RETAIL_SAVE_BYTES];
+  uint8_t post[T64L_RETAIL_SAVE_BYTES];
+  char pre_sha[T64H_SHA256_HEX_SIZE];
+  char post_sha[T64H_SHA256_HEX_SIZE];
+  uint8_t *shadow;
+  size_t i;
+
+  reset_recording(&g_env);
+  g_env.provide_log = false;
+  retro_set_environment(fake_environment);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+  retro_set_video_refresh(NULL);
+  retro_init();
+
+  /* The retail fixture exposes exactly 512 bytes of EEPROM 4K, blank 0xFF. */
+  retail = read_fixture_path(T64L_RETAIL_FIXTURE_PATH, &retail_length);
+  CHECK(&t, retail != NULL);
+  if (retail != NULL) {
+    t64l_test_set_admission_profile(NULL);
+    (void)memset(&info, 0, sizeof info);
+    info.data = retail;
+    info.size = retail_length;
+    CHECK(&t, retro_load_game(&info) == true);
+    CHECK(&t, strcmp(t64l_test_profile_id(), T64H_RETAIL_PROFILE_ID) == 0);
+    CHECK(&t, retro_get_memory_size((unsigned)RETRO_MEMORY_SAVE_RAM) ==
+                  (size_t)T64L_RETAIL_SAVE_BYTES);
+    CHECK(&t, t64l_test_save_size() == T64L_RETAIL_SAVE_BYTES);
+    CHECK(&t, t64l_test_save_kind() == T64_SAVE_EEPROM_4K);
+    shadow = (uint8_t *)retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM);
+    CHECK(&t, shadow != NULL);
+    if (shadow != NULL) {
+      CHECK(&t, bytes_all(shadow, T64L_RETAIL_SAVE_BYTES, 0xFFu));
+    }
+    retro_unload_game();
+    free(retail);
+  }
+
+  /* The hidden override admits the 5,584-byte fixture under the -e4k profile;
+   * its guest writes block 0x01 (offsets 8..15) on the first field. */
+  e4k = read_fixture_path(T64L_E4K_FIXTURE_PATH, &e4k_length);
+  CHECK(&t, e4k != NULL);
+  if (e4k != NULL) {
+    t64l_test_set_admission_profile(T64L_E4K_PROFILE_ID);
+    (void)memset(&info, 0, sizeof info);
+    info.data = e4k;
+    info.size = e4k_length;
+    CHECK(&t, retro_load_game(&info) == true);
+    CHECK(&t, strcmp(t64l_test_profile_id(), T64L_E4K_PROFILE_ID) == 0);
+    CHECK(&t, retro_get_memory_size((unsigned)RETRO_MEMORY_SAVE_RAM) ==
+                  (size_t)T64L_RETAIL_SAVE_BYTES);
+    CHECK(&t, t64l_test_save_kind() == T64_SAVE_EEPROM_4K);
+    shadow = (uint8_t *)retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM);
+    CHECK(&t, shadow != NULL);
+    if (shadow != NULL) {
+      /* The deterministic pre-seed, copied in by the frontend after load. */
+      for (i = 0u; i < T64L_RETAIL_SAVE_BYTES; i++) {
+        preseed[i] = (uint8_t)((i * 37u + 11u) & 0xFFu);
+        shadow[i] = preseed[i];
+      }
+      t64h_sha256_hex_of(preseed, T64L_RETAIL_SAVE_BYTES, pre_sha);
+      CHECK(&t, t64l_test_save_imports() == 0u);
+      CHECK(&t, memcmp(shadow, preseed, T64L_RETAIL_SAVE_BYTES) == 0);
+
+      retro_run();
+      CHECK(&t, t64l_test_save_imports() == 1u);
+      CHECK(&t, t64l_test_save_write_generation() == 1u);
+
+      (void)memcpy(post, shadow, T64L_RETAIL_SAVE_BYTES);
+      {
+        bool others_unchanged = true;
+
+        for (i = 0u; i < T64L_RETAIL_SAVE_BYTES; i++) {
+          if (i >= T64L_EEPROM_BLOCK_BYTES &&
+              i < 2u * T64L_EEPROM_BLOCK_BYTES) {
+            continue;
+          }
+          if (post[i] != preseed[i]) {
+            others_unchanged = false;
+          }
+        }
+        CHECK(&t, others_unchanged);
+      }
+      for (i = 0u; i < T64L_EEPROM_BLOCK_BYTES; i++) {
+        CHECK(&t, post[T64L_EEPROM_BLOCK_BYTES + i] ==
+                      (uint8_t)(0x11u + (uint8_t)i));
+      }
+      t64h_sha256_hex_of(post, T64L_RETAIL_SAVE_BYTES, post_sha);
+      /* A no-op or wrong-kind export leaves the pre-seed identical and fails
+       * here. */
+      CHECK(&t, strcmp(pre_sha, post_sha) != 0);
+      CHECK(&t, memcmp(post, preseed, T64L_RETAIL_SAVE_BYTES) != 0);
+    }
+    retro_unload_game();
+    free(e4k);
+  }
+
+  t64l_test_set_admission_profile(NULL);
+  retro_deinit();
+  return report("libretro.save.retail-descriptor", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -2781,6 +2897,7 @@ static const t64l_case CASES[] = {
     {"input.table", case_input_table},
     {"input.queue", case_input_queue},
     {"save.shadow", case_save_shadow},
+    {"save.retail-descriptor", case_save_retail_descriptor},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

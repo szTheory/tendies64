@@ -229,6 +229,15 @@ set_tests_properties(libretro.save.shadow PROPERTIES
   TIMEOUT 120
   COST 0.30)
 
+# The retail 512-byte EEPROM exposure and the hidden -e4k guest-write proof.
+add_test(NAME libretro.save.retail-descriptor
+  COMMAND t64_libretro_tests --case save.retail-descriptor)
+set_tests_properties(libretro.save.retail-descriptor PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 120
+  COST 0.20)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)
