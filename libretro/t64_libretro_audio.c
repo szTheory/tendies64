@@ -44,6 +44,37 @@ void t64l_audio_reset(t64l_audio_state *state) {
   state->have_rational = false;
 }
 
+/* Greatest common divisor for the resample step reduction. */
+static uint64_t audio_gcd(uint64_t a, uint64_t b) {
+  while (b != 0u) {
+    const uint64_t remainder = a % b;
+
+    a = b;
+    b = remainder;
+  }
+  return a == 0u ? 1u : a;
+}
+
+/* Read one big-endian signed 16-bit sample. */
+static int16_t audio_read_s16be(const uint8_t *bytes) {
+  const uint16_t unsigned_value =
+      (uint16_t)(((uint16_t)bytes[0] << 8) | (uint16_t)bytes[1]);
+
+  if (unsigned_value >= UINT16_C(0x8000)) {
+    return (int16_t)(-(int32_t)(UINT32_C(0x10000) - (uint32_t)unsigned_value));
+  }
+  return (int16_t)unsigned_value;
+}
+
+/* Linear interpolation a + (b - a) * num / den, truncated; den > 0. It carries
+ * no fidelity claim. */
+static int16_t audio_lerp(int16_t a, int16_t b, uint64_t num, uint64_t den) {
+  const int64_t delta = (int64_t)b - (int64_t)a;
+  const int64_t scaled = (delta * (int64_t)num) / (int64_t)den;
+
+  return (int16_t)((int64_t)a + scaled);
+}
+
 t64l_audio_status t64l_audio_accept(t64l_audio_state *state,
                                     const t64_audio_packet_info *info,
                                     const uint8_t *bytes, size_t length) {
@@ -81,10 +112,86 @@ t64l_audio_status t64l_audio_accept(t64l_audio_state *state,
                 T64L_NOMINAL_RATE_NUM * info->rate_denominator);
   }
   if (!identity) {
-    /* Task 2 adds the deterministic resample; until then a differing rational is
-     * refused and counted. */
-    state->drops++;
-    return T64L_AUDIO_BAD_RATE;
+    uint64_t step_num;
+    uint64_t step_den;
+
+    /* step = step_num/step_den source frames advanced per output frame, where
+     * P = numerator * nominal_den and Q = denominator * nominal_num; the output
+     * rate is input_rate / nominal_rate = P/Q. */
+    if (info->rate_numerator == 0u ||
+        info->rate_numerator > UINT64_MAX / T64L_NOMINAL_RATE_DEN ||
+        info->rate_denominator > UINT64_MAX / T64L_NOMINAL_RATE_NUM) {
+      state->drops++;
+      return T64L_AUDIO_BAD_RATE;
+    }
+    step_den = info->rate_numerator * T64L_NOMINAL_RATE_DEN;
+    step_num = info->rate_denominator * T64L_NOMINAL_RATE_NUM;
+    {
+      const uint64_t divisor = audio_gcd(step_num, step_den);
+
+      step_num /= divisor;
+      step_den /= divisor;
+    }
+    if (step_den == 0u || step_den > (UINT64_C(1) << 40)) {
+      state->drops++;
+      return T64L_AUDIO_BAD_RATE;
+    }
+
+    /* Reset the carried phase whenever the packet rational changes. */
+    if (!state->have_rational ||
+        state->rational_num != info->rate_numerator ||
+        state->rational_den != info->rate_denominator) {
+      state->phase = 0u;
+      state->rational_num = info->rate_numerator;
+      state->rational_den = info->rate_denominator;
+      state->have_rational = true;
+    }
+    state->step_num = step_num;
+    state->step_den = step_den;
+
+    /* Bound the output frames and enforce the capacity before any write. */
+    {
+      bool over = false;
+      uint64_t out_bound = 0u;
+
+      if (frames != 0u && step_den > UINT64_MAX / (uint64_t)frames) {
+        over = true;
+      } else {
+        const uint64_t product = (uint64_t)frames * step_den;
+
+        out_bound = product / step_num + 1u;
+      }
+      if (over || out_bound >
+                      (uint64_t)(state->capacity_frames - state->staged_frames)) {
+        state->drops++;
+        return T64L_AUDIO_OVERFLOW;
+      }
+    }
+
+    {
+      const uint64_t in_frames = (uint64_t)frames;
+      uint64_t phase = state->phase;
+      uint64_t src = 0u;
+      size_t out = state->staged_frames;
+
+      while (src < in_frames) {
+        const uint64_t next = src + 1u < in_frames ? src + 1u : src;
+        const int16_t left0 = audio_read_s16be(bytes + (size_t)src * 4u);
+        const int16_t right0 = audio_read_s16be(bytes + (size_t)src * 4u + 2u);
+        const int16_t left1 = audio_read_s16be(bytes + (size_t)next * 4u);
+        const int16_t right1 = audio_read_s16be(bytes + (size_t)next * 4u + 2u);
+
+        state->staging[out * 2u] = audio_lerp(left0, left1, phase, step_den);
+        state->staging[out * 2u + 1u] = audio_lerp(right0, right1, phase, step_den);
+        out++;
+        phase += step_num;
+        src += phase / step_den;
+        phase %= step_den;
+      }
+      state->staged_frames = out;
+      state->phase = phase;
+    }
+    return T64L_AUDIO_OK;
   }
   if (frames > state->capacity_frames - state->staged_frames) {
     state->drops++;
