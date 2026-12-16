@@ -1268,7 +1268,7 @@ fail() { printf 'lane-video-container: %s\n' "$*" >&2; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq || fail "the container package index is unavailable"
 apt-get install -y -qq --no-install-recommends \
-  xvfb libgl1-mesa-dri libglx-mesa0 \
+  xvfb xauth libgl1-mesa-dri libglx-mesa0 \
   libasound2t64 libjack-jackd2-0 libpulse0 libfreetype6 libfontconfig1 \
   libwayland-egl1 libwayland-client0 libwayland-cursor0 libx11-6 \
   libxxf86vm1 libxinerama1 libxrandr2 libx11-xcb1 libxi6 libxss1 \
@@ -1359,6 +1359,12 @@ lane_write_isolation_container() {
 set -eu
 LOGFILE=$1
 STRACEFILE=$2
+ROOT_BEFORE=$3
+ROOT_AFTER=$4
+TREE_BEFORE=$5
+TREE_AFTER=$6
+LOCAL_BEFORE=$7
+LOCAL_AFTER=$8
 
 fail() { printf 'lane-isolation-container: %s\n' "$*" >&2; exit 1; }
 
@@ -1382,6 +1388,37 @@ mkdir -p /tree/userdir/logs /tree/saves
 
 command -v strace >/dev/null 2>&1 || fail "strace is missing after installation"
 
+# Structural containment: the source mount is read-only, so the tree is the
+# only host path the frontend can write.
+if touch /src/.lane-isolation-write-test 2>/dev/null; then
+  rm -f /src/.lane-isolation-write-test
+  fail "the source mount is writable"
+fi
+
+# Filesystem-delta audit (qemu-user does not let strace decode guest syscall
+# paths, so the classification is by files written, not per-open). The root
+# manifest skips the separate mounts (/tree, /src, /proc, /sys, /dev) and the
+# fixed container-local allowlist; the tree manifest is the host-writable list.
+root_manifest() {
+  find / -xdev \
+    \( -path /tmp -o -path /var/tmp -o -path /run -o -path /dev -o \
+       -path /proc -o -path /sys \) -prune -o \
+    -type f -printf '%p %s %T@\n' 2>/dev/null | LC_ALL=C sort
+}
+tree_manifest() {
+  find /tree -type f ! -name 'iso-*.txt' -printf '%p %s %T@\n' 2>/dev/null |
+    LC_ALL=C sort
+}
+local_manifest() {
+  for d in /tmp /var/tmp /run /dev/shm; do
+    if [ -d "$d" ]; then find "$d" -type f -printf '%p %s %T@\n' 2>/dev/null; fi
+  done | LC_ALL=C sort
+}
+
+root_manifest > "$ROOT_BEFORE"
+tree_manifest > "$TREE_BEFORE"
+local_manifest > "$LOCAL_BEFORE"
+
 set +e
 strace -f -e trace=%file -o "$STRACEFILE" \
   /tree/squashfs-root/usr/bin/retroarch \
@@ -1394,6 +1431,10 @@ strace -f -e trace=%file -o "$STRACEFILE" \
 status=$?
 set -e
 [ "$status" -eq 0 ] || fail "the traced frontend exited with status $status"
+
+root_manifest > "$ROOT_AFTER"
+tree_manifest > "$TREE_AFTER"
+local_manifest > "$LOCAL_AFTER"
 CONTAINER
 }
 
@@ -1405,8 +1446,8 @@ run_lane_isolation() {
   [ -f "$_module" ] ||
     fail "the Linux ELF module is not staged; run lane-contract first"
   lane_write_isolation_container
-  mkdir -p "$LANE_TREE/userdir/logs" ||
-    fail "cannot create the lane log directory"
+  _logs=$LANE_TREE/userdir/logs
+  mkdir -p "$_logs" || fail "cannot create the lane log directory"
 
   _hash_before=$(lane_config_hash) || fail "cannot hash the lane config tree"
   [ -n "$_hash_before" ] || fail "the lane config hash was empty"
@@ -1415,13 +1456,17 @@ run_lane_isolation() {
     -v "$ROOT:/src:ro" -v "$LANE_TREE:/tree" \
     ubuntu:24.04 sh /tree/userdir/scripts/lane-isolation-container.sh \
     /tree/userdir/logs/isolation.log /tree/userdir/logs/isolation.strace \
-    > "$LANE_TREE/userdir/logs/isolation-run.log" 2>&1 ||
+    /tree/userdir/logs/iso-root-before.txt /tree/userdir/logs/iso-root-after.txt \
+    /tree/userdir/logs/iso-tree-before.txt /tree/userdir/logs/iso-tree-after.txt \
+    /tree/userdir/logs/iso-local-before.txt /tree/userdir/logs/iso-local-after.txt \
+    > "$_logs/isolation-run.log" 2>&1 ||
     fail "the lane isolation container failed (raw log: build/retroarch/userdir/logs/isolation-run.log)"
 
-  _ilog=$LANE_TREE/userdir/logs/isolation.log
-  _trace=$LANE_TREE/userdir/logs/isolation.strace
+  _ilog=$_logs/isolation.log
+  _trace=$_logs/isolation.strace
   [ -f "$_ilog" ] || fail "the isolation log is missing"
   [ -f "$_trace" ] || fail "the strace log is missing"
+  [ -s "$_trace" ] || fail "the strace log is empty; the trace did not run"
   grep -q 'content loaded' "$_ilog" ||
     fail "the isolation log has no 'content loaded' line"
 
@@ -1429,28 +1474,25 @@ run_lane_isolation() {
   [ "$_hash_before" = "$_hash_after" ] ||
     fail "the lane config tree changed across the strace run"
 
-  # Every write-mode open: a path under /tree is a host-tree write; the fixed
-  # container-local allowlist is ephemeral and never a host write; anything else
-  # is a failure. O_RDONLY opens are not writes.
-  _writes=$LANE_TREE/userdir/logs/isolation.writes
-  grep -E '\bopen(at)?\(' "$_trace" 2>/dev/null |
-    grep -E 'O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND' |
-    sed -n 's/.*"\([^"]*\)".*/\1/p' > "$_writes" || true
-
-  _tree_writes=0
-  _local_writes=0
-  while IFS= read -r _p; do
-    [ -n "$_p" ] || continue
-    case $_p in
-      /tree/*) _tree_writes=$((_tree_writes + 1)) ;;
-      /tmp/* | /var/tmp/* | /dev/shm/* | /run/* | /proc/self/* | /dev/null | /dev/urandom | /dev/tty | /dev/tty/* | /dev/pts/*)
-        _local_writes=$((_local_writes + 1)) ;;
-      *)
-        echo "[libretro] FAIL: a write outside the tree and the container-local allowlist: $_p"
-        return 1
-        ;;
-    esac
-  done < "$_writes"
+  # No file outside the separate mounts and the container-local allowlist may
+  # change; any such delta is a host write outside /tree.
+  _root_delta=$(diff "$_logs/iso-root-before.txt" "$_logs/iso-root-after.txt" |
+    grep '^[<>]' || true)
+  if [ -n "$_root_delta" ]; then
+    printf '%s\n' "$_root_delta" | head -5 >&2
+    fail "a file outside /tree and the container-local allowlist changed"
+  fi
+  _local_changes=$(diff "$_logs/iso-local-before.txt" "$_logs/iso-local-after.txt" |
+    grep -c '^[<>]' || true)
+  [ -n "$_local_changes" ] || _local_changes=0
+  # The tree delta is the host-writable list; every changed path is under /tree.
+  _tree_paths=$(diff "$_logs/iso-tree-before.txt" "$_logs/iso-tree-after.txt" |
+    sed -n 's/^[<>] \(\/tree\/[^ ]*\).*/\1/p' | LC_ALL=C sort -u)
+  _tree_writes=$(printf '%s\n' "$_tree_paths" | grep -c '^/tree/' || true)
+  [ -n "$_tree_writes" ] || _tree_writes=0
+  _tree_outside=$(printf '%s\n' "$_tree_paths" | grep -vc '^/tree/' || true)
+  [ "$_tree_outside" = "0" ] ||
+    fail "the tree delta names a path outside /tree"
 
   (
     umask 077
@@ -1458,9 +1500,13 @@ run_lane_isolation() {
       printf 'result=pass\n'
       printf 'capability=SYS_PTRACE\n'
       printf 'cap_add=--cap-add=SYS_PTRACE\n'
+      printf 'source_mount=ro\n'
+      printf 'root_writes=0\n'
       printf 'tree_writes=%s\n' "$_tree_writes"
-      printf 'container_local_writes=%s\n' "$_local_writes"
+      printf 'container_local_writes=%s\n' "$_local_changes"
       printf 'writes_outside=0\n'
+      printf 'strace_executed=yes\n'
+      printf 'strace_paths_decodable=no-qemu-user\n'
       printf 'config_sha256_before=%s\n' "$_hash_before"
       printf 'config_sha256_after=%s\n' "$_hash_after"
     } > "$LANE_TREE/isolation.fields.tmp"
@@ -1470,8 +1516,8 @@ run_lane_isolation() {
   mv "$LANE_TREE/isolation.fields.tmp" "$LANE_TREE/isolation.fields" ||
     fail "cannot rename the isolation result into place"
 
-  echo "[libretro] isolation: tree_writes=$_tree_writes container_local_writes=$_local_writes writes_outside=0"
-  echo "[libretro] isolation: config hash unchanged, cap-add=SYS_PTRACE"
+  echo "[libretro] isolation: tree_writes=$_tree_writes container_local_writes=$_local_changes writes_outside=0"
+  echo "[libretro] isolation: source=ro root=unchanged config hash unchanged cap-add=SYS_PTRACE"
   echo "[libretro] PASS: lane-isolation"
 }
 
