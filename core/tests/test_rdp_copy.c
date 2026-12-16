@@ -211,8 +211,8 @@ static bool execute_copy_scene_with_shift(
   commands[count++] = tile_bounds(UINT32_C(0x32), 0u, source_width,
                                   source_height);
   texrect_first = ((uint64_t)(flip ? 0x25u : 0x24u) << 56) |
-                  ((uint64_t)((output_width - 1u) * 4u) << 12) |
-                  ((uint64_t)((output_height - 1u) * 4u));
+                  ((uint64_t)((output_width - 1u) * 4u) << 44) |
+                  ((uint64_t)((output_height - 1u) * 4u) << 32);
   texrect_second = ((uint64_t)(start_s & UINT32_C(0xffff)) << 48) |
                    ((uint64_t)(start_t & UINT32_C(0xffff)) << 32) |
                    (UINT64_C(4096) << 16) | UINT64_C(1024);
@@ -283,8 +283,8 @@ static t64_machine *run_raw_rect(const uint8_t *source, uint32_t format,
   commands[count++] = tile_bounds(UINT32_C(0x32), 0u, source_width,
                                   source_height);
   commands[count++] = (UINT64_C(0x24) << 56) |
-                      ((uint64_t)xh << 44) | ((uint64_t)yh << 32) |
-                      ((uint64_t)xl << 12) | yl;
+                      ((uint64_t)xl << 44) | ((uint64_t)yl << 32) |
+                      ((uint64_t)xh << 12) | yh;
   if (include_second)
     commands[count++] = (UINT64_C(4096) << 16) | UINT64_C(1024);
   if (include_second)
@@ -673,7 +673,7 @@ static void case_copy_tile_origin(void) {
       set_tile(0u, 2u, 1u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u),
       tile_rect(UINT32_C(0x34), 0u, 1u, 0u, 2u, 0u),
       tile_rect(UINT32_C(0x32), 0u, 1u, 0u, 2u, 0u),
-      (UINT64_C(0x24) << 56) | (UINT64_C(8) << 12) | UINT64_C(4),
+      (UINT64_C(0x24) << 56) | (UINT64_C(8) << 44) | (UINT64_C(4) << 32),
       (UINT64_C(32) << 48) | (UINT64_C(4096) << 16) | UINT64_C(1024),
       UINT64_C(0x2900000000000000),
   };
@@ -1052,7 +1052,7 @@ static void case_raw_copy_signed_stepping(void) {
       UINT64_C(0x3510020000000000),
       UINT64_C(0x3400000000004004), /* load 2x2 */
       UINT64_C(0x3200000000004004),
-      UINT64_C(0x2400000000000004), /* x 0, y 0..1 inclusive */
+      UINT64_C(0x2400000400000000), /* x 0, y 0..1 inclusive */
       UINT64_C(0x002000201000fc00), /* S=T=1; DSDX=1; DTDY=-1 */
       UINT64_C(0x2900000000000000),
   };
@@ -1150,7 +1150,7 @@ static void case_raw_copy_fraction_and_flip(void) {
       UINT64_C(0x3510020000000000),
       UINT64_C(0x3400000000004004),
       UINT64_C(0x3200000000004004),
-      UINT64_C(0x2500000000004004), /* flip 2x2 */
+      UINT64_C(0x2500400400000000), /* flip 2x2 */
       UINT64_C(0x0000000010000400),
       UINT64_C(0x2900000000000000),
   };
@@ -1162,7 +1162,7 @@ static void case_raw_copy_fraction_and_flip(void) {
       UINT64_C(0x3510020000000000),
       UINT64_C(0x3400000000000000),
       UINT64_C(0x3200000000000000),
-      UINT64_C(0x2400100100003003), /* all endpoints floor to pixel zero */
+      UINT64_C(0x2400300300001001), /* all endpoints floor to pixel zero */
       UINT64_C(0x0000000010000400),
       UINT64_C(0x2900000000000000),
   };
@@ -1222,7 +1222,7 @@ static void case_raw_copy_clipped_origin(void) {
       UINT64_C(0x3510020000000000),
       UINT64_C(0x340000000000c00c), /* load 4x4 */
       UINT64_C(0x320000000000c00c),
-      UINT64_C(0x240000000000c00c), /* full 4x4 rectangle */
+      UINT64_C(0x2400c00c00000000), /* full 4x4 rectangle */
       UINT64_C(0x0000000010000400),
       UINT64_C(0x2900000000000000),
   };

@@ -608,8 +608,9 @@ void t64_rdp_tmem_begin_copy(t64_machine *machine, uint64_t first,
   rdp->render_texture_dtdy = dtdy;
   rdp->render_texture_flip = opcode == RDP_OP_TEX_RECT_FLIP;
   if (rdp->render_active) {
-    int64_t origin_x = (int64_t)(field12(first, 44u) >> 2);
-    int64_t origin_y = (int64_t)(field12(first, 32u) >> 2);
+    /* The rectangle origin is the reference-order upper-left corner. */
+    int64_t origin_x = (int64_t)(field12(first, 12u) >> 2);
+    int64_t origin_y = (int64_t)(field12(first, 0u) >> 2);
     int64_t clipped_dx = (int64_t)x0 - origin_x;
     int64_t clipped_dy = (int64_t)y0 - origin_y;
     int64_t s_pixels = rdp->render_texture_flip ? clipped_dy : clipped_dx;

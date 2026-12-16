@@ -6,11 +6,10 @@
  *      run; no ROM, path, title or pixel is stored.
  *   2. The TextureRectangle copy controls (plan 23-19). The confirmed retail
  *      first word is stored as sanitized numeric fields only. The RDP reference
- *      puts lrx/lry in bits 55:44 / 43:32 and ulx/uly in bits 23:12 / 11:0;
- *      the model currently reads the halves swapped, so the measured retail
- *      rectangle (a valid ulx < lrx rectangle) is refused RENDER_RANGE. These
- *      controls pin the confirmed defect until an owner-approved rebind of the
- *      oracle-bound copy cases lands.
+ *      puts lrx/lry in bits 55:44 / 43:32 and ulx/uly in bits 23:12 / 11:0 (the
+ *      order fill_bounds already reads); the model now reads that order, so
+ *      the measured retail rectangle (x 30..45, y 186..201) is accepted and
+ *      drawn. A genuinely inverted rectangle is still refused.
  *
  * The controls are authored words only: no owner image, path, title, hash or
  * pixel is committed. The retail profile is the machine model under test.
@@ -194,15 +193,17 @@ static uint64_t tile_bounds(uint32_t opcode, uint32_t tile, uint32_t width,
  *
  * The first word follows the RDP reference field positions: lrx in bits 55:44,
  * lry in 43:32, ulx in 23:12 and uly in 11:0, each 10.2 */
-static size_t build_copy_scene(uint64_t *words, uint32_t ulx_raw,
-                               uint32_t uly_raw, uint32_t lrx_raw,
-                               uint32_t lry_raw, bool include_second) {
+static size_t build_copy_scene_with_scissor(
+    uint64_t *words, uint32_t scissor_xh_raw, uint32_t scissor_xl_raw,
+    uint32_t ulx_raw, uint32_t uly_raw, uint32_t lrx_raw, uint32_t lry_raw,
+    bool include_second) {
   size_t count = 0u;
 
   words[count++] = set_image(UINT32_C(0x3f), 0u, 2u, FRAMEBUFFER_WIDTH,
                              FRAMEBUFFER_ADDRESS);
   words[count++] = (UINT64_C(0x2d) << 56) |
-                   ((UINT64_C(0x0500)) << 12) | UINT64_C(0x03a0);
+                   ((uint64_t)scissor_xh_raw << 44) |
+                   ((uint64_t)scissor_xl_raw << 12) | UINT64_C(0x03a0);
   words[count++] = (UINT64_C(0x2f) << 56) | (UINT64_C(2) << 52);
   words[count++] = set_image(UINT32_C(0x3d), 0u, 2u, TEXTURE_WIDTH,
                              TEXTURE_ADDRESS);
@@ -221,10 +222,19 @@ static size_t build_copy_scene(uint64_t *words, uint32_t ulx_raw,
   return count;
 }
 
+static size_t build_copy_scene(uint64_t *words, uint32_t ulx_raw,
+                               uint32_t uly_raw, uint32_t lrx_raw,
+                               uint32_t lry_raw, bool include_second) {
+  return build_copy_scene_with_scissor(words, 0u, UINT32_C(0x0500), ulx_raw,
+                                       uly_raw, lrx_raw, lry_raw,
+                                       include_second);
+}
+
 static void seed_scene_memory(t64_machine *machine) {
   uint32_t x, y;
 
-  (void)memset(machine->ram + FRAMEBUFFER_ADDRESS, 0xa5, 4096u);
+  (void)memset(machine->ram + FRAMEBUFFER_ADDRESS, 0xa5,
+             (size_t)FRAMEBUFFER_WIDTH * 240u * 2u);
   for (y = 0u; y < TEXTURE_HEIGHT; y++) {
     for (x = 0u; x < TEXTURE_WIDTH; x++) {
       uint32_t index = y * TEXTURE_WIDTH + x;
@@ -295,16 +305,13 @@ static const char *refusal_label(uint32_t reason) {
   }
 }
 
-/* Positive control for the DPC/copy plumbing. The word is written in the
- * field order the model currently reads (its xh/yh come from bits 44/32), so
- * it is a hardware-inverted rectangle; the point is that the pipeline draws
- * one row-major 5x5 patch, so the retail refusal below is the field order and
- * not the scene setup. This control changes when the field order is fixed. */
+/* The copy pipeline control is a valid reference-order rectangle: (0,0) to
+ * (4,4) pixels, sampling texel (0,0) at the origin. */
 static bool check_copy_pipeline_control(t64_machine *machine) {
   uint8_t *fb = machine->ram + FRAMEBUFFER_ADDRESS;
   uint64_t copies_before = machine->rdp.copy_count;
 
-  if (!run_copy_scene(machine, 16u, 16u, 0u, 0u, true)) return false;
+  if (!run_copy_scene(machine, 0u, 0u, 16u, 16u, true)) return false;
   if (machine->rdp.refusal_reason != T64_RDP_REFUSAL_NONE ||
       machine->rdp.copy_count != copies_before + 1u) {
     (void)fprintf(stderr, "FAIL: copy pipeline control refusal=%s count=%llu\n",
@@ -323,26 +330,45 @@ static bool check_copy_pipeline_control(t64_machine *machine) {
 }
 
 /* The confirmed retail first word (sanitized numeric fields): lrx 180,
- * lry 804, ulx 120, uly 744 in 10.2, i.e. a valid 30..45 x 186..201
- * rectangle. The model reads bits 44/32 as ulx/uly, sees 45 > 30, and refuses
- * RENDER_RANGE. This pins the confirmed field-order blocker. */
-static bool check_retail_rectangle_blocked(t64_machine *machine) {
+ * lry 804, ulx 120, uly 744 in 10.2, i.e. x 30..45, y 186..201. The reference
+ * field order accepts and draws it; the source origin is its upper-left. */
+static bool check_retail_rectangle_accepted(t64_machine *machine) {
+  uint8_t *fb = machine->ram + FRAMEBUFFER_ADDRESS;
+  uint64_t copies_before = machine->rdp.copy_count;
+  size_t origin = ((size_t)186u * FRAMEBUFFER_WIDTH + 30u) * 2u;
+  size_t last = ((size_t)190u * FRAMEBUFFER_WIDTH + 34u) * 2u;
+  size_t outside = ((size_t)186u * FRAMEBUFFER_WIDTH + 29u) * 2u;
+
+  if (!run_copy_scene(machine, 120u, 744u, 180u, 804u, true)) return false;
+  if (machine->rdp.refusal_reason != T64_RDP_REFUSAL_NONE ||
+      machine->rdp.copy_count != copies_before + 1u) {
+    (void)fprintf(stderr,
+                  "observed refusal: %s reason=%u ulx=%u uly=%u lrx=%u lry=%u\n",
+                  refusal_label(machine->rdp.refusal_reason),
+                  machine->rdp.refusal_reason, 30u, 186u, 45u, 201u);
+    return false;
+  }
+  if (fb[origin] != 0x80u || fb[origin + 1u] != 0x01u ||
+      fb[last] != 0x80u || fb[last + 1u] != 0x49u ||
+      fb[outside] != 0xa5u) {
+    (void)fprintf(stderr, "FAIL: retail rectangle pixel pattern wrong\n");
+    return false;
+  }
+  return true;
+}
+
+/* A rectangle whose lower-right corner is below its upper-left corner under
+ * the reference order is refused and writes nothing. */
+static bool check_inverted_rectangle_refused(t64_machine *machine) {
   uint8_t *fb = machine->ram + FRAMEBUFFER_ADDRESS;
   uint64_t copies_before = machine->rdp.copy_count;
 
-  if (!run_copy_scene(machine, 120u, 744u, 180u, 804u, true)) return false;
+  if (!run_copy_scene(machine, 16u, 16u, 4u, 4u, true)) return false;
   if (machine->rdp.refusal_reason != T64_RDP_REFUSAL_RENDER_RANGE ||
       machine->rdp.copy_count != copies_before || fb[0] != 0xa5u) {
-    (void)fprintf(stderr,
-                  "observed refusal: %s reason=%u ulx=%u uly=%u lrx=%u lry=%u "
-                  "copies-delta=%llu fb=0x%02x\n",
+    (void)fprintf(stderr, "FAIL: inverted rectangle refusal=%s count=%llu\n",
                   refusal_label(machine->rdp.refusal_reason),
-                  machine->rdp.refusal_reason, 30u, 186u, 45u, 201u,
-                  (unsigned long long)(machine->rdp.copy_count - copies_before),
-                  fb[0]);
-    (void)fprintf(stderr,
-                  "FAIL: the measured retail rectangle no longer hits the "
-                  "field-order refusal; re-derive this control\n");
+                  (unsigned long long)machine->rdp.copy_count);
     return false;
   }
   return true;
@@ -387,13 +413,13 @@ int main(void) {
   if (machine == NULL) return 2;
   if (!check_triangle_extent(machine) ||
       !check_copy_pipeline_control(machine) ||
-      !check_retail_rectangle_blocked(machine)) {
+      !check_retail_rectangle_accepted(machine) ||
+      !check_inverted_rectangle_refused(machine)) {
     t64_machine_destroy(machine);
     return 1;
   }
   t64_machine_destroy(machine);
-  (void)puts("PASS: retail copy pipeline draws; the measured retail rectangle "
-             "is refused by the swapped TextureRectangle field order (open "
-             "blocker)");
+  (void)puts("PASS: retail copy accepts the measured reference-order "
+             "rectangle and refuses the inverted one");
   return 0;
 }

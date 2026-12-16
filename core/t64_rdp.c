@@ -231,17 +231,21 @@ static bool fill_bounds(const t64_rdp_state *rdp, uint64_t word,
   return true;
 }
 
+/* The TextureRectangle first word, read in the RDP reference field order:
+ * lrx (lower-right x) in bits 55:44, lry in 43:32, ulx (upper-left x) in
+ * 23:12 and uly in 11:0, each an unsigned 12-bit 10.2 screen coordinate. This
+ * is the same order fill_bounds reads for FillRectangle. */
 static bool texture_rect_bounds(const t64_rdp_state *rdp, uint64_t word,
                                 uint32_t *x0_out, uint32_t *y0_out,
                                 uint32_t *x1_out, uint32_t *y1_out) {
-  uint32_t xh_raw = (uint32_t)((word >> 44) & UINT64_C(0xfff));
-  uint32_t yh_raw = (uint32_t)((word >> 32) & UINT64_C(0xfff));
-  uint32_t xl_raw = (uint32_t)((word >> 12) & UINT64_C(0xfff));
-  uint32_t yl_raw = (uint32_t)(word & UINT64_C(0xfff));
-  uint32_t xh = xh_raw >> 2;
-  uint32_t yh = yh_raw >> 2;
-  uint32_t xl = xl_raw >> 2;
-  uint32_t yl = yl_raw >> 2;
+  uint32_t lrx_raw = (uint32_t)((word >> 44) & UINT64_C(0xfff));
+  uint32_t lry_raw = (uint32_t)((word >> 32) & UINT64_C(0xfff));
+  uint32_t ulx_raw = (uint32_t)((word >> 12) & UINT64_C(0xfff));
+  uint32_t uly_raw = (uint32_t)(word & UINT64_C(0xfff));
+  uint32_t ulx = ulx_raw >> 2;
+  uint32_t uly = uly_raw >> 2;
+  uint32_t lrx = lrx_raw >> 2;
+  uint32_t lry = lry_raw >> 2;
   uint32_t sx0 = rdp->scissor_xh >> 2;
   uint32_t sy0 = rdp->scissor_yh >> 2;
   uint32_t sx1 = rdp->scissor_xl == 0u
@@ -250,22 +254,22 @@ static bool texture_rect_bounds(const t64_rdp_state *rdp, uint64_t word,
   uint32_t sy1 = rdp->scissor_yl == 0u
                      ? 0u
                      : (rdp->scissor_yl - 1u) >> 2;
-  if (xl_raw < xh_raw || yl_raw < yh_raw ||
+  if (lrx_raw < ulx_raw || lry_raw < uly_raw ||
       rdp->color_image_width == 0u) return false;
-  if (sx0 > xh) xh = sx0;
-  if (sy0 > yh) yh = sy0;
-  if (sx1 < xl) xl = sx1;
-  if (sy1 < yl) yl = sy1;
-  if (xh >= rdp->color_image_width) {
-    xl = 0u;
-    xh = 1u;
-  } else if (xl >= rdp->color_image_width) {
-    xl = rdp->color_image_width - 1u;
+  if (sx0 > ulx) ulx = sx0;
+  if (sy0 > uly) uly = sy0;
+  if (sx1 < lrx) lrx = sx1;
+  if (sy1 < lry) lry = sy1;
+  if (ulx >= rdp->color_image_width) {
+    lrx = 0u;
+    ulx = 1u;
+  } else if (lrx >= rdp->color_image_width) {
+    lrx = rdp->color_image_width - 1u;
   }
-  *x0_out = xh;
-  *x1_out = xl;
-  *y0_out = yh;
-  *y1_out = yl;
+  *x0_out = ulx;
+  *x1_out = lrx;
+  *y0_out = uly;
+  *y1_out = lry;
   return true;
 }
 

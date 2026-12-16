@@ -87,8 +87,15 @@ original fetched word.
 | SetOtherModes | `0x2f` | cycle type and TLUT enable/type |
 | TextureRectangle / Flip | `0x24` / `0x25` | screen bounds in the first word; S/T/DSDX/DTDY in the second word |
 
-TextureRectangle word 0 carries 10.2 `XH/YH/XL/YL`; word 1 carries signed
-16-bit `S`, `T`, `DSDX`, and `DTDY` in bits 63:48, 47:32, 31:16, and 15:0.
+TextureRectangle word 0 carries four unsigned 12-bit 10.2 screen coordinates in
+the reference positions: `lrx` (lower-right x) in bits 55:44, `lry` in 43:32,
+`ulx` (upper-left x) in 23:12 and `uly` in 11:0, the same order FillRectangle
+uses. The model previously read the two halves swapped and refused a valid
+retail rectangle; the reference order was confirmed against the retail
+display-list word (x 30..45, y 186..201) and the n64brew RDP command reference
+for `0x24`/`0x25`. Word 1 carries signed 16-bit `S`, `T`, `DSDX`, and `DTDY`
+in bits 63:48, 47:32, 31:16, and 15:0; `S`/`T` are the coordinates at the
+`ulx`/`uly` corner.
 This copy profile accepts COPY cycle type 2 and the positive `DSDX = 4 << 10`
 step. Copy-mode lower-right screen endpoints are inclusive; each 10.2 endpoint
 is floored to a whole pixel, so equal endpoints select one pixel. Scissor
