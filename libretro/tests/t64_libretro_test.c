@@ -2007,6 +2007,131 @@ static int case_audio_convert(void) {
   return report("libretro.audio.convert", &t);
 }
 
+/* ---- own-rational framing, identity fast path and deterministic resample -- */
+
+static bool audio_staging_untouched(void) {
+  const uint8_t *bytes = (const uint8_t *)g_audio_staging;
+  size_t i;
+
+  for (i = 0u; i < 32u; i++) {
+    if (bytes[i] != T64L_SENTINEL) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static int case_audio_framing(void) {
+  tally t = {0ul, 0ul};
+  t64_audio_packet_info info;
+  t64_audio_packet_info bad;
+  size_t i;
+
+  /* The title cadence: a 2,048-byte, 512-frame nominal packet is staged by the
+   * identity fast path with the exact metadata. */
+  audio_state_init();
+  audio_packet_info(&info, 512u, T64L_NOMINAL_RATE_NUM, T64L_NOMINAL_RATE_DEN);
+  CHECK(&t, info.byte_length == 2048u);
+  CHECK(&t, info.frame_count == 512u);
+  CHECK(&t, info.frame_count == info.byte_length / 4u);
+  CHECK(&t, info.rate_numerator == 48681812u);
+  CHECK(&t, info.rate_denominator == 1104u);
+  CHECK(&t, info.channels == 2u);
+  CHECK(&t, info.bits_per_sample == 16u);
+  CHECK(&t, info.encoding == 1u);
+  (void)memset(g_audio_packet, 0x7f, 2048u);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet, 2048u) ==
+                T64L_AUDIO_OK);
+  CHECK(&t, g_audio_state.staged_frames == 512u);
+
+  /* A differing rational at twice the nominal rate: two 64-frame packets are
+   * linearly resampled with a 32-bit phase carried across them. The step stays
+   * below one source frame (no whole-frame skip or duplicate by the carry). */
+  audio_state_init();
+  audio_packet_info(&info, 64u, T64L_NOMINAL_RATE_NUM * 2u, T64L_NOMINAL_RATE_DEN);
+  (void)memset(g_audio_packet, 0, 64u * 4u);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet, 64u * 4u) ==
+                T64L_AUDIO_OK);
+  CHECK(&t, g_audio_state.step_num < g_audio_state.step_den);
+  CHECK(&t, g_audio_state.step_num < (UINT64_C(1) << 32));
+  CHECK(&t, g_audio_state.phase < g_audio_state.step_den);
+  CHECK(&t, g_audio_state.staged_frames == 128u);
+  CHECK(&t, g_audio_state.have_rational == true);
+  {
+    const uint64_t phase_after_first = g_audio_state.phase;
+
+    CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet,
+                                64u * 4u) == T64L_AUDIO_OK);
+    CHECK(&t, g_audio_state.staged_frames == 256u);
+    CHECK(&t, g_audio_state.phase == phase_after_first);
+    CHECK(&t, g_audio_state.drops == 0u);
+  }
+
+  /* A nominal packet resets the carried non-identity phase. */
+  audio_packet_info(&info, 4u, T64L_NOMINAL_RATE_NUM, T64L_NOMINAL_RATE_DEN);
+  (void)memset(g_audio_packet, 0, 16u);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet, 16u) ==
+                T64L_AUDIO_OK);
+  CHECK(&t, g_audio_state.phase == 0u);
+  CHECK(&t, g_audio_state.have_rational == false);
+
+  /* A cap-exceeding packet is dropped and counted, and never written past the
+   * staging capacity. */
+  audio_state_init();
+  audio_packet_info(&info, 65536u, T64L_NOMINAL_RATE_NUM * 4u, T64L_NOMINAL_RATE_DEN);
+  (void)memset(g_audio_packet, 0, 65536u * 4u);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet, 65536u * 4u) ==
+                T64L_AUDIO_OVERFLOW);
+  CHECK(&t, g_audio_state.drops == 1u);
+  CHECK(&t, g_audio_state.staged_frames == 0u);
+
+  /* The full refusal matrix: every refusal precedes the first staging write. */
+  audio_state_init();
+  (void)memset(g_audio_staging, T64L_SENTINEL, sizeof g_audio_staging);
+  audio_packet_info(&info, 4u, T64L_NOMINAL_RATE_NUM, T64L_NOMINAL_RATE_DEN);
+  for (i = 0u; i < 4u; i++) {
+    write_word_be(g_audio_packet + i * 4u, T64L_PCM_WORDS[i]);
+  }
+
+  bad = info;
+  bad.encoding = 0u;
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &bad, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_ENCODING);
+  bad = info;
+  bad.rate_denominator = 0u;
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &bad, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_RATE);
+  bad = info;
+  bad.channels = 1u;
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &bad, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_GEOMETRY);
+  bad = info;
+  bad.bits_per_sample = 8u;
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &bad, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_GEOMETRY);
+  bad = info;
+  bad.byte_length = 15u;
+  bad.frame_count = 3u;
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &bad, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_GEOMETRY);
+  bad = info;
+  bad.frame_count = 3u;
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &bad, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_GEOMETRY);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet, 8u) ==
+                T64L_AUDIO_BAD_GEOMETRY);
+  CHECK(&t, t64l_audio_accept(NULL, &info, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_ARGUMENT);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, NULL, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_ARGUMENT);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, NULL, 16u) ==
+                T64L_AUDIO_BAD_ARGUMENT);
+  CHECK(&t, g_audio_state.staged_frames == 0u);
+  CHECK(&t, audio_staging_untouched());
+
+  return report("libretro.audio.framing", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -2034,6 +2159,7 @@ static const t64l_case CASES[] = {
     {"video.determinism", case_video_determinism},
     {"video.compare", case_video_compare},
     {"audio.convert", case_audio_convert},
+    {"audio.framing", case_audio_framing},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

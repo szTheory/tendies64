@@ -180,6 +180,15 @@ set_tests_properties(libretro.audio.convert PROPERTIES
   TIMEOUT 60
   COST 0.10)
 
+# The identity fast path, the carried-phase resample and the overflow/refusal set.
+add_test(NAME libretro.audio.framing
+  COMMAND t64_libretro_tests --case audio.framing)
+set_tests_properties(libretro.audio.framing PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.20)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)
