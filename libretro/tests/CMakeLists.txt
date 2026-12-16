@@ -287,6 +287,19 @@ set_tests_properties(libretro.perf.arms PROPERTIES
   TIMEOUT 2400
   COST 700.0)
 
+# The real-host three-arm report (Phase 27, plan 27-02): both real hosts in one
+# linux/amd64 container, three repeats each, medians and the confound record.
+# The `perf` label keeps it out of the default focused suite
+# (`ctest -LE 'lane|perf'`); it is never a step of scripts/gate.sh or hosted CI.
+add_test(NAME libretro.perf.report
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run perf-report)
+set_tests_properties(libretro.perf.report PROPERTIES
+  LABELS "libretro;phase27;perf"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  RUN_SERIAL TRUE
+  TIMEOUT 3600
+  COST 300.0)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)

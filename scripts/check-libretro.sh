@@ -1574,6 +1574,311 @@ run_lane_receipt() {
   echo "[libretro] PASS: lane-receipt"
 }
 
+# ---------------------------------------------------------------------------
+# The real-host performance report (Phase 27, plan 27-02, LCMP-02).
+#
+# Both real hosts run inside one linux/amd64 container so the platform is never
+# a confound: the SDL host under dummy video/audio (wall-clock paced), the
+# libretro module under RetroArch null drivers (unthrottled, --max-frames=120),
+# and the guest-only floor (t64h_tests bench). Each arm runs three times; the
+# host assembles medians and the confound record into build/libretro-perf-report.json
+# (0600). A missing arm, a failed run or a non-ELF host is a failure, never a
+# published cross-platform ratio.
+# ---------------------------------------------------------------------------
+
+# perf_require_elf_host: reuse the reviewed Linux ELF SDL host and test binary;
+# otherwise run scripts/release/build-linux.sh --build inside the container.
+perf_require_elf_host() {
+  _host=$BUILD/release/host-build/t64h_sdl
+  _tests=$BUILD/release/host-build/t64h_tests
+  if [ -f "$_host" ] && [ -f "$_tests" ] &&
+    file "$_host" | grep -q 'ELF 64-bit' && file "$_host" | grep -q 'x86-64' &&
+    file "$_tests" | grep -q 'ELF 64-bit' && file "$_tests" | grep -q 'x86-64'; then
+    return 0
+  fi
+  echo "[libretro] perf: the Linux ELF SDL host is absent; running the reviewed build"
+  _log=$BUILD/libretro-perf-host-build.log
+  if ! docker run --rm --platform linux/amd64 -v "$ROOT:/src" \
+    -e DEBIAN_FRONTEND=noninteractive ubuntu:24.04 \
+    sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends cmake ninja-build gcc libc6-dev file curl ca-certificates xz-utils tar >/dev/null && sh /src/scripts/release/build-linux.sh --build' \
+    > "$_log" 2>&1; then
+    echo "[libretro] FAIL: the reviewed SDL host build failed (raw log: build/libretro-perf-host-build.log)"
+    return 1
+  fi
+  [ -f "$_host" ] && file "$_host" | grep -q 'ELF 64-bit' &&
+    file "$_host" | grep -q 'x86-64' ||
+    { echo "[libretro] FAIL: the SDL host is not ELF x86-64 after the reviewed build"; return 1; }
+}
+
+lane_write_perf_container() {
+  _perf=$1
+  cat > "$_perf/container.sh" <<'CONTAINER'
+set -eu
+TARGET=$1
+PERF=/work
+RUNS=$PERF/runs.txt
+: > "$RUNS"
+fail() { printf 'perf-container: %s\n' "$*" >&2; exit 1; }
+now_ns() { date +%s%N; }
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq || fail "the container package index is unavailable"
+apt-get install -y -qq --no-install-recommends \
+  libasound2t64 libjack-jackd2-0 libpulse0 libfreetype6 libfontconfig1 \
+  libwayland-egl1 libwayland-client0 libwayland-cursor0 libx11-6 \
+  libxxf86vm1 libxinerama1 libxrandr2 libx11-xcb1 libxi6 libxss1 \
+  libxkbcommon0 libudev1 libgbm1 libdrm2 libgl1 libegl1 libsdl2-2.0-0 \
+  libv4l-0 liblzma5 file binutils gcc > /dev/null ||
+  fail "the container cannot install the runtime packages"
+
+export HOME=/tree/userdir
+export XDG_CONFIG_HOME=/tree/userdir/.config
+export XDG_DATA_HOME=/tree/userdir/.local/share
+export XDG_CACHE_HOME=/tree/userdir/.cache
+export LD_LIBRARY_PATH=/tree/squashfs-root/usr/lib
+
+gcc --version | head -1 > "$PERF/gcc.txt"
+cat /proc/loadavg > "$PERF/load-before.txt"
+sha256sum /src/build/release/host-build/t64h_sdl | awk '{print $1}' > "$PERF/sdl-host.sha256"
+strings /src/build/release/host-build/t64h_sdl | grep -o 't64-build-v1-[0-9a-f]*' | head -1 > "$PERF/sdl-host.buildid"
+sha256sum /tree/cores/tendies64_libretro.so | awk '{print $1}' > "$PERF/module.sha256"
+strings /tree/cores/tendies64_libretro.so | grep -o 't64-build-v1-[0-9a-f]*' | head -1 > "$PERF/module.buildid"
+
+for i in 1 2 3; do
+  start=$(now_ns)
+  SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy \
+    /src/build/release/host-build/t64h_sdl \
+    --rom /src/build/fixtures/phase12-title-s32k.z64 --scale 1 \
+    --ticks "$TARGET" --script "$PERF/sdl-script.json" \
+    --receipt "$PERF/sdl-receipt-$i.json" > "$PERF/sdl-$i.out" 2>&1 ||
+    fail "the SDL dummy arm $i failed"
+  end=$(now_ns)
+  frames=$(sed -n 's/.*frames \([0-9][0-9]*\).*/\1/p' "$PERF/sdl-$i.out" | head -1)
+  tick=$(sed -n 's/.*"last_tick":\([0-9][0-9]*\).*/\1/p' "$PERF/sdl-receipt-$i.json")
+  events=$(sed -n 's/.*"input_events":\([0-9][0-9]*\).*/\1/p' "$PERF/sdl-receipt-$i.json")
+  [ -n "$frames" ] && [ -n "$tick" ] && [ -n "$events" ] ||
+    fail "the SDL dummy arm $i record is incomplete"
+  printf 'RUN sdl %s %s %s %s %s %s\n' "$i" "$((end - start))" "$tick" "$frames" "$events" "$tick" >> "$RUNS"
+done
+
+for i in 1 2 3; do
+  start=$(now_ns)
+  set +e
+  /tree/squashfs-root/usr/bin/retroarch \
+    --config /tree/config/retroarch-base.cfg \
+    --appendconfig "$PERF/perf-append.cfg" \
+    -L /tree/cores/tendies64_libretro.so \
+    /src/build/fixtures/phase12-title-s32k.z64 \
+    --max-frames=120 --verbose --log-file "$PERF/lane-$i.log" \
+    > "$PERF/lane-$i.stdout" 2>&1
+  status=$?
+  set -e
+  end=$(now_ns)
+  [ "$status" -eq 0 ] || fail "the RetroArch null arm $i exited $status"
+  summary=$(grep -E '\[libretro\] summary ' "$PERF/lane-$i.log" | tail -1 || true)
+  [ -n "$summary" ] || fail "the RetroArch null arm $i has no summary line"
+  runs=$(printf '%s\n' "$summary" | sed -n 's/.* runs=\([0-9][0-9]*\).*/\1/p')
+  events=$(printf '%s\n' "$summary" | sed -n 's/.* input_events=\([0-9][0-9]*\).*/\1/p')
+  [ -n "$runs" ] && [ -n "$events" ] ||
+    fail "the RetroArch null arm $i summary is incomplete"
+  tick=$(( (runs * 746484375000 + 715908) / 715909 ))
+  printf 'RUN retroarch %s %s %s %s %s %s\n' "$i" "$((end - start))" "$tick" "$runs" "$events" "$tick" >> "$RUNS"
+done
+
+for i in 1 2 3; do
+  start=$(now_ns)
+  /src/build/release/host-build/t64h_tests --case bench \
+    --rom /src/build/fixtures/phase12-title-s32k.z64 --ticks "$TARGET" \
+    > "$PERF/floor-$i.out" 2>&1 || fail "the guest-only floor $i failed"
+  end=$(now_ns)
+  tick=$(sed -n 's/.* ticks=\([0-9][0-9]*\).*/\1/p' "$PERF/floor-$i.out" | head -1)
+  video=$(sed -n 's/.* video=\([0-9][0-9]*\).*/\1/p' "$PERF/floor-$i.out" | head -1)
+  [ -n "$tick" ] && [ -n "$video" ] ||
+    fail "the guest-only floor $i record is incomplete"
+  printf 'RUN floor %s %s %s %s 0 %s\n' "$i" "$((end - start))" "$tick" "$video" "$tick" >> "$RUNS"
+done
+
+cat /proc/loadavg > "$PERF/load-after.txt"
+CONTAINER
+}
+
+lane_write_perf_report_py() {
+  _perf=$1
+  cat > "$_perf/report.py" <<'PY'
+import json
+import pathlib
+import statistics
+import sys
+
+perf = pathlib.Path(sys.argv[1])
+
+
+def field(name):
+    path = perf / name
+    if not path.exists():
+        return ""
+    return path.read_text().strip()
+
+
+runs = {}
+for line in (perf / "runs.txt").read_text().splitlines():
+    parts = line.split()
+    if len(parts) != 8 or parts[0] != "RUN":
+        continue
+    _, arm, _index, wall_ns, ticks, video, events, final_tick = parts
+    runs.setdefault(arm, []).append(
+        {
+            "wall_s": int(wall_ns) / 1e9,
+            "ticks": int(ticks),
+            "video": int(video),
+            "events": int(events),
+            "final_tick": int(final_tick),
+        }
+    )
+
+if sorted(runs) != ["floor", "retroarch", "sdl"]:
+    raise SystemExit("perf-report: a required arm is missing")
+for arm, records in runs.items():
+    if len(records) != 3:
+        raise SystemExit("perf-report: arm %s has %d runs, want 3" % (arm, len(records)))
+    for record in records:
+        if record["wall_s"] <= 0.0:
+            raise SystemExit("perf-report: arm %s has a non-positive wall time" % arm)
+
+
+def median(values):
+    return statistics.median(values)
+
+
+def common(key, records):
+    values = {record[key] for record in records}
+    return next(iter(values)) if len(values) == 1 else None
+
+
+def median_rate(records, key):
+    return median([record[key] / record["wall_s"] for record in records])
+
+
+arms = {}
+for key, name, throttle, fixed_runs in (
+    ("sdl", "sdl-pump-dummy", "wall-clock paced (SDL dummy video/audio)", 120),
+    ("retroarch", "libretro-retroarch-null", "frontend null drivers, unthrottled (--max-frames=120)", None),
+    ("floor", "guest-only-floor", "no frontend (t64h_tests bench)", None),
+):
+    records = runs[key]
+    events = common("events", records)
+    runs_value = fixed_runs
+    if runs_value is None and key == "retroarch":
+        runs_value = common("video", records)
+    if runs_value is None:
+        runs_value = "not reported"
+    arms[key] = {
+        "arm": name,
+        "throttle": throttle,
+        "runs": runs_value,
+        "wall_s": round(median([record["wall_s"] for record in records]), 6),
+        "guest_ticks": int(median([record["ticks"] for record in records])),
+        "guest_ticks_per_s": round(median_rate(records, "ticks"), 2),
+        "video_packets": common("video", records),
+        "guest_vi_frames_per_s": round(median_rate(records, "video"), 2),
+        "first_packet_s": "not reported",
+        "capture_tick_s": round(median([record["wall_s"] for record in records]), 6),
+        "input_events": events if events is not None else "not reported",
+        "final_tick": int(median([record["final_tick"] for record in records])),
+    }
+
+report = {
+    "format": "libretro-perf-report-v1",
+    "platform": "linux/x86_64",
+    "container_image": "ubuntu:24.04",
+    "gcc_version": field("gcc.txt"),
+    "module_sha256": field("module.sha256"),
+    "module_build_id": field("module.buildid"),
+    "sdl_host_sha256": field("sdl-host.sha256"),
+    "sdl_host_build_id": field("sdl-host.buildid"),
+    "build_ids_match": field("module.buildid") == field("sdl-host.buildid"),
+    "observer": "off",
+    "scaling": "none",
+    "audio": "null",
+    "frame_bound": 120,
+    "load_before": field("load-before.txt"),
+    "load_after": field("load-after.txt"),
+    "fixture": "authored-title-fixture",
+    "field_rate_note": "retroarch video_packets is the run/field count, bounded by one frame per call; dupe/drop not counted",
+    "frame_note": "configured frame_bound=120; RetroArch --max-frames=120 observed 121 module runs (one extra field), recorded not smoothed",
+    "input_note": "the SDL and floor host counters observe live pad events only; the scripted press/release reach the guest but are not counted, so input_events is 0 there",
+    "arms": arms,
+}
+sys.stdout.write(json.dumps(report, separators=(",", ":")) + "\n")
+PY
+}
+
+run_perf_report() {
+  [ "$#" -eq 0 ] || usage
+  lane_require_docker
+  lane_require_tree
+  lane_stage_module
+  perf_require_elf_host || return 1
+
+  _perf=$BUILD/libretro-perf
+  rm -rf "$_perf"
+  mkdir -p "$_perf" || fail "cannot create build/libretro-perf"
+
+  _target=$(( (120 * 746484375000 + 715908) / 715909 ))
+  _press=$(( (20 * 746484375000 + 715908) / 715909 ))
+  _release=$(( (40 * 746484375000 + 715908) / 715909 ))
+  (
+    umask 077
+    printf '%s\n' "{\"events\":[{\"buttons\":32768,\"port\":0,\"tick\":\"$_press\",\"x\":0,\"y\":0},{\"buttons\":0,\"port\":0,\"tick\":\"$_release\",\"x\":0,\"y\":0}],\"schema\":\"t64.input\",\"schema_version\":1}" \
+      > "$_perf/sdl-script.json"
+    printf '%s\n' 'input_player1_b = "z"' \
+      'test_input_file_general = "/tree/config/test-input.json"' \
+      'fastforward_ratio = "0.0"' > "$_perf/perf-append.cfg"
+  ) || fail "cannot write the perf-report inputs"
+
+  lane_write_perf_container "$_perf"
+  lane_write_perf_report_py "$_perf"
+
+  if ! docker run --rm --platform linux/amd64 \
+    -v "$ROOT:/src:ro" -v "$LANE_TREE:/tree" -v "$_perf:/work" \
+    ubuntu:24.04 sh /work/container.sh "$_target" \
+    > "$_perf/docker.log" 2>&1; then
+    echo "[libretro] FAIL: the perf-report container failed (raw log: build/libretro-perf/docker.log)"
+    return 1
+  fi
+
+  _out=$BUILD/libretro-perf-report.json
+  if ! ( umask 077; python3 -I -B "$_perf/report.py" "$_perf" > "$_out.tmp" ); then
+    echo "[libretro] FAIL: the perf-report JSON could not be assembled"
+    return 1
+  fi
+  for _key in format platform container_image gcc_version module_sha256 \
+    module_build_id sdl_host_sha256 sdl_host_build_id build_ids_match observer \
+    scaling audio frame_bound load_before load_after arms field_rate_note \
+    frame_note input_note; do
+    grep -q "\"$_key\"" "$_out.tmp" ||
+      { echo "[libretro] FAIL: the perf report is missing the $_key key"; return 1; }
+  done
+  for _key in arm throttle runs wall_s guest_ticks guest_ticks_per_s video_packets \
+    guest_vi_frames_per_s first_packet_s capture_tick_s input_events final_tick; do
+    grep -q "\"$_key\"" "$_out.tmp" ||
+      { echo "[libretro] FAIL: the perf report is missing the $_key arm key"; return 1; }
+  done
+  if grep -Eiq '(^|[^a-z])(nan|inf)([^a-z]|$)' "$_out.tmp"; then
+    echo "[libretro] FAIL: the perf report carries nan or inf"
+    return 1
+  fi
+  [ "$(wc -l < "$_out.tmp" | tr -d ' ')" = "1" ] ||
+    { echo "[libretro] FAIL: the perf report is not one line"; return 1; }
+  chmod 600 "$_out.tmp" || { echo "[libretro] FAIL: cannot secure the perf report"; return 1; }
+  mv "$_out.tmp" "$_out" ||
+    { echo "[libretro] FAIL: cannot rename the perf report into place"; return 1; }
+
+  echo "[libretro] perf-report: arms=sdl,retroarch,floor repeats=3 platform=linux/x86_64"
+  echo "[libretro] perf-report: confounds observer=off scaling=none audio=null frame_bound=120"
+  echo "[libretro] PASS: perf-report"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -1591,6 +1896,7 @@ cmd_run() {
     lane-isolation) run_lane_isolation ;;
     lane-receipt) run_lane_receipt ;;
     lane-reverse) run_lane_reverse ;;
+    perf-report) run_perf_report ;;
     *) die "unknown run case: $_case" ;;
   esac
 }
