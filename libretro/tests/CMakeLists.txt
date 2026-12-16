@@ -96,6 +96,16 @@ set_tests_properties(libretro.content.admission PROPERTIES
   TIMEOUT 120
   COST 0.30)
 
+# The ten-cycle LeakSanitizer proof is a wave-boundary cost of minutes inside a
+# linux/amd64 container, not a focused check. It stays out of scripts/gate.sh.
+add_test(NAME libretro.lifecycle.lsan
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run lifecycle-lsan)
+set_tests_properties(libretro.lifecycle.lsan PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 900
+  COST 120.0)
+
 add_test(NAME libretro.load.path
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run load-path)
 set_tests_properties(libretro.load.path PROPERTIES

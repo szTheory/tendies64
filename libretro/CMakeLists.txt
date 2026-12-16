@@ -74,5 +74,21 @@ else()
 endif()
 
 if(BUILD_TESTING)
+  # The ten-cycle lifecycle leak harness. It links the module objects into an
+  # executable rather than dlopening the module, so LeakSanitizer sees every
+  # allocation. The sanitizer lane configures the whole build with ASan/UBSan;
+  # the native build only needs the target to exist.
+  add_executable(libretro_leak_harness
+    tests/t64_libretro_leak.c
+    $<TARGET_OBJECTS:t64_libretro_objects>)
+  target_include_directories(libretro_leak_harness PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump")
+  target_link_libraries(libretro_leak_harness PRIVATE tendies64::core)
+  target_compile_options(libretro_leak_harness PRIVATE
+    -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes
+    -Wmissing-prototypes -Wundef -Wvla -Wcast-qual -Wformat=2 -Wwrite-strings
+    -Werror)
+
   add_subdirectory(tests)
 endif()

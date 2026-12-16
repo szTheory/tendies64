@@ -27,6 +27,13 @@
 #               export set, the libc/libm NEEDED closure, no TEXTREL and no
 #               forbidden undefined symbol, and writes the fixed-key lane
 #               receipt (pic=on, build id, hashes) under the ignored build tree.
+#               lifecycle-lsan builds the core and the libretro_leak_harness
+#               executable with ASan/UBSan in the same container, runs ten
+#               load/run/unload cycles plus the safety matrix under
+#               LeakSanitizer, prints only sanitized [libretro] lines, and
+#               records the result in the receipt and a separate sanitizer
+#               identity file. LeakSanitizer is unavailable on macOS, so a
+#               native detect_leaks=0 run is never accepted as evidence.
 #
 # PIC comes only from the separate configure; -fPIC is never placed in
 # CMAKE_C_FLAGS, because core/CMakeLists.txt hashes c_flags into every build id.
@@ -47,7 +54,6 @@ usage() {
   echo "usage: sh scripts/check-libretro.sh build | run CASE" >&2
   exit 2
 }
-
 fail() {
   echo "[libretro] FAIL: $*" >&2
   exit 1
@@ -386,6 +392,115 @@ EOF
   echo "[libretro] PASS: exports"
 }
 
+# Update the lane receipt's lsan key (when the exports case has written one) and
+# write the separate sanitizer result record. The sanitizer build id is kept out
+# of the release receipt: c_flags is part of the identity, so the two ids differ.
+set_lsan_status() {
+  _status=$1
+  _san_id=$(tr -d '\n' < "$BUILD/libretro-lsan/sanitizer-build-id.txt" 2>/dev/null || true)
+  [ -n "$_san_id" ] || _san_id=unknown
+  _receipt=$BUILD/libretro-receipt.json
+  if [ -f "$_receipt" ]; then
+    (
+      umask 077
+      sed 's/"lsan":"[^"]*"/"lsan":"'"$_status"'"/' "$_receipt" > "$_receipt.tmp"
+    )
+    chmod 600 "$_receipt.tmp" && mv "$_receipt.tmp" "$_receipt"
+  fi
+  (
+    umask 077
+    printf '%s\n' "{\"format\":\"libretro-lsan-result-v1\",\"result\":\"$_status\",\"cycles\":10,\"sanitizer_build_id\":\"$_san_id\"}" \
+      > "$BUILD/libretro-lsan.json.tmp"
+  )
+  chmod 600 "$BUILD/libretro-lsan.json.tmp" &&
+    mv "$BUILD/libretro-lsan.json.tmp" "$BUILD/libretro-lsan.json"
+  echo "[libretro] sanitizer build: $_san_id (separate from the release build id)"
+}
+
+run_lifecycle_lsan() {
+  command -v docker >/dev/null 2>&1 ||
+    { echo "[libretro] SKIP: lifecycle-lsan (docker not found)"; return 0; }
+  if ! docker info >/dev/null 2>&1; then
+    echo "[libretro] SKIP: lifecycle-lsan (docker daemon unavailable)"
+    return 0
+  fi
+  _lsan=$BUILD/libretro-lsan
+  mkdir -p "$_lsan" || die "cannot create the sanitizer build directory"
+
+  cat > "$_lsan/container.sh" <<'CONTAINER'
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends \
+  cmake ninja-build gcc libc6-dev > /dev/null
+
+SAN="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+# GCC 13 rejects the manifest's sanitizer-only "-Wno-error=frame-larger-than"
+# when the combined flag string is present in CMAKE_EXE_LINKER_FLAGS. The split
+# linker spelling links the same two runtimes without entering that branch, and
+# -DT64_WERROR=OFF keeps the remaining frame-size diagnostic nonfatal in this
+# evidence-only build; the release lane still builds with -Werror.
+SAN_LINK="-fsanitize=address -fsanitize=undefined"
+cmake -S /src -B /work/core -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DT64_WERROR=OFF \
+  -DCMAKE_C_FLAGS="$SAN" -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK" \
+  -DCMAKE_INSTALL_PREFIX=/work/prefix > /work/core-configure.log 2>&1
+cmake --build /work/core --target t64_core > /work/core-build.log 2>&1
+cmake --install /work/core --component Development > /work/core-install.log 2>&1
+cmake -S /src/libretro -B /work/module -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_C_FLAGS="$SAN" -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK" \
+  -DCMAKE_PREFIX_PATH=/work/prefix > /work/module-configure.log 2>&1
+cmake --build /work/module --target libretro_leak_harness > /work/module-build.log 2>&1
+
+cat > /work/buildid.c <<'EOF'
+#include <stdio.h>
+#include <tendies64/t64_machine.h>
+int main(void) {
+  printf("%s\n", t64_build_identity());
+  return 0;
+}
+EOF
+cc $SAN -I/work/prefix/include /work/buildid.c /work/prefix/lib/libt64_core.a \
+  -o /work/buildid
+/work/buildid > /work/sanitizer-build-id.txt
+
+cd /src
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
+  /work/module/libretro_leak_harness > /work/lsan.out 2>&1
+CONTAINER
+
+  if ! docker run --rm --platform linux/amd64 \
+    -v "$ROOT:/src:ro" -v "$_lsan:/work" \
+    ubuntu:24.04 sh /work/container.sh > "$_lsan/container.log" 2>&1; then
+    echo "[libretro] FAIL: the sanitizer container run failed (raw log: build/libretro-lsan/container.log)"
+    if grep -Eq 'ERROR: LeakSanitizer|SUMMARY: AddressSanitizer|runtime error:|\[libretro\] FAIL:' \
+      "$_lsan/lsan.out" 2>/dev/null; then
+      grep -E 'ERROR: LeakSanitizer|SUMMARY: AddressSanitizer|runtime error:|\[libretro\] FAIL:' \
+        "$_lsan/lsan.out" | head -5 >&2
+    fi
+    set_lsan_status report
+    return 1
+  fi
+
+  if grep -Eq 'ERROR: LeakSanitizer|SUMMARY: AddressSanitizer|runtime error:|\[libretro\] FAIL:' \
+    "$_lsan/lsan.out"; then
+    echo "[libretro] FAIL: the sanitizer reported a finding"
+    grep -E 'ERROR: LeakSanitizer|SUMMARY: AddressSanitizer|runtime error:|\[libretro\] FAIL:' \
+      "$_lsan/lsan.out" | head -5 >&2
+    set_lsan_status report
+    return 1
+  fi
+  if ! grep -q '^\[libretro\] PASS: lifecycle-lsan$' "$_lsan/lsan.out"; then
+    echo "[libretro] FAIL: the harness did not report PASS"
+    set_lsan_status report
+    return 1
+  fi
+
+  grep '^\[libretro\]' "$_lsan/lsan.out"
+  set_lsan_status clean
+  echo "[libretro] PASS: lifecycle-lsan"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -395,6 +510,7 @@ cmd_run() {
     info-fields) run_info_fields ;;
     load-path) run_load_path ;;
     exports) run_exports ;;
+    lifecycle-lsan) run_lifecycle_lsan ;;
     *) die "unknown run case: $_case" ;;
   esac
 }
