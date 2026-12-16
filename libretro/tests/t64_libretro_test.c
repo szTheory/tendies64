@@ -20,6 +20,7 @@
 
 #include "libretro.h"
 #include "t64_libretro.h"
+#include "t64_libretro_video.h"
 
 #include "t64h_content.h"
 #include "t64h_sha256.h"
@@ -70,6 +71,10 @@ static unsigned g_log_count;
 static unsigned g_poll_calls;
 static unsigned g_state_calls;
 static unsigned g_video_calls;
+static const void *g_last_video_data;
+static unsigned g_last_video_width;
+static unsigned g_last_video_height;
+static size_t g_last_video_pitch;
 
 static void RETRO_CALLCONV recording_log(enum retro_log_level level, const char *fmt,
                                          ...) {
@@ -106,11 +111,11 @@ static int16_t RETRO_CALLCONV recording_input_state(unsigned port, unsigned devi
 
 static void RETRO_CALLCONV recording_video(const void *data, unsigned width,
                                            unsigned height, size_t pitch) {
-  (void)data;
-  (void)width;
-  (void)height;
-  (void)pitch;
   g_video_calls++;
+  g_last_video_data = data;
+  g_last_video_width = width;
+  g_last_video_height = height;
+  g_last_video_pitch = pitch;
 }
 
 static bool fake_environment(unsigned cmd, void *data) {
@@ -1221,6 +1226,99 @@ static int case_content_admission(void) {
   return report("libretro.content.admission", &t);
 }
 
+/* ---- cumulative rational target and one-frame-per-run --------------------- */
+
+static int case_frame_target(void) {
+  tally t = {0ul, 0ul};
+
+  CHECK(&t, t64l_target_tick(0u) == 0u);
+  CHECK(&t, t64l_target_tick(1u) == UINT64_C(1042709));
+  CHECK(&t, t64l_target_tick(2u) == UINT64_C(2085417));
+  CHECK(&t, t64l_target_tick(3u) == UINT64_C(3128126));
+  CHECK(&t, t64l_target_tick(4u) == UINT64_C(4170834));
+  CHECK(&t, t64l_target_tick(2u) - t64l_target_tick(1u) == UINT64_C(1042708));
+  CHECK(&t, t64l_target_tick(3u) - t64l_target_tick(2u) == UINT64_C(1042709));
+
+  /* Monotonic with a ceiling: every step is one field period (floor or ceil). */
+  {
+    uint64_t previous = t64l_target_tick(999u);
+    uint64_t next = t64l_target_tick(1000u);
+
+    CHECK(&t, next > previous);
+    CHECK(&t, next - previous == UINT64_C(1042708) ||
+                  next - previous == UINT64_C(1042709));
+  }
+
+  /* A large n keeps the exact rational and does not overflow 64 bits. */
+  CHECK(&t, t64l_target_tick(UINT64_C(1000000000)) == UINT64_C(1042708465740758));
+  CHECK(&t, t64l_target_tick(UINT64_C(1000000000000)) ==
+                UINT64_C(1042708465740757555));
+  CHECK(&t, t64l_target_tick(UINT64_C(1000000000000)) >
+                t64l_target_tick(UINT64_C(1000000000)));
+
+  return report("libretro.frame.target", &t);
+}
+
+static int case_frame_advance(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  size_t length = 0u;
+  unsigned i;
+
+  reset_recording(&g_env);
+  g_env.provide_log = false;
+  retro_set_environment(fake_environment);
+  retro_set_video_refresh(recording_video);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    return report("libretro.frame.advance", &t);
+  }
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+
+  retro_init();
+  CHECK(&t, retro_load_game(&info) == true);
+
+  /* Run 1 reaches the first field target and has nothing to present yet. */
+  g_video_calls = 0u;
+  g_last_video_data = NULL;
+  retro_run();
+  CHECK(&t, t64l_test_run_index() == 1u);
+  CHECK(&t, t64l_test_tick() == UINT64_C(1042709));
+  CHECK(&t, g_video_calls == 0u);
+
+  /* Run 2 crosses the first field boundary and presents exactly one frame. */
+  g_video_calls = 0u;
+  retro_run();
+  CHECK(&t, t64l_test_run_index() == 2u);
+  CHECK(&t, t64l_test_tick() == UINT64_C(2085417));
+  CHECK(&t, g_video_calls == 1u);
+  CHECK(&t, g_last_video_data != NULL);
+  CHECK(&t, g_last_video_width == 128u);
+  CHECK(&t, g_last_video_height == 96u);
+  CHECK(&t, g_last_video_pitch == 512u);
+
+  /* Every later run still calls the callback exactly once (data or NULL dupe). */
+  for (i = 0u; i < 8u; i++) {
+    g_video_calls = 0u;
+    retro_run();
+    CHECK(&t, g_video_calls == 1u);
+  }
+  CHECK(&t, t64l_test_run_index() == 10u);
+  CHECK(&t, t64l_test_tick() == t64l_target_tick(10u));
+
+  retro_unload_game();
+  retro_deinit();
+  free(bytes);
+  return report("libretro.frame.advance", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -1241,6 +1339,8 @@ static const t64l_case CASES[] = {
     {"lifecycle.safe", case_lifecycle_safe},
     {"lifecycle.failed-load", case_lifecycle_failed_load},
     {"content.admission", case_content_admission},
+    {"frame.target", case_frame_target},
+    {"frame.advance", case_frame_advance},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

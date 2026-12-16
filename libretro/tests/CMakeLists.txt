@@ -96,6 +96,23 @@ set_tests_properties(libretro.content.admission PROPERTIES
   TIMEOUT 120
   COST 0.30)
 
+# The cumulative rational target and the one-frame-per-run sequence.
+add_test(NAME libretro.frame.target
+  COMMAND t64_libretro_tests --case frame.target)
+set_tests_properties(libretro.frame.target PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.10)
+
+add_test(NAME libretro.frame.advance
+  COMMAND t64_libretro_tests --case frame.advance)
+set_tests_properties(libretro.frame.advance PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 120
+  COST 0.30)
+
 # The ten-cycle LeakSanitizer proof is a wave-boundary cost of minutes inside a
 # linux/amd64 container, not a focused check. It stays out of scripts/gate.sh.
 add_test(NAME libretro.lifecycle.lsan
