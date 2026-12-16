@@ -113,6 +113,15 @@ set_tests_properties(libretro.frame.advance PROPERTIES
   TIMEOUT 120
   COST 0.30)
 
+# The authored XRGB8888 words, tight pitch, per-packet geometry and refusals.
+add_test(NAME libretro.video.swizzle
+  COMMAND t64_libretro_tests --case video.swizzle)
+set_tests_properties(libretro.video.swizzle PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.20)
+
 # The ten-cycle LeakSanitizer proof is a wave-boundary cost of minutes inside a
 # linux/amd64 container, not a focused check. It stays out of scripts/gate.sh.
 add_test(NAME libretro.lifecycle.lsan

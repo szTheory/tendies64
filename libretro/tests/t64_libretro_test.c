@@ -1319,6 +1319,170 @@ static int case_frame_advance(void) {
   return report("libretro.frame.advance", &t);
 }
 
+/* ---- XRGB8888 swizzle, pitch and geometry refusals ------------------------ */
+
+#define T64L_SENTINEL 0xa5u
+#define T64L_SWIZZLE_PIXELS (320u * 240u)
+
+static uint8_t g_swizzle_packet[T64L_SWIZZLE_PIXELS * 4u];
+static uint8_t g_swizzle_dest[T64L_SWIZZLE_PIXELS * 4u];
+
+static void swizzle_info(t64_video_packet_info *info, unsigned width,
+                         unsigned height, unsigned stride) {
+  *info = (t64_video_packet_info)T64_VIDEO_PACKET_INFO_INIT;
+  info->output_encoding = T64_VIDEO_ENCODING_RGBA8;
+  info->width = width;
+  info->height = height;
+  info->stride_bytes = stride;
+}
+
+static void swizzle_fill(uint8_t *packet, unsigned width, unsigned height,
+                         unsigned stride, const uint8_t rgba[4]) {
+  unsigned x;
+  unsigned y;
+
+  for (y = 0u; y < height; y++) {
+    for (x = 0u; x < width; x++) {
+      (void)memcpy(packet + (size_t)y * stride + (size_t)x * 4u, rgba, 4u);
+    }
+  }
+}
+
+static void swizzle_pixel(uint8_t *packet, unsigned stride, unsigned x, unsigned y,
+                          const uint8_t rgba[4]) {
+  (void)memcpy(packet + (size_t)y * stride + (size_t)x * 4u, rgba, 4u);
+}
+
+static bool swizzle_untouched(const uint8_t *dest, size_t length) {
+  size_t i;
+
+  for (i = 0u; i < length; i++) {
+    if (dest[i] != T64L_SENTINEL) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static uint32_t swizzle_word(const uint8_t *dest, size_t offset) {
+  uint32_t word = 0u;
+
+  (void)memcpy(&word, dest + offset, sizeof word);
+  return word;
+}
+
+static int case_video_swizzle(void) {
+  tally t = {0ul, 0ul};
+  static const uint8_t background[4] = {0x20u, 0x30u, 0x60u, 0xffu};
+  static const uint8_t square[4] = {0xf0u, 0xc0u, 0x20u, 0xffu};
+  t64_video_packet_info info;
+  const size_t length = 512u * 96u;
+
+  /* The authored 128 x 96 background becomes the word 0x00203060. */
+  swizzle_info(&info, 128u, 96u, 512u);
+  swizzle_fill(g_swizzle_packet, 128u, 96u, 512u, background);
+  swizzle_pixel(g_swizzle_packet, 512u, 1u, 0u, square);
+  (void)memset(g_swizzle_dest, T64L_SENTINEL, sizeof g_swizzle_dest);
+  CHECK(&t, t64l_video_convert_xrgb8888(&info, g_swizzle_packet, length,
+                                        g_swizzle_dest, 512u * 96u, 512u) ==
+                T64L_VIDEO_OK);
+  CHECK(&t, swizzle_word(g_swizzle_dest, 0u) == UINT32_C(0x00203060));
+  CHECK(&t, g_swizzle_dest[0] == 0x60u);
+  CHECK(&t, g_swizzle_dest[1] == 0x30u);
+  CHECK(&t, g_swizzle_dest[2] == 0x20u);
+  CHECK(&t, g_swizzle_dest[3] == 0x00u);
+
+  /* The authored 128 x 96 square becomes the word 0x00f0c020. */
+  CHECK(&t, swizzle_word(g_swizzle_dest, 4u) == UINT32_C(0x00f0c020));
+  CHECK(&t, g_swizzle_dest[4] == 0x20u);
+  CHECK(&t, g_swizzle_dest[5] == 0xc0u);
+  CHECK(&t, g_swizzle_dest[6] == 0xf0u);
+  CHECK(&t, g_swizzle_dest[7] == 0x00u);
+
+  /* The last row lands at the tight 512-byte pitch and the destination ends. */
+  CHECK(&t, swizzle_word(g_swizzle_dest, 512u * 95u) == UINT32_C(0x00203060));
+  CHECK(&t, g_swizzle_dest[512u * 96u] == T64L_SENTINEL);
+
+  /* A second packet at a different geometry uses its own width, height and
+   * width*4 pitch: no cached 128 x 96 geometry (D-10). A 16-byte row pad is not
+   * copied. */
+  swizzle_info(&info, 160u, 120u, 160u * 4u + 16u);
+  swizzle_fill(g_swizzle_packet, 160u, 120u, 160u * 4u + 16u, square);
+  swizzle_pixel(g_swizzle_packet, 160u * 4u + 16u, 159u, 119u, background);
+  (void)memset(g_swizzle_dest, T64L_SENTINEL, sizeof g_swizzle_dest);
+  CHECK(&t, t64l_video_convert_xrgb8888(&info, g_swizzle_packet,
+                                        120u * (160u * 4u + 16u),
+                                        g_swizzle_dest, 160u * 4u * 120u,
+                                        160u * 4u) == T64L_VIDEO_OK);
+  CHECK(&t, swizzle_word(g_swizzle_dest, 0u) == UINT32_C(0x00f0c020));
+  CHECK(&t, swizzle_word(g_swizzle_dest, (size_t)119u * 640u + (size_t)159u * 4u) ==
+                UINT32_C(0x00203060));
+  CHECK(&t, g_swizzle_dest[160u * 4u * 120u] == T64L_SENTINEL);
+
+  /* Every refusal precedes the first write and leaves the destination intact. */
+  swizzle_info(&info, 128u, 96u, 512u);
+  swizzle_fill(g_swizzle_packet, 128u, 96u, 512u, background);
+  (void)memset(g_swizzle_dest, T64L_SENTINEL, sizeof g_swizzle_dest);
+
+  {
+    t64_video_packet_info other = info;
+
+    other.output_encoding = 0u;
+    CHECK(&t, t64l_video_convert_xrgb8888(&other, g_swizzle_packet, length,
+                                          g_swizzle_dest, sizeof g_swizzle_dest,
+                                          512u) == T64L_VIDEO_BAD_ENCODING);
+  }
+  {
+    t64_video_packet_info other = info;
+
+    other.width = 0u;
+    CHECK(&t, t64l_video_convert_xrgb8888(&other, g_swizzle_packet, length,
+                                          g_swizzle_dest, sizeof g_swizzle_dest,
+                                          512u) == T64L_VIDEO_BAD_GEOMETRY);
+    other = info;
+    other.height = 0u;
+    CHECK(&t, t64l_video_convert_xrgb8888(&other, g_swizzle_packet, length,
+                                          g_swizzle_dest, sizeof g_swizzle_dest,
+                                          512u) == T64L_VIDEO_BAD_GEOMETRY);
+    other = info;
+    other.width = 321u;
+    CHECK(&t, t64l_video_convert_xrgb8888(&other, g_swizzle_packet, length,
+                                          g_swizzle_dest, sizeof g_swizzle_dest,
+                                          1284u) == T64L_VIDEO_TOO_LARGE);
+    other = info;
+    other.height = 241u;
+    CHECK(&t, t64l_video_convert_xrgb8888(&other, g_swizzle_packet, length,
+                                          g_swizzle_dest, sizeof g_swizzle_dest,
+                                          512u) == T64L_VIDEO_TOO_LARGE);
+    other = info;
+    other.stride_bytes = 508u;
+    CHECK(&t, t64l_video_convert_xrgb8888(&other, g_swizzle_packet, length,
+                                          g_swizzle_dest, sizeof g_swizzle_dest,
+                                          512u) == T64L_VIDEO_BAD_GEOMETRY);
+  }
+  CHECK(&t, t64l_video_convert_xrgb8888(&info, g_swizzle_packet, length,
+                                        g_swizzle_dest, sizeof g_swizzle_dest,
+                                        508u) == T64L_VIDEO_BAD_GEOMETRY);
+  CHECK(&t, t64l_video_convert_xrgb8888(&info, g_swizzle_packet, length - 1u,
+                                        g_swizzle_dest, sizeof g_swizzle_dest,
+                                        512u) == T64L_VIDEO_SHORT_SOURCE);
+  CHECK(&t, t64l_video_convert_xrgb8888(&info, g_swizzle_packet, length,
+                                        g_swizzle_dest, 512u * 96u - 1u,
+                                        512u) == T64L_VIDEO_SHORT_DESTINATION);
+  CHECK(&t, t64l_video_convert_xrgb8888(NULL, g_swizzle_packet, length,
+                                        g_swizzle_dest, sizeof g_swizzle_dest,
+                                        512u) == T64L_VIDEO_BAD_ARGUMENT);
+  CHECK(&t, t64l_video_convert_xrgb8888(&info, NULL, length, g_swizzle_dest,
+                                        sizeof g_swizzle_dest, 512u) ==
+                T64L_VIDEO_BAD_ARGUMENT);
+  CHECK(&t, t64l_video_convert_xrgb8888(&info, g_swizzle_packet, length, NULL,
+                                        sizeof g_swizzle_dest, 512u) ==
+                T64L_VIDEO_BAD_ARGUMENT);
+  CHECK(&t, swizzle_untouched(g_swizzle_dest, sizeof g_swizzle_dest));
+
+  return report("libretro.video.swizzle", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -1341,6 +1505,7 @@ static const t64l_case CASES[] = {
     {"content.admission", case_content_admission},
     {"frame.target", case_frame_target},
     {"frame.advance", case_frame_advance},
+    {"video.swizzle", case_video_swizzle},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
