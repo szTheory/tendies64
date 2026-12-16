@@ -25,7 +25,9 @@
 #                title-two-speeds runs both scripts at 240 and 3 fake-clock Hz and
 #                pipes the JSON lines into scripts/check-host-title.py, which judges
 #                them against title.expected.json and title.runner-pins.json (its
-#                own seeded selftest runs first)
+#                own seeded selftest runs first). The case retail-retry also gets
+#                --demo-rom build/fixtures/phase12-title-s32k.z64 (absolute) beside
+#                --rom, and defaults --rom to build/fixtures/retail-milestone.z64
 #
 #   sh scripts/check-host.sh [--build DIR] [--host-build DIR] sdl [--rom PATH]
 #
@@ -159,16 +161,28 @@ cmd_run() {
   _case=$1
   shift
   _rom=$ROOT/build/fixtures/phase12-title-s32k.z64
+  _rom_set=0
   while [ "$#" -gt 0 ]; do
     case $1 in
       --rom)
         [ "$#" -ge 2 ] || usage
         _rom=$2
+        _rom_set=1
         shift 2
         ;;
       *) usage ;;
     esac
   done
+  # retail-retry reads two images: --demo-rom is the authored title fixture (absolute,
+  # so the case does not depend on the CTest working directory) and --rom is the
+  # retail-shaped image. When no --rom is given, default it to the retail fixture so a
+  # bare `run retail-retry` is self-consistent; every other case keeps the title default.
+  _demo_rom=$ROOT/build/fixtures/phase12-title-s32k.z64
+  _demo_arg=
+  if [ "$_case" = retail-retry ]; then
+    [ "$_rom_set" -eq 1 ] || _rom=$ROOT/build/fixtures/retail-milestone.z64
+    _demo_arg="--demo-rom $_demo_rom"
+  fi
   [ -x "$HOST_BUILD/t64h_tests" ] || die "no host test executable: run build first"
   command -v python3 >/dev/null 2>&1 || die "python3 not found"
   case $_case in
@@ -239,7 +253,7 @@ print(" ".join(out))
       ;;
   esac
   # shellcheck disable=SC2086 # tokens hold no space or glob character
-  if "$HOST_BUILD/t64h_tests" --case "$_case" --rom "$_rom" $_extra; then
+  if "$HOST_BUILD/t64h_tests" --case "$_case" --rom "$_rom" $_extra $_demo_arg; then
     return 0
   fi
   fail "host case $_case failed"

@@ -62,6 +62,7 @@
 
 #include <tendies64/t64_machine.h>
 
+#include "t64h_content.h"
 #include "t64h_frames.h"
 #include "t64h_input.h"
 #include "t64h_pump.h"
@@ -137,6 +138,7 @@ typedef struct {
 typedef struct {
   const char *case_name;
   const char *rom_path;
+  const char *demo_rom_path;
   const char *expect_hex;
   uint64_t bench_ticks;
   input_event events[MAX_EVENTS];
@@ -211,6 +213,8 @@ static bool parse_args(int argc, char **argv, args *out) {
       out->case_name = argv[++i];
     } else if (strcmp(argv[i], "--rom") == 0 && i + 1 < argc) {
       out->rom_path = argv[++i];
+    } else if (strcmp(argv[i], "--demo-rom") == 0 && i + 1 < argc) {
+      out->demo_rom_path = argv[++i];
     } else if (strcmp(argv[i], "--expect") == 0 && i + 1 < argc) {
       out->expect_hex = argv[++i];
     } else if (strcmp(argv[i], "--ticks") == 0 && i + 1 < argc) {
@@ -2162,70 +2166,74 @@ static int case_frames(const args *a) {
 
 /* ---- retail-retry -------------------------------------------------------------- */
 
-/* One machine of a named profile over the ROM bytes; the admission status is returned.
- * False when the profile is unknown or the machine could not be created. */
-static bool admit_under(const char *profile_id, const uint8_t *rom, size_t rom_length,
-                        ledger *counts, t64_machine **machine_out, t64_status *admit_status) {
-  t64_host_allocator allocator = T64_HOST_ALLOCATOR_INIT(
-      ledger_allocate, ledger_release, counts);
-  const t64_profile_descriptor *profile = NULL;
-
-  *machine_out = NULL;
-  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK || profile == NULL) {
-    return false;
-  }
-  if (t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator, profile),
-                         machine_out) != T64_STATUS_OK) {
-    *machine_out = NULL;
-    return false;
-  }
-  *admit_status = t64_machine_admit_rom(*machine_out, rom, rom_length);
-  return true;
-}
-
-/* The authored admitted retail-shaped image (a published CIC window CRC with a self-loop) is
- * refused by the demo profile as an invalid ROM and then admitted under the retail profile,
- * whose id is the one the shell reports. The unknown-CIC synthetic image is refused under every
- * profile by design, so it cannot exercise the retry. */
+/* The shared admission helper is the only admission path. The demo title fixture
+ * (--demo-rom) is accepted under the demo profile and reports the demo id. The authored
+ * retail-shaped image (--rom) is refused by the demo profile as an invalid ROM and is
+ * then admitted under the retail profile, whose id the helper reports, so a non-empty
+ * retail id is only reachable through a demo INVALID_ROM refusal and exactly one retail
+ * retry. The ledger allocator proves every block is released. */
 static int case_retail_retry(const args *a) {
   tally t = {0ul, 0ul};
   ledger counts;
-  uint8_t *rom;
-  size_t rom_length = 0u;
+  t64_host_allocator allocator;
+  uint8_t *demo;
+  uint8_t *retail;
+  size_t demo_length = 0u;
+  size_t retail_length = 0u;
   t64_machine *machine = NULL;
-  t64_status admit_status = T64_STATUS_OK;
-  const t64_profile_descriptor *retail = NULL;
+  t64_status status;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  const t64_profile_descriptor *retail_profile = NULL;
 
   (void)memset(&counts, 0, sizeof counts);
+  allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release,
+                                                          &counts);
   CHECK(&t, a->rom_path != NULL);
-  if (a->rom_path == NULL) {
+  CHECK(&t, a->demo_rom_path != NULL);
+  if (a->rom_path == NULL || a->demo_rom_path == NULL) {
     return report("retail-retry", &t) | 1;
   }
-  rom = read_file(a->rom_path, &rom_length);
-  CHECK(&t, rom != NULL);
-  if (rom == NULL) {
+  demo = read_file(a->demo_rom_path, &demo_length);
+  retail = read_file(a->rom_path, &retail_length);
+  CHECK(&t, demo != NULL);
+  CHECK(&t, retail != NULL);
+  if (demo == NULL || retail == NULL) {
+    free(demo);
+    free(retail);
     return report("retail-retry", &t) | 1;
   }
-  CHECK(&t, strcmp(TITLE_PROFILE_ID, RETAIL_PROFILE_ID) != 0);
-  CHECK(&t, admit_under(TITLE_PROFILE_ID, rom, rom_length, &counts, &machine, &admit_status));
-  CHECK_U64(&t, admit_status, T64_STATUS_INVALID_ROM);
+  CHECK(&t, strcmp(T64H_DEMO_PROFILE_ID, T64H_RETAIL_PROFILE_ID) != 0);
+
+  /* The demo profile accepts the title fixture and reports the demo id. */
+  profile_id[0] = '\0';
+  status = t64h_admit_content(&allocator, demo, demo_length, &machine, profile_id);
+  CHECK_U64(&t, status, T64_STATUS_OK);
+  CHECK(&t, machine != NULL);
+  CHECK(&t, strcmp(profile_id, T64H_DEMO_PROFILE_ID) == 0);
   if (machine != NULL) {
     t64_machine_destroy(machine);
     machine = NULL;
   }
-  CHECK(&t, admit_under(RETAIL_PROFILE_ID, rom, rom_length, &counts, &machine, &admit_status));
-  CHECK_U64(&t, admit_status, T64_STATUS_OK);
-  CHECK(&t, t64_profile_lookup(RETAIL_PROFILE_ID, &retail) == T64_STATUS_OK && retail != NULL);
-  CHECK(&t, retail != NULL && strcmp(retail->profile_id, RETAIL_PROFILE_ID) == 0);
-  (void)printf("retail-retry: demo profile answered INVALID_ROM, retail profile admitted the "
-               "image as %s\n",
-               retail != NULL ? retail->profile_id : "none");
+
+  /* The retail-shaped image: demo INVALID_ROM, then one retail retry -> OK + retail id. */
+  profile_id[0] = '\0';
+  status = t64h_admit_content(&allocator, retail, retail_length, &machine, profile_id);
+  CHECK_U64(&t, status, T64_STATUS_OK);
+  CHECK(&t, machine != NULL);
+  CHECK(&t, strcmp(profile_id, T64H_RETAIL_PROFILE_ID) == 0);
+  CHECK(&t, t64_profile_lookup(T64H_RETAIL_PROFILE_ID, &retail_profile) == T64_STATUS_OK &&
+               retail_profile != NULL);
+  CHECK(&t, retail_profile != NULL && strcmp(retail_profile->profile_id, T64H_RETAIL_PROFILE_ID) == 0);
+  (void)printf("retail-retry: title accepted under the demo id; retail-shaped image retried "
+               "once and admitted as %s\n",
+               retail_profile != NULL ? retail_profile->profile_id : "none");
   if (machine != NULL) {
     t64_machine_destroy(machine);
   }
   CHECK_U64(&t, counts.outstanding, 0u);
   CHECK_U64(&t, counts.bad_releases, 0u);
-  free(rom);
+  free(demo);
+  free(retail);
   return report("retail-retry", &t);
 }
 
