@@ -122,6 +122,15 @@ set_tests_properties(libretro.video.swizzle PROPERTIES
   TIMEOUT 60
   COST 0.20)
 
+# The dupe decision, the drop count and the one-callback-per-run sequence.
+add_test(NAME libretro.video.dupe
+  COMMAND t64_libretro_tests --case video.dupe)
+set_tests_properties(libretro.video.dupe PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 120
+  COST 0.40)
+
 # The ten-cycle LeakSanitizer proof is a wave-boundary cost of minutes inside a
 # linux/amd64 container, not a focused check. It stays out of scripts/gate.sh.
 add_test(NAME libretro.lifecycle.lsan

@@ -1483,6 +1483,119 @@ static int case_video_swizzle(void) {
   return report("libretro.video.swizzle", &t);
 }
 
+/* ---- dupe, drop and one-callback contract --------------------------------- */
+
+static int case_video_dupe(void) {
+  tally t = {0ul, 0ul};
+  static const uint8_t background[4] = {0x20u, 0x30u, 0x60u, 0xffu};
+  static const uint8_t square[4] = {0xf0u, 0xc0u, 0x20u, 0xffu};
+  t64l_video_sink_state state;
+  t64_video_packet_info info;
+  struct retro_game_info game;
+  uint8_t *bytes = NULL;
+  size_t length = 0u;
+  unsigned i;
+  unsigned callbacks_after_first = 0u;
+  bool seen_first = false;
+
+  /* The pure decision helper: every combination of the three inputs. */
+  CHECK(&t, t64l_video_present(false, false, true) == T64L_PRESENT_NONE);
+  CHECK(&t, t64l_video_present(false, false, false) == T64L_PRESENT_NONE);
+  CHECK(&t, t64l_video_present(false, true, true) == T64L_PRESENT_NEW);
+  CHECK(&t, t64l_video_present(false, true, false) == T64L_PRESENT_NEW);
+  CHECK(&t, t64l_video_present(true, true, true) == T64L_PRESENT_NEW);
+  CHECK(&t, t64l_video_present(true, true, false) == T64L_PRESENT_NEW);
+  CHECK(&t, t64l_video_present(true, false, true) == T64L_PRESENT_NULL_DUPE);
+  CHECK(&t, t64l_video_present(true, false, false) == T64L_PRESENT_RETAINED);
+
+  /* A synthetic two-packet drain: the newest packet wins and the older one is a
+   * drop, with its own per-packet geometry. */
+  (void)memset(&state, 0, sizeof state);
+  swizzle_info(&info, 128u, 96u, 512u);
+  swizzle_fill(g_swizzle_packet, 128u, 96u, 512u, background);
+  CHECK(&t, t64l_video_accept(&state, &info, g_swizzle_packet, 512u * 96u,
+                              g_swizzle_dest, sizeof g_swizzle_dest) ==
+                T64L_VIDEO_OK);
+  swizzle_info(&info, 160u, 120u, 160u * 4u);
+  swizzle_fill(g_swizzle_packet, 160u, 120u, 160u * 4u, square);
+  CHECK(&t, t64l_video_accept(&state, &info, g_swizzle_packet, 160u * 4u * 120u,
+                              g_swizzle_dest, sizeof g_swizzle_dest) ==
+                T64L_VIDEO_OK);
+  CHECK(&t, state.run_packets == 2u);
+  CHECK(&t, state.drops == 1u);
+  CHECK(&t, state.have_frame == true);
+  CHECK(&t, state.run_new_frame == true);
+  CHECK(&t, state.last_width == 160u);
+  CHECK(&t, state.last_height == 120u);
+  CHECK(&t, state.last_pitch == 640u);
+  CHECK(&t, swizzle_word(g_swizzle_dest, 0u) == UINT32_C(0x00f0c020));
+
+  /* The fake frontend: no callback before the first frame, exactly one per run
+   * after it. The title cadence yields one packet per run after the first. */
+  reset_recording(&g_env);
+  g_env.provide_log = false;
+  retro_set_environment(fake_environment);
+  retro_set_video_refresh(recording_video);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    return report("libretro.video.dupe", &t);
+  }
+  (void)memset(&game, 0, sizeof game);
+  game.data = bytes;
+  game.size = length;
+
+  retro_init();
+  CHECK(&t, retro_load_game(&game) == true);
+  for (i = 0u; i < 12u; i++) {
+    g_video_calls = 0u;
+    g_last_video_data = NULL;
+    retro_run();
+    if (!seen_first && g_video_calls == 1u) {
+      seen_first = true;
+      CHECK(&t, g_last_video_data != NULL);
+      CHECK(&t, g_last_video_width == 128u);
+      CHECK(&t, g_last_video_height == 96u);
+      CHECK(&t, g_last_video_pitch == 512u);
+    } else if (seen_first) {
+      CHECK(&t, g_video_calls == 1u);
+      CHECK(&t, g_last_video_data != NULL);
+      callbacks_after_first++;
+    } else {
+      /* Before the first frame there is nothing to present or dupe. */
+      CHECK(&t, g_video_calls == 0u);
+    }
+  }
+  CHECK(&t, seen_first == true);
+  CHECK(&t, callbacks_after_first == 10u);
+  retro_unload_game();
+
+  /* A terminal stop returns without a callback and without moving the tick. */
+  CHECK(&t, retro_load_game(&game) == true);
+  retro_run();
+  retro_run();
+  CHECK(&t, t64l_test_tick() > 0u);
+  {
+    const uint64_t tick_before = t64l_test_tick();
+    const uint64_t index_before = t64l_test_run_index();
+
+    t64l_test_set_terminal(true);
+    g_video_calls = 0u;
+    retro_run();
+    CHECK(&t, g_video_calls == 0u);
+    CHECK(&t, t64l_test_tick() == tick_before);
+    CHECK(&t, t64l_test_run_index() == index_before);
+    t64l_test_set_terminal(false);
+  }
+  retro_unload_game();
+  retro_deinit();
+  free(bytes);
+  return report("libretro.video.dupe", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -1506,6 +1619,7 @@ static const t64l_case CASES[] = {
     {"frame.target", case_frame_target},
     {"frame.advance", case_frame_advance},
     {"video.swizzle", case_video_swizzle},
+    {"video.dupe", case_video_dupe},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
