@@ -200,6 +200,7 @@ run_info_fields() {
   check_value "$(info_value systemid)" "nintendo_64" "systemid"
   check_value "$(info_value savestate)" "false" "savestate"
   check_value "$(info_value needs_fullpath)" "false" "needs_fullpath"
+  check_value "$(info_value input_descriptors)" "true" "input_descriptors"
   _checks=$((_checks + 1))
   if info_has_key block_extract; then
     echo "[libretro] FAIL: block_extract must not be a .info switch; the struct field is the control"

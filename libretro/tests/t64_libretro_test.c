@@ -573,6 +573,8 @@ static int case_info_fields(void) {
 
   CHECK(&t, info_value(text, "savestate", value, sizeof value));
   CHECK(&t, strcmp(value, "false") == 0);
+  CHECK(&t, info_value(text, "input_descriptors", value, sizeof value));
+  CHECK(&t, strcmp(value, "true") == 0);
   CHECK(&t, info_value(text, "needs_fullpath", value, sizeof value));
   CHECK(&t, strcmp(value, "false") == 0);
   /* The functional switch is the struct field. */
@@ -2559,6 +2561,49 @@ static int case_input_queue(void) {
     retro_run();
   }
   CHECK(&t, t64l_test_input_events() == 0u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == 0u);
+
+  /* The tracked scripted input run (fixed values, authored behavior): exactly
+   * one queue event per change, with the expected N64 mask. */
+  g_pad_b = true;
+  for (i = 0u; i < 3u; i++) {
+    retro_run();
+  }
+  CHECK(&t, t64l_test_input_events() == 1u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == T64H_PAD_A);
+  g_pad_b = false;
+  retro_run();
+  CHECK(&t, t64l_test_input_events() == 2u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == 0u);
+
+  /* The right stick at the raw 2048 threshold sets C-right. */
+  g_pad_right_x = 2048;
+  for (i = 0u; i < 2u; i++) {
+    retro_run();
+  }
+  CHECK(&t, t64l_test_input_events() == 3u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == T64H_PAD_C_RIGHT);
+  g_pad_right_x = 0;
+  retro_run();
+  CHECK(&t, t64l_test_input_events() == 4u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == 0u);
+
+  /* L2 is the digital Z, one event on the press and one on the release. */
+  g_pad_l2 = true;
+  for (i = 0u; i < 2u; i++) {
+    retro_run();
+  }
+  CHECK(&t, t64l_test_input_events() == 5u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == T64H_PAD_Z);
+  g_pad_l2 = false;
+  retro_run();
+  CHECK(&t, t64l_test_input_events() == 6u);
   t64l_test_last_input_triple(&queued, &qx, &qy);
   CHECK(&t, queued == 0u);
 
