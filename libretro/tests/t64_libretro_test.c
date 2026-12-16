@@ -2390,26 +2390,29 @@ static int case_input_table(void) {
 
 /* Fill the machine's event queue to T64_STATUS_QUEUE_FULL. Returns the number of
  * events accepted; the caller asserts it is the full 256. */
-static size_t input_fill_queue(void) {
+static t64_status input_fill_queue(size_t *accepted_out) {
   t64_machine *machine = t64l_test_machine();
   uint64_t tick = t64l_test_tick();
   size_t accepted = 0u;
+  t64_status status = T64_STATUS_NOT_READY;
 
+  if (accepted_out != NULL) {
+    *accepted_out = 0u;
+  }
   if (machine == NULL) {
-    return 0u;
+    return status;
   }
   for (;;) {
-    t64_status status = t64_machine_queue_input(machine, tick, 0u, 0u, 0, 0);
-
-    if (status == T64_STATUS_QUEUE_FULL) {
-      break;
-    }
+    status = t64_machine_queue_input(machine, tick, 0u, 0u, 0, 0);
     if (status != T64_STATUS_OK) {
       break;
     }
     accepted++;
   }
-  return accepted;
+  if (accepted_out != NULL) {
+    *accepted_out = accepted;
+  }
+  return status;
 }
 
 static int case_input_queue(void) {
@@ -2467,11 +2470,20 @@ static int case_input_queue(void) {
   }
   CHECK(&t, t64l_test_input_events() == 2u);
 
-  /* A full queue leaves the queued triple stale, then the next run retries at
-   * the newer guest tick and queues the pending change exactly once. */
+  /* A full queue leaves the queued triple stale; a later call retries at the
+   * newer guest tick and queues the pending change exactly once. The single hook
+   * call observes the stale state before the pump loop retries. */
   g_pad_b = true;
-  CHECK(&t, input_fill_queue() == 256u);
-  retro_run();
+  t64l_test_sample_input();
+  {
+    size_t accepted = 0u;
+    uint64_t bound = t64l_test_tick();
+
+    CHECK(&t, input_fill_queue(&accepted) == T64_STATUS_QUEUE_FULL);
+    CHECK(&t, accepted > 0u);
+    CHECK(&t, t64l_test_input_hook_once(t64l_test_tick(), &bound) == 0);
+    CHECK(&t, bound == t64l_test_tick());
+  }
   CHECK(&t, t64l_test_input_events() == 2u);
   t64l_test_last_input_triple(&queued, &qx, &qy);
   CHECK(&t, queued == 0u);

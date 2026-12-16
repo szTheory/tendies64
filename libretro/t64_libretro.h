@@ -153,6 +153,10 @@ uint64_t t64l_test_audio_last_batch_frames(void);
 uint64_t t64l_test_input_events(void);
 void t64l_test_last_input_triple(uint16_t *buttons, int8_t *x, int8_t *y);
 t64_machine *t64l_test_machine(void);
+/* Sample the scripted frontend pad once and call the pump hook once, without the
+ * pump loop, so a case can observe the QUEUE_FULL stale-triple state. */
+void t64l_test_sample_input(void);
+int t64l_test_input_hook_once(uint64_t guest_tick, uint64_t *bound);
 
 /*
  * Replace the allocator admission uses (NULL restores the default shared

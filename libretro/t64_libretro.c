@@ -36,6 +36,7 @@ static const t64_host_allocator t64l_default_allocator = T64H_DEFAULT_ALLOCATOR;
 static const t64_host_allocator *g_allocator = &t64l_default_allocator;
 
 static bool t64l_environment(unsigned cmd, void *data);
+static void t64l_sample_input(void);
 
 const char *t64l_status_name(t64l_status status) {
   switch (status) {
@@ -127,6 +128,12 @@ void t64l_test_last_input_triple(uint16_t *buttons, int8_t *x, int8_t *y) {
 }
 
 t64_machine *t64l_test_machine(void) { return g_shell.machine; }
+
+void t64l_test_sample_input(void) { t64l_sample_input(); }
+
+int t64l_test_input_hook_once(uint64_t guest_tick, uint64_t *bound) {
+  return t64l_input_hook(&g_shell, g_shell.machine, guest_tick, bound);
+}
 
 /* ---- environment and logging ---------------------------------------------- */
 
