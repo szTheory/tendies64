@@ -2,7 +2,7 @@
 # publish-prerelease.sh: create or update the developer-preview GitHub release.
 #
 # The only publish path is a prerelease. The script refuses any ref outside
-# v1.5.0-preview.*, requires the tracked notes and the single tarball plus its
+# v*-preview.*, requires the tracked notes and the single tarball plus its
 # tarball-level SHA256SUMS, appends the published digest to the notes, and is
 # idempotent: an existing release is updated with a clobbered asset upload.
 # Stable releases are unreachable by construction.
@@ -54,8 +54,8 @@ find_tarball() {
 
 require_preview_tag() {
   case $TAG in
-    v1.5.0-preview.*) ;;
-    *) die "refusing to publish: GITHUB_REF_NAME is not a v1.5.0-preview.* tag" ;;
+    v*-preview.*) ;;
+    *) die "refusing to publish: GITHUB_REF_NAME is not a v*-preview.* tag" ;;
   esac
 }
 
@@ -111,7 +111,7 @@ selftest() {
   ST_LOG=$ST_W/gh.log
   mkdir -p "$ST_ROOT/docs/release" "$ST_DIST" "$ST_BIN"
 
-  _tag=v1.5.0-preview.9
+  _tag=v1.7.0-preview.9
   _tarball=tendies64-preview-linux-x86_64-$_tag.tar.gz
   printf '%s' "notes" >"$ST_ROOT/docs/release/$_tag.md"
   printf '%s' "tarball" >"$ST_DIST/$_tarball"

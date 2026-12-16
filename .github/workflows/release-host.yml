@@ -3,7 +3,7 @@ name: release-host
 on:
   push:
     tags:
-      - v1.5.0-preview.*
+      - v*-preview.*
   workflow_dispatch:
 
 permissions: {}
@@ -47,5 +47,5 @@ jobs:
       - name: Write release checksums
         run: sh scripts/release/write-release-checksums.sh
       - name: Create prerelease
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.5.0-preview.')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-preview.')
         run: sh scripts/release/publish-prerelease.sh

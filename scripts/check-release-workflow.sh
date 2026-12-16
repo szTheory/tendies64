@@ -10,7 +10,7 @@
 # Exit: 0 clean, 3 violations, 2 usage or read error (never 1).
 #
 # Rules:
-#   CI-RELEASE-TRIGGER        on holds exactly push.tags: [v1.5.0-preview.*] and
+#   CI-RELEASE-TRIGGER        on holds exactly push.tags: [v*-preview.*] and
 #                             workflow_dispatch, and no other trigger key
 #   CI-RELEASE-PERM           top-level permissions is {} and the job grants
 #                             exactly contents: write
@@ -37,7 +37,7 @@ export LC_ALL
 SELF=$0
 ROOT=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P)
 PINNED_ACTION=actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-PUBLISH_IF="github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v1.5.0-preview.')"
+PUBLISH_IF="github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-preview.')"
 
 usage() {
   echo "usage: check-release-workflow.sh WORKFLOW|--selftest" >&2
@@ -201,8 +201,8 @@ scan() {
     }
     END {
       if (push_count != 1 || dispatch_count != 1 || tags_seen != 1 ||
-          tag_items != 1 || tag_val != "v1.5.0-preview.*")
-        viol("CI-RELEASE-TRIGGER", "the on block must hold exactly push.tags v1.5.0-preview.* and workflow_dispatch")
+          tag_items != 1 || tag_val != "v*-preview.*")
+        viol("CI-RELEASE-TRIGGER", "the on block must hold exactly push.tags v*-preview.* and workflow_dispatch")
       if (!saw_top_perm || !top_perm_ok)
         viol("CI-RELEASE-PERM", "the top-level permissions value must be the empty mapping {}")
       if (jobcount != 1 || jobname != "release")
@@ -268,8 +268,8 @@ selftest() {
   if _out=$(sh "$SELF" "$W/clean.yml" 2>&1); then echo "ok clean: the unmodified copy passes"
   else echo "FAIL clean: the unmodified copy was rejected: $_out"; FAILS=$((FAILS + 1)); fi
 
-  sed 's|^      - v1.5\.0-preview\.\*$|      - v1.5.0-*|' "$REAL" > "$W/tag.yml"
-  expect CI-RELEASE-TRIGGER "a non-preview tag pattern" "$W/tag.yml"
+  sed 's|^      - v\*-preview\.\*$|      - v1.7.0|' "$REAL" > "$W/tag.yml"
+  expect CI-RELEASE-TRIGGER "a stable tag pattern" "$W/tag.yml"
 
   awk '{ print } /^  workflow_dispatch:$/ { print "  pull_request:" }' "$REAL" > "$W/trigger.yml"
   expect CI-RELEASE-TRIGGER "an extra trigger key" "$W/trigger.yml"
