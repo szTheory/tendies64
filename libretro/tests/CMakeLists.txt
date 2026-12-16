@@ -29,6 +29,16 @@ set_tests_properties(libretro.abi.version PROPERTIES
   TIMEOUT 60
   COST 0.10)
 
+foreach(t64l_abi_case system-info av-info unsupported env)
+  add_test(NAME libretro.abi.${t64l_abi_case}
+    COMMAND t64_libretro_tests --case abi.${t64l_abi_case})
+  set_tests_properties(libretro.abi.${t64l_abi_case} PROPERTIES
+    LABELS "libretro;phase25"
+    WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+    TIMEOUT 60
+    COST 0.20)
+endforeach()
+
 add_test(NAME libretro.header.provenance COMMAND t64_libretro_tests --case header.provenance)
 set_tests_properties(libretro.header.provenance PROPERTIES
   LABELS "libretro;phase25"

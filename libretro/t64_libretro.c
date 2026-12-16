@@ -54,6 +54,8 @@ bool t64l_test_environment(unsigned cmd, void *data) {
   return t64l_environment(cmd, data);
 }
 
+bool t64l_test_video_enabled(void) { return g_shell.video_enabled; }
+
 uint64_t t64l_test_run_index(void) { return g_shell.run_index; }
 
 uint64_t t64l_test_tick(void) { return g_shell.tick; }

@@ -61,6 +61,7 @@ typedef struct {
   bool set_pixel_format_result;
   bool provide_log;
   bool provide_dirs;
+  int last_pixel_format;
 } fake_env;
 
 static fake_env g_env;
@@ -123,9 +124,16 @@ static bool fake_environment(unsigned cmd, void *data) {
       }
       return true;
     }
-    case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
+    case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: {
+      int format = -1;
+
       g_env.set_pixel_format++;
+      if (data != NULL) {
+        (void)memcpy(&format, data, sizeof format);
+      }
+      g_env.last_pixel_format = format;
       return g_env.set_pixel_format_result;
+    }
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
       g_env.get_log++;
       if (g_env.provide_log && data != NULL) {
@@ -209,6 +217,150 @@ static int case_abi_version(void) {
   CHECK(&t, first.valid_extensions == second.valid_extensions);
 
   return report("libretro.abi.version", &t);
+}
+
+/* ---- static identity, A/V, unsupported surface and environment ------------ */
+
+static int case_abi_system_info(void) {
+  tally t = {0ul, 0ul};
+  struct retro_system_info first;
+  struct retro_system_info second;
+
+  CHECK(&t, retro_api_version() == (unsigned)RETRO_API_VERSION);
+  (void)memset(&first, 0, sizeof first);
+  retro_get_system_info(&first);
+  CHECK(&t, first.library_name != NULL &&
+                strcmp(first.library_name, "Tendies64") == 0);
+  CHECK(&t, first.library_version != NULL &&
+                strcmp(first.library_version, t64_build_identity()) == 0);
+  CHECK(&t, first.valid_extensions != NULL &&
+                strcmp(first.valid_extensions, "z64|n64|v64") == 0);
+  CHECK(&t, first.need_fullpath == false);
+  CHECK(&t, first.block_extract == false);
+
+  (void)memset(&second, 0, sizeof second);
+  retro_get_system_info(&second);
+  CHECK(&t, first.library_name == second.library_name);
+  CHECK(&t, first.library_version == second.library_version);
+  CHECK(&t, first.valid_extensions == second.valid_extensions);
+
+  return report("libretro.abi.system-info", &t);
+}
+
+static int case_abi_av_info(void) {
+  tally t = {0ul, 0ul};
+  struct retro_system_av_info info;
+
+  (void)memset(&info, 0, sizeof info);
+  retro_get_system_av_info(&info);
+  CHECK(&t, info.geometry.base_width == 320u);
+  CHECK(&t, info.geometry.base_height == 240u);
+  CHECK(&t, info.geometry.max_width == 320u);
+  CHECK(&t, info.geometry.max_height == 240u);
+  CHECK(&t, info.geometry.aspect_ratio == 4.0f / 3.0f);
+  CHECK(&t, info.timing.fps == 2863636.0 / 47775.0);
+  /* Phase 25 placeholder; Phase 26 replaces it with the measured rate. */
+  CHECK(&t, info.timing.sample_rate == 0.0);
+
+  return report("libretro.abi.av-info", &t);
+}
+
+static int case_abi_unsupported(void) {
+  tally t = {0ul, 0ul};
+
+  CHECK(&t, retro_serialize_size() == 0u);
+  CHECK(&t, retro_serialize(NULL, 0u) == false);
+  CHECK(&t, retro_unserialize(NULL, 0u) == false);
+  CHECK(&t, retro_load_game_special(0u, NULL, 0u) == false);
+
+  retro_cheat_reset();
+  retro_cheat_set(0u, true, "00000000");
+  CHECK(&t, retro_get_memory_data(RETRO_MEMORY_SAVE_RAM) == NULL);
+  CHECK(&t, retro_get_memory_size(RETRO_MEMORY_SAVE_RAM) == 0u);
+  CHECK(&t, retro_get_region() == (unsigned)RETRO_REGION_NTSC);
+
+  return report("libretro.abi.unsupported", &t);
+}
+
+static int case_abi_env(void) {
+  tally t = {0ul, 0ul};
+  bool can_dupe = false;
+  unsigned unknown_before;
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  size_t length = 0u;
+  FILE *file;
+  char text[128];
+  size_t read_bytes = 0u;
+
+  /* A NULL environment callback makes every query false without a crash. */
+  retro_set_environment(NULL);
+  CHECK(&t, t64l_test_environment((unsigned)RETRO_ENVIRONMENT_GET_CAN_DUPE,
+                                  &can_dupe) == false);
+  CHECK(&t, t64l_test_environment(999u, NULL) == false);
+
+  (void)memset(&g_env, 0, sizeof g_env);
+  g_env.set_pixel_format_result = true;
+  g_env.provide_log = false;
+  g_env.provide_dirs = true;
+  retro_set_environment(fake_environment);
+
+  retro_init();
+  CHECK(&t, g_env.get_can_dupe == 1u);
+  CHECK(&t, g_env.get_log == 1u);
+  CHECK(&t, g_env.get_system_dir == 1u);
+  CHECK(&t, g_env.get_save_dir == 1u);
+
+  /* An unknown command answers false and never reaches the frontend. */
+  unknown_before = g_env.other;
+  CHECK(&t, t64l_test_environment(999u, NULL) == false);
+  CHECK(&t, g_env.other == unknown_before);
+  CHECK(&t, t64l_test_environment((unsigned)RETRO_ENVIRONMENT_GET_CAN_DUPE,
+                                  &can_dupe) == true);
+  CHECK(&t, can_dupe == true);
+
+  /* SET_PIXEL_FORMAT requests XRGB8888; a refusal disables video. */
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  CHECK(&t, length > 0u);
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+
+  g_env.set_pixel_format_result = false;
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, g_env.set_pixel_format == 1u);
+  CHECK(&t, g_env.last_pixel_format == (int)RETRO_PIXEL_FORMAT_XRGB8888);
+  CHECK(&t, t64l_test_video_enabled() == false);
+  retro_unload_game();
+
+  g_env.set_pixel_format_result = true;
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, g_env.set_pixel_format == 2u);
+  CHECK(&t, t64l_test_video_enabled() == true);
+  retro_unload_game();
+  free(bytes);
+
+  /* No log interface cached: each boundary writes one fixed line to stderr. */
+  CHECK(&t, freopen("build/libretro-stderr-fallback.log", "w", stderr) != NULL);
+  retro_init();
+  retro_deinit();
+  (void)fflush(stderr);
+  CHECK(&t, freopen("/dev/null", "w", stderr) != NULL);
+
+  file = fopen("build/libretro-stderr-fallback.log", "rb");
+  CHECK(&t, file != NULL);
+  if (file != NULL) {
+    read_bytes = fread(text, 1u, sizeof text - 1u, file);
+    text[read_bytes] = '\0';
+    (void)fclose(file);
+    CHECK(&t, read_bytes > 0u);
+    CHECK(&t, strcmp(text, "[libretro] retro_init\n[libretro] retro_deinit\n") ==
+                  0);
+    CHECK(&t, strchr(text, '/') == NULL);
+  }
+
+  return report("libretro.abi.env", &t);
 }
 
 /* ---- header provenance ---------------------------------------------------- */
@@ -419,6 +571,10 @@ typedef struct {
 
 static const t64l_case CASES[] = {
     {"abi.version", case_abi_version},
+    {"abi.system-info", case_abi_system_info},
+    {"abi.av-info", case_abi_av_info},
+    {"abi.unsupported", case_abi_unsupported},
+    {"abi.env", case_abi_env},
     {"header.provenance", case_header_provenance},
     {"load.run", case_load_run},
 };

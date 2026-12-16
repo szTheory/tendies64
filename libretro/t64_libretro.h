@@ -103,6 +103,7 @@ typedef struct {
  * the 25 exports.
  */
 bool t64l_test_environment(unsigned cmd, void *data);
+bool t64l_test_video_enabled(void);
 uint64_t t64l_test_run_index(void);
 uint64_t t64l_test_tick(void);
 unsigned t64l_test_controller_device(void);
