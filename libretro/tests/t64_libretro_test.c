@@ -2613,6 +2613,142 @@ static int case_input_queue(void) {
   return report("libretro.input.queue", &t);
 }
 
+/* ---- save shadow: memory surface, run-0 import, every-run export ---------- */
+
+#define T64L_TITLE_SAVE_BYTES 32768u
+
+static bool bytes_all(const uint8_t *bytes, size_t length, uint8_t value) {
+  size_t i;
+
+  for (i = 0u; i < length; i++) {
+    if (bytes[i] != value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static int case_save_shadow(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  uint8_t *shadow;
+  size_t length = 0u;
+  t64_save_info save_info = (t64_save_info)T64_SAVE_INFO_INIT;
+
+  reset_recording(&g_env);
+  g_env.provide_log = false;
+  retro_set_environment(fake_environment);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+  retro_set_video_refresh(NULL);
+
+  /* Before load there is no shadow for any id. */
+  CHECK(&t, retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM) == NULL);
+  CHECK(&t, retro_get_memory_size((unsigned)RETRO_MEMORY_SAVE_RAM) == 0u);
+
+  retro_init();
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    retro_deinit();
+    return report("libretro.save.shadow", &t);
+  }
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, strcmp(t64l_test_profile_id(), T64H_DEMO_PROFILE_ID) == 0);
+
+  /* The demo profile exposes a 32,768-byte SRAM shadow, blank-filled 0x00. */
+  shadow = (uint8_t *)retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM);
+  CHECK(&t, shadow != NULL);
+  CHECK(&t, shadow == t64l_test_save_shadow());
+  CHECK(&t, retro_get_memory_size((unsigned)RETRO_MEMORY_SAVE_RAM) ==
+                (size_t)T64L_TITLE_SAVE_BYTES);
+  CHECK(&t, t64l_test_save_size() == T64L_TITLE_SAVE_BYTES);
+  CHECK(&t, t64l_test_save_kind() == T64_SAVE_SRAM_32K);
+  if (shadow != NULL) {
+    CHECK(&t, bytes_all(shadow, T64L_TITLE_SAVE_BYTES, 0x00u));
+    CHECK(&t, shadow[0] == 0x00u);
+    CHECK(&t, shadow[T64L_TITLE_SAVE_BYTES - 1u] == 0x00u);
+  }
+
+  /* Every other memory id answers NULL / 0 while loaded. */
+  CHECK(&t, retro_get_memory_data((unsigned)RETRO_MEMORY_SYSTEM_RAM) == NULL);
+  CHECK(&t, retro_get_memory_size((unsigned)RETRO_MEMORY_SYSTEM_RAM) == 0u);
+  CHECK(&t, retro_get_memory_data(99u) == NULL);
+  CHECK(&t, retro_get_memory_size(99u) == 0u);
+
+  /* A retail-kind query against the demo (SRAM) machine is a mismatch, not a
+   * size source. */
+  CHECK(&t, t64l_test_machine() != NULL);
+  CHECK(&t, t64_machine_save_info(t64l_test_machine(), T64_SAVE_EEPROM_4K,
+                                  &save_info) == T64_STATUS_SAVE_DEVICE_MISMATCH);
+
+  /* A byte the frontend writes into the shadow after load is untouched until
+   * run 0: the load never exports and the import waits for run 0. */
+  CHECK(&t, t64l_test_save_imports() == 0u);
+  CHECK(&t, t64l_test_save_write_generation() == 0u);
+  if (shadow != NULL) {
+    shadow[0] = 0xA5u;
+    shadow[T64L_TITLE_SAVE_BYTES - 1u] = 0x5Au;
+    CHECK(&t, shadow[0] == 0xA5u);
+    CHECK(&t, shadow[T64L_TITLE_SAVE_BYTES - 1u] == 0x5Au);
+    CHECK(&t, t64l_test_save_imports() == 0u);
+  }
+
+  /* Run 0 imports the shadow: write_generation becomes 1 and the shadow is
+   * unchanged (the title guest writes no SRAM). */
+  retro_run();
+  CHECK(&t, t64l_test_save_imports() == 1u);
+  CHECK(&t, t64l_test_save_write_generation() == 1u);
+  if (shadow != NULL) {
+    CHECK(&t, shadow[0] == 0xA5u);
+    CHECK(&t, shadow[T64L_TITLE_SAVE_BYTES - 1u] == 0x5Au);
+  }
+
+  /* Every run exports: a byte written into the shadow after run 0 (no import)
+   * is overwritten by the machine's save on the next run. */
+  if (shadow != NULL) {
+    shadow[0] = 0x11u;
+    retro_run();
+    CHECK(&t, shadow[0] == 0xA5u);
+    CHECK(&t, t64l_test_save_imports() == 1u);
+  }
+
+  /* retro_reset clears the run index and resets the machine save; the next run
+   * re-imports the shadow (the post-reset path). */
+  retro_reset();
+  CHECK(&t, t64l_test_run_index() == 0u);
+  retro_run();
+  CHECK(&t, t64l_test_save_imports() == 2u);
+  CHECK(&t, t64l_test_save_write_generation() == 1u);
+  if (shadow != NULL) {
+    CHECK(&t, shadow[0] == 0xA5u);
+  }
+
+  /* Unload frees the shadow; the memory surface answers NULL / 0 again. */
+  retro_unload_game();
+  CHECK(&t, retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM) == NULL);
+  CHECK(&t, retro_get_memory_size((unsigned)RETRO_MEMORY_SAVE_RAM) == 0u);
+
+  /* A reload gets a fresh blank-filled shadow. */
+  CHECK(&t, retro_load_game(&info) == true);
+  shadow = (uint8_t *)retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM);
+  CHECK(&t, shadow != NULL);
+  CHECK(&t, t64l_test_save_imports() == 0u);
+  if (shadow != NULL) {
+    CHECK(&t, bytes_all(shadow, T64L_TITLE_SAVE_BYTES, 0x00u));
+  }
+  retro_unload_game();
+  retro_deinit();
+
+  free(bytes);
+  return report("libretro.save.shadow", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -2644,6 +2780,7 @@ static const t64l_case CASES[] = {
     {"audio.pacing", case_audio_pacing},
     {"input.table", case_input_table},
     {"input.queue", case_input_queue},
+    {"save.shadow", case_save_shadow},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

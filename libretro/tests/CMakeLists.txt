@@ -219,6 +219,16 @@ set_tests_properties(libretro.input.queue PROPERTIES
   TIMEOUT 60
   COST 0.30)
 
+# The save shadow: the SAVE_RAM surface, the blank fill, the run-0 import and
+# the every-run export ordering.
+add_test(NAME libretro.save.shadow
+  COMMAND t64_libretro_tests --case save.shadow)
+set_tests_properties(libretro.save.shadow PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 120
+  COST 0.30)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)

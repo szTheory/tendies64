@@ -62,4 +62,18 @@ t64_status t64h_admit_content(const t64_host_allocator *allocator, const uint8_t
                               size_t length, t64_machine **machine_out,
                               char profile_id_out[T64_PROFILE_TEXT_CAPACITY]);
 
+/* Admit content under one explicit profile id (no demo-then-retail retry).
+ *
+ * Refusals match t64h_admit_content: a NULL allocator, a NULL bytes pointer, a
+ * NULL or empty profile id, or a zero or over-T64H_MAX_CONTENT_BYTES length is
+ * T64_STATUS_INVALID_ARGUMENT before any allocation; an unknown profile or a
+ * machine-create/admission failure is final. On success *machine_out is the
+ * admitted machine and profile_id_out holds the given id. The hidden libretro
+ * test admission override is the only caller; the SDL path keeps
+ * t64h_admit_content's demo-then-retail order unchanged. */
+t64_status t64h_admit_content_as(const t64_host_allocator *allocator,
+                                 const char *profile_id, const uint8_t *bytes,
+                                 size_t length, t64_machine **machine_out,
+                                 char profile_id_out[T64_PROFILE_TEXT_CAPACITY]);
+
 #endif /* T64H_CONTENT_H */

@@ -25,6 +25,7 @@
 #include "libretro.h"
 #include "t64_libretro_audio.h"
 #include "t64_libretro_input.h"
+#include "t64_libretro_save.h"
 #include "t64_libretro_video.h"
 #include "t64h_pump.h"
 
@@ -114,6 +115,11 @@ typedef struct {
   t64l_clock clock;
   t64h_pump pump;
 
+  /* The save shadow: a stable host-owned buffer, sized from
+   * t64_machine_save_info at load, imported at the top of run 0 and exported
+   * after every run. Freed only by core_unload. */
+  t64l_save_state save_state;
+
   /* A hidden, non-ABI observer of every drained raw packet, for the headless
    * determinism and SDL-capture comparison cases. */
   t64l_raw_video_fn raw_video_sink;
@@ -157,6 +163,19 @@ t64_machine *t64l_test_machine(void);
  * pump loop, so a case can observe the QUEUE_FULL stale-triple state. */
 void t64l_test_sample_input(void);
 int t64l_test_input_hook_once(uint64_t guest_tick, uint64_t *bound);
+
+/* Phase 26 hidden save observables: the shadow pointer, its profile size and
+ * kind, the successful import count and the machine write generation. */
+uint8_t *t64l_test_save_shadow(void);
+uint32_t t64l_test_save_size(void);
+uint32_t t64l_test_save_kind(void);
+uint64_t t64l_test_save_imports(void);
+uint64_t t64l_test_save_write_generation(void);
+
+/* A hidden, non-ABI admission override: when set, retro_load_game admits under
+ * this exact profile id through t64h_admit_content_as instead of the shared
+ * demo-then-retail policy. NULL restores the shared policy. Test-only. */
+void t64l_test_set_admission_profile(const char *profile_id);
 
 /*
  * Replace the allocator admission uses (NULL restores the default shared

@@ -36,7 +36,7 @@ find_package(tendies64 1.0 CONFIG REQUIRED)
 # (25-02-SUMMARY.md); if it had recorded FALLBACK the module would carry the direct
 # frame-step loop instead.
 set(t64l_module_sources t64_libretro.c t64_libretro_video.c t64_libretro_audio.c
-  t64_libretro_input.c
+  t64_libretro_input.c t64_libretro_save.c
   "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump/t64h_content.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump/t64h_frames.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump/t64h_input.c"

@@ -112,3 +112,35 @@ t64_status t64h_admit_content(const t64_host_allocator *allocator, const uint8_t
   return status;
 }
 
+t64_status t64h_admit_content_as(const t64_host_allocator *allocator,
+                                 const char *profile_id, const uint8_t *bytes,
+                                 size_t length, t64_machine **machine_out,
+                                 char profile_id_out[T64_PROFILE_TEXT_CAPACITY]) {
+  const t64_profile_descriptor *profile = NULL;
+  t64_status status;
+
+  if (machine_out == NULL) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
+  *machine_out = NULL;
+  if (profile_id_out != NULL) {
+    profile_id_out[0] = '\0';
+  }
+  /* Reject before any lookup or allocation: same argument rows as the shared
+   * policy, plus a NULL or empty profile id. */
+  if (allocator == NULL || bytes == NULL || profile_id == NULL ||
+      profile_id[0] == '\0' || length == 0u ||
+      length > T64H_MAX_CONTENT_BYTES) {
+    return T64_STATUS_INVALID_ARGUMENT;
+  }
+  status = t64_profile_lookup(profile_id, &profile);
+  if (status != T64_STATUS_OK || profile == NULL) {
+    return status;
+  }
+  status = admit_under(allocator, profile, bytes, length, machine_out);
+  if (status == T64_STATUS_OK && profile_id_out != NULL) {
+    copy_profile_id(profile_id_out, profile_id);
+  }
+  return status;
+}
+

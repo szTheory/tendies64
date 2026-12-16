@@ -35,6 +35,10 @@ static t64l_shell g_shell;
 static const t64_host_allocator t64l_default_allocator = T64H_DEFAULT_ALLOCATOR;
 static const t64_host_allocator *g_allocator = &t64l_default_allocator;
 
+/* A hidden test-only admission override; NULL means the shared demo-then-retail
+ * policy. Set through t64l_test_set_admission_profile. */
+static const char *g_admission_profile = NULL;
+
 static bool t64l_environment(unsigned cmd, void *data);
 static void t64l_sample_input(void);
 
@@ -75,6 +79,10 @@ bool t64l_test_loaded(void) { return g_shell.loaded; }
 
 void t64l_test_set_allocator(const t64_host_allocator *allocator) {
   g_allocator = allocator != NULL ? allocator : &t64l_default_allocator;
+}
+
+void t64l_test_set_admission_profile(const char *profile_id) {
+  g_admission_profile = profile_id;
 }
 
 uint64_t t64l_test_drops(void) { return g_shell.video_state.drops; }
@@ -133,6 +141,27 @@ void t64l_test_sample_input(void) { t64l_sample_input(); }
 
 int t64l_test_input_hook_once(uint64_t guest_tick, uint64_t *bound) {
   return t64l_input_hook(&g_shell, g_shell.machine, guest_tick, bound);
+}
+
+uint8_t *t64l_test_save_shadow(void) { return g_shell.save_state.shadow; }
+
+uint32_t t64l_test_save_size(void) { return g_shell.save_state.size; }
+
+uint32_t t64l_test_save_kind(void) { return g_shell.save_state.kind; }
+
+uint64_t t64l_test_save_imports(void) { return g_shell.save_state.imports; }
+
+uint64_t t64l_test_save_write_generation(void) {
+  t64_save_info info = (t64_save_info)T64_SAVE_INFO_INIT;
+
+  if (g_shell.machine == NULL || g_shell.save_state.kind == T64_SAVE_NONE) {
+    return 0u;
+  }
+  if (t64_machine_save_info(g_shell.machine, g_shell.save_state.kind, &info) !=
+      T64_STATUS_OK) {
+    return 0u;
+  }
+  return info.write_generation;
 }
 
 /* ---- environment and logging ---------------------------------------------- */
@@ -338,6 +367,9 @@ static void core_unload(void) {
   g_shell.input_events = 0u;
   g_shell.profile_id[0] = '\0';
   g_shell.clock.now_ns = 0u;
+  /* The shadow is freed only here: the frontend writes the .srm at process
+   * teardown before retro_unload_game, after the last retro_run export. */
+  t64l_save_release(&g_shell.save_state);
 }
 
 static void core_deinit(void) {
@@ -549,7 +581,9 @@ static void t64l_sample_input(void) {
   g_shell.pending_input.y = pad.y;
 }
 
-RETRO_API void retro_run(void) {
+/* One field of the guest, with no save import or export: the wrapper owns the
+ * save ordering so every post-step exit path still exports. */
+static void t64l_retro_run_step(void) {
   uint64_t run;
   uint64_t target;
   t64h_status status;
@@ -557,10 +591,6 @@ RETRO_API void retro_run(void) {
   bool had_frame;
   t64l_present_decision decision;
 
-  if (!g_shell.loaded || g_shell.machine == NULL || g_shell.terminal ||
-      !g_shell.have_pump) {
-    return;
-  }
   t64l_sample_input();
 
   /* One VI field per run: the nth run reaches ceil(n * field period). */
@@ -623,6 +653,29 @@ RETRO_API void retro_run(void) {
   }
 }
 
+RETRO_API void retro_run(void) {
+  t64l_save_status save_status;
+
+  if (!g_shell.loaded || g_shell.machine == NULL || g_shell.terminal ||
+      !g_shell.have_pump) {
+    return;
+  }
+  /* Import at the top of run 0 (also the post-reset path). A refusal is
+   * terminal plus one sanitized line; the guest never runs on a partial save. */
+  if (g_shell.run_index == 0u) {
+    save_status = t64l_save_import(&g_shell.save_state, g_shell.machine);
+    if (save_status != T64L_SAVE_OK && save_status != T64L_SAVE_NO_DEVICE) {
+      t64l_log_message(RETRO_LOG_ERROR, "the save import was refused");
+      g_shell.terminal = true;
+      return;
+    }
+  }
+  t64l_retro_run_step();
+  /* Export after every post-step exit path so the final guest write is not
+   * lost. Never in load or unload. */
+  (void)t64l_save_export(&g_shell.save_state, g_shell.machine);
+}
+
 RETRO_API size_t retro_serialize_size(void) {
   return 0u;
 }
@@ -659,8 +712,15 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
   }
   core_unload();
   profile_id[0] = '\0';
-  admit_status = t64h_admit_content(g_allocator, (const uint8_t *)game->data,
-                                    game->size, &machine, profile_id);
+  if (g_admission_profile != NULL) {
+    admit_status =
+        t64h_admit_content_as(g_allocator, g_admission_profile,
+                              (const uint8_t *)game->data, game->size, &machine,
+                              profile_id);
+  } else {
+    admit_status = t64h_admit_content(g_allocator, (const uint8_t *)game->data,
+                                      game->size, &machine, profile_id);
+  }
   if (admit_status != T64_STATUS_OK || machine == NULL) {
     core_unload();
     /* The existing sanitized labels from the SDL admission path (D-16): no new
@@ -687,6 +747,17 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
 
   if (!core_start_pump()) {
     core_unload();
+    return false;
+  }
+  /* Allocate and blank-fill the save shadow after admission and the pump start,
+   * before returning true. A failure destroys the half-built machine through
+   * core_unload and never returns true with a NULL SAVE_RAM surface. Never
+   * export here: the frontend writes the .srm after load and the import waits
+   * for run 0. */
+  if (t64l_save_shadow_init(&g_shell.save_state, g_shell.machine,
+                            g_shell.profile_id) != T64L_SAVE_OK) {
+    core_unload();
+    t64l_log_message(RETRO_LOG_ERROR, "cannot allocate the save shadow");
     return false;
   }
   /* Advertise the controller types and the enumerated descriptors after a
@@ -717,11 +788,15 @@ RETRO_API unsigned retro_get_region(void) {
 }
 
 RETRO_API void *retro_get_memory_data(unsigned id) {
-  (void)id;
+  if (id == (unsigned)RETRO_MEMORY_SAVE_RAM && g_shell.loaded) {
+    return g_shell.save_state.shadow;
+  }
   return NULL;
 }
 
 RETRO_API size_t retro_get_memory_size(unsigned id) {
-  (void)id;
+  if (id == (unsigned)RETRO_MEMORY_SAVE_RAM && g_shell.loaded) {
+    return (size_t)g_shell.save_state.size;
+  }
   return 0u;
 }
