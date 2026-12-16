@@ -106,6 +106,11 @@ void t64l_test_set_raw_video_sink(t64l_raw_video_fn sink, void *context) {
   g_shell.raw_video_sink_context = context;
 }
 
+void t64l_test_set_raw_audio_sink(t64l_raw_audio_fn sink, void *context) {
+  g_shell.raw_audio_sink = sink;
+  g_shell.raw_audio_sink_context = context;
+}
+
 uint64_t t64l_test_audio_emitted(void) {
   return g_shell.audio_state.emitted_frames;
 }

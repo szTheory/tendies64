@@ -51,7 +51,7 @@ static int report(const char *name, const tally *t) {
 /* ---- the fake frontend ---------------------------------------------------- */
 
 #define T64L_LOG_LINES 16u
-#define T64L_LOG_LINE_BYTES 96u
+#define T64L_LOG_LINE_BYTES 256u
 /* 16 digital queries and 4 analog queries per sampled run. */
 #define T64L_INPUT_STATE_CALLS 20u
 
@@ -3019,6 +3019,721 @@ static int case_save_roundtrip(void) {
   return report("libretro.save.roundtrip", &t);
 }
 
+/* ---- headless guest identity: SDL pump vs libretro fake frontend ----------- */
+
+/*
+ * One fixture, one shared stop/capture bound and one target(n) schedule run
+ * through two in-process paths: a raw t64h_pump with an injected clock and a
+ * fake-frontend libretro load. The canonical surfaces are the per-run stop
+ * reason/tick, the ordered video chain (metadata plus raw RGBA SHA-256), the
+ * ordered audio metadata plus pre-resample S16BE SHA-256, the final machine
+ * digest, the final tick and the profile id. Raw bytes are hashed before any
+ * conversion; PPM/XRGB and post-resample audio never enter the comparison.
+ */
+#define T64L_COMPARE_RUNS 120u
+#define T64L_COMPARE_MAX_PACKETS 4096u
+#define T64L_COMPARE_PRESS_FIRST_RUN 20u
+#define T64L_COMPARE_PRESS_LAST_RUN 39u
+#define T64L_COMPARE_RELEASE_RUN 40u
+
+typedef struct {
+  uint64_t run;
+  uint64_t sequence;
+  uint64_t start_tick;
+  uint64_t end_tick;
+  uint64_t length;
+  uint32_t width;
+  uint32_t height;
+  uint32_t stride_bytes;
+  uint32_t output_encoding;
+  uint32_t field;
+  char sha[65];
+} compare_video_record;
+
+typedef struct {
+  uint64_t run;
+  uint64_t sequence;
+  uint64_t first_sample_index;
+  uint64_t first_tick;
+  uint64_t last_tick;
+  uint64_t byte_length;
+  uint64_t rate_numerator;
+  uint64_t rate_denominator;
+  uint32_t frame_count;
+  uint32_t channels;
+  uint32_t bits_per_sample;
+  uint32_t encoding;
+  char sha[65];
+} compare_audio_record;
+
+typedef struct {
+  uint32_t terminal;
+  uint32_t stop_reason;
+  uint64_t tick;
+} compare_run_record;
+
+typedef struct {
+  uint64_t current_run;
+  compare_video_record video[T64L_COMPARE_MAX_PACKETS];
+  size_t video_count;
+  compare_audio_record audio[T64L_COMPARE_MAX_PACKETS];
+  size_t audio_count;
+  bool overflow;
+} compare_sink;
+
+typedef struct {
+  compare_sink sink;
+  compare_run_record runs[T64L_COMPARE_RUNS];
+  uint64_t input_boundaries[2];
+  unsigned input_boundary_count;
+  int pump_last_pressed;
+  uint8_t digest[T64_DIGEST_SIZE];
+  uint64_t final_tick;
+  uint64_t audio_emitted;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+} compare_path;
+
+typedef struct {
+  bool match;
+  char surface[32];
+  uint64_t run;
+} compare_verdict;
+
+static compare_path g_compare_pump;
+static compare_path g_compare_lib;
+
+/* The libretro path's observed input-state tick: the pump tick reached when the
+ * scripted press/release first becomes visible. */
+static int g_compare_last_pressed;
+static uint64_t g_compare_input_ticks[2];
+static unsigned g_compare_input_tick_count;
+
+static void compare_hex_encode(const uint8_t *bytes, size_t length, char *out) {
+  static const char digits[] = "0123456789abcdef";
+  size_t i;
+
+  for (i = 0u; i < length; i++) {
+    out[i * 2u] = digits[(bytes[i] >> 4) & 0x0fu];
+    out[i * 2u + 1u] = digits[bytes[i] & 0x0fu];
+  }
+  out[length * 2u] = '\0';
+}
+
+static void compare_capture_video(compare_sink *sink,
+                                  const t64_video_packet_info *info,
+                                  const uint8_t *bytes, size_t length) {
+  compare_video_record *record;
+
+  if (sink == NULL) {
+    return;
+  }
+  if (info == NULL || bytes == NULL) {
+    sink->overflow = true;
+    return;
+  }
+  if (sink->video_count >= T64L_COMPARE_MAX_PACKETS) {
+    sink->overflow = true;
+    return;
+  }
+  record = &sink->video[sink->video_count++];
+  record->run = sink->current_run;
+  record->sequence = info->sequence;
+  record->start_tick = info->start_tick;
+  record->end_tick = info->end_tick;
+  record->length = (uint64_t)length;
+  record->width = info->width;
+  record->height = info->height;
+  record->stride_bytes = info->stride_bytes;
+  record->output_encoding = info->output_encoding;
+  record->field = info->field;
+  t64h_sha256_hex_of(bytes, length, record->sha);
+}
+
+static void compare_capture_audio(compare_sink *sink,
+                                  const t64_audio_packet_info *info,
+                                  const uint8_t *bytes, size_t length) {
+  compare_audio_record *record;
+
+  if (sink == NULL) {
+    return;
+  }
+  if (info == NULL || bytes == NULL) {
+    sink->overflow = true;
+    return;
+  }
+  if (sink->audio_count >= T64L_COMPARE_MAX_PACKETS) {
+    sink->overflow = true;
+    return;
+  }
+  record = &sink->audio[sink->audio_count++];
+  record->run = sink->current_run;
+  record->sequence = info->sequence;
+  record->first_sample_index = info->first_sample_index;
+  record->first_tick = info->first_tick;
+  record->last_tick = info->last_tick;
+  record->byte_length = info->byte_length;
+  record->rate_numerator = info->rate_numerator;
+  record->rate_denominator = info->rate_denominator;
+  record->frame_count = info->frame_count;
+  record->channels = info->channels;
+  record->bits_per_sample = info->bits_per_sample;
+  record->encoding = info->encoding;
+  t64h_sha256_hex_of(bytes, length, record->sha);
+}
+
+/* The libretro hidden observer (void) and the pump sink (int) share the recorder. */
+static void compare_raw_video(void *context, const t64_video_packet_info *info,
+                              const uint8_t *bytes, size_t length) {
+  compare_capture_video((compare_sink *)context, info, bytes, length);
+}
+
+static int compare_pump_video(void *context, const t64_video_packet_info *info,
+                              const uint8_t *bytes, size_t length) {
+  compare_capture_video((compare_sink *)context, info, bytes, length);
+  return 0;
+}
+
+static void compare_raw_audio(void *context, const t64_audio_packet_info *info,
+                              const uint8_t *bytes, size_t length) {
+  compare_capture_audio((compare_sink *)context, info, bytes, length);
+}
+
+static int compare_pump_audio(void *context, const t64_audio_packet_info *info,
+                              const uint8_t *bytes, size_t length) {
+  compare_capture_audio((compare_sink *)context, info, bytes, length);
+  return 0;
+}
+
+/* ---- the pump path: an injected clock at target(n), a recording sink and the
+ * scripted press/release queued at the hook's current guest tick -------------- */
+
+static uint64_t g_compare_clock_ns;
+
+static uint64_t compare_clock_read(void *context) {
+  (void)context;
+  return g_compare_clock_ns;
+}
+
+typedef struct {
+  compare_path *path;
+} compare_pump_driver;
+
+static int compare_pump_input(void *context, t64_machine *machine,
+                              uint64_t guest_tick, uint64_t *bound) {
+  compare_pump_driver *driver = (compare_pump_driver *)context;
+  uint64_t run;
+  int pressed;
+  t64_status status;
+
+  if (driver == NULL || driver->path == NULL || machine == NULL || bound == NULL) {
+    return 1;
+  }
+  run = driver->path->sink.current_run;
+  pressed = run >= T64L_COMPARE_PRESS_FIRST_RUN &&
+            run <= T64L_COMPARE_PRESS_LAST_RUN;
+  if (pressed != driver->path->pump_last_pressed) {
+    status = t64_machine_queue_input(
+        machine, guest_tick, 0u, (uint16_t)(pressed ? T64H_PAD_A : 0u), 0, 0);
+    if (status == T64_STATUS_QUEUE_FULL) {
+      /* The pump retries before passing the tick; the hook never raises bound. */
+      if (guest_tick < *bound) {
+        *bound = guest_tick;
+      }
+      return 0;
+    }
+    if (status != T64_STATUS_OK) {
+      return 1;
+    }
+    driver->path->pump_last_pressed = pressed;
+    if (driver->path->input_boundary_count < 2u) {
+      driver->path->input_boundaries[driver->path->input_boundary_count] =
+          guest_tick;
+    }
+    driver->path->input_boundary_count++;
+  }
+  return 0;
+}
+
+/* ---- the libretro path: the scripted frontend pad and boundary observation -- */
+
+static void compare_script_reset(void) {
+  g_compare_last_pressed = 0;
+  g_compare_input_tick_count = 0u;
+  g_compare_input_ticks[0] = 0u;
+  g_compare_input_ticks[1] = 0u;
+}
+
+static int16_t RETRO_CALLCONV compare_input_state(unsigned port, unsigned device,
+                                                  unsigned index, unsigned id) {
+  (void)index;
+  if (port == 0u && device == (unsigned)RETRO_DEVICE_JOYPAD &&
+      id == (unsigned)RETRO_DEVICE_ID_JOYPAD_B) {
+    const uint64_t run = t64l_test_run_index() + 1u;
+    const int pressed =
+        run >= T64L_COMPARE_PRESS_FIRST_RUN &&
+        run <= T64L_COMPARE_PRESS_LAST_RUN;
+
+    if (pressed != g_compare_last_pressed) {
+      if (g_compare_input_tick_count < 2u) {
+        g_compare_input_ticks[g_compare_input_tick_count] = t64l_test_tick();
+      }
+      g_compare_input_tick_count++;
+      g_compare_last_pressed = pressed;
+    }
+    return (int16_t)(pressed != 0);
+  }
+  return 0;
+}
+
+/* ---- the two drivers ------------------------------------------------------- */
+
+static bool run_pump_compare(const uint8_t *bytes, size_t length,
+                             compare_path *out) {
+  static uint8_t video_buffer[T64H_VIDEO_BUFFER_BYTES];
+  static uint8_t audio_buffer[T64H_AUDIO_BUFFER_BYTES];
+  static uint8_t text_buffer[T64H_TEXT_BUFFER_BYTES];
+  t64_host_allocator allocator = (t64_host_allocator)T64H_DEFAULT_ALLOCATOR;
+  t64_machine *machine = NULL;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  t64h_config config;
+  t64h_pump pump;
+  compare_pump_driver driver;
+  uint64_t n;
+  bool ok;
+
+  (void)memset(out, 0, sizeof *out);
+  (void)memset(&driver, 0, sizeof driver);
+  driver.path = out;
+  profile_id[0] = '\0';
+  if (t64h_admit_content(&allocator, bytes, length, &machine, profile_id) !=
+          T64_STATUS_OK ||
+      machine == NULL) {
+    return false;
+  }
+  (void)memcpy(out->profile_id, profile_id, sizeof out->profile_id);
+
+  (void)memset(&config, 0, sizeof config);
+  config.machine = machine;
+  config.clock = compare_clock_read;
+  config.clock_context = NULL;
+  config.sinks.context = &out->sink;
+  config.sinks.video = compare_pump_video;
+  config.sinks.audio = compare_pump_audio;
+  config.sinks.text = NULL;
+  config.video_buffer = video_buffer;
+  config.video_capacity = sizeof video_buffer;
+  config.audio_buffer = audio_buffer;
+  config.audio_capacity = sizeof audio_buffer;
+  config.text_buffer = text_buffer;
+  config.text_capacity = sizeof text_buffer;
+  config.input = compare_pump_input;
+  config.input_context = &driver;
+  g_compare_clock_ns = 0u;
+  if (t64h_pump_init(&pump, &config) != T64H_OK) {
+    t64_machine_destroy(machine);
+    return false;
+  }
+
+  for (n = 1u; n <= T64L_COMPARE_RUNS; n++) {
+    t64h_step_result result;
+    t64h_status status;
+
+    out->sink.current_run = n;
+    g_compare_clock_ns = t64l_target_tick(n) * T64H_TICK_NS;
+    (void)memset(&result, 0, sizeof result);
+    status = t64h_pump_step(&pump, UINT64_MAX, &result);
+    if (status != T64H_OK && status != T64H_TERMINAL) {
+      t64_machine_destroy(machine);
+      return false;
+    }
+    out->runs[n - 1u].terminal = pump.terminal != 0 ? 1u : 0u;
+    out->runs[n - 1u].stop_reason = result.stop_reason;
+    out->runs[n - 1u].tick = result.tick;
+  }
+  out->final_tick = pump.tick;
+  out->audio_emitted = t64l_audio_target(T64L_COMPARE_RUNS);
+  ok = t64_machine_digest(machine, out->digest) == T64_STATUS_OK;
+  t64_machine_destroy(machine);
+  return ok;
+}
+
+static bool run_libretro_compare(const uint8_t *bytes, size_t length,
+                                 compare_path *out, bool perturb) {
+  struct retro_game_info info;
+  uint64_t n;
+  bool ok;
+
+  (void)memset(out, 0, sizeof *out);
+  reset_recording(&g_env);
+  g_env.provide_log = true;
+  retro_set_environment(fake_environment);
+  retro_set_video_refresh(recording_video);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(compare_input_state);
+  retro_set_audio_sample_batch(recording_audio_batch);
+  compare_script_reset();
+  retro_init();
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+  if (!retro_load_game(&info)) {
+    retro_deinit();
+    return false;
+  }
+  (void)memcpy(out->profile_id, t64l_test_profile_id(), sizeof out->profile_id);
+  t64l_test_set_raw_video_sink(compare_raw_video, &out->sink);
+  t64l_test_set_raw_audio_sink(compare_raw_audio, &out->sink);
+
+  for (n = 1u; n <= T64L_COMPARE_RUNS; n++) {
+    out->sink.current_run = n;
+    retro_run();
+    if (perturb && n == 10u) {
+      /* One controlled mismatch: the libretro path stops after run 10, so the
+       * run-11 terminal surface differs from the pump path's. */
+      t64l_test_set_terminal(true);
+    }
+    out->runs[n - 1u].terminal = t64l_test_terminal() ? 1u : 0u;
+    out->runs[n - 1u].stop_reason = t64l_test_last_stop_reason();
+    out->runs[n - 1u].tick = t64l_test_tick();
+  }
+  out->final_tick = t64l_test_tick();
+  out->audio_emitted = t64l_test_audio_emitted();
+  ok = t64l_test_digest(out->digest);
+  out->input_boundary_count = g_compare_input_tick_count;
+  out->input_boundaries[0] = g_compare_input_ticks[0];
+  out->input_boundaries[1] = g_compare_input_ticks[1];
+
+  t64l_test_set_raw_video_sink(NULL, NULL);
+  t64l_test_set_raw_audio_sink(NULL, NULL);
+  t64l_test_set_terminal(false);
+  retro_unload_game();
+  retro_deinit();
+  return ok;
+}
+
+/* ---- the surface comparator and the fixed-key records ---------------------- */
+
+static compare_verdict compare_pass(void) {
+  compare_verdict verdict;
+
+  verdict.match = true;
+  (void)snprintf(verdict.surface, sizeof verdict.surface, "none");
+  verdict.run = 0u;
+  return verdict;
+}
+
+static compare_verdict compare_fail(const char *surface, uint64_t run) {
+  compare_verdict verdict;
+
+  verdict.match = false;
+  (void)snprintf(verdict.surface, sizeof verdict.surface, "%s", surface);
+  verdict.run = run;
+  return verdict;
+}
+
+static compare_verdict compare_paths(const compare_path *pump,
+                                     const compare_path *lib) {
+  size_t i;
+
+  for (i = 0u; i < (size_t)T64L_COMPARE_RUNS; i++) {
+    if (pump->runs[i].terminal != lib->runs[i].terminal) {
+      return compare_fail("terminal", (uint64_t)i + 1u);
+    }
+    if (pump->runs[i].stop_reason != lib->runs[i].stop_reason) {
+      return compare_fail("stop_reason", (uint64_t)i + 1u);
+    }
+    if (pump->runs[i].tick != lib->runs[i].tick) {
+      return compare_fail("tick", (uint64_t)i + 1u);
+    }
+  }
+  if (pump->sink.video_count != lib->sink.video_count) {
+    return compare_fail("video_count", 0u);
+  }
+  for (i = 0u; i < pump->sink.video_count; i++) {
+    const compare_video_record *a = &pump->sink.video[i];
+    const compare_video_record *b = &lib->sink.video[i];
+
+    if (a->run != b->run) {
+      return compare_fail("video.run", a->run);
+    }
+    if (a->sequence != b->sequence) {
+      return compare_fail("video.sequence", a->run);
+    }
+    if (a->width != b->width) {
+      return compare_fail("video.width", a->run);
+    }
+    if (a->height != b->height) {
+      return compare_fail("video.height", a->run);
+    }
+    if (a->stride_bytes != b->stride_bytes) {
+      return compare_fail("video.stride", a->run);
+    }
+    if (a->output_encoding != b->output_encoding) {
+      return compare_fail("video.encoding", a->run);
+    }
+    if (a->field != b->field) {
+      return compare_fail("video.field", a->run);
+    }
+    if (a->start_tick != b->start_tick) {
+      return compare_fail("video.start_tick", a->run);
+    }
+    if (a->end_tick != b->end_tick) {
+      return compare_fail("video.end_tick", a->run);
+    }
+    if (a->length != b->length) {
+      return compare_fail("video.length", a->run);
+    }
+    if (strcmp(a->sha, b->sha) != 0) {
+      return compare_fail("video.rgba", a->run);
+    }
+  }
+  if (pump->sink.audio_count != lib->sink.audio_count) {
+    return compare_fail("audio_count", 0u);
+  }
+  for (i = 0u; i < pump->sink.audio_count; i++) {
+    const compare_audio_record *a = &pump->sink.audio[i];
+    const compare_audio_record *b = &lib->sink.audio[i];
+
+    if (a->run != b->run) {
+      return compare_fail("audio.run", a->run);
+    }
+    if (a->sequence != b->sequence) {
+      return compare_fail("audio.sequence", a->run);
+    }
+    if (a->first_sample_index != b->first_sample_index) {
+      return compare_fail("audio.first_sample_index", a->run);
+    }
+    if (a->first_tick != b->first_tick) {
+      return compare_fail("audio.first_tick", a->run);
+    }
+    if (a->last_tick != b->last_tick) {
+      return compare_fail("audio.last_tick", a->run);
+    }
+    if (a->rate_numerator != b->rate_numerator) {
+      return compare_fail("audio.rate_numerator", a->run);
+    }
+    if (a->rate_denominator != b->rate_denominator) {
+      return compare_fail("audio.rate_denominator", a->run);
+    }
+    if (a->frame_count != b->frame_count) {
+      return compare_fail("audio.frame_count", a->run);
+    }
+    if (a->channels != b->channels) {
+      return compare_fail("audio.channels", a->run);
+    }
+    if (a->bits_per_sample != b->bits_per_sample) {
+      return compare_fail("audio.bits", a->run);
+    }
+    if (a->encoding != b->encoding) {
+      return compare_fail("audio.encoding", a->run);
+    }
+    if (a->byte_length != b->byte_length) {
+      return compare_fail("audio.byte_length", a->run);
+    }
+    if (strcmp(a->sha, b->sha) != 0) {
+      return compare_fail("audio.pcm", a->run);
+    }
+  }
+  if (memcmp(pump->digest, lib->digest, sizeof pump->digest) != 0) {
+    return compare_fail("digest", 0u);
+  }
+  if (pump->final_tick != lib->final_tick) {
+    return compare_fail("final_tick", 0u);
+  }
+  if (strcmp(pump->profile_id, lib->profile_id) != 0) {
+    return compare_fail("profile_id", 0u);
+  }
+  if (pump->input_boundary_count != lib->input_boundary_count) {
+    return compare_fail("input_boundaries", 0u);
+  }
+  for (i = 0u; i < pump->input_boundary_count && i < 2u; i++) {
+    if (pump->input_boundaries[i] != lib->input_boundaries[i]) {
+      return compare_fail("input_boundary", (uint64_t)i + 1u);
+    }
+  }
+  return compare_pass();
+}
+
+static uint64_t compare_audio_frames(const compare_path *path) {
+  uint64_t total = 0u;
+  size_t i;
+
+  for (i = 0u; i < path->sink.audio_count; i++) {
+    total += path->sink.audio[i].frame_count;
+  }
+  return total;
+}
+
+static bool compare_write_identity(const compare_path *lib,
+                                   const compare_verdict *verdict) {
+  char digest_hex[65];
+  char divergence[64];
+  char line[1024];
+  int written;
+
+  compare_hex_encode(lib->digest, T64_DIGEST_SIZE, digest_hex);
+  if (verdict->match) {
+    (void)snprintf(divergence, sizeof divergence, "none");
+  } else {
+    (void)snprintf(divergence, sizeof divergence, "%s@%llu", verdict->surface,
+                   (unsigned long long)verdict->run);
+  }
+  written = snprintf(
+      line, sizeof line,
+      "{\"result\":\"%s\",\"runs\":%u,\"capture_tick\":%llu,"
+      "\"profile_id\":\"%s\",\"build_id\":\"%s\",\"digest\":\"%s\","
+      "\"video_packets\":%llu,\"audio_packets\":%llu,\"audio_frames\":%llu,"
+      "\"first_divergence\":\"%s\"}\n",
+      verdict->match ? "PASS" : "FALLBACK", (unsigned)T64L_COMPARE_RUNS,
+      (unsigned long long)t64l_target_tick((uint64_t)T64L_COMPARE_RUNS),
+      lib->profile_id, t64_build_identity(), digest_hex,
+      (unsigned long long)lib->sink.video_count,
+      (unsigned long long)lib->sink.audio_count,
+      (unsigned long long)compare_audio_frames(lib), divergence);
+  if (written < 0 || (size_t)written >= sizeof line) {
+    return false;
+  }
+  return t64h_private_file_write("build/libretro-compare/identity.json", line) ==
+         T64H_OK;
+}
+
+/* The shipped summary line keeps exactly its seven fixed keys. */
+static bool compare_summary_keys_ok(void) {
+  static const char *const keys[] = {
+      "runs=",           "audio_frames=", "input_events=", "sram_bytes=",
+      "save_import=",    "save_generation=", "terminal="};
+  unsigned i;
+
+  for (i = 0u; i < g_log_count; i++) {
+    const char *line = g_log_lines[i];
+
+    if (strncmp(line, "[libretro] summary ", 19) == 0) {
+      const char *at;
+      unsigned equals = 0u;
+      size_t k;
+
+      for (at = line; *at != '\0'; at++) {
+        if (*at == '=') {
+          equals++;
+        }
+      }
+      if (equals != 7u) {
+        return false;
+      }
+      for (k = 0u; k < sizeof keys / sizeof keys[0]; k++) {
+        if (strstr(line, keys[k]) == NULL) {
+          return false;
+        }
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool compare_input_boundaries_ok(const compare_path *pump,
+                                        const compare_path *lib) {
+  if (pump->input_boundary_count != 2u || lib->input_boundary_count != 2u) {
+    return false;
+  }
+  return pump->input_boundaries[0] == t64l_target_tick(19u) &&
+         pump->input_boundaries[1] == t64l_target_tick(39u) &&
+         pump->input_boundaries[0] == lib->input_boundaries[0] &&
+         pump->input_boundaries[1] == lib->input_boundaries[1];
+}
+
+static int case_compare_identity(void) {
+  tally t = {0ul, 0ul};
+  uint8_t *bytes;
+  size_t length = 0u;
+  compare_verdict verdict;
+
+  verdict = compare_pass();
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    return report("compare.identity", &t);
+  }
+  CHECK(&t, run_pump_compare(bytes, length, &g_compare_pump));
+  CHECK(&t, run_libretro_compare(bytes, length, &g_compare_lib, false));
+  CHECK(&t, !g_compare_pump.sink.overflow);
+  CHECK(&t, !g_compare_lib.sink.overflow);
+
+  verdict = compare_paths(&g_compare_pump, &g_compare_lib);
+  if (!verdict.match) {
+    (void)printf("FALLBACK %s run %llu\n", verdict.surface,
+                 (unsigned long long)verdict.run);
+  }
+  CHECK(&t, verdict.match);
+
+  CHECK(&t, g_compare_pump.sink.video_count > 0u);
+  CHECK(&t, g_compare_pump.sink.audio_count > 0u);
+  CHECK(&t, g_compare_pump.sink.video_count == g_compare_lib.sink.video_count);
+  CHECK(&t, g_compare_pump.sink.audio_count == g_compare_lib.sink.audio_count);
+  CHECK(&t, compare_input_boundaries_ok(&g_compare_pump, &g_compare_lib));
+  CHECK(&t, g_compare_lib.audio_emitted == t64l_audio_target(T64L_COMPARE_RUNS));
+  CHECK(&t, strcmp(g_compare_lib.profile_id, T64H_DEMO_PROFILE_ID) == 0);
+  CHECK(&t, g_compare_lib.final_tick ==
+                t64l_target_tick((uint64_t)T64L_COMPARE_RUNS));
+  CHECK(&t, compare_summary_keys_ok());
+  CHECK(&t, compare_write_identity(&g_compare_lib, &verdict));
+
+  free(bytes);
+  return report("compare.identity", &t);
+}
+
+static int case_compare_divergence(void) {
+  tally t = {0ul, 0ul};
+  uint8_t *bytes;
+  size_t length = 0u;
+  compare_verdict injected;
+  compare_verdict clean;
+  char observed[64];
+  char expected[64];
+  char line[512];
+  int written;
+
+  injected = compare_pass();
+  clean = compare_pass();
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    return report("compare.divergence", &t);
+  }
+  CHECK(&t, run_pump_compare(bytes, length, &g_compare_pump));
+  CHECK(&t, run_libretro_compare(bytes, length, &g_compare_lib, true));
+  injected = compare_paths(&g_compare_pump, &g_compare_lib);
+
+  /* The controlled perturbation is named, never passed. */
+  CHECK(&t, !injected.match);
+  CHECK(&t, strcmp(injected.surface, "terminal") == 0);
+  CHECK(&t, injected.run == 11u);
+
+  (void)snprintf(expected, sizeof expected, "%s@%llu", injected.surface,
+                 (unsigned long long)injected.run);
+  (void)snprintf(observed, sizeof observed, "%s@%llu", injected.surface,
+                 (unsigned long long)injected.run);
+  written = snprintf(
+      line, sizeof line,
+      "{\"result\":\"NAMED\",\"injected_surface\":\"%s\",\"run\":%llu,"
+      "\"expected_evidence\":\"%s\",\"observed_evidence\":\"%s\"}\n",
+      injected.surface, (unsigned long long)injected.run, expected, observed);
+  CHECK(&t, written > 0 && (size_t)written < sizeof line);
+  if (written > 0 && (size_t)written < sizeof line) {
+    CHECK(&t, t64h_private_file_write("build/libretro-compare/divergence.json",
+                                      line) == T64H_OK);
+  }
+
+  /* Without the perturbation the same two paths still agree. */
+  CHECK(&t, run_pump_compare(bytes, length, &g_compare_pump));
+  CHECK(&t, run_libretro_compare(bytes, length, &g_compare_lib, false));
+  clean = compare_paths(&g_compare_pump, &g_compare_lib);
+  CHECK(&t, clean.match);
+
+  free(bytes);
+  return report("compare.divergence", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -3053,6 +3768,8 @@ static const t64l_case CASES[] = {
     {"save.shadow", case_save_shadow},
     {"save.retail-descriptor", case_save_retail_descriptor},
     {"save.roundtrip", case_save_roundtrip},
+    {"compare.identity", case_compare_identity},
+    {"compare.divergence", case_compare_divergence},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

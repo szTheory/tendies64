@@ -248,6 +248,21 @@ set_tests_properties(libretro.save.roundtrip PROPERTIES
   TIMEOUT 300
   COST 5.0)
 
+# ---- Guest identity, headless and in-process (Phase 27, plan 27-01) --------
+#
+# The same fixture, admission profile, target(n) script, stop bound and capture
+# tick through the SDL pump and the libretro fake frontend in one executable
+# built from the same PIC core objects. 120 fields of guest emulation on both
+# paths plus the ordered comparison; the timeout is literal and generous and is
+# never widened after a failed run (compare libretro.video.determinism).
+add_test(NAME libretro.compare.identity
+  COMMAND t64_libretro_tests --case compare.identity)
+set_tests_properties(libretro.compare.identity PROPERTIES
+  LABELS "libretro;phase27"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 2400
+  COST 700.0)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)

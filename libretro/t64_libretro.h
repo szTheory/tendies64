@@ -67,6 +67,14 @@ typedef struct {
 typedef void (*t64l_raw_video_fn)(void *context, const t64_video_packet_info *info,
                                   const uint8_t *bytes, size_t length);
 
+/*
+ * A hidden, non-ABI observer of every drained raw audio packet, called before the
+ * staging/resample path sees it (Phase 27, plan 27-01). The headless identity case
+ * hashes the exact pre-resample S16BE bytes; never called by a frontend.
+ */
+typedef void (*t64l_raw_audio_fn)(void *context, const t64_audio_packet_info *info,
+                                  const uint8_t *bytes, size_t length);
+
 /* One static shell instance. Setters store the frontend callbacks and never call
  * back; the environment capability cache is per-process, the load state is
  * per-game. The init buffers survive a reload and are freed only by deinit. */
@@ -128,6 +136,10 @@ typedef struct {
    * determinism and SDL-capture comparison cases. */
   t64l_raw_video_fn raw_video_sink;
   void *raw_video_sink_context;
+  /* A hidden, non-ABI observer of every drained raw audio packet, called before
+   * the staging/resample path. */
+  t64l_raw_audio_fn raw_audio_sink;
+  void *raw_audio_sink_context;
 } t64l_shell;
 
 /*
@@ -149,6 +161,9 @@ bool t64l_test_terminal(void);
 bool t64l_test_digest(uint8_t out[T64_DIGEST_SIZE]);
 void t64l_test_set_terminal(bool terminal);
 void t64l_test_set_raw_video_sink(t64l_raw_video_fn sink, void *context);
+/* Phase 27: install the hidden raw-audio observer (called at the top of the audio
+ * sink, before t64l_audio_accept). Not part of the libretro ABI. */
+void t64l_test_set_raw_audio_sink(t64l_raw_audio_fn sink, void *context);
 
 /* Phase 26 hidden audio observables: the cumulative frames emitted, the frames
  * zero-filled as shortfall, the refused-packet drops and the last batch size. */
