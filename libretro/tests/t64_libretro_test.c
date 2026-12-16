@@ -573,6 +573,8 @@ static int case_info_fields(void) {
 
   CHECK(&t, info_value(text, "savestate", value, sizeof value));
   CHECK(&t, strcmp(value, "false") == 0);
+  CHECK(&t, info_value(text, "libretro_saves", value, sizeof value));
+  CHECK(&t, strcmp(value, "true") == 0);
   CHECK(&t, info_value(text, "input_descriptors", value, sizeof value));
   CHECK(&t, strcmp(value, "true") == 0);
   CHECK(&t, info_value(text, "needs_fullpath", value, sizeof value));
@@ -2865,6 +2867,134 @@ static int case_save_retail_descriptor(void) {
   return report("libretro.save.retail-descriptor", &t);
 }
 
+/* ---- two-cycle .srm round-trip and the unsupported save-state surface ----- */
+
+#define T64L_PRESEED_PATH "build/fixtures/save-preseed.srm"
+#define T64L_CYCLE1_PATH "build/fixtures/save-cycle1.srm"
+
+static bool write_bytes_path(const char *path, const uint8_t *bytes,
+                             size_t length) {
+  FILE *file = fopen(path, "wb");
+  bool ok;
+
+  if (file == NULL) {
+    return false;
+  }
+  ok = fwrite(bytes, 1u, length, file) == length;
+  (void)fclose(file);
+  return ok;
+}
+
+static int case_save_roundtrip(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *e4k = NULL;
+  uint8_t *cycle1 = NULL;
+  size_t e4k_length = 0u;
+  size_t cycle1_length = 0u;
+  uint8_t preseed[T64L_RETAIL_SAVE_BYTES];
+  uint8_t first_image[T64L_RETAIL_SAVE_BYTES];
+  uint8_t second_image[T64L_RETAIL_SAVE_BYTES];
+  char preseed_sha[T64H_SHA256_HEX_SIZE];
+  char first_sha[T64H_SHA256_HEX_SIZE];
+  char second_sha[T64H_SHA256_HEX_SIZE];
+  uint8_t *shadow;
+  size_t i;
+
+  /* The deterministic pre-seed, written only under the ignored build tree. */
+  for (i = 0u; i < T64L_RETAIL_SAVE_BYTES; i++) {
+    preseed[i] = (uint8_t)((i * 37u + 11u) & 0xFFu);
+  }
+  CHECK(&t, write_bytes_path(T64L_PRESEED_PATH, preseed,
+                             T64L_RETAIL_SAVE_BYTES));
+  t64h_sha256_hex_of(preseed, T64L_RETAIL_SAVE_BYTES, preseed_sha);
+
+  reset_recording(&g_env);
+  g_env.provide_log = false;
+  retro_set_environment(fake_environment);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+  retro_set_video_refresh(NULL);
+  retro_init();
+
+  e4k = read_fixture_path(T64L_E4K_FIXTURE_PATH, &e4k_length);
+  CHECK(&t, e4k != NULL);
+  if (e4k == NULL) {
+    retro_deinit();
+    return report("libretro.save.roundtrip", &t);
+  }
+  (void)memset(&info, 0, sizeof info);
+  info.data = e4k;
+  info.size = e4k_length;
+  t64l_test_set_admission_profile(T64L_E4K_PROFILE_ID);
+
+  /* Cycle 1: load, copy the pre-seed into the shadow (the frontend's post-load
+   * step), assert it is untouched until run 0, then run one field. */
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, retro_get_memory_size((unsigned)RETRO_MEMORY_SAVE_RAM) ==
+                (size_t)T64L_RETAIL_SAVE_BYTES);
+  /* Save states stay unsupported after a successful load. */
+  CHECK(&t, retro_serialize_size() == 0u);
+  CHECK(&t, retro_serialize(NULL, 0u) == false);
+  CHECK(&t, retro_unserialize(NULL, 0u) == false);
+
+  shadow = (uint8_t *)retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM);
+  CHECK(&t, shadow != NULL);
+  if (shadow != NULL) {
+    (void)memcpy(shadow, preseed, T64L_RETAIL_SAVE_BYTES);
+    CHECK(&t, t64l_test_save_imports() == 0u);
+    CHECK(&t, memcmp(shadow, preseed, T64L_RETAIL_SAVE_BYTES) == 0);
+
+    retro_run();
+    CHECK(&t, t64l_test_save_imports() == 1u);
+    CHECK(&t, t64l_test_save_write_generation() == 1u);
+    (void)memcpy(first_image, shadow, T64L_RETAIL_SAVE_BYTES);
+    t64h_sha256_hex_of(first_image, T64L_RETAIL_SAVE_BYTES, first_sha);
+    /* The guest wrote block 0x01: the image differs from the pre-seed and from
+     * the 0xFF blank fill. */
+    CHECK(&t, memcmp(first_image, preseed, T64L_RETAIL_SAVE_BYTES) != 0);
+    CHECK(&t, strcmp(first_sha, preseed_sha) != 0);
+    for (i = 0u; i < T64L_EEPROM_BLOCK_BYTES; i++) {
+      CHECK(&t, first_image[T64L_EEPROM_BLOCK_BYTES + i] ==
+                    (uint8_t)(0x11u + (uint8_t)i));
+    }
+    /* The harness writes the exported shadow to the .srm; the core never does. */
+    CHECK(&t, write_bytes_path(T64L_CYCLE1_PATH, first_image,
+                               T64L_RETAIL_SAVE_BYTES));
+  }
+  retro_unload_game();
+
+  /* Cycle 2: load again, copy the cycle-1 file into the fresh shadow, run one
+   * field, and assert the 512 bytes and SHA-256 equal the first image. */
+  cycle1 = read_fixture_path(T64L_CYCLE1_PATH, &cycle1_length);
+  CHECK(&t, cycle1 != NULL);
+  if (cycle1 != NULL) {
+    CHECK(&t, cycle1_length == T64L_RETAIL_SAVE_BYTES);
+    CHECK(&t, retro_load_game(&info) == true);
+    shadow = (uint8_t *)retro_get_memory_data((unsigned)RETRO_MEMORY_SAVE_RAM);
+    CHECK(&t, shadow != NULL);
+    if (shadow != NULL && cycle1_length == T64L_RETAIL_SAVE_BYTES) {
+      (void)memcpy(shadow, cycle1, T64L_RETAIL_SAVE_BYTES);
+      CHECK(&t, memcmp(shadow, first_image, T64L_RETAIL_SAVE_BYTES) == 0);
+
+      retro_run();
+      CHECK(&t, t64l_test_save_imports() == 1u);
+      CHECK(&t, t64l_test_save_write_generation() == 1u);
+      (void)memcpy(second_image, shadow, T64L_RETAIL_SAVE_BYTES);
+      t64h_sha256_hex_of(second_image, T64L_RETAIL_SAVE_BYTES, second_sha);
+      CHECK(&t, memcmp(second_image, first_image, T64L_RETAIL_SAVE_BYTES) == 0);
+      CHECK(&t, strcmp(second_sha, first_sha) == 0);
+    }
+    retro_unload_game();
+    free(cycle1);
+  }
+
+  t64l_test_set_admission_profile(NULL);
+  retro_deinit();
+  free(e4k);
+  return report("libretro.save.roundtrip", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -2898,6 +3028,7 @@ static const t64l_case CASES[] = {
     {"input.queue", case_input_queue},
     {"save.shadow", case_save_shadow},
     {"save.retail-descriptor", case_save_retail_descriptor},
+    {"save.roundtrip", case_save_roundtrip},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

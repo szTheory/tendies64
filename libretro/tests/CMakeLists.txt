@@ -238,6 +238,16 @@ set_tests_properties(libretro.save.retail-descriptor PROPERTIES
   TIMEOUT 120
   COST 0.20)
 
+# The pre-seed, guest-write and two-cycle .srm round-trip. In-process here; the
+# real two-process relaunch is plan 26-05's lane contract.
+add_test(NAME libretro.save.roundtrip
+  COMMAND t64_libretro_tests --case save.roundtrip)
+set_tests_properties(libretro.save.roundtrip PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 300
+  COST 5.0)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)
