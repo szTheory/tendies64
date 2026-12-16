@@ -3739,6 +3739,294 @@ static int case_compare_divergence(void) {
   return report("compare.divergence", &t);
 }
 
+/* ---- the three-arm guest-throughput measurement (Phase 27, plan 27-02) ----- */
+
+#define T64L_PERF_RUNS 120u
+
+typedef struct {
+  const char *arm;
+  uint64_t runs;
+  uint64_t guest_ticks;
+  double cpu_s;
+  double guest_ticks_per_s;
+  uint64_t video_packets;
+  double guest_vi_frames_per_s;
+  double first_packet_s;
+  int first_packet_valid;
+  double capture_tick_s;
+  int capture_tick_valid;
+  uint64_t input_events;
+  uint64_t final_tick;
+  uint64_t audio_frames;
+} perf_arm;
+
+/* The frontend counters of the libretro arms: count and discard. The null-sink
+ * arm leaves the raw observers cleared, so no packet is hashed or stored. */
+static uint64_t g_perf_video_packets;
+static uint64_t g_perf_audio_frames;
+
+static void RETRO_CALLCONV perf_count_video(const void *data, unsigned width,
+                                            unsigned height, size_t pitch) {
+  (void)data;
+  (void)width;
+  (void)height;
+  (void)pitch;
+  g_perf_video_packets++;
+}
+
+static size_t RETRO_CALLCONV perf_count_audio(const int16_t *data, size_t frames) {
+  (void)data;
+  g_perf_audio_frames += (uint64_t)frames;
+  return frames;
+}
+
+/* Rates from the counted values; a non-positive CPU time records 0, never inf. */
+static void perf_rates(perf_arm *arm) {
+  if (!(arm->cpu_s > 0.0)) {
+    arm->cpu_s = 0.0;
+    arm->guest_ticks_per_s = 0.0;
+    arm->guest_vi_frames_per_s = 0.0;
+    return;
+  }
+  arm->guest_ticks_per_s = (double)arm->guest_ticks / arm->cpu_s;
+  arm->guest_vi_frames_per_s = (double)arm->video_packets / arm->cpu_s;
+}
+
+/* Arm 1: the SDL pump with an injected target(n) clock and recording sinks. The
+ * harness times its own calls; the pump and the core read no host clock. */
+static int perf_run_sdl(const uint8_t *bytes, size_t length, perf_arm *arm) {
+  static uint8_t video_buffer[T64H_VIDEO_BUFFER_BYTES];
+  static uint8_t audio_buffer[T64H_AUDIO_BUFFER_BYTES];
+  static uint8_t text_buffer[T64H_TEXT_BUFFER_BYTES];
+  static compare_path path;
+  t64_host_allocator allocator = (t64_host_allocator)T64H_DEFAULT_ALLOCATOR;
+  t64_machine *machine = NULL;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  t64h_config config;
+  t64h_pump pump;
+  compare_pump_driver driver;
+  double start;
+  uint64_t n;
+  int ok = 1;
+
+  (void)memset(arm, 0, sizeof *arm);
+  arm->arm = "sdl-pump";
+  (void)memset(&path, 0, sizeof path);
+  (void)memset(&driver, 0, sizeof driver);
+  driver.path = &path;
+  (void)memset(&config, 0, sizeof config);
+  if (t64h_admit_content(&allocator, bytes, length, &machine, profile_id) !=
+          T64_STATUS_OK ||
+      machine == NULL) {
+    return 0;
+  }
+  config.machine = machine;
+  config.clock = compare_clock_read;
+  config.sinks.context = &path.sink;
+  config.sinks.video = compare_pump_video;
+  config.sinks.audio = compare_pump_audio;
+  config.video_buffer = video_buffer;
+  config.video_capacity = sizeof video_buffer;
+  config.audio_buffer = audio_buffer;
+  config.audio_capacity = sizeof audio_buffer;
+  config.text_buffer = text_buffer;
+  config.text_capacity = sizeof text_buffer;
+  config.input = compare_pump_input;
+  config.input_context = &driver;
+  g_compare_clock_ns = 0u;
+  if (t64h_pump_init(&pump, &config) != T64H_OK) {
+    t64_machine_destroy(machine);
+    return 0;
+  }
+
+  start = t64h_cpu_seconds();
+  for (n = 1u; n <= T64L_PERF_RUNS; n++) {
+    t64h_step_result result;
+    t64h_status status;
+
+    path.sink.current_run = n;
+    g_compare_clock_ns = t64l_target_tick(n) * T64H_TICK_NS;
+    (void)memset(&result, 0, sizeof result);
+    status = t64h_pump_step(&pump, UINT64_MAX, &result);
+    if (status != T64H_OK && status != T64H_TERMINAL) {
+      ok = 0;
+      break;
+    }
+    if (!arm->first_packet_valid && path.sink.video_count > 0u) {
+      arm->first_packet_s = t64h_cpu_seconds() - start;
+      arm->first_packet_valid = 1;
+    }
+  }
+  arm->runs = T64L_PERF_RUNS;
+  arm->guest_ticks = pump.tick;
+  arm->final_tick = pump.tick;
+  arm->video_packets = (uint64_t)path.sink.video_count;
+  arm->audio_frames = compare_audio_frames(&path);
+  arm->input_events = (uint64_t)path.input_boundary_count;
+  arm->cpu_s = t64h_cpu_seconds() - start;
+  arm->capture_tick_s = arm->cpu_s;
+  arm->capture_tick_valid = 1;
+  perf_rates(arm);
+  t64_machine_destroy(machine);
+  return ok && !path.sink.overflow;
+}
+
+/* Arms 2 and 3: the libretro module behind the fake frontend. The full arm keeps
+ * the raw video/audio observers and hashes every packet; the null-sink arm clears
+ * them and counts/discards through the frontend callbacks (the guest-only floor).
+ * Each arm is a fresh admission. */
+static int perf_run_libretro(const uint8_t *bytes, size_t length, perf_arm *arm,
+                             int null_sink) {
+  static compare_sink sink;
+  struct retro_game_info info;
+  double start;
+  uint64_t n;
+
+  (void)memset(arm, 0, sizeof *arm);
+  (void)memset(&sink, 0, sizeof sink);
+  arm->arm = null_sink != 0 ? "libretro-null" : "libretro";
+  reset_recording(&g_env);
+  g_env.provide_log = true;
+  g_perf_video_packets = 0u;
+  g_perf_audio_frames = 0u;
+  retro_set_environment(fake_environment);
+  retro_set_video_refresh(perf_count_video);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(compare_input_state);
+  retro_set_audio_sample_batch(perf_count_audio);
+  compare_script_reset();
+  t64l_test_set_raw_video_sink(NULL, NULL);
+  t64l_test_set_raw_audio_sink(NULL, NULL);
+  retro_init();
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+  if (!retro_load_game(&info)) {
+    retro_deinit();
+    return 0;
+  }
+  if (null_sink == 0) {
+    t64l_test_set_raw_video_sink(compare_raw_video, &sink);
+    t64l_test_set_raw_audio_sink(compare_raw_audio, &sink);
+  }
+
+  start = t64h_cpu_seconds();
+  for (n = 1u; n <= T64L_PERF_RUNS; n++) {
+    const uint64_t before = g_perf_video_packets;
+
+    sink.current_run = n;
+    retro_run();
+    if (!arm->first_packet_valid && g_perf_video_packets > before) {
+      arm->first_packet_s = t64h_cpu_seconds() - start;
+      arm->first_packet_valid = 1;
+    }
+  }
+  arm->runs = T64L_PERF_RUNS;
+  arm->final_tick = t64l_test_tick();
+  arm->guest_ticks = arm->final_tick;
+  arm->video_packets = g_perf_video_packets;
+  arm->audio_frames = g_perf_audio_frames;
+  arm->input_events = (uint64_t)g_compare_input_tick_count;
+  arm->cpu_s = t64h_cpu_seconds() - start;
+  arm->capture_tick_s = arm->cpu_s;
+  arm->capture_tick_valid = 1;
+  perf_rates(arm);
+
+  t64l_test_set_raw_video_sink(NULL, NULL);
+  t64l_test_set_raw_audio_sink(NULL, NULL);
+  retro_unload_game();
+  retro_deinit();
+  return !sink.overflow;
+}
+
+static int perf_write_time(char *out, size_t capacity, double seconds,
+                           int valid) {
+  if (valid == 0) {
+    return snprintf(out, capacity, "\"not reported\"");
+  }
+  return snprintf(out, capacity, "%.6f", seconds > 0.0 ? seconds : 0.0);
+}
+
+static int perf_arm_json(char *out, size_t capacity, const perf_arm *arm,
+                         const char *first, const char *capture) {
+  return snprintf(
+      out, capacity,
+      "{\"arm\":\"%s\",\"runs\":%llu,\"guest_ticks\":%llu,\"cpu_s\":%.6f,"
+      "\"guest_ticks_per_s\":%.2f,\"video_packets\":%llu,"
+      "\"guest_vi_frames_per_s\":%.2f,\"first_packet_s\":%s,"
+      "\"capture_tick_s\":%s,\"input_events\":%llu,\"final_tick\":%llu}",
+      arm->arm, (unsigned long long)arm->runs,
+      (unsigned long long)arm->guest_ticks, arm->cpu_s,
+      arm->guest_ticks_per_s, (unsigned long long)arm->video_packets,
+      arm->guest_vi_frames_per_s, first, capture,
+      (unsigned long long)arm->input_events,
+      (unsigned long long)arm->final_tick);
+}
+
+static bool perf_write_arms(const perf_arm arms[3]) {
+  char first[3][32];
+  char capture[3][32];
+  char body[3][512];
+  char line[2048];
+  int written;
+  size_t i;
+
+  for (i = 0u; i < 3u; i++) {
+    (void)perf_write_time(first[i], sizeof first[i], arms[i].first_packet_s,
+                          arms[i].first_packet_valid);
+    (void)perf_write_time(capture[i], sizeof capture[i], arms[i].capture_tick_s,
+                          arms[i].capture_tick_valid);
+    if (perf_arm_json(body[i], sizeof body[i], &arms[i], first[i], capture[i]) <
+        0) {
+      return false;
+    }
+  }
+  written = snprintf(
+      line, sizeof line,
+      "{\"format\":\"libretro-perf-arms-v1\",\"runs_cap\":%u,\"arms\":[%s,%s,%s]}\n",
+      (unsigned)T64L_PERF_RUNS, body[0], body[1], body[2]);
+  if (written < 0 || (size_t)written >= sizeof line) {
+    return false;
+  }
+  return t64h_private_file_write("build/libretro-compare/perf-arms.json", line) ==
+         T64H_OK;
+}
+
+static int case_perf_arms(void) {
+  tally t = {0ul, 0ul};
+  uint8_t *bytes;
+  size_t length = 0u;
+  perf_arm arms[3];
+  size_t i;
+
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    return report("perf.arms", &t);
+  }
+  (void)memset(arms, 0, sizeof arms);
+  CHECK(&t, perf_run_sdl(bytes, length, &arms[0]));
+  CHECK(&t, perf_run_libretro(bytes, length, &arms[1], 0));
+  CHECK(&t, perf_run_libretro(bytes, length, &arms[2], 1));
+  for (i = 0u; i < 3u; i++) {
+    CHECK(&t, arms[i].runs == T64L_PERF_RUNS);
+    CHECK(&t, arms[i].final_tick == t64l_target_tick((uint64_t)T64L_PERF_RUNS));
+    CHECK(&t, arms[i].video_packets > 0u);
+    CHECK(&t, arms[i].cpu_s > 0.0);
+    CHECK(&t, arms[i].first_packet_valid);
+    CHECK(&t, arms[i].capture_tick_valid);
+    CHECK(&t, arms[i].input_events == 2u);
+    (void)printf("perf.arms: arm=%s ticks=%llu video=%llu cpu_s=%.3f "
+                 "ticks_per_s=%.0f vi_fps=%.2f\n",
+                 arms[i].arm, (unsigned long long)arms[i].guest_ticks,
+                 (unsigned long long)arms[i].video_packets, arms[i].cpu_s,
+                 arms[i].guest_ticks_per_s, arms[i].guest_vi_frames_per_s);
+  }
+  CHECK(&t, perf_write_arms(arms));
+  free(bytes);
+  return report("perf.arms", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -3775,6 +4063,7 @@ static const t64l_case CASES[] = {
     {"save.roundtrip", case_save_roundtrip},
     {"compare.identity", case_compare_identity},
     {"compare.divergence", case_compare_divergence},
+    {"perf.arms", case_perf_arms},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

@@ -274,6 +274,19 @@ set_tests_properties(libretro.compare.divergence PROPERTIES
   TIMEOUT 2400
   COST 700.0)
 
+# The three-arm in-process measurement (Phase 27, plan 27-02): the SDL pump with
+# recording sinks, the libretro module behind the fake frontend with raw
+# observers, and the libretro module with null raw observers (the guest-only
+# floor). 360 fields of guest emulation; the timeout is literal and generous and
+# is never widened after a failed run (compare libretro.video.determinism).
+add_test(NAME libretro.perf.arms
+  COMMAND t64_libretro_tests --case perf.arms)
+set_tests_properties(libretro.perf.arms PROPERTIES
+  LABELS "libretro;phase27"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 2400
+  COST 700.0)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)
