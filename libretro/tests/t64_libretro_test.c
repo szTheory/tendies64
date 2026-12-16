@@ -61,10 +61,15 @@ typedef struct {
   unsigned get_log;
   unsigned get_system_dir;
   unsigned get_save_dir;
+  unsigned set_input_descriptors;
+  unsigned set_controller_info;
+  unsigned descriptor_count;
+  unsigned controller_type_count;
   unsigned other;
   bool set_pixel_format_result;
   bool provide_log;
   bool provide_dirs;
+  bool controller_has_analog;
   int last_pixel_format;
 } fake_env;
 
@@ -180,6 +185,37 @@ static bool fake_environment(unsigned cmd, void *data) {
         (void)memcpy(data, &directory, sizeof directory);
       }
       return g_env.provide_dirs;
+    }
+    case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS: {
+      const struct retro_input_descriptor *rows =
+          (const struct retro_input_descriptor *)data;
+      unsigned count = 0u;
+
+      g_env.set_input_descriptors++;
+      if (rows != NULL) {
+        while (rows[count].description != NULL) {
+          count++;
+        }
+      }
+      g_env.descriptor_count = count;
+      return true;
+    }
+    case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO: {
+      const struct retro_controller_info *ports =
+          (const struct retro_controller_info *)data;
+
+      g_env.set_controller_info++;
+      if (ports != NULL && ports[0].types != NULL) {
+        unsigned i;
+
+        g_env.controller_type_count = ports[0].num_types;
+        for (i = 0u; i < ports[0].num_types; i++) {
+          if (ports[0].types[i].id == (unsigned)RETRO_DEVICE_ANALOG) {
+            g_env.controller_has_analog = true;
+          }
+        }
+      }
+      return true;
     }
     default:
       g_env.other++;
@@ -410,12 +446,34 @@ static int case_abi_env(void) {
   CHECK(&t, g_env.set_pixel_format == 1u);
   CHECK(&t, g_env.last_pixel_format == (int)RETRO_PIXEL_FORMAT_XRGB8888);
   CHECK(&t, t64l_test_video_enabled() == false);
+
+  /* Load advertises the controller types (including ANALOG) and emits the
+   * enumerated descriptor array; both commands are on the allow-list. */
+  CHECK(&t, g_env.set_controller_info == 1u);
+  CHECK(&t, g_env.controller_type_count == 2u);
+  CHECK(&t, g_env.controller_has_analog == true);
+  CHECK(&t, g_env.set_input_descriptors == 1u);
+  CHECK(&t, g_env.descriptor_count == T64L_INPUT_DESCRIPTOR_COUNT);
+  CHECK(&t, g_env.descriptor_count == 14u);
+
+  /* The port-0 device is stored, a device change re-emits the descriptors and a
+   * non-zero port is ignored. */
+  retro_set_controller_port_device(0u, (unsigned)RETRO_DEVICE_ANALOG);
+  CHECK(&t, t64l_test_controller_device() == (unsigned)RETRO_DEVICE_ANALOG);
+  CHECK(&t, g_env.set_input_descriptors == 2u);
+  retro_set_controller_port_device(1u, (unsigned)RETRO_DEVICE_JOYPAD);
+  CHECK(&t, t64l_test_controller_device() == (unsigned)RETRO_DEVICE_ANALOG);
+  CHECK(&t, g_env.set_input_descriptors == 2u);
+
   retro_unload_game();
+  CHECK(&t, t64l_test_controller_device() == (unsigned)RETRO_DEVICE_ANALOG);
 
   g_env.set_pixel_format_result = true;
   CHECK(&t, retro_load_game(&info) == true);
   CHECK(&t, g_env.set_pixel_format == 2u);
   CHECK(&t, t64l_test_video_enabled() == true);
+  CHECK(&t, g_env.set_controller_info == 2u);
+  CHECK(&t, g_env.set_input_descriptors == 3u);
   retro_unload_game();
   free(bytes);
 
