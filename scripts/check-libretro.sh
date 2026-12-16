@@ -2509,6 +2509,161 @@ PY
   echo "[libretro] PASS: deck-handoff"
 }
 
+# ---------------------------------------------------------------------------
+# The Deck receipt (Phase 27, plan 27-04, LDECK-01). Validates locally that the
+# install doc carries the full n64 override, both searched corepaths, the exact
+# Xbox mapping and the frontend-owned quit chord, and that the owner-attested
+# template carries every fixed field, the not-reported rule and the open
+# title/gameplay rule. An owner-supplied filled receipt is checked when passed
+# with --receipt PATH. No container and no network; no Deck result is inferred.
+# ---------------------------------------------------------------------------
+
+run_deck_receipt() {
+  _receipt=''
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+      --receipt)
+        shift
+        [ "$#" -gt 0 ] || usage
+        _receipt=$1
+        ;;
+      *) usage ;;
+    esac
+    shift
+  done
+
+  command -v python3 >/dev/null 2>&1 || die "python3 not found"
+  _doc=$ROOT/docs/install/steam-deck.md
+  _template=$ROOT/docs/evidence/phase27-deck-handoff.md
+  [ -f "$_doc" ] || fail "the install doc is missing: docs/install/steam-deck.md"
+  [ -f "$_template" ] ||
+    fail "the receipt template is missing: docs/evidence/phase27-deck-handoff.md"
+  if [ -n "$_receipt" ]; then
+    [ -f "$_receipt" ] || fail "the owner receipt does not exist: $_receipt"
+  fi
+
+  if ! python3 -I -B - "$_doc" "$_template" "$_receipt" <<'PY'
+import re
+import sys
+
+doc_path, template_path, receipt_path = sys.argv[1:4]
+
+
+def die(message):
+    print("deck-receipt: " + message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    except OSError as exc:
+        die("cannot read %s: %s" % (path, exc))
+
+
+def norm(text):
+    return re.sub(r"\s+", " ", text)
+
+
+doc = norm(read(doc_path))
+template = norm(read(template_path))
+
+required_doc = [
+    "~/.var/app/org.libretro.RetroArch/config/retroarch/cores",
+    "~/.config/retroarch/cores",
+    'input_quit_gamepad_combo = "4"',
+    "Start+Select",
+    "per-core",
+    "The core never implements quit",
+    "Physical A → RetroPad B → N64 A",
+    "Physical B → RetroPad A → N64 B",
+    "Physical X → RetroPad Y",
+    "Physical Y → RetroPad X",
+    "Physical LB/RB → RetroPad L/R",
+    "Physical LT → RetroPad L2 → N64 Z",
+    "Physical Menu → RetroPad Start",
+    "Physical View → RetroPad Select",
+    "Left stick → RetroPad left analog stick → N64 analog stick",
+    "Right stick → RetroPad right analog stick → N64 C buttons",
+    "D-pad → RetroPad D-pad → N64 D-pad",
+    "<name>n64</name>",
+    'label="Tendies64"',
+    "%EMULATOR_RETROARCH%",
+    "%CORE_RETROARCH%/tendies64_libretro.so",
+    "SHA-256",
+    "metadata only",
+    "libretro_info_path",
+    "re-list every bundled command",
+    "duplicate game library",
+    "Do not create a second",
+]
+for token in required_doc:
+    if token not in doc:
+        die("the install doc is missing: " + token)
+
+if "<name>tendies64</name>" in doc:
+    die("the install doc still defines a separate tendies64 system")
+
+fields = [
+    "date",
+    "deck_steamos",
+    "es_de_version",
+    "retroarch_kind_version",
+    "core_sha256",
+    "custom_xml_sha256",
+    "single_n64_system_no_duplicate_library",
+    "mupen64plus_next_present_default",
+    "tendies64_selectable",
+    "load_success",
+    "time_to_first_visible_frame",
+    "visible_frame_rate",
+    "colours_geometry_glance",
+    "pad_name",
+    "input_reached_guest",
+    "view_menu_result",
+    "es_de_returned",
+    "audio",
+    "save_relaunch",
+    "screenshot_source",
+    "title_status",
+    "gameplay_status",
+]
+
+required_template = ["**%s:**" % field for field in fields]
+required_template += [
+    "template, not a result",
+    "Gaps are `not reported`",
+    "never inferred",
+    "Title and gameplay stay open",
+    "A screenshot, logo or frame count is not acceptance",
+]
+for token in required_template:
+    if token not in template:
+        die("the receipt template is missing: " + token)
+
+if receipt_path:
+    values = {}
+    pattern = re.compile(r"^-\s+\*\*([a-z0-9_]+):\*\*\s*(.*)$")
+    for line in read(receipt_path).splitlines():
+        match = pattern.match(line.strip())
+        if match:
+            values[match.group(1)] = match.group(2).strip()
+    for field in fields:
+        if field not in values:
+            die("the owner receipt is missing the field " + field)
+        if values[field] == "":
+            die("the owner receipt field %s is empty" % field)
+PY
+  then
+    fail "the Deck receipt validation failed"
+  fi
+
+  echo "[libretro] deck-receipt: install doc corepaths, mapping, quit and override pass"
+  echo "[libretro] deck-receipt: template fields, not-reported rule and open title/gameplay pass"
+  echo "[libretro] PASS: deck-receipt"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1

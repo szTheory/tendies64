@@ -300,6 +300,28 @@ set_tests_properties(libretro.perf.report PROPERTIES
   TIMEOUT 3600
   COST 300.0)
 
+# ---- The Deck handoff (Phase 27, plan 27-04, LDECK-01) ----------------------
+#
+# Both cases are local-only: the full n64 override transform with xmllint and
+# python3 -I, and the install-doc plus owner-attested receipt validation. No
+# container, no network, no lane label, and never a step of scripts/gate.sh or
+# hosted CI. The physical Deck run stays the owner's stop.
+add_test(NAME libretro.deck.handoff
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run deck-handoff)
+set_tests_properties(libretro.deck.handoff PROPERTIES
+  LABELS "libretro;phase27"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.20)
+
+add_test(NAME libretro.deck.receipt
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run deck-receipt)
+set_tests_properties(libretro.deck.receipt PROPERTIES
+  LABELS "libretro;phase27"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.10)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)
