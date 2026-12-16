@@ -68,3 +68,12 @@ set_tests_properties(libretro.load.path PROPERTIES
   WORKING_DIRECTORY "${T64L_REPO_ROOT}"
   TIMEOUT 60
   COST 0.20)
+
+# The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
+add_test(NAME libretro.exports
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)
+set_tests_properties(libretro.exports PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 600
+  COST 60.0)
