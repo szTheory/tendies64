@@ -256,3 +256,70 @@ set_tests_properties(libretro.exports PROPERTIES
   WORKING_DIRECTORY "${T64L_REPO_ROOT}"
   TIMEOUT 600
   COST 60.0)
+
+# ---- The isolated RetroArch lane (Phase 26, plan 26-05, LRAL-01) -----------
+#
+# These cases run the pinned frontend inside a linux/amd64 container against the
+# Linux ELF module, download the artifact (bootstrap), write ignored evidence and
+# delete the tree (reverse). The `lane` label keeps them out of the default full
+# suite (`ctest -LE lane`); they are never a step of scripts/gate.sh or hosted
+# CI. RUN_SERIAL and the DEPENDS chain keep the stateful cases ordered so a full
+# suite cannot delete the tree before the proof.
+add_test(NAME libretro.lane.bootstrap
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run lane-bootstrap)
+set_tests_properties(libretro.lane.bootstrap PROPERTIES
+  LABELS "libretro;phase26;lane"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  RUN_SERIAL TRUE
+  TIMEOUT 3600
+  COST 120.0)
+
+add_test(NAME libretro.lane.contract
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run lane-contract)
+set_tests_properties(libretro.lane.contract PROPERTIES
+  LABELS "libretro;phase26;lane"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  RUN_SERIAL TRUE
+  DEPENDS "libretro.lane.bootstrap"
+  TIMEOUT 900
+  COST 60.0)
+
+add_test(NAME libretro.lane.video
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run lane-video)
+set_tests_properties(libretro.lane.video PROPERTIES
+  LABELS "libretro;phase26;lane"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  RUN_SERIAL TRUE
+  DEPENDS "libretro.lane.contract"
+  TIMEOUT 600
+  COST 60.0)
+
+add_test(NAME libretro.lane.isolation
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run lane-isolation)
+set_tests_properties(libretro.lane.isolation PROPERTIES
+  LABELS "libretro;phase26;lane"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  RUN_SERIAL TRUE
+  DEPENDS "libretro.lane.contract"
+  TIMEOUT 600
+  COST 60.0)
+
+add_test(NAME libretro.lane.receipt
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run lane-receipt)
+set_tests_properties(libretro.lane.receipt PROPERTIES
+  LABELS "libretro;phase26;lane"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  RUN_SERIAL TRUE
+  DEPENDS "libretro.lane.video;libretro.lane.isolation"
+  TIMEOUT 120
+  COST 5.0)
+
+add_test(NAME libretro.lane.reverse
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run lane-reverse)
+set_tests_properties(libretro.lane.reverse PROPERTIES
+  LABELS "libretro;phase26;lane"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  RUN_SERIAL TRUE
+  DEPENDS "libretro.lane.receipt"
+  TIMEOUT 120
+  COST 1.0)
