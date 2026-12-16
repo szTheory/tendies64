@@ -14,6 +14,7 @@ add_executable(t64_libretro_tests
   $<TARGET_OBJECTS:t64_libretro_objects>)
 target_include_directories(t64_libretro_tests PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  "${T64L_REPO_ROOT}/host/pump"
   "${T64L_REPO_ROOT}/host/tests")
 target_link_libraries(t64_libretro_tests PRIVATE tendies64::core)
 target_compile_options(t64_libretro_tests PRIVATE
@@ -38,6 +39,13 @@ set_tests_properties(libretro.header.provenance PROPERTIES
 add_test(NAME libretro.info.fields
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run info-fields)
 set_tests_properties(libretro.info.fields PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.10)
+
+add_test(NAME libretro.load.run COMMAND t64_libretro_tests --case load.run)
+set_tests_properties(libretro.load.run PROPERTIES
   LABELS "libretro;phase25"
   WORKING_DIRECTORY "${T64L_REPO_ROOT}"
   TIMEOUT 60

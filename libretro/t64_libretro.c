@@ -50,6 +50,13 @@ const char *t64l_status_name(t64l_status status) {
   }
 }
 
+/* Signature-only scaffolding for the RED test: the real state lands with the
+ * implementation in the GREEN step. */
+uint64_t t64l_test_run_index(void) { return 0u; }
+uint64_t t64l_test_tick(void) { return 0u; }
+unsigned t64l_test_controller_device(void) { return 0u; }
+const char *t64l_test_profile_id(void) { return ""; }
+
 RETRO_API void retro_set_environment(retro_environment_t cb) {
   g_shell.environment = cb;
 }

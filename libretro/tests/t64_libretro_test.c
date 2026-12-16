@@ -11,6 +11,7 @@
  * unknown case.
  */
 #include <stdbool.h>
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -20,6 +21,7 @@
 #include "libretro.h"
 #include "t64_libretro.h"
 
+#include "t64h_content.h"
 #include "t64h_sha256.h"
 
 /* ---- checks (copied from host/tests/t64h_tests.c:87-117) ------------------- */
@@ -42,6 +44,142 @@ typedef struct {
 static int report(const char *name, const tally *t) {
   (void)printf("%s: checks=%lu failures=%lu\n", name, t->checks, t->failures);
   return (t->checks == 0ul || t->failures != 0ul) ? 1 : 0;
+}
+
+/* ---- the fake frontend ---------------------------------------------------- */
+
+#define T64L_LOG_LINES 16u
+#define T64L_LOG_LINE_BYTES 96u
+
+typedef struct {
+  unsigned get_can_dupe;
+  unsigned set_pixel_format;
+  unsigned get_log;
+  unsigned get_system_dir;
+  unsigned get_save_dir;
+  unsigned other;
+  bool set_pixel_format_result;
+  bool provide_log;
+  bool provide_dirs;
+} fake_env;
+
+static fake_env g_env;
+static char g_log_lines[T64L_LOG_LINES][T64L_LOG_LINE_BYTES];
+static unsigned g_log_count;
+static unsigned g_poll_calls;
+static unsigned g_state_calls;
+static unsigned g_video_calls;
+
+static void RETRO_CALLCONV recording_log(enum retro_log_level level, const char *fmt,
+                                         ...) {
+  va_list args;
+
+  (void)level;
+  if (g_log_count >= T64L_LOG_LINES) {
+    return;
+  }
+  va_start(args, fmt);
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wformat-nonliteral"
+#endif
+  (void)vsnprintf(g_log_lines[g_log_count], T64L_LOG_LINE_BYTES, fmt, args);
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
+  va_end(args);
+  g_log_count++;
+}
+
+static void RETRO_CALLCONV recording_input_poll(void) { g_poll_calls++; }
+
+static int16_t RETRO_CALLCONV recording_input_state(unsigned port, unsigned device,
+                                                   unsigned index, unsigned id) {
+  (void)port;
+  (void)device;
+  (void)index;
+  (void)id;
+  g_state_calls++;
+  return 0;
+}
+
+static void RETRO_CALLCONV recording_video(const void *data, unsigned width,
+                                           unsigned height, size_t pitch) {
+  (void)data;
+  (void)width;
+  (void)height;
+  (void)pitch;
+  g_video_calls++;
+}
+
+static bool fake_environment(unsigned cmd, void *data) {
+  switch (cmd) {
+    case RETRO_ENVIRONMENT_GET_CAN_DUPE: {
+      bool can_dupe = true;
+
+      g_env.get_can_dupe++;
+      if (data != NULL) {
+        (void)memcpy(data, &can_dupe, sizeof can_dupe);
+      }
+      return true;
+    }
+    case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:
+      g_env.set_pixel_format++;
+      return g_env.set_pixel_format_result;
+    case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
+      g_env.get_log++;
+      if (g_env.provide_log && data != NULL) {
+        struct retro_log_callback callback;
+
+        (void)memset(&callback, 0, sizeof callback);
+        callback.log = recording_log;
+        (void)memcpy(data, &callback, sizeof callback);
+      }
+      return g_env.provide_log;
+    case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+    case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY: {
+      const char *directory = "/tmp";
+
+      if (cmd == RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY) {
+        g_env.get_system_dir++;
+      } else {
+        g_env.get_save_dir++;
+      }
+      if (g_env.provide_dirs && data != NULL) {
+        (void)memcpy(data, &directory, sizeof directory);
+      }
+      return g_env.provide_dirs;
+    }
+    default:
+      g_env.other++;
+      return false;
+  }
+}
+
+#define T64L_FIXTURE_PATH "build/fixtures/phase12-title-s32k.z64"
+
+static uint8_t *read_fixture(size_t *length_out) {
+  FILE *file = fopen(T64L_FIXTURE_PATH, "rb");
+  long size;
+  uint8_t *bytes;
+
+  if (file == NULL) {
+    return NULL;
+  }
+  if (fseek(file, 0L, SEEK_END) != 0 || (size = ftell(file)) <= 0L ||
+      fseek(file, 0L, SEEK_SET) != 0) {
+    (void)fclose(file);
+    return NULL;
+  }
+  bytes = (uint8_t *)malloc((size_t)size);
+  if (bytes == NULL || fread(bytes, 1u, (size_t)size, file) != (size_t)size) {
+    free(bytes);
+    (void)fclose(file);
+    return NULL;
+  }
+  (void)fclose(file);
+  *length_out = (size_t)size;
+  return bytes;
 }
 
 /* ---- cases ---------------------------------------------------------------- */
@@ -163,6 +301,115 @@ static int case_header_provenance(void) {
   return report("libretro.header.provenance", &t);
 }
 
+/* ---- load and one-field run ----------------------------------------------- */
+
+static int case_load_run(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  size_t length = 0u;
+  static const char *const expected[] = {
+      "[libretro] retro_init\n",   "[libretro] content loaded\n",
+      "[libretro] content unloaded\n", "[libretro] content loaded\n",
+      "[libretro] content unloaded\n", "[libretro] retro_deinit\n"};
+  size_t i;
+
+  (void)memset(&g_env, 0, sizeof g_env);
+  g_env.set_pixel_format_result = true;
+  g_env.provide_log = true;
+  g_env.provide_dirs = true;
+  g_log_count = 0u;
+  g_poll_calls = 0u;
+  g_state_calls = 0u;
+  g_video_calls = 0u;
+
+  retro_set_environment(fake_environment);
+  retro_set_input_poll(recording_input_poll);
+  retro_set_input_state(recording_input_state);
+  retro_set_video_refresh(recording_video);
+
+  retro_init();
+  CHECK(&t, g_log_count == 1u);
+  CHECK(&t, g_env.get_can_dupe == 1u);
+  CHECK(&t, g_env.get_log == 1u);
+  CHECK(&t, g_env.get_system_dir == 1u);
+  CHECK(&t, g_env.get_save_dir == 1u);
+
+  /* Before load: no advance and no callback. */
+  retro_run();
+  CHECK(&t, g_poll_calls == 0u);
+  CHECK(&t, g_video_calls == 0u);
+
+  CHECK(&t, retro_load_game(NULL) == false);
+  CHECK(&t, t64l_test_run_index() == 0u);
+  CHECK(&t, t64l_test_tick() == 0u);
+
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  CHECK(&t, length > 0u);
+
+  (void)memset(&info, 0, sizeof info);
+  info.path = "an-ignored-path";
+  info.data = bytes;
+  info.size = length;
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, strcmp(t64l_test_profile_id(), T64H_DEMO_PROFILE_ID) == 0);
+  CHECK(&t, g_env.set_pixel_format == 1u);
+  CHECK(&t, g_log_count == 2u);
+
+  /* One run advances exactly the first field period. */
+  retro_run();
+  CHECK(&t, g_poll_calls == 1u);
+  CHECK(&t, g_state_calls == 1u);
+  CHECK(&t, t64l_test_run_index() == 1u);
+  CHECK(&t, t64l_test_tick() == UINT64_C(1042709));
+  CHECK(&t, g_video_calls == 0u);
+
+  retro_reset();
+  CHECK(&t, t64l_test_run_index() == 0u);
+  CHECK(&t, t64l_test_tick() == 0u);
+  retro_set_controller_port_device(0u, (unsigned)RETRO_DEVICE_JOYPAD);
+  CHECK(&t, t64l_test_controller_device() == (unsigned)RETRO_DEVICE_JOYPAD);
+  retro_set_controller_port_device(1u, (unsigned)RETRO_DEVICE_ANALOG);
+  CHECK(&t, t64l_test_controller_device() == (unsigned)RETRO_DEVICE_JOYPAD);
+
+  retro_unload_game();
+  CHECK(&t, g_log_count == 3u);
+
+  /* A loaded instance with NULL input callbacks must run without a callback. */
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, g_log_count == 4u);
+  retro_run();
+  CHECK(&t, g_poll_calls == 1u);
+  CHECK(&t, g_state_calls == 1u);
+  CHECK(&t, t64l_test_tick() == UINT64_C(1042709));
+
+  retro_unload_game();
+  CHECK(&t, g_log_count == 5u);
+  retro_deinit();
+  CHECK(&t, g_log_count == 6u);
+
+  /* After deinit: no advance. */
+  retro_run();
+  CHECK(&t, t64l_test_tick() == 0u);
+
+  /* Exactly one fixed, sanitized line per lifecycle boundary (D-15). */
+  CHECK(&t, g_log_count == (unsigned)(sizeof expected / sizeof expected[0]));
+  for (i = 0u; i < (size_t)g_log_count && i < T64L_LOG_LINES; i++) {
+    CHECK(&t, i < sizeof expected / sizeof expected[0]);
+    if (i < sizeof expected / sizeof expected[0]) {
+      CHECK(&t, strcmp(g_log_lines[i], expected[i]) == 0);
+      CHECK(&t, strlen(g_log_lines[i]) < 32u);
+      CHECK(&t, strchr(g_log_lines[i], '/') == NULL);
+    }
+  }
+
+  free(bytes);
+  return report("libretro.load.run", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -173,6 +420,7 @@ typedef struct {
 static const t64l_case CASES[] = {
     {"abi.version", case_abi_version},
     {"header.provenance", case_header_provenance},
+    {"load.run", case_load_run},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

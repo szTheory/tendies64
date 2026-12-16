@@ -31,6 +31,16 @@ typedef enum {
 /* The stable lowercase-hyphenated name of a status, for logs. */
 const char *t64l_status_name(t64l_status status);
 
+/*
+ * Hidden test accessors (Phase 25, plan 25-03). They are compiled with hidden
+ * visibility and are not part of the libretro ABI; the fake frontend uses them
+ * to assert the reset and controller state without widening the 25 exports.
+ */
+uint64_t t64l_test_run_index(void);
+uint64_t t64l_test_tick(void);
+unsigned t64l_test_controller_device(void);
+const char *t64l_test_profile_id(void);
+
 /* Module buffer and timing constants (Phase 25). The video buffer is 320 x 240 x 4
  * bytes, allocated once and reused; the tick target is the exact guest rational. */
 #define T64L_VIDEO_BUFFER_BYTES 307200u
