@@ -2139,6 +2139,63 @@ static int case_frames(const args *a) {
  * then admitted under the retail profile, whose id the helper reports, so a non-empty
  * retail id is only reachable through a demo INVALID_ROM refusal and exactly one retail
  * retry. The ledger allocator proves every block is released. */
+/* A copy of the bytes reordered into the n64 (halfword-swapped) order. */
+static uint8_t *to_byte_swapped(const uint8_t *src, size_t length) {
+  uint8_t *out = (uint8_t *)malloc(length);
+  size_t i;
+
+  if (out == NULL) {
+    return NULL;
+  }
+  (void)memcpy(out, src, length);
+  for (i = 0u; i + 1u < length; i += 2u) {
+    uint8_t low = out[i];
+    out[i] = out[i + 1u];
+    out[i + 1u] = low;
+  }
+  return out;
+}
+
+/* A copy of the bytes reordered into the v64 (word-reversed) order. */
+static uint8_t *to_word_reversed(const uint8_t *src, size_t length) {
+  uint8_t *out = (uint8_t *)malloc(length);
+  size_t i;
+
+  if (out == NULL) {
+    return NULL;
+  }
+  (void)memcpy(out, src, length);
+  for (i = 0u; i + 3u < length; i += 4u) {
+    uint8_t b0 = out[i];
+    uint8_t b1 = out[i + 1u];
+    out[i] = out[i + 3u];
+    out[i + 1u] = out[i + 2u];
+    out[i + 2u] = b1;
+    out[i + 3u] = b0;
+  }
+  return out;
+}
+
+/* One admission under the shared helper that must be accepted under the expected id. */
+static void check_order_accepted(tally *t, const t64_host_allocator *allocator,
+                                 const uint8_t *bytes, size_t length, const char *label,
+                                 const char *expected_id) {
+  t64_machine *machine = NULL;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  t64_status status;
+
+  profile_id[0] = '\0';
+  status = t64h_admit_content(allocator, bytes, length, &machine, profile_id);
+  CHECK_U64(t, status, T64_STATUS_OK);
+  CHECK(t, machine != NULL);
+  CHECK(t, strcmp(profile_id, expected_id) == 0);
+  (void)printf("retail-retry: %s order accepted under %s\n", label,
+               strcmp(expected_id, T64H_RETAIL_PROFILE_ID) == 0 ? "the retail id" : "the demo id");
+  if (machine != NULL) {
+    t64_machine_destroy(machine);
+  }
+}
+
 static int case_retail_retry(const args *a) {
   tally t = {0ul, 0ul};
   ledger counts;
@@ -2151,6 +2208,10 @@ static int case_retail_retry(const args *a) {
   t64_status status;
   char profile_id[T64_PROFILE_TEXT_CAPACITY];
   const t64_profile_descriptor *retail_profile = NULL;
+  uint8_t *n64;
+  uint8_t *v64;
+  uint8_t unrecognized[64];
+  t64_host_storage storage;
 
   (void)memset(&counts, 0, sizeof counts);
   allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release,
@@ -2197,8 +2258,85 @@ static int case_retail_retry(const args *a) {
   if (machine != NULL) {
     t64_machine_destroy(machine);
   }
+
+  /* Zero length and one byte over the bound are INVALID_ARGUMENT before any lookup: a
+   * sentinel machine is cleared and the profile id stays empty, so no retail retry. */
+  machine = (t64_machine *)(void *)demo;
+  profile_id[0] = 'x';
+  status = t64h_admit_content(&allocator, demo, 0u, &machine, profile_id);
+  CHECK_U64(&t, status, T64_STATUS_INVALID_ARGUMENT);
+  CHECK(&t, machine == NULL);
+  CHECK(&t, profile_id[0] == '\0');
+  machine = (t64_machine *)(void *)demo;
+  profile_id[0] = 'x';
+  status = t64h_admit_content(&allocator, demo, (size_t)T64H_MAX_CONTENT_BYTES + 1u, &machine,
+                              profile_id);
+  CHECK_U64(&t, status, T64_STATUS_INVALID_ARGUMENT);
+  CHECK(&t, machine == NULL);
+  CHECK(&t, profile_id[0] == '\0');
+
+  /* Byte-order normalization by content (D-28) lives on the core's generic admission
+   * path, which the retail profile uses. The demo profile is a pinned-openipl3 profile
+   * that matches raw canonical z64 bytes (core/t64_machine.c: openipl3_asset_matches), so
+   * it refuses the n64/v64 forms before normalization; the retail profile's
+   * t64_rom_retail_classify_with_table detects and normalizes all three orders. Proven
+   * here: the demo refuses the reordered title bytes, and the retail-shaped image is
+   * accepted under the retail id in big-endian, halfword-swapped and word-reversed order. */
+  n64 = to_byte_swapped(demo, demo_length);
+  v64 = to_word_reversed(demo, demo_length);
+  CHECK(&t, n64 != NULL);
+  CHECK(&t, v64 != NULL);
+  if (n64 != NULL && v64 != NULL) {
+    t64_machine *demo_machine = NULL;
+    char demo_id[T64_PROFILE_TEXT_CAPACITY];
+    demo_id[0] = '\0';
+    status = t64h_admit_content(&allocator, n64, demo_length, &demo_machine, demo_id);
+    CHECK_U64(&t, status, T64_STATUS_INVALID_ROM);
+    CHECK(&t, demo_machine == NULL);
+    CHECK(&t, demo_id[0] == '\0');
+    status = t64h_admit_content(&allocator, v64, demo_length, &demo_machine, demo_id);
+    CHECK_U64(&t, status, T64_STATUS_INVALID_ROM);
+    CHECK(&t, demo_machine == NULL);
+    CHECK(&t, demo_id[0] == '\0');
+    (void)printf("retail-retry: demo profile refused the n64/v64 title forms (raw z64 match)\n");
+  }
+  if (retail_length % 4u == 0u) {
+    uint8_t *retail_n64 = to_byte_swapped(retail, retail_length);
+    uint8_t *retail_v64 = to_word_reversed(retail, retail_length);
+    CHECK(&t, retail_n64 != NULL);
+    CHECK(&t, retail_v64 != NULL);
+    if (retail_n64 != NULL && retail_v64 != NULL) {
+      check_order_accepted(&t, &allocator, retail_n64, retail_length, "retail n64",
+                           T64H_RETAIL_PROFILE_ID);
+      check_order_accepted(&t, &allocator, retail_v64, retail_length, "retail v64",
+                           T64H_RETAIL_PROFILE_ID);
+    }
+    free(retail_n64);
+    free(retail_v64);
+  }
+
+  /* First four bytes matching none of the three orders: refused, machine NULL, profile
+   * empty. The exact status is evidence, not a promoted contract. */
+  (void)memset(unrecognized, 0x01, sizeof unrecognized);
+  machine = (t64_machine *)(void *)demo;
+  profile_id[0] = 'x';
+  status = t64h_admit_content(&allocator, unrecognized, sizeof unrecognized, &machine, profile_id);
+  CHECK(&t, status != T64_STATUS_OK);
+  CHECK(&t, machine == NULL);
+  CHECK(&t, profile_id[0] == '\0');
+  (void)printf("retail-retry: unrecognized order refused with status %u\n", (unsigned)status);
+
+  /* The allocator refuses a non-power-of-two alignment and floors a small one at
+   * sizeof(void *). The ledger zero-outstanding check below covers release. */
+  CHECK(&t, !t64h_allocate(NULL, 64u, 3u, &storage));
+  CHECK(&t, t64h_allocate(NULL, 64u, 1u, &storage));
+  CHECK(&t, ((uintptr_t)storage.data % sizeof(void *)) == 0u);
+  t64h_release(NULL, storage);
+
   CHECK_U64(&t, counts.outstanding, 0u);
   CHECK_U64(&t, counts.bad_releases, 0u);
+  free(n64);
+  free(v64);
   free(demo);
   free(retail);
   return report("retail-retry", &t);
