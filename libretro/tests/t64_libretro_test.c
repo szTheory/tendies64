@@ -472,7 +472,7 @@ static int case_abi_env(void) {
   CHECK(&t, retro_load_game(&info) == true);
   CHECK(&t, g_env.set_pixel_format == 2u);
   CHECK(&t, t64l_test_video_enabled() == true);
-  CHECK(&t, g_env.set_controller_info == 2u);
+  CHECK(&t, g_env.set_controller_info == 3u);
   CHECK(&t, g_env.set_input_descriptors == 3u);
   retro_unload_game();
   free(bytes);

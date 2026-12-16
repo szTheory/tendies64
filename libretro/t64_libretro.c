@@ -149,6 +149,8 @@ static bool t64l_environment(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
     case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
     case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+    case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
+    case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
       return g_shell.environment(cmd, data);
     default:
       return false;
@@ -199,6 +201,79 @@ static void t64l_refresh_environment(void) {
                        &directory)) {
     g_shell.save_directory = directory;
   }
+}
+
+/* ---- the input advertisement and descriptors ------------------------------- */
+
+/*
+ * The advertised controller types: the plain pad and the pad with analog
+ * sticks. JOYPAD stays accepted; ANALOG is the isolated lane's device 5.
+ */
+static const struct retro_controller_description t64l_controller_types[] = {
+    {"Tendies64 Controller", (unsigned)RETRO_DEVICE_JOYPAD},
+    {"Tendies64 Controller with Analog Stick", (unsigned)RETRO_DEVICE_ANALOG},
+};
+
+/* One port (port 0), terminated by a zeroed entry (libretro API 1). */
+static struct retro_controller_info t64l_controller_ports[] = {
+    {t64l_controller_types, 2u},
+    {NULL, 0u},
+};
+
+/*
+ * The enumerated descriptor array: ten mapped digital rows (B, A, START, the
+ * D-pad, L, R and L2-as-Z) and four analog rows (left X/Y, right X/Y driving
+ * the C buttons). The shipped count is T64L_INPUT_DESCRIPTOR_COUNT == 14.
+ * CONTEXT's "13 mapped IDs" does not decompose from the stated table (10 digital
+ * + 6 unmapped); the enumerated array is the contract and the test asserts this
+ * count, not the prose count.
+ */
+static struct retro_input_descriptor t64l_input_descriptors[] = {
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u, (unsigned)RETRO_DEVICE_ID_JOYPAD_B,
+     "B"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u, (unsigned)RETRO_DEVICE_ID_JOYPAD_A,
+     "A"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u,
+     (unsigned)RETRO_DEVICE_ID_JOYPAD_START, "Start"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u, (unsigned)RETRO_DEVICE_ID_JOYPAD_UP,
+     "D-pad Up"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u,
+     (unsigned)RETRO_DEVICE_ID_JOYPAD_DOWN, "D-pad Down"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u,
+     (unsigned)RETRO_DEVICE_ID_JOYPAD_LEFT, "D-pad Left"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u,
+     (unsigned)RETRO_DEVICE_ID_JOYPAD_RIGHT, "D-pad Right"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u, (unsigned)RETRO_DEVICE_ID_JOYPAD_L,
+     "L"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u, (unsigned)RETRO_DEVICE_ID_JOYPAD_R,
+     "R"},
+    {0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u, (unsigned)RETRO_DEVICE_ID_JOYPAD_L2,
+     "Z"},
+    {0u, (unsigned)RETRO_DEVICE_ANALOG,
+     (unsigned)RETRO_DEVICE_INDEX_ANALOG_LEFT,
+     (unsigned)RETRO_DEVICE_ID_ANALOG_X, "Left Stick X"},
+    {0u, (unsigned)RETRO_DEVICE_ANALOG,
+     (unsigned)RETRO_DEVICE_INDEX_ANALOG_LEFT,
+     (unsigned)RETRO_DEVICE_ID_ANALOG_Y, "Left Stick Y"},
+    {0u, (unsigned)RETRO_DEVICE_ANALOG,
+     (unsigned)RETRO_DEVICE_INDEX_ANALOG_RIGHT,
+     (unsigned)RETRO_DEVICE_ID_ANALOG_X, "C Buttons X"},
+    {0u, (unsigned)RETRO_DEVICE_ANALOG,
+     (unsigned)RETRO_DEVICE_INDEX_ANALOG_RIGHT,
+     (unsigned)RETRO_DEVICE_ID_ANALOG_Y, "C Buttons Y"},
+    {0u, 0u, 0u, 0u, NULL},
+};
+
+/* Send the advertisement and the descriptors. Only after retro_init: before it
+ * the module is a safe no-op that calls no frontend callback. */
+static void t64l_send_input_info(void) {
+  if (!g_shell.initialized || g_shell.environment == NULL) {
+    return;
+  }
+  (void)t64l_environment((unsigned)RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,
+                         t64l_controller_ports);
+  (void)t64l_environment((unsigned)RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,
+                         t64l_input_descriptors);
 }
 
 /* ---- the video sink --------------------------------------------------------- */
@@ -410,6 +485,8 @@ RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info) {
 RETRO_API void retro_set_controller_port_device(unsigned port, unsigned device) {
   if (port == 0u) {
     g_shell.controller_device = device;
+    /* A device change may change what the frontend should show. */
+    t64l_send_input_info();
   }
 }
 
@@ -612,6 +689,9 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     core_unload();
     return false;
   }
+  /* Advertise the controller types and the enumerated descriptors after a
+   * successful load; never before retro_init. */
+  t64l_send_input_info();
   t64l_log_message(RETRO_LOG_INFO, "content loaded");
   return true;
 }
