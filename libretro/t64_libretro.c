@@ -26,6 +26,7 @@
 #include "libretro.h"
 #include "t64h_content.h"
 #include "t64h_pump.h"
+#include "t64_libretro_input.h"
 
 static t64l_shell g_shell;
 
@@ -110,6 +111,22 @@ uint64_t t64l_test_audio_drops(void) {
 uint64_t t64l_test_audio_last_batch_frames(void) {
   return g_shell.audio_state.last_batch_frames;
 }
+
+uint64_t t64l_test_input_events(void) { return g_shell.input_events; }
+
+void t64l_test_last_input_triple(uint16_t *buttons, int8_t *x, int8_t *y) {
+  if (buttons != NULL) {
+    *buttons = g_shell.queued_input.buttons;
+  }
+  if (x != NULL) {
+    *x = g_shell.queued_input.x;
+  }
+  if (y != NULL) {
+    *y = g_shell.queued_input.y;
+  }
+}
+
+t64_machine *t64l_test_machine(void) { return g_shell.machine; }
 
 /* ---- environment and logging ---------------------------------------------- */
 
@@ -234,6 +251,9 @@ static void core_unload(void) {
   g_shell.last_stop_reason = 0u;
   (void)memset(&g_shell.video_state, 0, sizeof g_shell.video_state);
   t64l_audio_reset(&g_shell.audio_state);
+  (void)memset(&g_shell.pending_input, 0, sizeof g_shell.pending_input);
+  (void)memset(&g_shell.queued_input, 0, sizeof g_shell.queued_input);
+  g_shell.input_events = 0u;
   g_shell.profile_id[0] = '\0';
   g_shell.clock.now_ns = 0u;
 }
@@ -284,6 +304,8 @@ static bool core_start_pump(void) {
   config.audio_capacity = T64L_AUDIO_BUFFER_BYTES;
   config.text_buffer = g_shell.text_buffer;
   config.text_capacity = T64L_TEXT_BUFFER_BYTES;
+  config.input = t64l_input_hook;
+  config.input_context = &g_shell;
   g_shell.clock.now_ns = 0u;
   g_shell.have_pump = t64h_pump_init(&g_shell.pump, &config) == T64H_OK;
   return g_shell.have_pump;
@@ -395,6 +417,52 @@ RETRO_API void retro_reset(void) {
   g_shell.last_stop_reason = 0u;
   (void)memset(&g_shell.video_state, 0, sizeof g_shell.video_state);
   t64l_audio_reset(&g_shell.audio_state);
+  (void)memset(&g_shell.pending_input, 0, sizeof g_shell.pending_input);
+  (void)memset(&g_shell.queued_input, 0, sizeof g_shell.queued_input);
+  g_shell.input_events = 0u;
+}
+
+/* Sample the frontend's RetroPad state once per run: the 16 digital ids and the
+ * four analog ids, every run, regardless of the stored device. The conversion
+ * and all axis arithmetic live in the input unit and t64h_map_pad. */
+static void t64l_sample_input(void) {
+  uint16_t buttons[16];
+  int16_t analog[T64L_ANALOG_COUNT];
+  t64h_raw_pad raw;
+  t64h_pad pad;
+  unsigned i;
+
+  if (g_shell.input_poll != NULL) {
+    g_shell.input_poll();
+  }
+  for (i = 0u; i < 16u; i++) {
+    int16_t value = 0;
+
+    if (g_shell.input_state != NULL) {
+      value = g_shell.input_state(0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u, i);
+    }
+    buttons[i] = (uint16_t)(value != 0);
+  }
+  if (g_shell.input_state != NULL) {
+    analog[T64L_ANALOG_LEFT_X] = g_shell.input_state(
+        0u, (unsigned)RETRO_DEVICE_ANALOG, (unsigned)RETRO_DEVICE_INDEX_ANALOG_LEFT,
+        (unsigned)RETRO_DEVICE_ID_ANALOG_X);
+    analog[T64L_ANALOG_LEFT_Y] = g_shell.input_state(
+        0u, (unsigned)RETRO_DEVICE_ANALOG, (unsigned)RETRO_DEVICE_INDEX_ANALOG_LEFT,
+        (unsigned)RETRO_DEVICE_ID_ANALOG_Y);
+    analog[T64L_ANALOG_RIGHT_X] = g_shell.input_state(
+        0u, (unsigned)RETRO_DEVICE_ANALOG, (unsigned)RETRO_DEVICE_INDEX_ANALOG_RIGHT,
+        (unsigned)RETRO_DEVICE_ID_ANALOG_X);
+    analog[T64L_ANALOG_RIGHT_Y] = g_shell.input_state(
+        0u, (unsigned)RETRO_DEVICE_ANALOG, (unsigned)RETRO_DEVICE_INDEX_ANALOG_RIGHT,
+        (unsigned)RETRO_DEVICE_ID_ANALOG_Y);
+  } else {
+    (void)memset(analog, 0, sizeof analog);
+  }
+  pad = t64l_retropad_to_raw(buttons, analog, &raw);
+  g_shell.pending_input.buttons = pad.buttons;
+  g_shell.pending_input.x = pad.x;
+  g_shell.pending_input.y = pad.y;
 }
 
 RETRO_API void retro_run(void) {
@@ -409,13 +477,7 @@ RETRO_API void retro_run(void) {
       !g_shell.have_pump) {
     return;
   }
-  if (g_shell.input_poll != NULL) {
-    g_shell.input_poll();
-  }
-  if (g_shell.input_state != NULL) {
-    (void)g_shell.input_state(0u, (unsigned)RETRO_DEVICE_JOYPAD, 0u,
-                              (unsigned)RETRO_DEVICE_ID_JOYPAD_A);
-  }
+  t64l_sample_input();
 
   /* One VI field per run: the nth run reaches ceil(n * field period). */
   run = g_shell.run_index + 1u;

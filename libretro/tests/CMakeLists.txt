@@ -200,6 +200,25 @@ set_tests_properties(libretro.audio.pacing PROPERTIES
   TIMEOUT 2400
   COST 350.0)
 
+# The pure RetroPad-to-raw table, the analog pass-through and the mapped IDs.
+add_test(NAME libretro.input.table
+  COMMAND t64_libretro_tests --case input.table)
+set_tests_properties(libretro.input.table PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.10)
+
+# The change-only pump hook: one event per change, QUEUE_FULL retry and an
+# all-zero read that enqueues nothing.
+add_test(NAME libretro.input.queue
+  COMMAND t64_libretro_tests --case input.queue)
+set_tests_properties(libretro.input.queue PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.30)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)

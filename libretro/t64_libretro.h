@@ -24,6 +24,7 @@
 
 #include "libretro.h"
 #include "t64_libretro_audio.h"
+#include "t64_libretro_input.h"
 #include "t64_libretro_video.h"
 #include "t64h_pump.h"
 
@@ -105,6 +106,11 @@ typedef struct {
   uint32_t last_stop_reason;
   t64l_video_sink_state video_state;
   t64l_audio_state audio_state;
+  /* The input triple sampled once per run and the triple last queued through the
+   * pump hook; input_events counts successful queue calls. */
+  t64l_input_triple pending_input;
+  t64l_input_triple queued_input;
+  uint64_t input_events;
   t64l_clock clock;
   t64h_pump pump;
 
@@ -140,6 +146,13 @@ uint64_t t64l_test_audio_emitted(void);
 uint64_t t64l_test_audio_shortfall(void);
 uint64_t t64l_test_audio_drops(void);
 uint64_t t64l_test_audio_last_batch_frames(void);
+
+/* Phase 26 hidden input observables: the successful queue calls, the last
+ * queued triple and the loaded machine (so a case can fill the event queue to
+ * force T64_STATUS_QUEUE_FULL). */
+uint64_t t64l_test_input_events(void);
+void t64l_test_last_input_triple(uint16_t *buttons, int8_t *x, int8_t *y);
+t64_machine *t64l_test_machine(void);
 
 /*
  * Replace the allocator admission uses (NULL restores the default shared

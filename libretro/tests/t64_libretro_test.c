@@ -52,6 +52,8 @@ static int report(const char *name, const tally *t) {
 
 #define T64L_LOG_LINES 16u
 #define T64L_LOG_LINE_BYTES 96u
+/* 16 digital queries and 4 analog queries per sampled run. */
+#define T64L_INPUT_STATE_CALLS 20u
 
 typedef struct {
   unsigned get_can_dupe;
@@ -679,7 +681,7 @@ static int case_load_run(void) {
   /* One run advances exactly the first field period. */
   retro_run();
   CHECK(&t, g_poll_calls == 1u);
-  CHECK(&t, g_state_calls == 1u);
+  CHECK(&t, g_state_calls == T64L_INPUT_STATE_CALLS);
   CHECK(&t, t64l_test_run_index() == 1u);
   CHECK(&t, t64l_test_tick() == UINT64_C(1042709));
   CHECK(&t, g_video_calls == 0u);
@@ -702,7 +704,7 @@ static int case_load_run(void) {
   CHECK(&t, g_log_count == 4u);
   retro_run();
   CHECK(&t, g_poll_calls == 1u);
-  CHECK(&t, g_state_calls == 1u);
+  CHECK(&t, g_state_calls == T64L_INPUT_STATE_CALLS);
   CHECK(&t, t64l_test_tick() == UINT64_C(1042709));
 
   retro_unload_game();
@@ -2235,6 +2237,267 @@ static int case_audio_pacing(void) {
   return report("libretro.audio.pacing", &t);
 }
 
+/* ---- the RetroPad table and the change-only input queue ------------------ */
+
+/* The scripted frontend pad: fixed booleans and raw int16 axes. */
+static bool g_pad_b;
+static bool g_pad_a;
+static bool g_pad_l2;
+static int16_t g_pad_left_x;
+static int16_t g_pad_left_y;
+static int16_t g_pad_right_x;
+static int16_t g_pad_right_y;
+
+static void scripted_pad_reset(void) {
+  g_pad_b = false;
+  g_pad_a = false;
+  g_pad_l2 = false;
+  g_pad_left_x = 0;
+  g_pad_left_y = 0;
+  g_pad_right_x = 0;
+  g_pad_right_y = 0;
+}
+
+static int16_t RETRO_CALLCONV scripted_input_state(unsigned port, unsigned device,
+                                                   unsigned index, unsigned id) {
+  (void)port;
+  if (device == (unsigned)RETRO_DEVICE_JOYPAD) {
+    if (id == (unsigned)RETRO_DEVICE_ID_JOYPAD_B) {
+      return g_pad_b ? 1 : 0;
+    }
+    if (id == (unsigned)RETRO_DEVICE_ID_JOYPAD_A) {
+      return g_pad_a ? 1 : 0;
+    }
+    if (id == (unsigned)RETRO_DEVICE_ID_JOYPAD_L2) {
+      return g_pad_l2 ? 1 : 0;
+    }
+    return 0;
+  }
+  if (device == (unsigned)RETRO_DEVICE_ANALOG) {
+    if (index == (unsigned)RETRO_DEVICE_INDEX_ANALOG_LEFT) {
+      return id == (unsigned)RETRO_DEVICE_ID_ANALOG_X ? g_pad_left_x
+                                                      : g_pad_left_y;
+    }
+    if (index == (unsigned)RETRO_DEVICE_INDEX_ANALOG_RIGHT) {
+      return id == (unsigned)RETRO_DEVICE_ID_ANALOG_X ? g_pad_right_x
+                                                      : g_pad_right_y;
+    }
+  }
+  return 0;
+}
+
+static int case_input_table(void) {
+  tally t = {0ul, 0ul};
+  uint16_t buttons[16];
+  int16_t analog[T64L_ANALOG_COUNT];
+  t64h_raw_pad raw;
+  t64h_pad pad;
+  static const unsigned mapped_ids[10] = {
+      RETRO_DEVICE_ID_JOYPAD_B,   RETRO_DEVICE_ID_JOYPAD_A,
+      RETRO_DEVICE_ID_JOYPAD_START, RETRO_DEVICE_ID_JOYPAD_UP,
+      RETRO_DEVICE_ID_JOYPAD_DOWN, RETRO_DEVICE_ID_JOYPAD_LEFT,
+      RETRO_DEVICE_ID_JOYPAD_RIGHT, RETRO_DEVICE_ID_JOYPAD_L,
+      RETRO_DEVICE_ID_JOYPAD_R,   RETRO_DEVICE_ID_JOYPAD_L2};
+  static const uint32_t raw_bits[10] = {
+      T64H_RAW_A,          T64H_RAW_B,          T64H_RAW_START,
+      T64H_RAW_DPAD_UP,    T64H_RAW_DPAD_DOWN,  T64H_RAW_DPAD_LEFT,
+      T64H_RAW_DPAD_RIGHT, T64H_RAW_LEFT_SHOULDER, T64H_RAW_RIGHT_SHOULDER,
+      0u};
+  static const uint16_t pad_bits[10] = {
+      T64H_PAD_A, T64H_PAD_B, T64H_PAD_START, T64H_PAD_UP, T64H_PAD_DOWN,
+      T64H_PAD_LEFT, T64H_PAD_RIGHT, T64H_PAD_L, T64H_PAD_R, T64H_PAD_Z};
+  static const unsigned unmapped_ids[6] = {
+      RETRO_DEVICE_ID_JOYPAD_Y,      RETRO_DEVICE_ID_JOYPAD_X,
+      RETRO_DEVICE_ID_JOYPAD_SELECT, RETRO_DEVICE_ID_JOYPAD_R2,
+      RETRO_DEVICE_ID_JOYPAD_L3,     RETRO_DEVICE_ID_JOYPAD_R3};
+  size_t i;
+
+  /* An all-zero read is the present, neutral raw pad and the neutral logical pad. */
+  (void)memset(buttons, 0, sizeof buttons);
+  (void)memset(analog, 0, sizeof analog);
+  (void)memset(&raw, 0xff, sizeof raw);
+  pad = t64l_retropad_to_raw(buttons, analog, &raw);
+  CHECK(&t, raw.present == 1);
+  CHECK(&t, raw.buttons == 0u);
+  CHECK(&t, raw.left_trigger == 0);
+  CHECK(&t, raw.right_trigger == 0);
+  CHECK(&t, raw.left_x == 0 && raw.left_y == 0);
+  CHECK(&t, raw.right_x == 0 && raw.right_y == 0);
+  CHECK(&t, pad.buttons == 0u);
+  CHECK(&t, pad.x == 0 && pad.y == 0);
+
+  /* Every mapped digital ID sets exactly its one raw bit and the SDL-parity mask. */
+  for (i = 0u; i < 10u; i++) {
+    unsigned id = mapped_ids[i];
+
+    (void)memset(buttons, 0, sizeof buttons);
+    (void)memset(analog, 0, sizeof analog);
+    buttons[id] = 1u;
+    (void)memset(&raw, 0, sizeof raw);
+    pad = t64l_retropad_to_raw(buttons, analog, &raw);
+    CHECK(&t, raw.buttons == raw_bits[i]);
+    CHECK(&t, pad.buttons == pad_bits[i]);
+    if (id == (unsigned)RETRO_DEVICE_ID_JOYPAD_L2) {
+      CHECK(&t, raw.left_trigger == 32767);
+    } else {
+      CHECK(&t, raw.left_trigger == 0);
+    }
+  }
+
+  /* The six unmapped IDs leave the raw and logical pads neutral. */
+  for (i = 0u; i < 6u; i++) {
+    (void)memset(buttons, 0, sizeof buttons);
+    (void)memset(analog, 0, sizeof analog);
+    buttons[unmapped_ids[i]] = 1u;
+    (void)memset(&raw, 0, sizeof raw);
+    pad = t64l_retropad_to_raw(buttons, analog, &raw);
+    CHECK(&t, raw.buttons == 0u);
+    CHECK(&t, raw.left_trigger == 0);
+    CHECK(&t, pad.buttons == 0u);
+    CHECK(&t, pad.x == 0 && pad.y == 0);
+  }
+
+  /* The analog axes pass through as raw int16; t64h_map_pad does every scale,
+   * clamp, dead zone and the vertical complement. A right-stick value below
+   * 2048 sets no C button. */
+  (void)memset(buttons, 0, sizeof buttons);
+  analog[T64L_ANALOG_LEFT_X] = 12345;
+  analog[T64L_ANALOG_LEFT_Y] = -23456;
+  analog[T64L_ANALOG_RIGHT_X] = 2047;
+  analog[T64L_ANALOG_RIGHT_Y] = -2047;
+  (void)memset(&raw, 0, sizeof raw);
+  pad = t64l_retropad_to_raw(buttons, analog, &raw);
+  CHECK(&t, raw.left_x == 12345);
+  CHECK(&t, raw.left_y == -23456);
+  CHECK(&t, raw.right_x == 2047);
+  CHECK(&t, raw.right_y == -2047);
+  CHECK(&t, pad.buttons == 0u);
+  CHECK(&t, pad.x == t64h_map_axis(12345, 0));
+  CHECK(&t, pad.y == t64h_map_axis(-23456, 1));
+
+  /* At the raw 2048 threshold the right stick sets the C buttons. */
+  analog[T64L_ANALOG_RIGHT_X] = 2048;
+  analog[T64L_ANALOG_RIGHT_Y] = -2048;
+  pad = t64l_retropad_to_raw(buttons, analog, &raw);
+  CHECK(&t, pad.buttons == (uint16_t)(T64H_PAD_C_RIGHT | T64H_PAD_C_UP));
+  analog[T64L_ANALOG_RIGHT_X] = -2048;
+  analog[T64L_ANALOG_RIGHT_Y] = 2048;
+  pad = t64l_retropad_to_raw(buttons, analog, &raw);
+  CHECK(&t, pad.buttons == (uint16_t)(T64H_PAD_C_LEFT | T64H_PAD_C_DOWN));
+
+  return report("libretro.input.table", &t);
+}
+
+/* Fill the machine's event queue to T64_STATUS_QUEUE_FULL. Returns the number of
+ * events accepted; the caller asserts it is the full 256. */
+static size_t input_fill_queue(void) {
+  t64_machine *machine = t64l_test_machine();
+  uint64_t tick = t64l_test_tick();
+  size_t accepted = 0u;
+
+  if (machine == NULL) {
+    return 0u;
+  }
+  for (;;) {
+    t64_status status = t64_machine_queue_input(machine, tick, 0u, 0u, 0, 0);
+
+    if (status == T64_STATUS_QUEUE_FULL) {
+      break;
+    }
+    if (status != T64_STATUS_OK) {
+      break;
+    }
+    accepted++;
+  }
+  return accepted;
+}
+
+static int case_input_queue(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  uint16_t queued = 0u;
+  int8_t qx = 0;
+  int8_t qy = 0;
+  size_t length = 0u;
+  unsigned i;
+
+  reset_recording(&g_env);
+  g_env.provide_log = false;
+  retro_set_environment(fake_environment);
+  retro_set_input_poll(recording_input_poll);
+  retro_set_input_state(scripted_input_state);
+  retro_set_video_refresh(NULL);
+  retro_set_audio_sample_batch(NULL);
+  scripted_pad_reset();
+
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    return report("libretro.input.queue", &t);
+  }
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+
+  retro_init();
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, t64l_test_input_events() == 0u);
+
+  /* A held B press queues exactly one event with the N64 A mask. */
+  g_pad_b = true;
+  retro_run();
+  CHECK(&t, t64l_test_input_events() == 1u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == T64H_PAD_A);
+  CHECK(&t, qx == 0 && qy == 0);
+  for (i = 0u; i < 7u; i++) {
+    retro_run();
+  }
+  CHECK(&t, t64l_test_input_events() == 1u);
+
+  /* The release queues one more event and returns to neutral. */
+  g_pad_b = false;
+  retro_run();
+  CHECK(&t, t64l_test_input_events() == 2u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == 0u);
+  for (i = 0u; i < 3u; i++) {
+    retro_run();
+  }
+  CHECK(&t, t64l_test_input_events() == 2u);
+
+  /* A full queue leaves the queued triple stale, then the next run retries at
+   * the newer guest tick and queues the pending change exactly once. */
+  g_pad_b = true;
+  CHECK(&t, input_fill_queue() == 256u);
+  retro_run();
+  CHECK(&t, t64l_test_input_events() == 2u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == 0u);
+  retro_run();
+  CHECK(&t, t64l_test_input_events() == 3u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == T64H_PAD_A);
+
+  retro_unload_game();
+
+  /* An all-zero read enqueues zero events across many runs. */
+  scripted_pad_reset();
+  CHECK(&t, retro_load_game(&info) == true);
+  for (i = 0u; i < 5u; i++) {
+    retro_run();
+  }
+  CHECK(&t, t64l_test_input_events() == 0u);
+  t64l_test_last_input_triple(&queued, &qx, &qy);
+  CHECK(&t, queued == 0u);
+
+  retro_unload_game();
+  retro_deinit();
+  free(bytes);
+  return report("libretro.input.queue", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -2264,6 +2527,8 @@ static const t64l_case CASES[] = {
     {"audio.convert", case_audio_convert},
     {"audio.framing", case_audio_framing},
     {"audio.pacing", case_audio_pacing},
+    {"input.table", case_input_table},
+    {"input.queue", case_input_queue},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
