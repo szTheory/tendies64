@@ -41,7 +41,8 @@
 #               verifies both copies (SHA-256 in a linux/amd64 container), extracts
 #               the single AppImage payload under build/retroarch and prints the
 #               frontend's version line from the isolated tree. The lane cases are
-#               outside scripts/gate.sh and hosted CI; deleting build/retroarch
+#               outside scripts/gate.sh and hosted CI; lane-reverse deletes only
+#               build/retroarch and leaves every tracked file unchanged, which
 #               reverses the setup.
 #
 # PIC comes only from the separate configure; -fPIC is never placed in
@@ -938,6 +939,35 @@ run_lane_bootstrap() {
   echo "[libretro] PASS: lane-bootstrap"
 }
 
+# lane_reverse: delete only build/retroarch. The target is the fixed lane
+# constant, resolved to its physical path and required to be a real directory
+# directly below build/; anything else is refused. Deleting the tree reverses
+# the whole setup and leaves every tracked file unchanged.
+run_lane_reverse() {
+  [ "$#" -eq 0 ] || usage
+  _target=$LANE_TREE
+  echo "[libretro] lane-reverse: delete target $_target"
+  [ "$_target" = "$BUILD/retroarch" ] ||
+    fail "refusing a delete target other than build/retroarch"
+  [ -d "$_target" ] ||
+    fail "build/retroarch is absent; run lane-bootstrap first"
+  [ ! -L "$_target" ] ||
+    fail "refusing a symlinked delete target"
+  _resolved=$(cd "$_target" && pwd -P) ||
+    fail "cannot resolve the delete target"
+  [ "$_resolved" = "$LANE_TREE" ] ||
+    fail "the delete target resolves outside build/retroarch"
+  case $_resolved in
+    "$ROOT"/build/retroarch) ;;
+    *) fail "the delete target is not below build/" ;;
+  esac
+  rm -rf "$_target" || fail "cannot delete build/retroarch"
+  [ ! -e "$_target" ] || fail "build/retroarch survived the deletion"
+  git -C "$ROOT" diff --quiet -- libretro scripts ||
+    fail "a tracked file under libretro/ or scripts/ changed"
+  echo "[libretro] PASS: lane-reverse"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -950,6 +980,7 @@ cmd_run() {
     lifecycle-lsan) run_lifecycle_lsan ;;
     video-sdl-compare) run_video_sdl_compare ;;
     lane-bootstrap) run_lane_bootstrap ;;
+    lane-reverse) run_lane_reverse ;;
     *) die "unknown run case: $_case" ;;
   esac
 }
