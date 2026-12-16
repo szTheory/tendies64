@@ -702,6 +702,163 @@ static int case_load_run(void) {
   return report("libretro.load.run", &t);
 }
 
+/* ---- before-init and after-deinit safety matrix --------------------------- */
+
+/* A ledger allocator around the shared aligned allocator, so the safety case can
+ * assert that a refused or ignored lifecycle call allocates nothing. */
+typedef struct {
+  unsigned long allocate_calls;
+  unsigned long release_calls;
+  unsigned long outstanding;
+} ledger_counts;
+
+static ledger_counts g_ledger;
+
+static bool ledger_allocate(void *context, size_t size, size_t alignment,
+                            t64_host_storage *out) {
+  bool ok;
+
+  g_ledger.allocate_calls++;
+  ok = t64h_allocate(context, size, alignment, out);
+  if (ok) {
+    g_ledger.outstanding++;
+  }
+  return ok;
+}
+
+static void ledger_release(void *context, t64_host_storage storage) {
+  if (storage.data != NULL) {
+    g_ledger.release_calls++;
+    g_ledger.outstanding--;
+  }
+  t64h_release(context, storage);
+}
+
+static const t64_host_allocator g_ledger_allocator =
+    T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release, NULL);
+
+static ledger_counts ledger_now(void) {
+  ledger_counts counts;
+
+  counts.allocate_calls = g_ledger.allocate_calls;
+  counts.release_calls = g_ledger.release_calls;
+  counts.outstanding = g_ledger.outstanding;
+  return counts;
+}
+
+static bool ledger_unchanged(const ledger_counts *before, const ledger_counts *after) {
+  return before->allocate_calls == after->allocate_calls &&
+         before->release_calls == after->release_calls &&
+         before->outstanding == after->outstanding;
+}
+
+/* Calls every listed entry point once. Used both before init and after deinit:
+ * each call must be a safe no-op that allocates nothing and calls no callback. */
+static void call_every_entry_point(tally *t, const ledger_counts *before) {
+  ledger_counts after;
+
+  retro_set_environment(fake_environment);
+  retro_set_video_refresh(recording_video);
+  retro_set_audio_sample(NULL);
+  retro_set_audio_sample_batch(NULL);
+  retro_set_input_poll(recording_input_poll);
+  retro_set_input_state(recording_input_state);
+  retro_set_controller_port_device(0u, (unsigned)RETRO_DEVICE_JOYPAD);
+  retro_unload_game();
+  retro_deinit();
+  retro_run();
+  retro_reset();
+  CHECK(t, retro_load_game(NULL) == false);
+  after = ledger_now();
+  CHECK(t, ledger_unchanged(before, &after));
+  CHECK(t, t64l_test_loaded() == false);
+  CHECK(t, t64l_test_profile_id()[0] == '\0');
+  CHECK(t, t64l_test_run_index() == 0u);
+  CHECK(t, t64l_test_tick() == 0u);
+}
+
+static int case_lifecycle_safe(void) {
+  tally t = {0ul, 0ul};
+  ledger_counts before;
+  struct retro_game_info info;
+  struct retro_system_info system_info;
+  struct retro_system_av_info av_info;
+  uint8_t *bytes = NULL;
+  size_t length = 0u;
+
+  (void)memset(&g_env, 0, sizeof g_env);
+  g_env.set_pixel_format_result = true;
+  g_env.provide_log = true;
+  g_env.provide_dirs = true;
+  g_log_count = 0u;
+  g_poll_calls = 0u;
+  g_state_calls = 0u;
+  g_video_calls = 0u;
+  (void)memset(&g_ledger, 0, sizeof g_ledger);
+  t64l_test_set_allocator(&g_ledger_allocator);
+
+  /* The read-only queries are safe before init and answer the static values. */
+  CHECK(&t, retro_api_version() == (unsigned)RETRO_API_VERSION);
+  retro_get_system_info(NULL);
+  (void)memset(&system_info, 0, sizeof system_info);
+  retro_get_system_info(&system_info);
+  CHECK(&t, system_info.library_name != NULL &&
+                strcmp(system_info.library_name, "Tendies64") == 0);
+  retro_get_system_av_info(NULL);
+  (void)memset(&av_info, 0, sizeof av_info);
+  retro_get_system_av_info(&av_info);
+  CHECK(&t, av_info.geometry.base_width == 320u);
+  CHECK(&t, av_info.geometry.base_height == 240u);
+  CHECK(&t, retro_get_region() == (unsigned)RETRO_REGION_NTSC);
+
+  /* Every listed entry point before init: no load, no allocation, no callback. */
+  before = ledger_now();
+  call_every_entry_point(&t, &before);
+  CHECK(&t, g_poll_calls == 0u);
+  CHECK(&t, g_state_calls == 0u);
+  CHECK(&t, g_video_calls == 0u);
+  CHECK(&t, g_env.set_pixel_format == 0u);
+  CHECK(&t, g_env.get_can_dupe == 0u);
+  CHECK(&t, g_env.other == 0u);
+
+  /* A full cycle, then the same matrix after deinit. */
+  retro_init();
+  bytes = read_fixture(&length);
+  CHECK(&t, bytes != NULL);
+  if (bytes == NULL) {
+    t64l_test_set_allocator(NULL);
+    return report("libretro.lifecycle.safe", &t);
+  }
+  (void)memset(&info, 0, sizeof info);
+  info.data = bytes;
+  info.size = length;
+  CHECK(&t, retro_load_game(&info) == true);
+  CHECK(&t, t64l_test_loaded() == true);
+  retro_run();
+  CHECK(&t, t64l_test_run_index() == 1u);
+  retro_unload_game();
+  CHECK(&t, t64l_test_loaded() == false);
+  retro_deinit();
+  CHECK(&t, t64l_test_loaded() == false);
+
+  g_poll_calls = 0u;
+  g_state_calls = 0u;
+  g_video_calls = 0u;
+  before = ledger_now();
+  call_every_entry_point(&t, &before);
+  CHECK(&t, g_poll_calls == 0u);
+  CHECK(&t, g_state_calls == 0u);
+  CHECK(&t, g_video_calls == 0u);
+  CHECK(&t, g_ledger.outstanding == 0ul);
+
+  /* Pre-init and post-deinit calls record at least one check per entry point. */
+  CHECK(&t, t.checks > 12ul);
+
+  t64l_test_set_allocator(NULL);
+  free(bytes);
+  return report("libretro.lifecycle.safe", &t);
+}
+
 /* ---- reload after unload --------------------------------------------------- */
 
 static int case_lifecycle_reload(void) {
@@ -813,6 +970,7 @@ static const t64l_case CASES[] = {
     {"info.fields", case_info_fields},
     {"load.run", case_load_run},
     {"lifecycle.reload", case_lifecycle_reload},
+    {"lifecycle.safe", case_lifecycle_safe},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

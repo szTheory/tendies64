@@ -69,6 +69,15 @@ set_tests_properties(libretro.lifecycle.reload PROPERTIES
   TIMEOUT 60
   COST 0.10)
 
+# Every entry point before init and after deinit is a safe no-op.
+add_test(NAME libretro.lifecycle.safe
+  COMMAND t64_libretro_tests --case lifecycle.safe)
+set_tests_properties(libretro.lifecycle.safe PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.10)
+
 add_test(NAME libretro.load.path
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run load-path)
 set_tests_properties(libretro.load.path PROPERTIES
