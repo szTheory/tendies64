@@ -105,6 +105,14 @@ static void RETRO_CALLCONV recording_log(enum retro_log_level level, const char 
   g_log_count++;
 }
 
+/* Phase 26 adds one fixed, sanitized observability line ("[libretro] summary
+ * …") at each unload/deinit. The phase 25 lifecycle contract still compares the
+ * remaining fixed lines in order; the summary line is asserted separately for
+ * sanitization (no '/') and is not part of the exact sequence. */
+static int log_line_is_summary(const char *line) {
+  return strncmp(line, "[libretro] summary ", 19) == 0;
+}
+
 static void RETRO_CALLCONV recording_input_poll(void) { g_poll_calls++; }
 
 static int16_t RETRO_CALLCONV recording_input_state(unsigned port, unsigned device,
@@ -757,36 +765,44 @@ static int case_load_run(void) {
   CHECK(&t, t64l_test_controller_device() == (unsigned)RETRO_DEVICE_JOYPAD);
 
   retro_unload_game();
-  CHECK(&t, g_log_count == 3u);
+  CHECK(&t, g_log_count == 4u);
 
   /* A loaded instance with NULL input callbacks must run without a callback. */
   retro_set_input_poll(NULL);
   retro_set_input_state(NULL);
   CHECK(&t, retro_load_game(&info) == true);
-  CHECK(&t, g_log_count == 4u);
+  CHECK(&t, g_log_count == 5u);
   retro_run();
   CHECK(&t, g_poll_calls == 1u);
   CHECK(&t, g_state_calls == T64L_INPUT_STATE_CALLS);
   CHECK(&t, t64l_test_tick() == UINT64_C(1042709));
 
   retro_unload_game();
-  CHECK(&t, g_log_count == 5u);
+  CHECK(&t, g_log_count == 7u);
   retro_deinit();
-  CHECK(&t, g_log_count == 6u);
+  CHECK(&t, g_log_count == 8u);
 
   /* After deinit: no advance. */
   retro_run();
   CHECK(&t, t64l_test_tick() == 0u);
 
-  /* Exactly one fixed, sanitized line per lifecycle boundary (D-15). */
-  CHECK(&t, g_log_count == (unsigned)(sizeof expected / sizeof expected[0]));
-  for (i = 0u; i < (size_t)g_log_count && i < T64L_LOG_LINES; i++) {
-    CHECK(&t, i < sizeof expected / sizeof expected[0]);
-    if (i < sizeof expected / sizeof expected[0]) {
-      CHECK(&t, strcmp(g_log_lines[i], expected[i]) == 0);
-      CHECK(&t, strlen(g_log_lines[i]) < 32u);
+  /* Exactly one fixed, sanitized line per lifecycle boundary (D-15), with the
+   * phase 26 summary line filtered out of the exact sequence. */
+  {
+    size_t n = 0u;
+    for (i = 0u; i < (size_t)g_log_count && i < T64L_LOG_LINES; i++) {
       CHECK(&t, strchr(g_log_lines[i], '/') == NULL);
+      if (log_line_is_summary(g_log_lines[i])) {
+        continue;
+      }
+      CHECK(&t, n < sizeof expected / sizeof expected[0]);
+      if (n < sizeof expected / sizeof expected[0]) {
+        CHECK(&t, strcmp(g_log_lines[i], expected[n]) == 0);
+        CHECK(&t, strlen(g_log_lines[i]) < 32u);
+      }
+      n++;
     }
+    CHECK(&t, n == (unsigned)(sizeof expected / sizeof expected[0]));
   }
 
   free(bytes);
@@ -1030,14 +1046,22 @@ static int case_lifecycle_reload(void) {
   CHECK(&t, g_poll_calls == 0u);
   CHECK(&t, g_state_calls == 0u);
   retro_deinit();
-  CHECK(&t, g_log_count == 7u);
+  CHECK(&t, g_log_count == 9u);
 
-  for (i = 0u; i < (size_t)g_log_count && i < T64L_LOG_LINES; i++) {
-    CHECK(&t, i < sizeof expected / sizeof expected[0]);
-    if (i < sizeof expected / sizeof expected[0]) {
-      CHECK(&t, strcmp(g_log_lines[i], expected[i]) == 0);
+  {
+    size_t n = 0u;
+    for (i = 0u; i < (size_t)g_log_count && i < T64L_LOG_LINES; i++) {
       CHECK(&t, strchr(g_log_lines[i], '/') == NULL);
+      if (log_line_is_summary(g_log_lines[i])) {
+        continue;
+      }
+      CHECK(&t, n < sizeof expected / sizeof expected[0]);
+      if (n < sizeof expected / sizeof expected[0]) {
+        CHECK(&t, strcmp(g_log_lines[i], expected[n]) == 0);
+      }
+      n++;
     }
+    CHECK(&t, n == (unsigned)(sizeof expected / sizeof expected[0]));
   }
 
   free(bytes);
