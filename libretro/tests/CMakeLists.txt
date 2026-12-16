@@ -50,3 +50,11 @@ set_tests_properties(libretro.load.run PROPERTIES
   WORKING_DIRECTORY "${T64L_REPO_ROOT}"
   TIMEOUT 60
   COST 0.10)
+
+add_test(NAME libretro.load.path
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run load-path)
+set_tests_properties(libretro.load.path PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.20)

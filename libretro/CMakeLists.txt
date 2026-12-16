@@ -30,8 +30,19 @@ find_package(tendies64 1.0 CONFIG REQUIRED)
 # The object library lets the headless tests reuse the exact module translation units
 # (the ABI surface) without dlopen. POSITION_INDEPENDENT_CODE is explicit because the
 # module is the only consumer that requires it.
-add_library(t64_libretro_objects OBJECT t64_libretro.c)
+#
+# The shared content module is compiled unconditionally. The pump is compiled only
+# because the 300-target pump-versus-direct probe recorded pump-reuse PASS
+# (25-02-SUMMARY.md); if it had recorded FALLBACK the module would carry the direct
+# frame-step loop instead.
+set(t64l_module_sources t64_libretro.c
+  "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump/t64h_content.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump/t64h_pump.c")
+add_library(t64_libretro_objects OBJECT ${t64l_module_sources})
 set_target_properties(t64_libretro_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(t64_libretro_objects PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../host/pump")
 target_link_libraries(t64_libretro_objects PRIVATE tendies64::core)
 
 add_library(tendies64_libretro MODULE $<TARGET_OBJECTS:t64_libretro_objects>)
@@ -49,6 +60,18 @@ foreach(t64l_target t64_libretro_objects tendies64_libretro)
     -Wmissing-prototypes -Wundef -Wvla -Wcast-qual -Wformat=2 -Wwrite-strings
     -Werror)
 endforeach()
+
+# Only the 25 RETRO_API exports keep default visibility; the module's helpers and
+# the compiled host glue are hidden. --gc-sections drops the pump's unused receipt
+# writer, so no file API survives in the module's undefined set (Pitfall 9).
+target_compile_options(t64_libretro_objects PRIVATE
+  -ffunction-sections -fdata-sections -fvisibility=hidden)
+if(APPLE)
+  target_link_options(tendies64_libretro PRIVATE -Wl,-dead_strip)
+else()
+  target_link_options(tendies64_libretro PRIVATE
+    -Wl,--gc-sections -Wl,--exclude-libs,ALL)
+endif()
 
 if(BUILD_TESTING)
   add_subdirectory(tests)

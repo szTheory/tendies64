@@ -1,11 +1,14 @@
 /*
- * The private shell contract of the Tendies64 libretro module (Phase 25, plan 25-01).
+ * The private shell contract of the Tendies64 libretro module (Phase 25, plans
+ * 25-01 and 25-03).
  *
  * Pure C99 on the installed package: the module and its tests include only
  * <tendies64/t64_machine.h>, C99 standard headers, the vendored "libretro.h" and
- * quoted headers under libretro/ (scripts/check-libretro-includes.sh guards it).
- * The module reads no clock, opens no window, starts no thread and writes no file
- * (guardrail G10): the frontend owns pacing and presentation.
+ * quoted headers under libretro/ or host/pump/ (scripts/check-libretro-includes.sh
+ * guards it). The module reads no clock, opens no window, starts no thread and
+ * writes no file (guardrail G10): the frontend owns pacing and presentation. The
+ * pump is driven by the module's own deterministic clock, whose value is the
+ * current field target, so no host time enters.
  *
  * The T64L_/t64l_ prefix keeps this seam distinguishable from the host's
  * T64H_/t64h_ helpers.
@@ -19,6 +22,9 @@
 
 #include <tendies64/t64_machine.h>
 
+#include "libretro.h"
+#include "t64h_pump.h"
+
 /* The status of one module operation. */
 typedef enum {
   T64L_OK = 0,        /* the operation completed */
@@ -31,16 +37,6 @@ typedef enum {
 /* The stable lowercase-hyphenated name of a status, for logs. */
 const char *t64l_status_name(t64l_status status);
 
-/*
- * Hidden test accessors (Phase 25, plan 25-03). They are compiled with hidden
- * visibility and are not part of the libretro ABI; the fake frontend uses them
- * to assert the reset and controller state without widening the 25 exports.
- */
-uint64_t t64l_test_run_index(void);
-uint64_t t64l_test_tick(void);
-unsigned t64l_test_controller_device(void);
-const char *t64l_test_profile_id(void);
-
 /* Module buffer and timing constants (Phase 25). The video buffer is 320 x 240 x 4
  * bytes, allocated once and reused; the tick target is the exact guest rational. */
 #define T64L_VIDEO_BUFFER_BYTES 307200u
@@ -48,10 +44,68 @@ const char *t64l_test_profile_id(void);
 #define T64L_TEXT_BUFFER_BYTES 4096u
 #define T64L_MAX_WIDTH 320u
 #define T64L_MAX_HEIGHT 240u
-#define T64L_TICK_NS UINT64_C(16)
+#define T64L_FIELD_TICKS_ONE UINT64_C(1042709)
 #define T64L_FIELD_TICKS_NUM UINT64_C(746484375000)
 #define T64L_FIELD_TICKS_DEN UINT64_C(715909)
 #define T64L_FPS_NUM 2863636.0
 #define T64L_FPS_DEN 47775.0
+
+/* The module's deterministic clock: no host time enters, the value is the ns
+ * equivalent of the field target the next run must reach. */
+typedef struct {
+  uint64_t now_ns;
+} t64l_clock;
+
+/* One static shell instance. Setters store the frontend callbacks and never call
+ * back; the environment capability cache is per-process, the load state is
+ * per-game. The init buffers survive a reload and are freed only by deinit. */
+typedef struct {
+  /* The six frontend callbacks (setters store only). */
+  retro_environment_t environment;
+  retro_video_refresh_t video_refresh;
+  retro_audio_sample_t audio_sample;
+  retro_audio_sample_batch_t audio_sample_batch;
+  retro_input_poll_t input_poll;
+  retro_input_state_t input_state;
+
+  /* Cached environment capabilities (queried once per retro_init). */
+  bool can_dupe;
+  bool pixel_format_ok;
+  bool video_enabled;
+  bool have_log;
+  retro_log_printf_t log;
+  const char *system_directory;
+  const char *save_directory;
+
+  /* Buffers allocated once by retro_init and kept across reloads. */
+  bool initialized;
+  uint8_t *video_buffer;
+  uint8_t *audio_buffer;
+  uint8_t *text_buffer;
+
+  /* The loaded game and its run state. */
+  t64_machine *machine;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  bool loaded;
+  bool terminal;
+  bool have_pump;
+  unsigned controller_device;
+  uint64_t run_index;
+  uint64_t tick;
+  t64l_clock clock;
+  t64h_pump pump;
+} t64l_shell;
+
+/*
+ * Hidden test accessors (Phase 25, plan 25-03). They are compiled with hidden
+ * visibility and are not part of the libretro ABI; the fake frontend uses them
+ * to assert the environment cache, reset and controller state without widening
+ * the 25 exports.
+ */
+bool t64l_test_environment(unsigned cmd, void *data);
+uint64_t t64l_test_run_index(void);
+uint64_t t64l_test_tick(void);
+unsigned t64l_test_controller_device(void);
+const char *t64l_test_profile_id(void);
 
 #endif /* T64L_LIBRETRO_H */
