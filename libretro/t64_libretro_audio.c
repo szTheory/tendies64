@@ -208,24 +208,71 @@ t64l_audio_status t64l_audio_accept(t64l_audio_state *state,
 }
 
 uint64_t t64l_audio_target(uint64_t n) {
+  const uint64_t numerator = UINT64_C(270725);
+  const uint64_t denominator = UINT64_C(368);
+  uint64_t whole_count;
+  uint64_t remainder;
+  uint64_t part;
+  uint64_t saturated_max;
+
   if (n == 0u) {
     return 0u;
   }
-  return 0u;
+  whole_count = n / denominator;
+  remainder = n % denominator;
+  /* floor(n * numerator / denominator) = whole_count * numerator + remainder part. */
+  saturated_max = (UINT64_MAX - numerator) / numerator;
+  if (whole_count > saturated_max) {
+    return UINT64_MAX;
+  }
+  part = remainder * numerator; /* remainder < 368: no overflow */
+  return whole_count * numerator + part / denominator;
 }
 
 void t64l_audio_emit(t64l_audio_state *state, retro_audio_sample_batch_t cb,
                      uint64_t run) {
-  (void)run;
-  if (state == NULL) {
+  uint64_t target;
+  uint64_t delta;
+
+  if (state == NULL || state->staging == NULL) {
     return;
   }
-  if (cb == NULL || state->staged_frames == 0u) {
+  if (cb == NULL) {
+    /* No frontend: consume the staged frames without a call. */
     state->staged_frames = 0u;
     return;
   }
-  (void)cb(state->staging, state->staged_frames);
-  state->last_batch_frames = (uint64_t)state->staged_frames;
-  state->emitted_frames += (uint64_t)state->staged_frames;
-  state->staged_frames = 0u;
+  target = t64l_audio_target(run);
+  if (target == UINT64_MAX || target <= state->emitted_frames) {
+    return;
+  }
+  delta = target - state->emitted_frames;
+  if (delta > (uint64_t)state->capacity_frames) {
+    /* Cannot happen at the 735/736 steady state; drop rather than overrun. */
+    state->staged_frames = 0u;
+    state->emitted_frames = target;
+    return;
+  }
+  if ((uint64_t)state->staged_frames < delta) {
+    /* Zero-fill the starved target and count the shortfall. */
+    const size_t missing = (size_t)delta - state->staged_frames;
+
+    (void)memset(state->staging + state->staged_frames * 2u, 0,
+                 missing * 2u * sizeof(int16_t));
+    state->shortfall += (uint64_t)missing;
+    state->staged_frames += missing;
+  }
+  (void)cb(state->staging, (size_t)delta);
+  state->last_batch_frames = delta;
+  if ((uint64_t)state->staged_frames > delta) {
+    /* Keep the un-emitted frames as the carry for later runs. */
+    const size_t remaining = state->staged_frames - (size_t)delta;
+
+    (void)memmove(state->staging, state->staging + (size_t)delta * 2u,
+                  remaining * 2u * sizeof(int16_t));
+    state->staged_frames = remaining;
+  } else {
+    state->staged_frames = 0u;
+  }
+  state->emitted_frames = target;
 }
