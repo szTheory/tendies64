@@ -3,56 +3,20 @@
  * the contract. The executable's main is t64h_sdl_main.c; the smoke links this file as a library.
  */
 #include "t64h_sdl.h"
+#include "t64h_content.h"
 
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define PROFILE_ID "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k"
-/* The retail profile the shell retries when the demo profile refuses the image. It mirrors
- * T64_RETAIL_PROFILE_ID; only the profile id is named here, never a product or title. */
-#define RETAIL_PROFILE_ID "ntsc-cart-4m-retail-local-v1"
 #define MAX_ROM_BYTES (64u * 1024u * 1024u)
 #define STEP_TICKS UINT64_C(65536)  /* at most this many guest ticks between two event pumps */
 #define MAX_AUDIO_HZ 192000u
 /* The tight RGBA copy of the last frame follows the pump's three buffers in shell->buffers. */
 #define PIXELS_OFFSET (T64H_VIDEO_BUFFER_BYTES + T64H_AUDIO_BUFFER_BYTES + T64H_TEXT_BUFFER_BYTES)
 
-/* ---- the allocator, the clock and the ROM file ------------------------------------------- */
-
-/* Aligned by arithmetic over malloc (the public header compiles as C99): the raw pointer is kept
- * in the word before the block the core sees. */
-static bool shell_allocate(void *context, size_t size, size_t alignment, t64_host_storage *out) {
-  size_t align = alignment;
-  uint8_t *raw;
-  uintptr_t aligned;
-
-  (void)context;
-  if (out == NULL || size == 0u || alignment == 0u || (alignment & (alignment - 1u)) != 0u) {
-    return false;
-  }
-  if (align < sizeof(void *)) {
-    align = sizeof(void *);
-  }
-  raw = (uint8_t *)malloc(size + align + sizeof(void *));
-  if (raw == NULL) {
-    return false;
-  }
-  aligned = ((uintptr_t)raw + sizeof(void *) + align - 1u) / align * align;
-  ((void **)aligned)[-1] = raw;
-  out->data = (void *)aligned;
-  out->capacity = size;
-  out->alignment = align;
-  return true;
-}
-
-static void shell_release(void *context, t64_host_storage storage) {
-  (void)context;
-  if (storage.data != NULL) {
-    free(((void **)storage.data)[-1]);
-  }
-}
+/* ---- the clock and the ROM file ---------------------------------------------------------- */
 
 /* The pump's only source of time: the monotonic clock of SDL. */
 static uint64_t shell_clock(void *context) {
@@ -401,27 +365,6 @@ int t64h_sdl_list_pads(void) {
   return count;
 }
 
-/* Create the machine for one profile and admit the image already in shell->rom. Returns true
- * when a machine was made and its admission status is written to *admit_status (which may be
- * a refusal); false when the profile is unknown or the machine could not be created. */
-static int create_and_admit(t64h_sdl_shell *shell, const char *profile_id, size_t rom_length,
-                            t64_status *admit_status) {
-  const t64_profile_descriptor *profile = NULL;
-
-  *admit_status = T64_STATUS_OK;
-  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK || profile == NULL) {
-    return 0;
-  }
-  if (t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&shell->allocator,
-                                                                                profile),
-                         &shell->machine) != T64_STATUS_OK) {
-    shell->machine = NULL;
-    return 0;
-  }
-  *admit_status = t64_machine_admit_rom(shell->machine, shell->rom, rom_length);
-  return 1;
-}
-
 int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
                   const t64h_sdl_pad_choice *choice) {
   return t64h_sdl_open_options(shell, rom_path, scale, choice, NULL);
@@ -430,7 +373,6 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
 int t64h_sdl_open_options(t64h_sdl_shell *shell, const char *rom_path, int scale,
                           const t64h_sdl_pad_choice *choice,
                           const t64h_sdl_run_options *options) {
-  const char *selected = PROFILE_ID;
   size_t rom_length = 0u;
   t64_status admit_status = T64_STATUS_OK;
   t64h_config config;
@@ -454,26 +396,16 @@ int t64h_sdl_open_options(t64h_sdl_shell *shell, const char *rom_path, int scale
   if (shell->rom == NULL || shell->buffers == NULL) {
     return open_fail(shell, "cannot read the ROM file");
   }
-  shell->allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(shell_allocate, shell_release, NULL);
-  /* The demo profile first; a refusal of the image as an invalid ROM retries once under the
-   * retail profile. Any other refusal under either profile is the existing sanitized error. */
-  if (!create_and_admit(shell, selected, rom_length, &admit_status)) {
-    shell->machine = NULL;
-    return open_fail(shell, "cannot create the machine");
+  shell->allocator = (t64_host_allocator)T64H_DEFAULT_ALLOCATOR;
+  /* One shared admission helper: the demo profile first, one retail retry only on an
+   * invalid-ROM refusal. A refusal is the existing sanitized label; a NULL machine from a
+   * create failure is the create label. */
+  admit_status = t64h_admit_content(&shell->allocator, shell->rom, rom_length, &shell->machine,
+                                    shell->profile_id);
+  if (shell->machine == NULL) {
+    return open_fail(shell, admit_status == T64_STATUS_INVALID_ROM ? "the machine refused the ROM"
+                                                                    : "cannot create the machine");
   }
-  if (admit_status == T64_STATUS_INVALID_ROM) {
-    t64_machine_destroy(shell->machine);
-    shell->machine = NULL;
-    selected = RETAIL_PROFILE_ID;
-    if (!create_and_admit(shell, selected, rom_length, &admit_status)) {
-      shell->machine = NULL;
-      return open_fail(shell, "cannot create the machine");
-    }
-  }
-  if (admit_status != T64_STATUS_OK) {
-    return open_fail(shell, "the machine refused the ROM");
-  }
-  (void)snprintf(shell->profile_id, sizeof shell->profile_id, "%s", selected);
   if (shell->script_path != NULL && !shell_load_script(shell, shell->script_path)) {
     return open_fail(shell, "the script was not accepted");
   }
