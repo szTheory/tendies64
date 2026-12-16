@@ -119,6 +119,21 @@ static void RETRO_CALLCONV recording_video(const void *data, unsigned width,
   g_last_video_pitch = pitch;
 }
 
+/* A recording audio batch callback: the call count, the frames per call and the
+ * running total, so the pacing case can assert one batch per run and the total. */
+static unsigned g_audio_batch_calls;
+static size_t g_audio_total_frames;
+static size_t g_audio_last_frames;
+
+static size_t RETRO_CALLCONV recording_audio_batch(const int16_t *data,
+                                                   size_t frames) {
+  (void)data;
+  g_audio_batch_calls++;
+  g_audio_last_frames = frames;
+  g_audio_total_frames += frames;
+  return frames;
+}
+
 static bool fake_environment(unsigned cmd, void *data) {
   switch (cmd) {
     case RETRO_ENVIRONMENT_GET_CAN_DUPE: {
@@ -2132,6 +2147,94 @@ static int case_audio_framing(void) {
   return report("libretro.audio.framing", &t);
 }
 
+/* ---- cumulative 735/736 pacing over a bounded 300-run pass ---------------- */
+
+#define T64L_AUDIO_PACE_RUNS 300u
+#define T64L_AUDIO_PACE_TOTAL 220699u
+
+static int case_audio_pacing(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  unsigned i;
+  unsigned delta_735 = 0u;
+  unsigned delta_736 = 0u;
+
+  /* The committed staging size is 2 * 262,136 + 4 * 736 bytes. */
+  CHECK(&t, T64L_AUDIO_STAGING_BYTES == 527216u);
+  CHECK(&t, T64L_AUDIO_STAGING_CAPACITY_FRAMES == 131804u);
+
+  /* frames(n) = floor(n * 270725 / 368) equals the tick-derived floor for the
+   * whole bounded range, so the rate is not drifting. */
+  for (i = 1u; i <= 4999u; i++) {
+    const uint64_t n = (uint64_t)i;
+    const uint64_t tick = t64l_target_tick(n);
+    const uint64_t expected =
+        (tick * UINT64_C(48681812)) / (UINT64_C(1104) * UINT64_C(62500000));
+
+    CHECK(&t, t64l_audio_target(n) == expected);
+  }
+
+  /* Every per-run delta is 735 or 736 and the 300-run total is 220,699. */
+  for (i = 1u; i <= T64L_AUDIO_PACE_RUNS; i++) {
+    if (i == 1u) {
+      continue;
+    }
+    {
+      const uint64_t delta = t64l_audio_target((uint64_t)i) -
+                             t64l_audio_target((uint64_t)i - 1u);
+
+      if (delta == 735u) {
+        delta_735++;
+      } else if (delta == 736u) {
+        delta_736++;
+      } else {
+        CHECK(&t, false);
+      }
+    }
+  }
+  CHECK(&t, delta_735 + delta_736 == T64L_AUDIO_PACE_RUNS - 1u);
+  CHECK(&t, t64l_audio_target(T64L_AUDIO_PACE_RUNS) == T64L_AUDIO_PACE_TOTAL);
+
+  /* A fresh 300-run pass over the title fixture: one batch per non-terminal run
+   * and a total of 220,699 frames plus or minus one. */
+  reset_recording(&g_env);
+  g_env.provide_log = true;
+  retro_set_environment(fake_environment);
+  retro_set_audio_sample_batch(recording_audio_batch);
+  retro_set_video_refresh(NULL);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+  retro_init();
+  CHECK(&t, load_title_local(&info, &bytes));
+  if (bytes == NULL) {
+    retro_deinit();
+    return report("libretro.audio.pacing", &t);
+  }
+  CHECK(&t, retro_load_game(&info) == true);
+
+  g_audio_batch_calls = 0u;
+  g_audio_total_frames = 0u;
+  g_audio_last_frames = 0u;
+  for (i = 0u; i < T64L_AUDIO_PACE_RUNS; i++) {
+    retro_run();
+  }
+
+  CHECK(&t, g_audio_batch_calls == T64L_AUDIO_PACE_RUNS);
+  CHECK(&t, g_audio_total_frames >= (size_t)(T64L_AUDIO_PACE_TOTAL - 1u));
+  CHECK(&t, g_audio_total_frames <= (size_t)(T64L_AUDIO_PACE_TOTAL + 1u));
+  CHECK(&t, g_audio_total_frames == (size_t)t64l_test_audio_emitted());
+  CHECK(&t, t64l_test_audio_last_batch_frames() == 735u ||
+                t64l_test_audio_last_batch_frames() == 736u);
+  CHECK(&t, t64l_test_audio_drops() == 0u);
+
+  retro_unload_game();
+  retro_deinit();
+  free(bytes);
+
+  return report("libretro.audio.pacing", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -2160,6 +2263,7 @@ static const t64l_case CASES[] = {
     {"video.compare", case_video_compare},
     {"audio.convert", case_audio_convert},
     {"audio.framing", case_audio_framing},
+    {"audio.pacing", case_audio_pacing},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];

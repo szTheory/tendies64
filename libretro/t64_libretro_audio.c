@@ -207,6 +207,13 @@ t64l_audio_status t64l_audio_accept(t64l_audio_state *state,
   return T64L_AUDIO_OK;
 }
 
+uint64_t t64l_audio_target(uint64_t n) {
+  if (n == 0u) {
+    return 0u;
+  }
+  return 0u;
+}
+
 void t64l_audio_emit(t64l_audio_state *state, retro_audio_sample_batch_t cb,
                      uint64_t run) {
   (void)run;

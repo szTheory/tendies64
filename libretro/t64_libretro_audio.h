@@ -86,6 +86,11 @@ t64l_audio_status t64l_audio_accept(t64l_audio_state *state,
                                     const t64_audio_packet_info *info,
                                     const uint8_t *bytes, size_t length);
 
+/* The cumulative frames the run n must have emitted:
+ * floor(n * 270725 / 368), computed with a quotient/remainder split so a large n
+ * does not overflow. Saturates at UINT64_MAX only for an unrepresentable n. */
+uint64_t t64l_audio_target(uint64_t n);
+
 /* Emit the run's frames through the frontend batch callback and advance the
  * staging carry. A NULL callback consumes the staged frames without a call. */
 void t64l_audio_emit(t64l_audio_state *state, retro_audio_sample_batch_t cb,

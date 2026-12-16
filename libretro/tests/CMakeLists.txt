@@ -189,6 +189,17 @@ set_tests_properties(libretro.audio.framing PROPERTIES
   TIMEOUT 60
   COST 0.20)
 
+# The cumulative target, the 735/736 per-run delta and the bounded 300-run total.
+# 300 fields of guest emulation: literal, generous timeout, never widened after a
+# failed run (compare libretro.video.determinism at COST 700 for 600 fields).
+add_test(NAME libretro.audio.pacing
+  COMMAND t64_libretro_tests --case audio.pacing)
+set_tests_properties(libretro.audio.pacing PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 2400
+  COST 350.0)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)
