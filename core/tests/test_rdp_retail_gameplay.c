@@ -374,6 +374,122 @@ static bool check_inverted_rectangle_refused(t64_machine *machine) {
   return true;
 }
 
+/* A valid rectangle whose first word is inside the current DPC_END and whose
+ * second word arrives only under a later END completes exactly once. */
+static bool check_split_control(t64_machine *machine) {
+  uint64_t words[10];
+  size_t count = build_copy_scene(words, 0u, 0u, 16u, 16u, true);
+  uint32_t first_end = COMMAND_ADDRESS + 8u * 8u;
+  uint8_t *fb = machine->ram + FRAMEBUFFER_ADDRESS;
+  uint64_t copies_before = machine->rdp.copy_count;
+
+  seed_scene_memory(machine);
+  if (!write_scene(machine, words, count)) return false;
+  if (!drive_end(machine, first_end)) return false;
+  if (machine->rdp.refusal_reason != T64_RDP_REFUSAL_NONE ||
+      machine->rdp.copy_count != copies_before || fb[0] != 0xa5u) {
+    (void)fprintf(stderr,
+                  "FAIL: split first phase not pending; refusal=%s count=%llu\n",
+                  refusal_label(machine->rdp.refusal_reason),
+                  (unsigned long long)machine->rdp.copy_count);
+    return false;
+  }
+  if (!drive_end(machine, first_end + 8u) ||
+      !drive_end(machine, first_end + 16u))
+    return false;
+  if (machine->rdp.refusal_reason != T64_RDP_REFUSAL_NONE ||
+      machine->rdp.copy_count != copies_before + 1u) {
+    (void)fprintf(stderr, "FAIL: split copy count %llu refusal %s\n",
+                  (unsigned long long)machine->rdp.copy_count,
+                  refusal_label(machine->rdp.refusal_reason));
+    return false;
+  }
+  if (fb[0] != 0x80u || fb[1] != 0x01u ||
+      machine->rdp.dpc_current != first_end + 16u) {
+    (void)fprintf(stderr, "FAIL: split pixel 0x%02x%02x dpc 0x%x\n", fb[0],
+                  fb[1], machine->rdp.dpc_current);
+    return false;
+  }
+  return true;
+}
+
+/* The terminal invariant: an incomplete command at the final END stays
+ * pending with no partial draw and completes exactly once when END extends.
+ * The retail wait fires before the first word is consumed, so the observable
+ * pending state is texrect_pending false, dpc_current at the first word, an
+ * unchanged copy_count and an untouched framebuffer. */
+static bool check_terminal_control(t64_machine *machine) {
+  uint64_t words[10];
+  size_t count = build_copy_scene(words, 0u, 0u, 16u, 16u, true);
+  uint32_t first_end = COMMAND_ADDRESS + 8u * 8u;
+  uint8_t *fb = machine->ram + FRAMEBUFFER_ADDRESS;
+  uint64_t copies_before = machine->rdp.copy_count;
+  bool ok = true;
+
+  seed_scene_memory(machine);
+  if (!write_scene(machine, words, count)) return false;
+  if (!drive_end(machine, first_end)) return false;
+  if (machine->rdp.refusal_reason != T64_RDP_REFUSAL_NONE) {
+    (void)fprintf(stderr, "FAIL: terminal phase refused: %s\n",
+                  refusal_label(machine->rdp.refusal_reason));
+    return false;
+  }
+  if (machine->rdp.texrect_pending ||
+      machine->rdp.copy_count != copies_before || fb[0] != 0xa5u ||
+      machine->rdp.dpc_current != first_end - 8u) {
+    (void)fprintf(stderr,
+                  "FAIL: terminal pending state pending=%d count=%llu "
+                  "fh=0x%02x dpc=0x%x\n",
+                  machine->rdp.texrect_pending ? 1 : 0,
+                  (unsigned long long)machine->rdp.copy_count, fb[0],
+                  machine->rdp.dpc_current);
+    ok = false;
+  }
+  if (!drive_end(machine, first_end + 8u)) return false;
+  if (machine->rdp.copy_count != copies_before + 1u ||
+      machine->rdp.texrect_pending || fb[0] != 0x80u || fb[1] != 0x01u) {
+    (void)fprintf(stderr,
+                  "FAIL: terminal completion count=%llu pending=%d "
+                  "fh=0x%02x%02x\n",
+                  (unsigned long long)machine->rdp.copy_count,
+                  machine->rdp.texrect_pending ? 1 : 0, fb[0], fb[1]);
+    ok = false;
+  }
+  if (!drive_end(machine, first_end + 16u)) return false;
+  if (machine->rdp.dpc_current != first_end + 16u) {
+    (void)fprintf(stderr, "FAIL: terminal dpc_current 0x%x, expected 0x%x\n",
+                  machine->rdp.dpc_current, first_end + 16u);
+    ok = false;
+  }
+  return ok;
+}
+
+/* A valid rectangle fully left of a scissor that starts at x = 100 is
+ * accepted, draws nothing and is not refused. */
+static bool check_empty_control(t64_machine *machine) {
+  uint64_t words[10];
+  size_t count;
+  uint8_t *fb = machine->ram + FRAMEBUFFER_ADDRESS;
+  uint64_t copies_before = machine->rdp.copy_count;
+
+  count = build_copy_scene_with_scissor(words, UINT32_C(0x0190),
+                                        UINT32_C(0x0320), 0u, 0u, 10u, 10u,
+                                        true);
+  seed_scene_memory(machine);
+  if (!write_scene(machine, words, count)) return false;
+  if (!drive_end(machine, COMMAND_ADDRESS + (uint32_t)(count * 8u)))
+    return false;
+  if (machine->rdp.refusal_reason != T64_RDP_REFUSAL_NONE ||
+      machine->rdp.copy_count != copies_before || fb[0] != 0xa5u) {
+    (void)fprintf(stderr,
+                  "FAIL: empty rectangle refusal=%s count=%llu fh=0x%02x\n",
+                  refusal_label(machine->rdp.refusal_reason),
+                  (unsigned long long)machine->rdp.copy_count, fb[0]);
+    return false;
+  }
+  return true;
+}
+
 static bool check_triangle_extent(t64_machine *machine) {
   t64_rdp_triangle_view view;
   uint32_t y_begin = 1u;
@@ -414,12 +530,14 @@ int main(void) {
   if (!check_triangle_extent(machine) ||
       !check_copy_pipeline_control(machine) ||
       !check_retail_rectangle_accepted(machine) ||
-      !check_inverted_rectangle_refused(machine)) {
+      !check_inverted_rectangle_refused(machine) ||
+      !check_split_control(machine) || !check_terminal_control(machine) ||
+      !check_empty_control(machine)) {
     t64_machine_destroy(machine);
     return 1;
   }
   t64_machine_destroy(machine);
-  (void)puts("PASS: retail copy accepts the measured reference-order "
-             "rectangle and refuses the inverted one");
+  (void)puts("PASS: retail copy accepts the measured rectangle and completes "
+             "the split and terminal commands");
   return 0;
 }
