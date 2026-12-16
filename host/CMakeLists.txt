@@ -30,7 +30,12 @@ target_link_libraries(t64h_pump PUBLIC tendies64::core)
 add_executable(t64h_tests tests/t64h_tests.c tests/t64h_sha256.c)
 target_link_libraries(t64h_tests PRIVATE t64h_pump)
 
-foreach(t64h_target t64h_pump t64h_tests)
+# The pump-reuse probe (Phase 25, plan 25-02): compares the pump and a direct frame-step
+# loop over 300 targets. It is built by this project but is not a root CTest name.
+add_executable(t64h_probe tests/t64h_probe.c tests/t64h_sha256.c)
+target_link_libraries(t64h_probe PRIVATE t64h_pump)
+
+foreach(t64h_target t64h_pump t64h_tests t64h_probe)
   target_compile_options(${t64h_target} PRIVATE
     -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes
     -Wmissing-prototypes -Wundef -Wvla -Wcast-qual -Wformat=2 -Wwrite-strings
