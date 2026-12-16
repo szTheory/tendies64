@@ -78,6 +78,24 @@ set_tests_properties(libretro.lifecycle.safe PROPERTIES
   TIMEOUT 60
   COST 0.10)
 
+# A failed load leaves no machine and a valid load after a failure works; the
+# demo-to-retail retry runs exactly once and keeps the existing refusal label.
+add_test(NAME libretro.lifecycle.failed-load
+  COMMAND t64_libretro_tests --case lifecycle.failed-load)
+set_tests_properties(libretro.lifecycle.failed-load PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 120
+  COST 0.20)
+
+add_test(NAME libretro.content.admission
+  COMMAND t64_libretro_tests --case content.admission)
+set_tests_properties(libretro.content.admission PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 120
+  COST 0.30)
+
 add_test(NAME libretro.load.path
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run load-path)
 set_tests_properties(libretro.load.path PROPERTIES

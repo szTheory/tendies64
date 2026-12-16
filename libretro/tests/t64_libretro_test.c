@@ -167,8 +167,8 @@ static bool fake_environment(unsigned cmd, void *data) {
 #define T64L_FIXTURE_PATH "build/fixtures/phase12-title-s32k.z64"
 #define T64L_INFO_PATH "libretro/tendies64_libretro.info"
 
-static uint8_t *read_fixture(size_t *length_out) {
-  FILE *file = fopen(T64L_FIXTURE_PATH, "rb");
+static uint8_t *read_fixture_path(const char *path, size_t *length_out) {
+  FILE *file = fopen(path, "rb");
   long size;
   uint8_t *bytes;
 
@@ -189,6 +189,10 @@ static uint8_t *read_fixture(size_t *length_out) {
   (void)fclose(file);
   *length_out = (size_t)size;
   return bytes;
+}
+
+static uint8_t *read_fixture(size_t *length_out) {
+  return read_fixture_path(T64L_FIXTURE_PATH, length_out);
 }
 
 /* The unquoted value of a KEY = "value" line, or false when the key is absent. */
@@ -953,6 +957,270 @@ static int case_lifecycle_reload(void) {
   return report("libretro.lifecycle.reload", &t);
 }
 
+/* ---- failed loads and content admission ----------------------------------- */
+
+#define T64L_RETAIL_FIXTURE_PATH "build/fixtures/retail-milestone.z64"
+#define T64L_UNSUPPORTED_FIXTURE_PATH "build/fixtures/lifecycle-unsupported.bin"
+#define T64L_UNSUPPORTED_FIXTURE_BYTES 64u
+#define T64L_REFUSAL_LABEL "[libretro] the machine refused the ROM\n"
+
+/* Author an unsupported fixture under the ignored build tree: 64 bytes of 0xa5,
+ * which no shipped profile admits. The test owns the file; the core never writes. */
+static uint8_t *write_unsupported_fixture(size_t *length_out) {
+  FILE *file = fopen(T64L_UNSUPPORTED_FIXTURE_PATH, "wb");
+  uint8_t *bytes = (uint8_t *)malloc(T64L_UNSUPPORTED_FIXTURE_BYTES);
+
+  if (file == NULL || bytes == NULL) {
+    free(bytes);
+    if (file != NULL) {
+      (void)fclose(file);
+    }
+    return NULL;
+  }
+  (void)memset(bytes, 0xa5, T64L_UNSUPPORTED_FIXTURE_BYTES);
+  if (fwrite(bytes, 1u, T64L_UNSUPPORTED_FIXTURE_BYTES, file) !=
+      T64L_UNSUPPORTED_FIXTURE_BYTES) {
+    (void)fclose(file);
+    free(bytes);
+    return NULL;
+  }
+  (void)fclose(file);
+  *length_out = T64L_UNSUPPORTED_FIXTURE_BYTES;
+  return bytes;
+}
+
+/* The allocate calls one t64_machine_create for profile_id makes, measured with
+ * the same ledger allocator admission uses. */
+static unsigned long profile_create_allocations(const char *profile_id) {
+  const t64_profile_descriptor *profile = NULL;
+  t64_machine *machine = NULL;
+  ledger_counts start;
+  unsigned long calls = 0ul;
+
+  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK ||
+      profile == NULL) {
+    return 0ul;
+  }
+  start = ledger_now();
+  if (t64_machine_create(
+          &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
+              &g_ledger_allocator, profile),
+          &machine) == T64_STATUS_OK) {
+    calls = g_ledger.allocate_calls - start.allocate_calls;
+    t64_machine_destroy(machine);
+  }
+  return calls;
+}
+
+/* True when the log holds exactly one line equal to label. */
+static bool log_has_exactly_once(const char *label) {
+  unsigned count = 0u;
+  unsigned i;
+
+  for (i = 0u; i < g_log_count && i < T64L_LOG_LINES; i++) {
+    if (strcmp(g_log_lines[i], label) == 0) {
+      count++;
+    }
+  }
+  return count == 1u;
+}
+
+static void reset_recording(fake_env *env) {
+  (void)memset(env, 0, sizeof *env);
+  env->set_pixel_format_result = true;
+  env->provide_log = true;
+  env->provide_dirs = true;
+  g_log_count = 0u;
+  g_poll_calls = 0u;
+  g_state_calls = 0u;
+  g_video_calls = 0u;
+  (void)memset(&g_ledger, 0, sizeof g_ledger);
+}
+
+static int case_lifecycle_failed_load(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *title = NULL;
+  uint8_t *unsupported = NULL;
+  size_t title_length = 0u;
+  size_t unsupported_length = 0u;
+  size_t oversize = (size_t)T64H_MAX_CONTENT_BYTES + 1u;
+  uint8_t *oversized = NULL;
+  uint8_t byte = 0u;
+  ledger_counts start;
+
+  reset_recording(&g_env);
+  t64l_test_set_allocator(&g_ledger_allocator);
+  retro_set_environment(fake_environment);
+
+  retro_init();
+  (void)memset(&info, 0, sizeof info);
+
+  /* Zero length is refused before any admission: no allocation, no machine. */
+  start = ledger_now();
+  info.data = &byte;
+  info.size = 0u;
+  CHECK(&t, retro_load_game(&info) == false);
+  CHECK(&t, g_ledger.allocate_calls == start.allocate_calls);
+  CHECK(&t, t64l_test_loaded() == false);
+  CHECK(&t, t64l_test_profile_id()[0] == '\0');
+
+  /* One byte over the 64 MiB bound is refused before any allocation. */
+  oversized = (uint8_t *)malloc(oversize);
+  CHECK(&t, oversized != NULL);
+  if (oversized != NULL) {
+    (void)memset(oversized, 0, oversize);
+    info.data = oversized;
+    info.size = oversize;
+    CHECK(&t, retro_load_game(&info) == false);
+    CHECK(&t, g_ledger.allocate_calls == start.allocate_calls);
+    CHECK(&t, t64l_test_loaded() == false);
+    CHECK(&t, t64l_test_profile_id()[0] == '\0');
+    free(oversized);
+  }
+
+  /* An authored unsupported fixture is a final refusal with the existing label. */
+  g_log_count = 0u;
+  unsupported = write_unsupported_fixture(&unsupported_length);
+  CHECK(&t, unsupported != NULL);
+  if (unsupported != NULL) {
+    info.data = unsupported;
+    info.size = unsupported_length;
+    start = ledger_now();
+    CHECK(&t, retro_load_game(&info) == false);
+    CHECK(&t, t64l_test_loaded() == false);
+    CHECK(&t, t64l_test_profile_id()[0] == '\0');
+    CHECK(&t, t64l_test_run_index() == 0u);
+    CHECK(&t, t64l_test_tick() == 0u);
+    CHECK(&t, g_ledger.outstanding == 0ul);
+    CHECK(&t, g_ledger.allocate_calls > start.allocate_calls);
+    CHECK(&t, log_has_exactly_once(T64L_REFUSAL_LABEL));
+    free(unsupported);
+  }
+
+  /* A valid load after failed loads works. */
+  title = read_fixture(&title_length);
+  CHECK(&t, title != NULL);
+  if (title != NULL) {
+    info.data = title;
+    info.size = title_length;
+    CHECK(&t, retro_load_game(&info) == true);
+    CHECK(&t, t64l_test_loaded() == true);
+    CHECK(&t, strcmp(t64l_test_profile_id(), T64H_DEMO_PROFILE_ID) == 0);
+    retro_run();
+    CHECK(&t, t64l_test_run_index() == 1u);
+    retro_unload_game();
+    CHECK(&t, t64l_test_loaded() == false);
+    CHECK(&t, g_ledger.outstanding == 0ul);
+    free(title);
+  }
+
+  retro_deinit();
+  t64l_test_set_allocator(NULL);
+  return report("libretro.lifecycle.failed-load", &t);
+}
+
+static int case_content_admission(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *title = NULL;
+  uint8_t *retail = NULL;
+  size_t title_length = 0u;
+  size_t retail_length = 0u;
+  uint8_t one_byte = 0u;
+  unsigned long demo_create;
+  unsigned long retail_create;
+  ledger_counts start;
+
+  reset_recording(&g_env);
+  t64l_test_set_allocator(&g_ledger_allocator);
+  retro_set_environment(fake_environment);
+  retro_init();
+
+  /* Measure the per-profile create cost with the same ledger before the loads. */
+  demo_create = profile_create_allocations(T64H_DEMO_PROFILE_ID);
+  retail_create = profile_create_allocations(T64H_RETAIL_PROFILE_ID);
+  CHECK(&t, demo_create > 0ul);
+  CHECK(&t, retail_create > 0ul);
+  CHECK(&t, g_ledger.outstanding == 0ul);
+  (void)memset(&g_ledger, 0, sizeof g_ledger);
+
+  (void)memset(&info, 0, sizeof info);
+
+  /* The title fixture is admitted under the demo profile without a retry:
+   * one create round plus the one image allocation. */
+  title = read_fixture(&title_length);
+  CHECK(&t, title != NULL);
+  if (title != NULL) {
+    start = ledger_now();
+    info.data = title;
+    info.size = title_length;
+    CHECK(&t, retro_load_game(&info) == true);
+    CHECK(&t, strcmp(t64l_test_profile_id(), T64H_DEMO_PROFILE_ID) == 0);
+    CHECK(&t, g_ledger.allocate_calls - start.allocate_calls == demo_create + 1ul);
+    CHECK(&t, g_ledger.outstanding > 0ul);
+    retro_unload_game();
+    CHECK(&t, g_ledger.outstanding == 0ul);
+    free(title);
+  }
+
+  /* The retail-shaped fixture is denied by the demo profile and admitted under
+   * the retail profile: exactly two create rounds and one image allocation. */
+  retail = read_fixture_path(T64L_RETAIL_FIXTURE_PATH, &retail_length);
+  CHECK(&t, retail != NULL);
+  if (retail != NULL) {
+    start = ledger_now();
+    info.data = retail;
+    info.size = retail_length;
+    CHECK(&t, retro_load_game(&info) == true);
+    CHECK(&t, strcmp(t64l_test_profile_id(), T64H_RETAIL_PROFILE_ID) == 0);
+    CHECK(&t, g_ledger.allocate_calls - start.allocate_calls ==
+                  demo_create + retail_create + 1ul);
+    CHECK(&t, g_ledger.outstanding > 0ul);
+    retro_unload_game();
+    CHECK(&t, g_ledger.outstanding == 0ul);
+    free(retail);
+  }
+
+  /* Content the demo profile refuses is always INVALID_ROM, so it walks the one
+   * retail retry and is then refused: two create rounds, no image allocation. */
+  start = ledger_now();
+  info.data = &one_byte;
+  info.size = 1u;
+  CHECK(&t, retro_load_game(&info) == false);
+  CHECK(&t, t64l_test_loaded() == false);
+  CHECK(&t, t64l_test_profile_id()[0] == '\0');
+  CHECK(&t, g_ledger.allocate_calls - start.allocate_calls ==
+                demo_create + retail_create);
+  CHECK(&t, g_ledger.outstanding == 0ul);
+
+  /* Argument refusals never reach a profile and never allocate: no retry. */
+  start = ledger_now();
+  info.size = 0u;
+  CHECK(&t, retro_load_game(&info) == false);
+  CHECK(&t, g_ledger.allocate_calls == start.allocate_calls);
+
+  start = ledger_now();
+  {
+    size_t oversize = (size_t)T64H_MAX_CONTENT_BYTES + 1u;
+    uint8_t *oversized = (uint8_t *)malloc(oversize);
+
+    CHECK(&t, oversized != NULL);
+    if (oversized != NULL) {
+      (void)memset(oversized, 0, oversize);
+      info.data = oversized;
+      info.size = oversize;
+      CHECK(&t, retro_load_game(&info) == false);
+      CHECK(&t, g_ledger.allocate_calls == start.allocate_calls);
+      free(oversized);
+    }
+  }
+
+  retro_deinit();
+  t64l_test_set_allocator(NULL);
+  return report("libretro.content.admission", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -971,6 +1239,8 @@ static const t64l_case CASES[] = {
     {"load.run", case_load_run},
     {"lifecycle.reload", case_lifecycle_reload},
     {"lifecycle.safe", case_lifecycle_safe},
+    {"lifecycle.failed-load", case_lifecycle_failed_load},
+    {"content.admission", case_content_admission},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
