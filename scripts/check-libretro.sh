@@ -19,7 +19,9 @@
 #               is the one allowed exception for the headless tests).
 #   run CASE    info-fields parses libretro/tendies64_libretro.info and asserts the
 #               basename, display name, extension string, systemid and the two
-#               boolean fields.
+#               boolean fields. load-path opens the built .so by path through
+#               python3 -I -B ctypes and asserts retro_api_version() == 1; this
+#               smoke lives here because the libretro C tree forbids <dlfcn.h>.
 #
 # PIC comes only from the separate configure; -fPIC is never placed in
 # CMAKE_C_FLAGS, because core/CMakeLists.txt hashes c_flags into every build id.
@@ -143,7 +145,7 @@ cmd_build() {
     return 1
   fi
   if grep -F "$ROOT/host/" "$_ninja" 2>/dev/null |
-    grep -vF -e "$ROOT/host/pump/" -e "$ROOT/host/tests" \
+    grep -vF -e "$ROOT/host/pump/" -e "$ROOT/host/pump" -e "$ROOT/host/tests" \
     > "$_leak"; then
     if [ -s "$_leak" ]; then
       cat "$_leak" >&2
@@ -188,6 +190,28 @@ run_info_fields() {
   [ "$_failures" -eq 0 ] || fail "info-fields found a mismatch"
 }
 
+run_load_path() {
+  _module=$MODULE_BUILD/tendies64_libretro.so
+  [ -f "$_module" ] ||
+    fail "the module is missing: build/libretro-module/tendies64_libretro.so (run build)"
+  command -v python3 >/dev/null 2>&1 || die "python3 not found"
+  if python3 -I -B - "$_module" \
+    > "$BUILD/libretro-load-path.out" 2> "$BUILD/libretro-load-path.log" <<'PY'
+import ctypes
+import sys
+
+lib = ctypes.CDLL(sys.argv[1])
+lib.retro_api_version.restype = ctypes.c_uint
+raise SystemExit(0 if lib.retro_api_version() == 1 else 1)
+PY
+  then
+    echo "[libretro] PASS: load-path"
+  else
+    echo "[libretro] FAIL: the module did not open by path and answer API 1 (raw log: build/libretro-load-path.log)"
+    return 1
+  fi
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -195,6 +219,7 @@ cmd_run() {
   [ "$#" -eq 0 ] || usage
   case $_case in
     info-fields) run_info_fields ;;
+    load-path) run_load_path ;;
     *) die "unknown run case: $_case" ;;
   esac
 }

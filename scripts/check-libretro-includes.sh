@@ -208,6 +208,12 @@ seed() {
   _tree="$SELF_TMP/$_name"
   mkdir -p "$_tree/libretro"
   cp -R "$ROOT/libretro/." "$_tree/libretro/"
+  # The module's allowed quoted includes name host/pump headers; seed them so the
+  # copy has the same header roots as the real tree.
+  if [ -d "$ROOT/host/pump" ]; then
+    mkdir -p "$_tree/host/pump"
+    cp "$ROOT"/host/pump/*.h "$_tree/host/pump/" 2>/dev/null || :
+  fi
   case "$_action" in
     append) printf '%s\n' "$_text" >> "$_tree/libretro/$_sub" ;;
     create) printf '%s\n' "$_text" > "$_tree/libretro/$_sub" ;;
