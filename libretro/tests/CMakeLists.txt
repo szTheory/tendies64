@@ -1,0 +1,34 @@
+# The headless test suite of the separate libretro project (Phase 25, plan 25-01).
+#
+# The top-level include(CTest) already called enable_testing(), so this file does
+# not. Names are dotted (libretro.*) and stay outside the root CTest inventory:
+# scripts/check-test-inventory.sh pins the root set and this separate project is
+# run with `ctest --test-dir build/libretro-module`.
+#
+# The test executable links the module's object library (so it calls the exact
+# ABI translation units) and the host's independent SHA-256 helper under
+# host/tests/ for the later header-body digest case.
+add_executable(t64_libretro_tests
+  t64_libretro_test.c
+  "${T64L_REPO_ROOT}/host/tests/t64h_sha256.c"
+  $<TARGET_OBJECTS:t64_libretro_objects>)
+target_include_directories(t64_libretro_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  "${T64L_REPO_ROOT}/host/tests")
+target_link_libraries(t64_libretro_tests PRIVATE tendies64::core)
+target_compile_options(t64_libretro_tests PRIVATE
+  -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes
+  -Wmissing-prototypes -Wundef -Wvla -Wcast-qual -Wformat=2 -Wwrite-strings
+  -Werror)
+
+add_test(NAME libretro.abi.version COMMAND t64_libretro_tests --case abi.version)
+set_tests_properties(libretro.abi.version PROPERTIES
+  LABELS "libretro;phase25"
+  TIMEOUT 60
+  COST 0.10)
+
+add_test(NAME libretro.header.provenance COMMAND t64_libretro_tests --case header.provenance)
+set_tests_properties(libretro.header.provenance PROPERTIES
+  LABELS "libretro;phase25"
+  TIMEOUT 60
+  COST 0.10)
