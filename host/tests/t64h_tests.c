@@ -2199,7 +2199,8 @@ static void check_order_accepted(tally *t, const t64_host_allocator *allocator,
 static int case_retail_retry(const args *a) {
   tally t = {0ul, 0ul};
   ledger counts;
-  t64_host_allocator allocator;
+  t64_host_allocator allocator =
+      (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release, &counts);
   uint8_t *demo;
   uint8_t *retail;
   size_t demo_length = 0u;
@@ -2214,8 +2215,6 @@ static int case_retail_retry(const args *a) {
   t64_host_storage storage;
 
   (void)memset(&counts, 0, sizeof counts);
-  allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release,
-                                                          &counts);
   CHECK(&t, a->rom_path != NULL);
   CHECK(&t, a->demo_rom_path != NULL);
   if (a->rom_path == NULL || a->demo_rom_path == NULL) {
