@@ -171,6 +171,15 @@ set_tests_properties(libretro.load.path PROPERTIES
   TIMEOUT 60
   COST 0.20)
 
+# The pcm.S two-packet staging: byte-exact swapped pairs, metadata and framing.
+add_test(NAME libretro.audio.convert
+  COMMAND t64_libretro_tests --case audio.convert)
+set_tests_properties(libretro.audio.convert PROPERTIES
+  LABELS "libretro;phase26"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 60
+  COST 0.10)
+
 # The Linux ELF audit is a wave-boundary cost of minutes, not a focused check.
 add_test(NAME libretro.exports
   COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run exports)

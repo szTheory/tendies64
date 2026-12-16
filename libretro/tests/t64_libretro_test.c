@@ -20,6 +20,7 @@
 
 #include "libretro.h"
 #include "t64_libretro.h"
+#include "t64_libretro_audio.h"
 #include "t64_libretro_video.h"
 
 #include "t64h_content.h"
@@ -317,8 +318,10 @@ static int case_abi_av_info(void) {
   CHECK(&t, info.geometry.max_height == 240u);
   CHECK(&t, info.geometry.aspect_ratio == 4.0f / 3.0f);
   CHECK(&t, info.timing.fps == 2863636.0 / 47775.0);
-  /* Phase 25 placeholder; Phase 26 replaces it with the measured rate. */
-  CHECK(&t, info.timing.sample_rate == 0.0);
+  /* Phase 26: the exact authored-guest rational 48,681,812 / 1,104. */
+  CHECK(&t, info.timing.sample_rate == (float)(48681812.0 / 1104.0));
+  CHECK(&t, info.timing.sample_rate > 44095.8442f - 0.001f);
+  CHECK(&t, info.timing.sample_rate < 44095.8442f + 0.001f);
 
   return report("libretro.abi.av-info", &t);
 }
@@ -1906,6 +1909,104 @@ static int case_video_compare(void) {
   return report("libretro.video.compare", &t);
 }
 
+/* ---- the audio sink: pcm.S staging, framing, pacing ---------------------- */
+
+/* fixtures/audio/pcm.S authored two 16-byte packets of four S16BE stereo words.
+ * The eight 32-bit words and the eight native little-endian stereo pairs they
+ * decode to after the big-endian swap (left, right). */
+static const uint32_t T64L_PCM_WORDS[8] = {
+    UINT32_C(0x00007fff), UINT32_C(0x8000ffff), UINT32_C(0x1234edcc),
+    UINT32_C(0x0001fffe), UINT32_C(0x80007fff), UINT32_C(0xffff0000),
+    UINT32_C(0x55aaaa55), UINT32_C(0x00008000)};
+
+static const int16_t T64L_PCM_PAIRS[8][2] = {
+    {0, 32767},   {-32768, -1}, {4660, -4660}, {1, -2},
+    {-32768, 32767}, {-1, 0},   {21930, -21931}, {0, -32768}};
+
+/* 262,144 bytes: the pump's audio ring bound, enough for one maximum packet. */
+#define T64L_AUDIO_TEST_BYTES 262144u
+
+static int16_t g_audio_staging[T64L_AUDIO_STAGING_BYTES / 2u];
+static uint8_t g_audio_packet[T64L_AUDIO_TEST_BYTES];
+static t64l_audio_state g_audio_state;
+
+static void write_word_be(uint8_t *out, uint32_t word) {
+  out[0] = (uint8_t)(word >> 24);
+  out[1] = (uint8_t)(word >> 16);
+  out[2] = (uint8_t)(word >> 8);
+  out[3] = (uint8_t)word;
+}
+
+static void audio_state_init(void) {
+  (void)memset(&g_audio_state, 0, sizeof g_audio_state);
+  g_audio_state.staging = g_audio_staging;
+  g_audio_state.capacity_frames = T64L_AUDIO_STAGING_CAPACITY_FRAMES;
+  t64l_audio_reset(&g_audio_state);
+}
+
+static void audio_packet_info(t64_audio_packet_info *info, uint32_t frames,
+                              uint64_t numerator, uint64_t denominator) {
+  *info = (t64_audio_packet_info)T64_AUDIO_PACKET_INFO_INIT;
+  info->frame_count = frames;
+  info->byte_length = (uint64_t)frames * 4u;
+  info->rate_numerator = numerator;
+  info->rate_denominator = denominator;
+  info->channels = 2u;
+  info->bits_per_sample = 16u;
+  info->encoding = T64_AUDIO_ENCODING_S16BE;
+}
+
+static int case_audio_convert(void) {
+  tally t = {0ul, 0ul};
+  t64_audio_packet_info info;
+  size_t i;
+
+  /* The nominal rational: two pcm.S packets stage eight frames, byte-exact. */
+  audio_state_init();
+  audio_packet_info(&info, 4u, T64L_NOMINAL_RATE_NUM, T64L_NOMINAL_RATE_DEN);
+  CHECK(&t, info.byte_length == 16u);
+  CHECK(&t, info.frame_count == info.byte_length / 4u);
+
+  for (i = 0u; i < 4u; i++) {
+    write_word_be(g_audio_packet + i * 4u, T64L_PCM_WORDS[i]);
+  }
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet, 16u) ==
+                T64L_AUDIO_OK);
+  CHECK(&t, g_audio_state.staged_frames == 4u);
+  CHECK(&t, g_audio_state.drops == 0u);
+
+  for (i = 0u; i < 4u; i++) {
+    write_word_be(g_audio_packet + i * 4u, T64L_PCM_WORDS[4u + i]);
+  }
+  CHECK(&t, t64l_audio_accept(&g_audio_state, &info, g_audio_packet, 16u) ==
+                T64L_AUDIO_OK);
+  CHECK(&t, g_audio_state.staged_frames == 8u);
+
+  for (i = 0u; i < 8u; i++) {
+    CHECK(&t, g_audio_staging[i * 2u] == T64L_PCM_PAIRS[i][0]);
+    CHECK(&t, g_audio_staging[i * 2u + 1u] == T64L_PCM_PAIRS[i][1]);
+  }
+  CHECK(&t, g_audio_state.drops == 0u);
+
+  /* A frame_count that disagrees with byte_length / 4 is refused before staging. */
+  {
+    t64_audio_packet_info bad = info;
+
+    bad.frame_count = 3u;
+    CHECK(&t, t64l_audio_accept(&g_audio_state, &bad, g_audio_packet, 16u) ==
+                  T64L_AUDIO_BAD_GEOMETRY);
+    CHECK(&t, g_audio_state.staged_frames == 8u);
+  }
+
+  /* A NULL packet or state is refused. */
+  CHECK(&t, t64l_audio_accept(NULL, &info, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_ARGUMENT);
+  CHECK(&t, t64l_audio_accept(&g_audio_state, NULL, g_audio_packet, 16u) ==
+                T64L_AUDIO_BAD_ARGUMENT);
+
+  return report("libretro.audio.convert", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -1932,6 +2033,7 @@ static const t64l_case CASES[] = {
     {"video.dupe", case_video_dupe},
     {"video.determinism", case_video_determinism},
     {"video.compare", case_video_compare},
+    {"audio.convert", case_audio_convert},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
