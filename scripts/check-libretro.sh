@@ -554,7 +554,7 @@ print(" ".join(out))
 #
 # Everything below is project-local and ignored: the only writable host path is
 # build/retroarch/{download,appimage,squashfs-root,config,cores,saves,states,
-# screenshots,home}, and `rm -rf build/retroarch` reverses the whole setup. The
+# screenshots,userdir}, and `rm -rf build/retroarch` reverses the whole setup. The
 # pinned artifact is trust-on-first-use (the buildbot directory publishes no
 # checksum), re-confirmed by a second independent download on every run and
 # failed closed on any mismatch before extraction. The host is arm64 macOS: the
@@ -603,9 +603,9 @@ lane_tree_shape() {
 lane_download() {
   mkdir -p "$LANE_TREE/download/logs" "$LANE_TREE/appimage" "$LANE_TREE/cores" \
     "$LANE_TREE/config" "$LANE_TREE/saves" "$LANE_TREE/states" \
-    "$LANE_TREE/screenshots" "$LANE_TREE/home/scripts" "$LANE_TREE/home/.config" \
-    "$LANE_TREE/home/.local/share" "$LANE_TREE/home/.cache" \
-    "$LANE_TREE/home/assets" "$LANE_TREE/home/system" "$LANE_TREE/home/autoconfig" ||
+    "$LANE_TREE/screenshots" "$LANE_TREE/userdir/scripts" "$LANE_TREE/userdir/.config" \
+    "$LANE_TREE/userdir/.local/share" "$LANE_TREE/userdir/.cache" \
+    "$LANE_TREE/userdir/assets" "$LANE_TREE/userdir/system" "$LANE_TREE/userdir/autoconfig" ||
     fail "cannot create the lane tree under build/retroarch"
   mkdir -p "$LANE_TREE/squashfs-root" ||
     fail "cannot create the lane tree under build/retroarch"
@@ -654,7 +654,7 @@ lane_download() {
 # offset on an asserted exec-format failure) and read the version line. No ELF
 # payload is ever executed on the host.
 lane_extract() {
-  cat > "$LANE_TREE/home/scripts/bootstrap-container.sh" <<'CONTAINER'
+  cat > "$LANE_TREE/userdir/scripts/bootstrap-container.sh" <<'CONTAINER'
 set -eu
 EXPECTED_BYTES=$1
 EXPECTED_SHA=$2
@@ -688,10 +688,10 @@ apt-get install -y -qq --no-install-recommends \
 
 # Redirect every user-scoped write into the lane tree; the frontend must never
 # discover the container's or the host's real home, config or cache directories.
-HOME=/tree/home
-XDG_CONFIG_HOME=/tree/home/.config
-XDG_DATA_HOME=/tree/home/.local/share
-XDG_CACHE_HOME=/tree/home/.cache
+HOME=/tree/userdir
+XDG_CONFIG_HOME=/tree/userdir/.config
+XDG_DATA_HOME=/tree/userdir/.local/share
+XDG_CACHE_HOME=/tree/userdir/.cache
 export HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
 command -v 7z >/dev/null 2>&1 || fail "7z is missing"
 command -v unsquashfs >/dev/null 2>&1 || fail "unsquashfs is missing"
@@ -777,7 +777,7 @@ CONTAINER
 
   docker run --rm --platform linux/amd64 \
     -v "$LANE_TREE:/tree" \
-    ubuntu:24.04 sh /tree/home/scripts/bootstrap-container.sh \
+    ubuntu:24.04 sh /tree/userdir/scripts/bootstrap-container.sh \
     "$LANE_ARTIFACT_BYTES" "$LANE_ARTIFACT_SHA256" "$LANE_ARTIFACT_LASTMODIFIED" \
     "$LANE_APPIMAGE_NAME" "$LANE_APPIMAGE_BYTES" "$LANE_APPIMAGE_SHA256" \
     "$LANE_HSQS_OFFSET" "$LANE_URL" \
@@ -803,8 +803,8 @@ CONTAINER
 # default directory is ever inherited. This is config generation only; no
 # frontend runs here (26-05 proves the run).
 lane_write_config() {
-  mkdir -p "$LANE_TREE/home/assets" "$LANE_TREE/home/system" \
-    "$LANE_TREE/home/autoconfig" ||
+  mkdir -p "$LANE_TREE/userdir/assets" "$LANE_TREE/userdir/system" \
+    "$LANE_TREE/userdir/autoconfig" ||
     fail "cannot create the lane home directories"
   (
     umask 022
@@ -830,12 +830,12 @@ input_libretro_device_p1 = "5"
 input_analog_deadzone = "0.0"
 libretro_directory = "$LANE_TREE_IN_CONTAINER/cores"
 libretro_info_path = "$LANE_TREE_IN_CONTAINER/cores"
-core_assets_directory = "$LANE_TREE_IN_CONTAINER/home/assets"
+core_assets_directory = "$LANE_TREE_IN_CONTAINER/userdir/assets"
 savefile_directory = "$LANE_TREE_IN_CONTAINER/saves"
 savestate_directory = "$LANE_TREE_IN_CONTAINER/states"
 screenshot_directory = "$LANE_TREE_IN_CONTAINER/screenshots"
-system_directory = "$LANE_TREE_IN_CONTAINER/home/system"
-joypad_autoconfig_dir = "$LANE_TREE_IN_CONTAINER/home/autoconfig"
+system_directory = "$LANE_TREE_IN_CONTAINER/userdir/system"
+joypad_autoconfig_dir = "$LANE_TREE_IN_CONTAINER/userdir/autoconfig"
 BASE
     cat > "$LANE_TREE/config/retroarch-append.cfg" <<APPEND
 # Phase 26 isolated lane append config: the keyboard bind the test input driver
@@ -898,12 +898,12 @@ lane_assert_config() {
   lane_expect_config "$_base" 'input_analog_deadzone = "0.0"' input_analog_deadzone || return 1
   lane_expect_config "$_base" "libretro_directory = \"$_t/cores\"" libretro_directory || return 1
   lane_expect_config "$_base" "libretro_info_path = \"$_t/cores\"" libretro_info_path || return 1
-  lane_expect_config "$_base" "core_assets_directory = \"$_t/home/assets\"" core_assets_directory || return 1
+  lane_expect_config "$_base" "core_assets_directory = \"$_t/userdir/assets\"" core_assets_directory || return 1
   lane_expect_config "$_base" "savefile_directory = \"$_t/saves\"" savefile_directory || return 1
   lane_expect_config "$_base" "savestate_directory = \"$_t/states\"" savestate_directory || return 1
   lane_expect_config "$_base" "screenshot_directory = \"$_t/screenshots\"" screenshot_directory || return 1
-  lane_expect_config "$_base" "system_directory = \"$_t/home/system\"" system_directory || return 1
-  lane_expect_config "$_base" "joypad_autoconfig_dir = \"$_t/home/autoconfig\"" joypad_autoconfig_dir || return 1
+  lane_expect_config "$_base" "system_directory = \"$_t/userdir/system\"" system_directory || return 1
+  lane_expect_config "$_base" "joypad_autoconfig_dir = \"$_t/userdir/autoconfig\"" joypad_autoconfig_dir || return 1
   lane_expect_config "$_append" 'input_player1_b = "z"' input_player1_b || return 1
   lane_expect_config "$_append" "test_input_file_general = \"$_t/config/test-input.json\"" test_input_file_general || return 1
   lane_expect_config "$_steps" '{"action":1,"param_num":122,"frame":20}' test-input-press || return 1
