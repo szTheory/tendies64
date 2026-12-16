@@ -29,6 +29,11 @@
 
 static t64l_shell g_shell;
 
+/* The admission allocator: the shared aligned allocator by default, replaced by
+ * a hidden test hook so the lifecycle cases can observe every block. */
+static const t64_host_allocator t64l_default_allocator = T64H_DEFAULT_ALLOCATOR;
+static const t64_host_allocator *g_allocator = &t64l_default_allocator;
+
 static bool t64l_environment(unsigned cmd, void *data);
 
 const char *t64l_status_name(t64l_status status) {
@@ -63,6 +68,12 @@ uint64_t t64l_test_tick(void) { return g_shell.tick; }
 unsigned t64l_test_controller_device(void) { return g_shell.controller_device; }
 
 const char *t64l_test_profile_id(void) { return g_shell.profile_id; }
+
+bool t64l_test_loaded(void) { return g_shell.loaded; }
+
+void t64l_test_set_allocator(const t64_host_allocator *allocator) {
+  g_allocator = allocator != NULL ? allocator : &t64l_default_allocator;
+}
 
 /* ---- environment and logging ---------------------------------------------- */
 
@@ -357,10 +368,10 @@ RETRO_API void retro_cheat_set(unsigned index, bool enabled, const char *code) {
 }
 
 RETRO_API bool retro_load_game(const struct retro_game_info *game) {
-  t64_host_allocator allocator = (t64_host_allocator)T64H_DEFAULT_ALLOCATOR;
   t64_machine *machine = NULL;
   char profile_id[T64_PROFILE_TEXT_CAPACITY];
   enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
+  t64_status admit_status;
 
   if (!g_shell.initialized || game == NULL || game->data == NULL ||
       game->size == 0u) {
@@ -368,9 +379,9 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
   }
   core_unload();
   profile_id[0] = '\0';
-  if (t64h_admit_content(&allocator, (const uint8_t *)game->data, game->size,
-                         &machine, profile_id) != T64_STATUS_OK ||
-      machine == NULL) {
+  admit_status = t64h_admit_content(g_allocator, (const uint8_t *)game->data,
+                                    game->size, &machine, profile_id);
+  if (admit_status != T64_STATUS_OK || machine == NULL) {
     core_unload();
     return false;
   }

@@ -108,5 +108,14 @@ uint64_t t64l_test_run_index(void);
 uint64_t t64l_test_tick(void);
 unsigned t64l_test_controller_device(void);
 const char *t64l_test_profile_id(void);
+bool t64l_test_loaded(void);
+
+/*
+ * Replace the allocator admission uses (NULL restores the default shared
+ * allocator). Hidden test instrumentation: the lifecycle cases install a ledger
+ * allocator and assert that a safety call allocates nothing and that a refusal
+ * releases every block. Not part of the libretro ABI.
+ */
+void t64l_test_set_allocator(const t64_host_allocator *allocator);
 
 #endif /* T64L_LIBRETRO_H */
