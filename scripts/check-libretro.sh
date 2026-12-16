@@ -34,6 +34,9 @@
 #               records the result in the receipt and a separate sanitizer
 #               identity file. LeakSanitizer is unavailable on macOS, so a
 #               native detect_leaks=0 run is never accepted as evidence.
+#               video-sdl-compare reads fixtures/title/title.expected.json with
+#               python3 -I -B and compares the first raw packet and converted
+#               frame to the committed SDL capture fixture at the same tick.
 #
 # PIC comes only from the separate configure; -fPIC is never placed in
 # CMAKE_C_FLAGS, because core/CMakeLists.txt hashes c_flags into every build id.
@@ -501,6 +504,44 @@ CONTAINER
   echo "[libretro] PASS: lifecycle-lsan"
 }
 
+run_video_sdl_compare() {
+  _module_build=$MODULE_BUILD
+  _tests=$_module_build/tests/t64_libretro_tests
+  _fixture=$ROOT/fixtures/title/title.expected.json
+  [ -x "$_tests" ] ||
+    fail "the test executable is missing: build/libretro-module/tests/t64_libretro_tests (run build)"
+  [ -f "$_fixture" ] || fail "the committed fixture is missing: fixtures/title/title.expected.json"
+  command -v python3 >/dev/null 2>&1 || die "python3 not found"
+
+  # The expected digest, authored colour words and geometry come from the
+  # committed SDL capture fixture; no fixture hex is hardcoded in tracked C.
+  _extra=$(python3 -I -B -c '
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+c = d["constants"]
+n = d["neutral_frame"]
+out = [
+    "--expect-sha", n["sha256"],
+    "--expect-bg", "00" + c["background_rgba"][:6],
+    "--expect-square", "00" + c["square_rgba"][:6],
+    "--expect-width", str(c["width"]),
+    "--expect-height", str(c["height"]),
+    "--expect-x", str(n["x"]),
+    "--expect-y", str(n["y"]),
+]
+print(" ".join(out))
+' "$_fixture") || fail "could not read the fixture expectations"
+
+  cd "$ROOT" || die "cannot enter the repository root"
+  # Every token is a hex string or a decimal: no space or glob character.
+  if "$_tests" --case video.compare $_extra; then
+    echo "[libretro] PASS: video-sdl-compare"
+  else
+    echo "[libretro] FAIL: the authored frame did not match the committed SDL capture fixture"
+    return 1
+  fi
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -511,6 +552,7 @@ cmd_run() {
     load-path) run_load_path ;;
     exports) run_exports ;;
     lifecycle-lsan) run_lifecycle_lsan ;;
+    video-sdl-compare) run_video_sdl_compare ;;
     *) die "unknown run case: $_case" ;;
   esac
 }

@@ -131,6 +131,28 @@ set_tests_properties(libretro.video.dupe PROPERTIES
   TIMEOUT 120
   COST 0.40)
 
+# Two fresh 300-run passes: stop reason, tick, raw packet sequence and digest.
+# The pass cost is the guest emulation of 600 fields, so the timeout is literal
+# and generous but never widened after a failed run.
+add_test(NAME libretro.video.determinism
+  COMMAND t64_libretro_tests --case video.determinism)
+set_tests_properties(libretro.video.determinism PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 2400
+  COST 700.0)
+
+# The compare case reads the committed fixture through the lane script, so the
+# authored colours and geometry live in fixtures/title/title.expected.json, not
+# hardcoded in tracked C.
+add_test(NAME libretro.video.compare
+  COMMAND sh "${T64L_REPO_ROOT}/scripts/check-libretro.sh" run video-sdl-compare)
+set_tests_properties(libretro.video.compare PROPERTIES
+  LABELS "libretro;phase25"
+  WORKING_DIRECTORY "${T64L_REPO_ROOT}"
+  TIMEOUT 300
+  COST 5.0)
+
 # The ten-cycle LeakSanitizer proof is a wave-boundary cost of minutes inside a
 # linux/amd64 container, not a focused check. It stays out of scripts/gate.sh.
 add_test(NAME libretro.lifecycle.lsan

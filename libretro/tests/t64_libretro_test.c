@@ -1596,6 +1596,316 @@ static int case_video_dupe(void) {
   return report("libretro.video.dupe", &t);
 }
 
+/* ---- 300-call determinism and the SDL capture comparison ------------------ */
+
+#define T64L_MAX_RECORDS 4096u
+#define T64L_DETERMINISM_RUNS 300u
+
+typedef struct {
+  uint64_t run;
+  uint64_t end_tick;
+  uint64_t sequence;
+  uint32_t width;
+  uint32_t height;
+  size_t length;
+  char sha[65];
+} raw_record;
+
+static raw_record g_records[T64L_MAX_RECORDS];
+static size_t g_record_count;
+static bool g_record_overflow;
+static unsigned g_raw_run_packets;
+static uint64_t g_raw_current_run;
+
+/* Records the raw packet before the sink converts it, so the digest is over the
+ * guest's exact RGBA8 bytes (never the converted XRGB frame). */
+static void record_raw_video(void *context, const t64_video_packet_info *info,
+                             const uint8_t *bytes, size_t length) {
+  (void)context;
+  g_raw_run_packets++;
+  if (info == NULL || bytes == NULL) {
+    return;
+  }
+  if (g_record_count >= T64L_MAX_RECORDS) {
+    g_record_overflow = true;
+    return;
+  }
+  g_records[g_record_count].run = g_raw_current_run;
+  g_records[g_record_count].end_tick = info->end_tick;
+  g_records[g_record_count].sequence = info->sequence;
+  g_records[g_record_count].width = info->width;
+  g_records[g_record_count].height = info->height;
+  g_records[g_record_count].length = length;
+  t64h_sha256_hex_of(bytes, length, g_records[g_record_count].sha);
+  g_record_count++;
+}
+
+typedef struct {
+  uint32_t stop_reason[T64L_DETERMINISM_RUNS];
+  uint64_t tick[T64L_DETERMINISM_RUNS];
+} determinism_log;
+
+/* Events larger than the machine and environment state a load admits. */
+struct expected_frame {
+  bool have_sha;
+  bool have_bg;
+  bool have_square;
+  bool have_width;
+  bool have_height;
+  bool have_x;
+  bool have_y;
+  char sha[65];
+  uint32_t bg;
+  uint32_t square;
+  unsigned width;
+  unsigned height;
+  unsigned x;
+  unsigned y;
+};
+
+static struct expected_frame g_expect;
+
+static bool load_title_local(struct retro_game_info *info, uint8_t **bytes_out) {
+  size_t length = 0u;
+  uint8_t *bytes = read_fixture(&length);
+
+  if (bytes == NULL || info == NULL) {
+    free(bytes);
+    return false;
+  }
+  (void)memset(info, 0, sizeof *info);
+  info->data = bytes;
+  info->size = length;
+  *bytes_out = bytes;
+  return true;
+}
+
+/* One fresh load, 300 runs: the per-run stop reason and tick, the raw packet
+ * sequence and the final digest. */
+static bool run_determinism_pass(determinism_log *log, uint8_t digest[32],
+                                 unsigned *first_frame_run,
+                                 unsigned *callback_count_after_first) {
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  unsigned i;
+  bool ok = true;
+
+  (void)memset(log, 0, sizeof *log);
+  (void)memset(digest, 0, 32u);
+  *first_frame_run = 0u;
+  *callback_count_after_first = 0u;
+  g_record_count = 0u;
+  g_record_overflow = false;
+
+  reset_recording(&g_env);
+  g_env.provide_log = true;
+  retro_set_environment(fake_environment);
+  retro_set_video_refresh(recording_video);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+  retro_init();
+  if (!load_title_local(&info, &bytes)) {
+    return false;
+  }
+  if (!retro_load_game(&info)) {
+    free(bytes);
+    retro_deinit();
+    return false;
+  }
+  t64l_test_set_raw_video_sink(record_raw_video, NULL);
+
+  for (i = 0u; i < T64L_DETERMINISM_RUNS; i++) {
+    g_raw_current_run = (uint64_t)i + 1u;
+    g_raw_run_packets = 0u;
+    g_video_calls = 0u;
+    retro_run();
+    log->stop_reason[i] = t64l_test_last_stop_reason();
+    log->tick[i] = t64l_test_tick();
+    if (*first_frame_run == 0u) {
+      if (g_video_calls == 1u) {
+        *first_frame_run = i + 1u;
+      }
+    } else {
+      ok = ok && g_video_calls == 1u;
+      (*callback_count_after_first)++;
+    }
+    if (g_raw_run_packets > 1u) {
+      ok = false; /* the title cadence is one packet per run */
+    }
+  }
+  ok = ok && !g_record_overflow;
+  ok = ok && t64l_test_digest(digest);
+
+  t64l_test_set_raw_video_sink(NULL, NULL);
+  retro_unload_game();
+  retro_deinit();
+  free(bytes);
+  return ok;
+}
+
+static int case_video_determinism(void) {
+  tally t = {0ul, 0ul};
+  static determinism_log first;
+  static determinism_log second;
+  uint8_t first_digest[32];
+  uint8_t second_digest[32];
+  unsigned first_frame_run = 0u;
+  unsigned second_frame_run = 0u;
+  unsigned after_first = 0u;
+  unsigned second_after_first = 0u;
+  static raw_record first_records[T64L_MAX_RECORDS];
+  static raw_record second_records[T64L_MAX_RECORDS];
+  size_t first_count;
+  size_t second_count;
+
+  CHECK(&t, run_determinism_pass(&first, first_digest, &first_frame_run,
+                                 &after_first));
+  first_count = g_record_count;
+  if (first_count > 0u) {
+    (void)memcpy(first_records, g_records,
+                 first_count * sizeof first_records[0]);
+  }
+  CHECK(&t, run_determinism_pass(&second, second_digest, &second_frame_run,
+                                 &second_after_first));
+  second_count = g_record_count;
+  if (second_count > 0u) {
+    (void)memcpy(second_records, g_records,
+                 second_count * sizeof second_records[0]);
+  }
+
+  /* The first frame is run 2 and every later run calls exactly once. */
+  CHECK(&t, first_frame_run == 2u);
+  CHECK(&t, second_frame_run == 2u);
+  CHECK(&t, after_first == T64L_DETERMINISM_RUNS - 2u);
+  CHECK(&t, second_after_first == T64L_DETERMINISM_RUNS - 2u);
+
+  /* Two fresh runs agree on stop reason, tick, packet sequence and digest. */
+  CHECK(&t, memcmp(first.stop_reason, second.stop_reason,
+                   sizeof first.stop_reason) == 0);
+  CHECK(&t, memcmp(first.tick, second.tick, sizeof first.tick) == 0);
+  CHECK(&t, first_count == second_count);
+  CHECK(&t, first_count == T64L_DETERMINISM_RUNS - 1u);
+  if (first_count == second_count && first_count > 0u) {
+    CHECK(&t, memcmp(first_records, second_records,
+                     first_count * sizeof first_records[0]) == 0);
+  }
+  CHECK(&t, memcmp(first_digest, second_digest,
+                   sizeof first_digest) == 0);
+
+  return report("libretro.video.determinism", &t);
+}
+
+static bool parse_hex_word(const char *text, uint32_t *out) {
+  char *end = NULL;
+
+  if (text == NULL || out == NULL) {
+    return false;
+  }
+  *out = (uint32_t)strtoul(text, &end, 16);
+  return end != NULL && *end == '\0';
+}
+
+static bool parse_unsigned(const char *text, unsigned *out) {
+  char *end = NULL;
+  unsigned long value;
+
+  if (text == NULL || out == NULL) {
+    return false;
+  }
+  value = strtoul(text, &end, 10);
+  if (end == NULL || *end != '\0' || value > 0xfffffffful) {
+    return false;
+  }
+  *out = (unsigned)value;
+  return true;
+}
+
+static bool expect_complete(void) {
+  return g_expect.have_sha && g_expect.have_bg && g_expect.have_square &&
+         g_expect.have_width && g_expect.have_height && g_expect.have_x &&
+         g_expect.have_y;
+}
+
+static uint32_t frame_word(const uint8_t *frame, unsigned pitch, unsigned x,
+                           unsigned y) {
+  uint32_t word = 0u;
+
+  (void)memcpy(&word, frame + (size_t)y * pitch + (size_t)x * 4u, sizeof word);
+  return word;
+}
+
+static int case_video_compare(void) {
+  tally t = {0ul, 0ul};
+  struct retro_game_info info;
+  uint8_t *bytes = NULL;
+  unsigned runs;
+  bool first_seen = false;
+
+  CHECK(&t, expect_complete());
+  if (!expect_complete()) {
+    (void)fprintf(stderr,
+                  "video.compare: expected values are required "
+                  "(run scripts/check-libretro.sh run video-sdl-compare)\n");
+    return report("libretro.video.compare", &t);
+  }
+
+  reset_recording(&g_env);
+  g_env.provide_log = true;
+  retro_set_environment(fake_environment);
+  retro_set_video_refresh(recording_video);
+  retro_set_input_poll(NULL);
+  retro_set_input_state(NULL);
+  retro_init();
+  CHECK(&t, load_title_local(&info, &bytes));
+  CHECK(&t, retro_load_game(&info));
+  t64l_test_set_raw_video_sink(record_raw_video, NULL);
+  g_record_count = 0u;
+  g_record_overflow = false;
+
+  /* Run until the first packet: it is emitted at the first field boundary. */
+  for (runs = 1u; runs <= 8u; runs++) {
+    g_raw_current_run = runs;
+    g_raw_run_packets = 0u;
+    g_video_calls = 0u;
+    g_last_video_data = NULL;
+    retro_run();
+    if (g_record_count > 0u) {
+      first_seen = true;
+      break;
+    }
+  }
+  CHECK(&t, first_seen);
+  t64l_test_set_raw_video_sink(NULL, NULL);
+
+  if (first_seen) {
+    const raw_record *first = &g_records[0];
+
+    /* The nominal first boundary is B(1) = 1,592,709 from the nominal T0 =
+     * 550,000; the spec allows a +/-100,000 tick band around T0 (title-spec
+     * TS-4). The committed fixture fixes the packet bytes, not the tick. */
+    CHECK(&t, first->end_tick + 100000u >= UINT64_C(1592709) &&
+                  first->end_tick <= UINT64_C(1592709) + 100000u);
+    CHECK(&t, first->width == g_expect.width);
+    CHECK(&t, first->height == g_expect.height);
+    CHECK(&t, first->length == (size_t)g_expect.width * g_expect.height * 4u);
+    CHECK(&t, strcmp(first->sha, g_expect.sha) == 0);
+    CHECK(&t, g_last_video_data != NULL);
+    CHECK(&t, g_last_video_width == g_expect.width);
+    CHECK(&t, g_last_video_height == g_expect.height);
+    CHECK(&t, g_last_video_pitch == (size_t)g_expect.width * 4u);
+    CHECK(&t, frame_word((const uint8_t *)g_last_video_data,
+                         g_expect.width * 4u, 0u, 0u) == g_expect.bg);
+    CHECK(&t, frame_word((const uint8_t *)g_last_video_data,
+                         g_expect.width * 4u, g_expect.x, g_expect.y) ==
+                  g_expect.square);
+  }
+
+  retro_unload_game();
+  retro_deinit();
+  free(bytes);
+  return report("libretro.video.compare", &t);
+}
+
 /* ---- dispatch ------------------------------------------------------------- */
 
 typedef struct {
@@ -1620,6 +1930,8 @@ static const t64l_case CASES[] = {
     {"frame.advance", case_frame_advance},
     {"video.swizzle", case_video_swizzle},
     {"video.dupe", case_video_dupe},
+    {"video.determinism", case_video_determinism},
+    {"video.compare", case_video_compare},
 };
 
 static const size_t CASE_COUNT = sizeof CASES / sizeof CASES[0];
@@ -1651,6 +1963,21 @@ int main(int argc, char **argv) {
         return 2;
       }
       i++;
+    } else if (strcmp(argv[i], "--expect-sha") == 0 && i + 1 < argc) {
+      (void)snprintf(g_expect.sha, sizeof g_expect.sha, "%s", argv[++i]);
+      g_expect.have_sha = true;
+    } else if (strcmp(argv[i], "--expect-bg") == 0 && i + 1 < argc) {
+      g_expect.have_bg = parse_hex_word(argv[++i], &g_expect.bg);
+    } else if (strcmp(argv[i], "--expect-square") == 0 && i + 1 < argc) {
+      g_expect.have_square = parse_hex_word(argv[++i], &g_expect.square);
+    } else if (strcmp(argv[i], "--expect-width") == 0 && i + 1 < argc) {
+      g_expect.have_width = parse_unsigned(argv[++i], &g_expect.width);
+    } else if (strcmp(argv[i], "--expect-height") == 0 && i + 1 < argc) {
+      g_expect.have_height = parse_unsigned(argv[++i], &g_expect.height);
+    } else if (strcmp(argv[i], "--expect-x") == 0 && i + 1 < argc) {
+      g_expect.have_x = parse_unsigned(argv[++i], &g_expect.x);
+    } else if (strcmp(argv[i], "--expect-y") == 0 && i + 1 < argc) {
+      g_expect.have_y = parse_unsigned(argv[++i], &g_expect.y);
     } else {
       (void)fprintf(stderr, "t64_libretro_tests: unknown argument: %s\n", argv[i]);
       return 2;
