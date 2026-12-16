@@ -18,8 +18,10 @@
 #   LIBRETRO-SDL-IDENT    an SDL_ identifier in code (comments are stripped)
 #   LIBRETRO-CMAKE        a line of libretro/CMakeLists.txt (comments stripped)
 #                         with a directory-wide include_directories, CMAKE_SOURCE_DIR,
-#                         a "../" path, or a core/runner/tools/tests path, except the
-#                         explicit ../host/pump and ../../host/tests helpers
+#                         a "../" path, or a core/runner/tools path, or an escaped/
+#                         absolute tests/ path, except the explicit ../host/pump and
+#                         ../../host/tests helpers. A project-relative tests/ path
+#                         (the libretro project's own tests) is allowed.
 #
 # Usage:
 #   check-libretro-includes.sh                scan the repository's libretro/
@@ -141,7 +143,8 @@ scan_cmake() {
       if (tolower(line) ~ /(^|[^a-z_])include_directories[ \t]*\(/ && tolower(line) !~ /target_include_directories/) hit = 1
       if (line ~ /CMAKE_SOURCE_DIR/) hit = 1
       if (line ~ /\.\.\//) hit = 1
-      if (line ~ /(^|[^A-Za-z0-9_.])(core|runner|tools|tests)\//) hit = 1
+      if (line ~ /(^|[^A-Za-z0-9_.])(core|runner|tools)\//) hit = 1
+      if (line ~ /\.\.\/tests\// || line ~ /(^|[^A-Za-z0-9_.])\/tests\//) hit = 1
       if (hit) { printf "LIBRETRO-CMAKE %s:%d: %s\n", rel, NR, $0; found++ }
     }
     END { exit found ? 1 : 0 }
@@ -272,6 +275,7 @@ selftest() {
   seed clean-sha-helper clean "$_t" append '#include "t64h_sha256.h"' ''
   seed clean-comment-names-sdl clean "$_c" append '/* SDL_Init, <SDL3/SDL.h>, <time.h> and "../core/x.h" are forbidden here */
 // SDL_Quit is the frontend'"'"'s job' ''
+  seed clean-cmake-project-relative-tests clean CMakeLists.txt append 'target_sources(t64_libretro_tests PRIVATE tests/t64_libretro_leak.c)' ''
   # A scan that covers no file is an error, never a pass.
   _empty="$SELF_TMP/empty"
   mkdir -p "$_empty/libretro"
