@@ -1,5 +1,5 @@
 display_name = "Tendies64"
-display_version = "0.0.0"
+display_version = "v1.7.0-preview.1"
 authors = "szTheory"
 supported_extensions = "z64|n64|v64"
 corename = "Tendies64"

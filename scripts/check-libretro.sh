@@ -111,6 +111,17 @@ info_has_key() {
   ' "$INFO"
 }
 
+# sha256_file FILE: the file's SHA-256, using whichever portable tool is present.
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    die 'sha256sum or shasum is required'
+  fi
+}
+
 cmd_build() {
   [ "$#" -eq 0 ] || usage
   mkdir -p "$BUILD" || die "cannot create the build directory"
@@ -291,6 +302,10 @@ readelf -d "$_module" > /work/readelf-d.txt 2>&1
 nm -D -u "$_module" > /work/nmdu.txt 2>&1
 sha256sum "$_module" | awk '{print $1}' > /work/module.sha256
 sha256sum /src/libretro/libretro.h | awk '{print $1}' > /work/header.sha256
+sha256sum /src/libretro/tendies64_libretro.info | awk '{print $1}' > /work/info.sha256
+gcc --version | sed -n '1p' > /work/gcc.txt
+readelf --version-info "$_module" | grep -o 'GLIBC_[0-9][0-9.]*' |
+  LC_ALL=C sort -V | tail -1 > /work/glibc-max.txt
 CONTAINER
 
   _log=$_linux/container.log
@@ -387,13 +402,39 @@ EOF
 
   _module_sha=$(cat "$_linux/module.sha256")
   _header_sha=$(cat "$_linux/header.sha256")
+  _info_sha=$(cat "$_linux/info.sha256" 2>/dev/null || true)
+  _gcc=$(tr -d '\n' < "$_linux/gcc.txt" 2>/dev/null || true)
+  _glibc_max=$(tr -d '\n' < "$_linux/glibc-max.txt" 2>/dev/null || true)
+  [ -n "$_info_sha" ] || {
+    echo "[libretro] FAIL: the .info SHA-256 was not recorded"
+    return 1
+  }
+  [ -n "$_gcc" ] || {
+    echo "[libretro] FAIL: the gcc version was not recorded"
+    return 1
+  }
+  [ -n "$_glibc_max" ] || {
+    echo "[libretro] FAIL: the maximum GLIBC symbol version was not recorded"
+    return 1
+  }
+  _image_digest=$(docker image inspect --format '{{.Id}}' ubuntu:24.04 2>/dev/null || true)
+  case $_image_digest in
+    sha256:*) ;;
+    *)
+      echo "[libretro] FAIL: the container image digest was not read"
+      return 1
+      ;;
+  esac
+  # Keep the single-line receipt valid JSON: strip quote and backslash from the
+  # human-readable gcc version, which never carries either in practice.
+  _gcc=$(printf '%s' "$_gcc" | tr -d '"\\')
   _needed=$(tr '\n' ',' < "$_linux/needed.txt" | sed 's/,$//')
   _revision=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)
 
   _receipt=$BUILD/libretro-receipt.json
   (
     umask 077
-    printf '%s\n' "{\"format\":\"libretro-lane-receipt-v1\",\"platform\":\"linux/x86_64\",\"source_revision\":\"$_revision\",\"build_id\":\"$_pic\",\"pic\":\"on\",\"core_archive\":\"libt64_core.a\",\"module_sha256\":\"$_module_sha\",\"exports\":$_count,\"needed\":\"$_needed\",\"textrel\":\"none\",\"lsan\":\"pending\",\"fixture\":\"phase12-title-s32k\",\"libretro_header_sha256\":\"$_header_sha\"}" \
+    printf '%s\n' "{\"format\":\"libretro-lane-receipt-v1\",\"platform\":\"linux/x86_64\",\"source_revision\":\"$_revision\",\"build_id\":\"$_pic\",\"pic\":\"on\",\"core_archive\":\"libt64_core.a\",\"module_sha256\":\"$_module_sha\",\"info_sha256\":\"$_info_sha\",\"container_image\":\"ubuntu:24.04\",\"container_image_digest\":\"$_image_digest\",\"gcc_version\":\"$_gcc\",\"glibc_max\":\"$_glibc_max\",\"exports\":$_count,\"needed\":\"$_needed\",\"textrel\":\"none\",\"lsan\":\"pending\",\"fixture\":\"phase12-title-s32k\",\"libretro_header_sha256\":\"$_header_sha\"}" \
       > "$_receipt.tmp"
   )
   chmod 600 "$_receipt.tmp" || {
@@ -1879,6 +1920,141 @@ run_perf_report() {
   echo "[libretro] PASS: perf-report"
 }
 
+# ---------------------------------------------------------------------------
+# The developer-preview package (Phase 27, plan 27-03, LPKG-01).
+#
+# The package is assembled only from the container-built Linux ELF module
+# `run exports` produced, and refuses unless the module SHA-256 and the .info
+# SHA-256 equal the values in the lane receipt. The durable clean LSan result is
+# required before packaging because `run exports` resets the receipt's lsan field
+# to pending. GNU tar in the linux/amd64 container packs twice with sorted,
+# zero-mtime flags; the two digests must match. "Rebuild-verified" is the wording;
+# no bit-identical double build is claimed.
+# ---------------------------------------------------------------------------
+
+PACKAGE_TAG_PREFIX=v1.7.0-preview.
+
+run_package() {
+  [ "$#" -eq 0 ] || usage
+  lane_require_docker
+
+  # The tag is the tracked display version; the package name uses it verbatim.
+  _tag=$(info_value display_version)
+  case $_tag in
+    "$PACKAGE_TAG_PREFIX"*) _n=${_tag#"$PACKAGE_TAG_PREFIX"} ;;
+    *) fail "the .info display_version '$_tag' is not a ${PACKAGE_TAG_PREFIX}N tag" ;;
+  esac
+  case $_n in
+    '' | *[!0-9]*) fail "the preview number '$_n' is not a positive integer" ;;
+  esac
+  [ "$_n" -ge 1 ] || fail "the preview number '$_n' is not a positive integer"
+  _name=tendies64-libretro-linux-x86_64-$_tag.tar.gz
+
+  # Build the exact tested module and its receipt, then the durable sanitizer.
+  run_exports || fail "run exports did not produce the Linux ELF module"
+  run_lifecycle_lsan || fail "the sanitizer lane did not pass"
+  _lsan=$BUILD/libretro-lsan.json
+  [ -f "$_lsan" ] || fail "the sanitizer result build/libretro-lsan.json is missing"
+  grep -q '"result":"clean"' "$_lsan" ||
+    fail "the sanitizer result is not clean; packaging requires a clean LSan run"
+
+  _receipt=$BUILD/libretro-receipt.json
+  [ -f "$_receipt" ] || fail "the lane receipt is missing"
+  _module_sha=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8"))["module_sha256"])' "$_receipt") ||
+    fail "cannot read module_sha256 from the receipt"
+  _info_sha=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8")).get("info_sha256",""))' "$_receipt") ||
+    fail "cannot read info_sha256 from the receipt"
+  [ -n "$_module_sha" ] || fail "the receipt carries no module_sha256"
+  [ -n "$_info_sha" ] || fail "the receipt carries no info_sha256"
+
+  _module=$BUILD/libretro-linux/module/tendies64_libretro.so
+  [ -f "$_module" ] ||
+    fail "the Linux ELF module is missing: build/libretro-linux/module/tendies64_libretro.so"
+  _module_host_sha=$(sha256_file "$_module")
+  [ "$_module_host_sha" = "$_module_sha" ] ||
+    fail "the module SHA-256 does not equal the receipt module_sha256"
+  _info_host_sha=$(sha256_file "$INFO")
+  [ "$_info_host_sha" = "$_info_sha" ] ||
+    fail "the .info SHA-256 does not equal the receipt info_sha256"
+
+  _pkg=$BUILD/libretro-package
+  mkdir -p "$_pkg" || die "cannot create the package directory"
+  cat > "$_pkg/container.sh" <<'CONTAINER'
+set -eu
+DIST=/build/libretro-package/dist
+STAGE=/build/libretro-package/stage
+MODULE=/build/libretro-linux/module/tendies64_libretro.so
+INFO=/src/libretro/tendies64_libretro.info
+TAG=$1
+NAME=$2
+EXPECTED_MODULE_SHA=$3
+EXPECTED_INFO_SHA=$4
+
+fail() { printf 'package-container: %s\n' "$*" >&2; exit 1; }
+
+[ -f "$MODULE" ] || fail "the Linux ELF module is missing"
+[ -f "$INFO" ] || fail "the .info is missing"
+actual_module=$(sha256sum "$MODULE" | awk '{print $1}')
+[ "$actual_module" = "$EXPECTED_MODULE_SHA" ] || fail "the module SHA-256 differs from the receipt"
+actual_info=$(sha256sum "$INFO" | awk '{print $1}')
+[ "$actual_info" = "$EXPECTED_INFO_SHA" ] || fail "the .info SHA-256 differs from the receipt"
+
+rm -rf "$STAGE" "$DIST"
+mkdir -p "$STAGE/LICENSES" "$DIST"
+
+cp "$MODULE" "$STAGE/tendies64_libretro.so"
+cp "$INFO" "$STAGE/tendies64_libretro.info"
+cp /src/LICENSE "$STAGE/LICENSE"
+cp /src/LICENSES/MIT.txt "$STAGE/LICENSES/MIT.txt"
+cp /src/release/tendies64-libretro/README.md "$STAGE/README.md"
+cp /src/release/tendies64-libretro/NOTICE "$STAGE/NOTICE"
+
+cd "$STAGE"
+: > SHA256SUMS
+for f in LICENSE LICENSES/MIT.txt NOTICE README.md tendies64_libretro.info tendies64_libretro.so; do
+  sha256sum "$f" >> SHA256SUMS
+done
+sha256sum -c SHA256SUMS > /dev/null || fail "the internal SHA256SUMS does not verify"
+
+FILES="LICENSE LICENSES NOTICE README.md SHA256SUMS tendies64_libretro.info tendies64_libretro.so"
+tmp1=$DIST/.$NAME.1
+tmp2=$DIST/.$NAME.2
+rm -f "$tmp1" "$tmp2"
+tar --sort=name --format=gnu --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+  -C "$STAGE" -cf - $FILES | gzip -n -9 > "$tmp1"
+tar --sort=name --format=gnu --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+  -C "$STAGE" -cf - $FILES | gzip -n -9 > "$tmp2"
+[ "$(sha256sum "$tmp1" | awk '{print $1}')" = "$(sha256sum "$tmp2" | awk '{print $1}')" ] ||
+  fail "two packaging runs produced different tarballs"
+mv "$tmp1" "$DIST/$NAME"
+rm -f "$tmp2"
+( cd "$DIST" && sha256sum "$NAME" > SHA256SUMS )
+CONTAINER
+
+  if ! docker run --rm --platform linux/amd64 \
+    -v "$ROOT:/src:ro" -v "$BUILD:/build" \
+    ubuntu:24.04 sh /build/libretro-package/container.sh \
+    "$_tag" "$_name" "$_module_sha" "$_info_sha" > "$_pkg/container.log" 2>&1; then
+    echo "[libretro] FAIL: the package container failed (raw log: build/libretro-package/container.log)"
+    return 1
+  fi
+
+  _dist=$_pkg/dist
+  [ -f "$_dist/$_name" ] || fail "the package tarball was not produced"
+  [ -f "$_dist/SHA256SUMS" ] || fail "the external SHA256SUMS was not produced"
+  _artifact_sha=$(sha256_file "$_dist/$_name")
+  _size=$(wc -c < "$_dist/$_name" | tr -d ' ')
+  grep -q "$_artifact_sha" "$_dist/SHA256SUMS" ||
+    fail "the external SHA256SUMS does not carry the tarball digest"
+  [ "$(wc -l < "$_dist/SHA256SUMS" | tr -d ' ')" = "1" ] ||
+    fail "the external SHA256SUMS must name exactly one tarball"
+
+  echo "[libretro] package: $_name size=$_size"
+  echo "[libretro] package: artifact_sha256=$_artifact_sha module_sha256=$_module_sha info_sha256=$_info_sha"
+  echo "[libretro] package: rebuild-verified (two packaging runs identical; no bit-identical double build claimed)"
+  echo "[libretro] PASS: package"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
@@ -1897,6 +2073,7 @@ cmd_run() {
     lane-receipt) run_lane_receipt ;;
     lane-reverse) run_lane_reverse ;;
     perf-report) run_perf_report ;;
+    package) run_package ;;
     *) die "unknown run case: $_case" ;;
   esac
 }
