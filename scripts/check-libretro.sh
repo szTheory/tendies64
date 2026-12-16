@@ -2241,27 +2241,301 @@ EOF
   echo "[libretro] PASS: package-checks"
 }
 
+# ---------------------------------------------------------------------------
+# The Deck handoff (Phase 27, plan 27-04, LDECK-01). ES-DE has no command-level
+# merge: a same-name custom system replaces the whole block, so the installed
+# n64 system is overridden with the full block (every bundled command re-listed
+# with its label) and the Tendies64 command appended last. The transform reads
+# the module basename from the packaged Linux module, requires a label on every
+# source command, preserves every label and the extension list, and validates
+# the result locally with xmllint and python3 -I. It runs no container and no
+# network; the physical Deck run stays the owner's stop.
+# ---------------------------------------------------------------------------
+
+# The two corepaths the installed frontend searches. The literal $HOME form is
+# what the install doc records; the expanded form is what an owner passes.
+DECK_COREPATH_FLATPAK='$HOME/.var/app/org.libretro.RetroArch/config/retroarch/cores'
+DECK_COREPATH_APPIMAGE='$HOME/.config/retroarch/cores'
+
+run_deck_handoff() {
+  _systems=''
+  _module=$BUILD/libretro-linux/module/tendies64_libretro.so
+  _output=$BUILD/deck-handoff
+  _corepath=''
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+      --systems)
+        shift
+        [ "$#" -gt 0 ] || usage
+        _systems=$1
+        ;;
+      --module)
+        shift
+        [ "$#" -gt 0 ] || usage
+        _module=$1
+        ;;
+      --output)
+        shift
+        [ "$#" -gt 0 ] || usage
+        _output=$1
+        ;;
+      --corepath)
+        shift
+        [ "$#" -gt 0 ] || usage
+        _corepath=$1
+        ;;
+      *) usage ;;
+    esac
+    shift
+  done
+
+  command -v python3 >/dev/null 2>&1 || die "python3 not found"
+  command -v xmllint >/dev/null 2>&1 || die "xmllint not found"
+  [ -n "${HOME:-}" ] || die "HOME is not set"
+
+  _receipt=$BUILD/libretro-receipt.json
+  [ -f "$_receipt" ] ||
+    fail "the lane receipt is missing: build/libretro-receipt.json (run package or exports first)"
+  [ -f "$_module" ] ||
+    fail "the packaged Linux module is missing: build/libretro-linux/module/tendies64_libretro.so (run package or exports first)"
+  _module_base=$(basename "$_module")
+  [ "$_module_base" = "tendies64_libretro.so" ] ||
+    fail "the module basename $_module_base is not tendies64_libretro.so"
+  _module_sha=$(sha256_file "$_module")
+
+  _glibc=$(python3 -I -B -c \
+    'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8")).get("glibc_max",""))' \
+    "$_receipt") || fail "cannot read glibc_max from the lane receipt"
+  [ -n "$_glibc" ] || fail "the lane receipt carries no glibc_max"
+  _glibc_num=${_glibc#GLIBC_}
+  awk -v a="$_glibc_num" 'BEGIN{ exit !(a != "" && a + 0 <= 2.39) }' ||
+    fail "the maximum GLIBC version $_glibc exceeds 2.39"
+
+  case $_corepath in
+    '')
+      _corepath_recorded="$DECK_COREPATH_FLATPAK|$DECK_COREPATH_APPIMAGE"
+      ;;
+    "$HOME/.var/app/org.libretro.RetroArch/config/retroarch/cores")
+      _corepath_recorded=$DECK_COREPATH_FLATPAK
+      ;;
+    "$HOME/.config/retroarch/cores")
+      _corepath_recorded=$DECK_COREPATH_APPIMAGE
+      ;;
+    *)
+      fail "the corepath $_corepath is not one of the two searched paths (Flatpak or AppImage)"
+      ;;
+  esac
+
+  mkdir -p "$_output" || die "cannot create the deck-handoff output directory"
+
+  if [ -n "$_systems" ]; then
+    _src=$_systems
+    [ -f "$_src" ] || fail "the supplied ES-DE systems file does not exist: $_systems"
+  else
+    _src=$_output/source-es_systems.xml
+    (
+      umask 077
+      cat > "$_src" <<'EOF'
+<?xml version="1.0"?>
+<systemList>
+  <system>
+    <name>n64</name>
+    <fullname>Nintendo 64</fullname>
+    <path>%ROMPATH%/n64</path>
+    <extension>.z64 .Z64 .n64 .N64 .v64 .V64</extension>
+    <command label="Emulator 1">retroarch -L emulator1_libretro.so %ROM%</command>
+    <command label="Emulator 2">retroarch -L emulator2_libretro.so %ROM%</command>
+    <command label="Emulator 3">retroarch -L emulator3_libretro.so %ROM%</command>
+    <command label="Emulator 4">retroarch -L emulator4_libretro.so %ROM%</command>
+    <command label="Emulator 5">retroarch -L emulator5_libretro.so %ROM%</command>
+    <command label="Emulator 6">retroarch -L emulator6_libretro.so %ROM%</command>
+    <command label="Emulator 7">retroarch -L emulator7_libretro.so %ROM%</command>
+    <command label="Emulator 8">retroarch -L emulator8_libretro.so %ROM%</command>
+    <command label="Emulator 9">retroarch -L emulator9_libretro.so %ROM%</command>
+    <command label="Emulator 10">retroarch -L emulator10_libretro.so %ROM%</command>
+    <platform>n64</platform>
+    <theme>n64</theme>
+  </system>
+</systemList>
+EOF
+    ) || fail "cannot write the synthetic ES-DE source"
+  fi
+
+  _out=$_output/es_systems.xml
+  if ! python3 -I -B - "$_src" "$_out" "$_module_base" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+src_path, out_path, module_basename = sys.argv[1:4]
+
+
+def die(message):
+    print("deck-handoff: " + message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+try:
+    src_root = ET.parse(src_path).getroot()
+except ET.ParseError as exc:
+    die("cannot parse the source ES-DE XML: %s" % exc)
+
+if src_root.tag != "systemList":
+    die("the source root is %s, want systemList" % src_root.tag)
+
+systems = [s for s in src_root.findall("system")
+           if (s.findtext("name") or "").strip() == "n64"]
+if len(systems) != 1:
+    die("the source must hold exactly one n64 system, found %d" % len(systems))
+system = systems[0]
+
+commands = system.findall("command")
+if not commands:
+    die("the source n64 system has no commands")
+for command in commands:
+    if not (command.get("label") or "").strip():
+        die("a source n64 command has no label; label every command before the override")
+if not (system.findtext("extension") or "").strip():
+    die("the source n64 system has no extension list")
+
+tendies = ET.SubElement(system, "command", {"label": "Tendies64"})
+tendies.text = "%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/" + module_basename + " %ROM%"
+
+out_root = ET.Element("systemList")
+out_root.append(system)
+ET.ElementTree(out_root).write(out_path, encoding="utf-8", xml_declaration=True)
+PY
+  then
+    fail "the n64 override transform failed"
+  fi
+  xmllint --noout "$_out" ||
+    fail "xmllint rejected the transformed es_systems.xml"
+
+  _json=$_output/deck-handoff.json
+  _json_tmp=$_output/.deck-handoff.json.tmp
+  if ! python3 -I -B - \
+    "$_src" "$_out" "$_module_base" "$_glibc" "$_corepath_recorded" "$_json_tmp" <<'PY'
+import json
+import sys
+import xml.etree.ElementTree as ET
+
+(src_path, out_path, module_basename, glibc_max, corepath_checked,
+ json_path) = sys.argv[1:7]
+
+
+def die(message):
+    print("deck-handoff: " + message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def system_named(root, name, where):
+    systems = [s for s in root.findall("system")
+               if (s.findtext("name") or "").strip() == name]
+    if len(systems) != 1:
+        die("%s must hold exactly one %s system, found %d"
+            % (where, name, len(systems)))
+    return systems[0]
+
+
+def command_labels(system, where):
+    labels = []
+    for command in system.findall("command"):
+        label = (command.get("label") or "").strip()
+        if not label:
+            die("%s has a command without a label" % where)
+        labels.append(label)
+    if not labels:
+        die("%s has no commands" % where)
+    return labels
+
+
+try:
+    src_root = ET.parse(src_path).getroot()
+    out_root = ET.parse(out_path).getroot()
+except ET.ParseError as exc:
+    die("cannot parse the ES-DE XML: %s" % exc)
+
+src_system = system_named(src_root, "n64", "the source file")
+out_system = system_named(out_root, "n64", "the output file")
+src_labels = command_labels(src_system, "the source n64 system")
+out_labels = command_labels(out_system, "the output n64 system")
+
+if out_labels.count("Tendies64") != 1:
+    die("the output must hold exactly one Tendies64 command")
+if out_labels[-1] != "Tendies64":
+    die("the Tendies64 command is not the last command in the output")
+if out_labels[:-1] != src_labels:
+    die("the output does not preserve every source command label in order")
+
+extension = (src_system.findtext("extension") or "").strip()
+if not extension:
+    die("the source n64 system has no extension list")
+if (out_system.findtext("extension") or "").strip() != extension:
+    die("the extension list changed across the override")
+
+command_text = (out_system.findall("command")[-1].text or "").strip()
+for token in ("%EMULATOR_RETROARCH%", "%CORE_RETROARCH%/" + module_basename,
+              "%ROM%"):
+    if token not in command_text:
+        die("the Tendies64 command is missing %s" % token)
+
+doc = {
+    "source_system_count": len(src_root.findall("system")),
+    "source_command_count": len(src_labels),
+    "output_system_count": len(out_root.findall("system")),
+    "output_command_count": len(out_labels),
+    "extension_list": extension,
+    "core_basename": module_basename,
+    "corepath_checked": corepath_checked,
+    "glibc_max": glibc_max,
+}
+with open(json_path, "w", encoding="utf-8") as handle:
+    handle.write(json.dumps(doc, separators=(",", ":")))
+PY
+  then
+    fail "the deck-handoff assertion failed"
+  fi
+  chmod 600 "$_json_tmp" || fail "cannot secure the deck-handoff record"
+  mv "$_json_tmp" "$_json" ||
+    fail "cannot rename the deck-handoff record into place"
+
+  _counts=$(python3 -I -B -c \
+    'import json,sys; d=json.load(open(sys.argv[1],encoding="utf-8")); print(str(d["source_command_count"])+" "+str(d["output_command_count"]))' \
+    "$_json") || fail "cannot read the deck-handoff record"
+
+  echo "[libretro] deck-handoff: source=$_src"
+  echo "[libretro] deck-handoff: commands $_counts (Tendies64 appended last)"
+  echo "[libretro] deck-handoff: module=$_module_base sha256=$_module_sha glibc_max=$_glibc (<=2.39)"
+  echo "[libretro] deck-handoff: corepaths=$_corepath_recorded"
+  echo "[libretro] PASS: deck-handoff"
+}
+
 cmd_run() {
   [ "$#" -ge 1 ] || usage
   _case=$1
   shift
-  [ "$#" -eq 0 ] || usage
   case $_case in
-    info-fields) run_info_fields ;;
-    load-path) run_load_path ;;
-    exports) run_exports ;;
-    lifecycle-lsan) run_lifecycle_lsan ;;
-    video-sdl-compare) run_video_sdl_compare ;;
-    lane-bootstrap) run_lane_bootstrap ;;
-    lane-contract) run_lane_contract ;;
-    lane-video) run_lane_video ;;
-    lane-isolation) run_lane_isolation ;;
-    lane-receipt) run_lane_receipt ;;
-    lane-reverse) run_lane_reverse ;;
-    perf-report) run_perf_report ;;
-    package) run_package ;;
-    package-checks) run_package_checks ;;
-    *) die "unknown run case: $_case" ;;
+    deck-handoff) run_deck_handoff "$@" ;;
+    deck-receipt) run_deck_receipt "$@" ;;
+    *)
+      [ "$#" -eq 0 ] || usage
+      case $_case in
+        info-fields) run_info_fields ;;
+        load-path) run_load_path ;;
+        exports) run_exports ;;
+        lifecycle-lsan) run_lifecycle_lsan ;;
+        video-sdl-compare) run_video_sdl_compare ;;
+        lane-bootstrap) run_lane_bootstrap ;;
+        lane-contract) run_lane_contract ;;
+        lane-video) run_lane_video ;;
+        lane-isolation) run_lane_isolation ;;
+        lane-receipt) run_lane_receipt ;;
+        lane-reverse) run_lane_reverse ;;
+        perf-report) run_perf_report ;;
+        package) run_package ;;
+        package-checks) run_package_checks ;;
+        *) die "unknown run case: $_case" ;;
+      esac
+      ;;
   esac
 }
 
