@@ -95,6 +95,22 @@ void t64l_test_set_raw_video_sink(t64l_raw_video_fn sink, void *context) {
   g_shell.raw_video_sink_context = context;
 }
 
+uint64_t t64l_test_audio_emitted(void) {
+  return g_shell.audio_state.emitted_frames;
+}
+
+uint64_t t64l_test_audio_shortfall(void) {
+  return g_shell.audio_state.shortfall;
+}
+
+uint64_t t64l_test_audio_drops(void) {
+  return g_shell.audio_state.drops;
+}
+
+uint64_t t64l_test_audio_last_batch_frames(void) {
+  return g_shell.audio_state.last_batch_frames;
+}
+
 /* ---- environment and logging ---------------------------------------------- */
 
 /* Only the allow-listed commands reach the frontend; every other command answers
@@ -187,6 +203,22 @@ static int t64l_video_sink(void *context, const t64_video_packet_info *info,
   return 0;
 }
 
+/* ---- the audio sink --------------------------------------------------------- */
+
+/* The pump drains every queued audio packet through this sink, oldest first; the
+ * sink stages the swapped frames and never calls the frontend. It always consumes
+ * (returns 0): a refused packet is counted and dropped so the ring drains. */
+static int t64l_audio_sink(void *context, const t64_audio_packet_info *info,
+                           const uint8_t *bytes, size_t length) {
+  t64l_shell *shell = (t64l_shell *)context;
+
+  if (shell == NULL) {
+    return 0;
+  }
+  (void)t64l_audio_accept(&shell->audio_state, info, bytes, length);
+  return 0;
+}
+
 /* ---- lifecycle helpers ----------------------------------------------------- */
 
 static void core_unload(void) {
@@ -201,6 +233,7 @@ static void core_unload(void) {
   g_shell.tick = 0u;
   g_shell.last_stop_reason = 0u;
   (void)memset(&g_shell.video_state, 0, sizeof g_shell.video_state);
+  t64l_audio_reset(&g_shell.audio_state);
   g_shell.profile_id[0] = '\0';
   g_shell.clock.now_ns = 0u;
 }
@@ -213,6 +246,9 @@ static void core_deinit(void) {
   g_shell.frame_buffer = NULL;
   free(g_shell.audio_buffer);
   g_shell.audio_buffer = NULL;
+  free(g_shell.audio_state.staging);
+  g_shell.audio_state.staging = NULL;
+  g_shell.audio_state.capacity_frames = 0u;
   free(g_shell.text_buffer);
   g_shell.text_buffer = NULL;
   g_shell.initialized = false;
@@ -243,6 +279,7 @@ static bool core_start_pump(void) {
   config.video_capacity = T64L_VIDEO_BUFFER_BYTES;
   config.sinks.context = &g_shell;
   config.sinks.video = t64l_video_sink;
+  config.sinks.audio = t64l_audio_sink;
   config.audio_buffer = g_shell.audio_buffer;
   config.audio_capacity = T64L_AUDIO_BUFFER_BYTES;
   config.text_buffer = g_shell.text_buffer;
@@ -288,11 +325,15 @@ RETRO_API void retro_init(void) {
   g_shell.video_buffer = (uint8_t *)malloc(T64L_VIDEO_BUFFER_BYTES);
   g_shell.frame_buffer = (uint8_t *)malloc(T64L_VIDEO_BUFFER_BYTES);
   g_shell.audio_buffer = (uint8_t *)malloc(T64L_AUDIO_BUFFER_BYTES);
+  g_shell.audio_state.staging = (int16_t *)malloc(T64L_AUDIO_STAGING_BYTES);
+  g_shell.audio_state.capacity_frames = T64L_AUDIO_STAGING_CAPACITY_FRAMES;
   g_shell.text_buffer = (uint8_t *)malloc(T64L_TEXT_BUFFER_BYTES);
   g_shell.initialized = (g_shell.video_buffer != NULL &&
                          g_shell.frame_buffer != NULL &&
                          g_shell.audio_buffer != NULL &&
+                         g_shell.audio_state.staging != NULL &&
                          g_shell.text_buffer != NULL);
+  t64l_audio_reset(&g_shell.audio_state);
   if (!g_shell.initialized) {
     core_deinit();
   }
@@ -333,8 +374,8 @@ RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info) {
   info->geometry.max_height = T64L_MAX_HEIGHT;
   info->geometry.aspect_ratio = 4.0f / 3.0f;
   info->timing.fps = T64L_FPS_NUM / T64L_FPS_DEN;
-  /* Phase 25 has no audio path; Phase 26 replaces this with the measured rate. */
-  info->timing.sample_rate = 0.0;
+  /* Phase 26: the exact authored-guest rational 48,681,812 / 1,104. */
+  info->timing.sample_rate = (float)(48681812.0 / 1104.0);
 }
 
 RETRO_API void retro_set_controller_port_device(unsigned port, unsigned device) {
@@ -353,6 +394,7 @@ RETRO_API void retro_reset(void) {
   g_shell.terminal = false;
   g_shell.last_stop_reason = 0u;
   (void)memset(&g_shell.video_state, 0, sizeof g_shell.video_state);
+  t64l_audio_reset(&g_shell.audio_state);
 }
 
 RETRO_API void retro_run(void) {
@@ -406,6 +448,10 @@ RETRO_API void retro_run(void) {
     g_shell.terminal = true;
     return;
   }
+
+  /* Exactly one batch per non-terminal run, even when video is disabled: a
+   * terminal step above emitted nothing. */
+  t64l_audio_emit(&g_shell.audio_state, g_shell.audio_sample_batch, run);
 
   if (!g_shell.video_enabled || g_shell.video_refresh == NULL) {
     return;

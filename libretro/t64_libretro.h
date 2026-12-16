@@ -23,6 +23,7 @@
 #include <tendies64/t64_machine.h>
 
 #include "libretro.h"
+#include "t64_libretro_audio.h"
 #include "t64_libretro_video.h"
 #include "t64h_pump.h"
 
@@ -103,6 +104,7 @@ typedef struct {
   uint64_t tick;
   uint32_t last_stop_reason;
   t64l_video_sink_state video_state;
+  t64l_audio_state audio_state;
   t64l_clock clock;
   t64h_pump pump;
 
@@ -131,6 +133,13 @@ bool t64l_test_terminal(void);
 bool t64l_test_digest(uint8_t out[T64_DIGEST_SIZE]);
 void t64l_test_set_terminal(bool terminal);
 void t64l_test_set_raw_video_sink(t64l_raw_video_fn sink, void *context);
+
+/* Phase 26 hidden audio observables: the cumulative frames emitted, the frames
+ * zero-filled as shortfall, the refused-packet drops and the last batch size. */
+uint64_t t64l_test_audio_emitted(void);
+uint64_t t64l_test_audio_shortfall(void);
+uint64_t t64l_test_audio_drops(void);
+uint64_t t64l_test_audio_last_batch_frames(void);
 
 /*
  * Replace the allocator admission uses (NULL restores the default shared

@@ -320,8 +320,8 @@ static int case_abi_av_info(void) {
   CHECK(&t, info.timing.fps == 2863636.0 / 47775.0);
   /* Phase 26: the exact authored-guest rational 48,681,812 / 1,104. */
   CHECK(&t, info.timing.sample_rate == (float)(48681812.0 / 1104.0));
-  CHECK(&t, info.timing.sample_rate > 44095.8442f - 0.001f);
-  CHECK(&t, info.timing.sample_rate < 44095.8442f + 0.001f);
+  CHECK(&t, info.timing.sample_rate > 44095.8442 - 0.001);
+  CHECK(&t, info.timing.sample_rate < 44095.8442 + 0.001);
 
   return report("libretro.abi.av-info", &t);
 }
