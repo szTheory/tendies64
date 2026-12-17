@@ -13,7 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate-macos:
+    uses: ./.github/workflows/gate-macos.yml
+    permissions:
+      contents: read
   release:
+    needs: gate-macos
     runs-on: ubuntu-24.04
     permissions:
       contents: write

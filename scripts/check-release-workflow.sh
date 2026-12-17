@@ -12,13 +12,21 @@
 # Rules:
 #   CI-RELEASE-TRIGGER        on holds exactly push.tags: [v*-preview.*] and
 #                             workflow_dispatch, and no other trigger key
-#   CI-RELEASE-PERM           top-level permissions is {} and the job grants
-#                             exactly contents: write
-#   CI-RELEASE-RUNNER         runs-on is exactly ubuntu-24.04
-#   CI-RELEASE-TIMEOUT        timeout-minutes is an integer from 1 to 60
-#   CI-RELEASE-ACTION         exactly one uses line: the pinned actions/checkout
-#                             v7.0.1 commit with persist-credentials false and
-#                             fetch-depth 0
+#   CI-RELEASE-PERM           top-level permissions is {}; the gate-macos job
+#                             grants exactly contents: read and the release job
+#                             grants exactly contents: write
+#   CI-RELEASE-JOBS           exactly two jobs, gate-macos and release, are
+#                             defined; the macOS gate is a reusable-workflow job
+#   CI-RELEASE-NEEDS          the release job declares needs: gate-macos, so a
+#                             failed or skipped macOS gate cannot publish
+#   CI-RELEASE-RUNNER         the release job runs-on is exactly ubuntu-24.04
+#   CI-RELEASE-TIMEOUT        the release job timeout-minutes is an integer from
+#                             1 to 60; the reusable-workflow job sets none
+#   CI-RELEASE-ACTION         exactly one external action: the pinned
+#                             actions/checkout v7.0.1 commit with
+#                             persist-credentials false and fetch-depth 0; and
+#                             exactly one local reusable workflow,
+#                             ./.github/workflows/gate-macos.yml
 #   CI-RELEASE-TOKEN          exactly one GH_TOKEN: ${{ github.token }}, and no
 #                             secrets reference and no other env key
 #   CI-RELEASE-NO-EXPR        no expression appears inside a run line
@@ -28,7 +36,6 @@
 #   CI-RELEASE-PRERELEASE     the only publish command is
 #                             sh scripts/release/publish-prerelease.sh; the
 #                             workflow never calls gh release itself
-#   CI-RELEASE-ONE-JOB        exactly one job, named release, is defined
 #   CI-RELEASE-NO-UPLOAD      no actions/cache or actions/upload-artifact action
 set -eu
 LC_ALL=C
@@ -37,6 +44,7 @@ export LC_ALL
 SELF=$0
 ROOT=$(CDPATH= cd "$(dirname "$0")/.." && pwd -P)
 PINNED_ACTION=actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+LOCAL_GATE=./.github/workflows/gate-macos.yml
 PUBLISH_IF="github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-preview.')"
 
 usage() {
@@ -45,7 +53,7 @@ usage() {
 
 # scan FILE: print CI-RELEASE violations. The awk program is the whole contract.
 scan() {
-  awk -v file="$1" -v pinned="$PINNED_ACTION" -v publish_if="$PUBLISH_IF" '
+  awk -v file="$1" -v pinned="$PINNED_ACTION" -v local_gate="$LOCAL_GATE" -v publish_if="$PUBLISH_IF" '
     function clean(v) {
       sub(/[ \t]+#.*$/, "", v)
       sub(/^[ \t]+/, "", v)
@@ -73,12 +81,15 @@ scan() {
     BEGIN {
       nviol = 0; nruns = 0
       jobcount = 0; jobname = ""
+      gate_jobs = 0; release_jobs = 0
       push_count = 0; dispatch_count = 0; tags_seen = 0; tag_items = 0; tag_val = ""
       saw_top_perm = 0; top_perm_ok = 0
-      runs_on = ""; timeout = ""
-      perm_entries = 0; perm_ok = 0
+      runs_on = ""; timeout = ""; needs_val = ""
+      rel_perm_entries = 0; rel_perm_ok = 0
+      gate_perm_entries = 0; gate_perm_ok = 0
       env_entries = 0; gh_token_ok = 0
-      uses_count = 0; uses_val = ""; pc = 0; fd = 0
+      uses_count = 0; uses_val = ""; local_uses_count = 0
+      pc = 0; fd = 0
       publish_if_seen = 0; publish_run = ""
       expr_seen = 0
       in_on = 0; in_push = 0; in_tags = 0; in_jobs = 0; in_job = 0
@@ -145,27 +156,52 @@ scan() {
       if (in_jobs && ind == 2 && !isitem && body ~ /^[A-Za-z0-9_-]+:[ \t]*(#.*)?$/) {
         jobcount++; jobname = field; in_job = 1
         in_job_perm = 0; in_env = 0; insteps = 0
+        if (jobname == "gate-macos") gate_jobs++
+        else if (jobname == "release") release_jobs++
         next
       }
 
       if (in_jobs && in_job && ind == 4 && !isitem) {
         in_job_perm = 0; in_env = 0; insteps = 0
-        if (field == "runs-on") runs_on = val
-        else if (field == "permissions") {
+        if (field == "runs-on") {
+          if (jobname == "gate-macos") viol("CI-RELEASE-RUNNER", "the reusable-workflow job cannot choose a runner")
+          runs_on = val
+        } else if (field == "permissions") {
           if (val != "") viol("CI-RELEASE-PERM", "job permissions must be a block mapping")
           in_job_perm = 1
-        } else if (field == "timeout-minutes") timeout = val
-        else if (field == "env") {
+        } else if (field == "timeout-minutes") {
+          if (jobname == "gate-macos") viol("CI-RELEASE-TIMEOUT", "the reusable-workflow job cannot set a timeout")
+          timeout = val
+        } else if (field == "env") {
           if (val != "") viol("CI-RELEASE-TOKEN", "the job env must be a block mapping")
           in_env = 1
-        } else if (field == "steps") insteps = 1
+        } else if (field == "steps") {
+          if (jobname == "gate-macos") viol("CI-RELEASE-ACTION", "the reusable-workflow job cannot define steps")
+          insteps = 1
+        } else if (field == "needs") {
+          if (jobname == "release") needs_val = val
+          else viol("CI-RELEASE-NEEDS", "only the release job may declare needs")
+        } else if (field == "uses") {
+          if (jobname == "gate-macos" && val == local_gate) local_uses_count++
+          else viol("CI-RELEASE-ACTION", "the only local workflow is " local_gate " in gate-macos")
+        } else if (field == "with") {
+          viol("CI-RELEASE-ACTION", "the reusable-workflow job cannot pass inputs")
+        }
         next
       }
 
       if (in_jobs && in_job && ind == 6 && !isitem && in_job_perm) {
-        perm_entries++
-        if (clean(body) == "contents: write") perm_ok++
-        else viol("CI-RELEASE-PERM", "job permissions may grant only contents: write, found: " clean(body))
+        if (jobname == "release") {
+          rel_perm_entries++
+          if (clean(body) == "contents: write") rel_perm_ok++
+          else viol("CI-RELEASE-PERM", "the release job may grant only contents: write, found: " clean(body))
+        } else if (jobname == "gate-macos") {
+          gate_perm_entries++
+          if (clean(body) == "contents: read") gate_perm_ok++
+          else viol("CI-RELEASE-PERM", "the gate-macos job may grant only contents: read, found: " clean(body))
+        } else {
+          viol("CI-RELEASE-PERM", "an unexpected job may not grant permissions")
+        }
         next
       }
       if (in_jobs && in_job && ind == 6 && !isitem && in_env) {
@@ -205,15 +241,21 @@ scan() {
         viol("CI-RELEASE-TRIGGER", "the on block must hold exactly push.tags v*-preview.* and workflow_dispatch")
       if (!saw_top_perm || !top_perm_ok)
         viol("CI-RELEASE-PERM", "the top-level permissions value must be the empty mapping {}")
-      if (jobcount != 1 || jobname != "release")
-        viol("CI-RELEASE-ONE-JOB", "exactly one job, named release, is required")
-      if (jobcount == 1) {
+      if (jobcount != 2 || gate_jobs != 1 || release_jobs != 1)
+        viol("CI-RELEASE-JOBS", "exactly two jobs, gate-macos and release, are required")
+      if (local_uses_count != 1)
+        viol("CI-RELEASE-ACTION", "gate-macos must call " local_gate " exactly once")
+      if (needs_val != "gate-macos")
+        viol("CI-RELEASE-NEEDS", "the release job must declare needs: gate-macos")
+      if (jobcount == 2) {
         if (runs_on != "ubuntu-24.04")
           viol("CI-RELEASE-RUNNER", "runs-on must be exactly ubuntu-24.04, found: " runs_on)
         if (timeout !~ /^[0-9]+$/ || timeout + 0 < 1 || timeout + 0 > 60)
           viol("CI-RELEASE-TIMEOUT", "timeout-minutes must be an integer from 1 to 60, found: " timeout)
-        if (perm_entries != 1 || perm_ok != 1)
-          viol("CI-RELEASE-PERM", "the job must grant exactly contents: write")
+        if (rel_perm_entries != 1 || rel_perm_ok != 1)
+          viol("CI-RELEASE-PERM", "the release job must grant exactly contents: write")
+        if (gate_perm_entries != 1 || gate_perm_ok != 1)
+          viol("CI-RELEASE-PERM", "the gate-macos job must grant exactly contents: read")
         if (env_entries != 1 || gh_token_ok != 1)
           viol("CI-RELEASE-TOKEN", "the job env must hold exactly one GH_TOKEN: ${{ github.token }}")
       }
@@ -275,7 +317,10 @@ selftest() {
   expect CI-RELEASE-TRIGGER "an extra trigger key" "$W/trigger.yml"
 
   sed 's|^      contents: write$|      contents: read|' "$REAL" > "$W/perm.yml"
-  expect CI-RELEASE-PERM "a job that grants contents: read" "$W/perm.yml"
+  expect CI-RELEASE-PERM "a release job that grants contents: read" "$W/perm.yml"
+
+  sed 's|^      contents: read$|      contents: write|' "$REAL" > "$W/gate-perm.yml"
+  expect CI-RELEASE-PERM "a gate-macos job that grants contents: write" "$W/gate-perm.yml"
 
   sed 's|^    runs-on: ubuntu-24\.04$|    runs-on: ubuntu-22.04|' "$REAL" > "$W/runner.yml"
   expect CI-RELEASE-RUNNER "an unlisted runner label" "$W/runner.yml"
@@ -283,8 +328,17 @@ selftest() {
   sed 's|^    timeout-minutes: 45$|    timeout-minutes: 0|' "$REAL" > "$W/timeout.yml"
   expect CI-RELEASE-TIMEOUT "a zero timeout" "$W/timeout.yml"
 
+  awk '{ print } /^    uses: \.\/\.github\/workflows\/gate-macos\.yml$/ { print "    timeout-minutes: 15" }' "$REAL" > "$W/gate-timeout.yml"
+  expect CI-RELEASE-TIMEOUT "a timeout on the reusable-workflow job" "$W/gate-timeout.yml"
+
   sed 's|actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1|actions/checkout@v4|' "$REAL" > "$W/action.yml"
   expect CI-RELEASE-ACTION "a tag-pinned action" "$W/action.yml"
+
+  sed 's|^    uses: \./\.github/workflows/gate-macos\.yml$|    uses: ./.github/workflows/other.yml|' "$REAL" > "$W/local.yml"
+  expect CI-RELEASE-ACTION "a different local workflow" "$W/local.yml"
+
+  sed 's|^    needs: gate-macos$|    needs: gate-linux|' "$REAL" > "$W/needs.yml"
+  expect CI-RELEASE-NEEDS "a release job that does not need the macOS gate" "$W/needs.yml"
 
   awk '{ print } /^      GH_TOKEN: / { print "      OTHER: ${{ secrets.TOKEN }}" }' "$REAL" > "$W/secrets.yml"
   expect CI-RELEASE-TOKEN "a secrets reference" "$W/secrets.yml"
@@ -302,7 +356,7 @@ selftest() {
   expect CI-RELEASE-PRERELEASE "an added gh release command" "$W/ghrelease.yml"
 
   { cat "$REAL"; printf '  second:\n    runs-on: ubuntu-24.04\n'; } > "$W/secondjob.yml"
-  expect CI-RELEASE-ONE-JOB "a second job" "$W/secondjob.yml"
+  expect CI-RELEASE-JOBS "a third job" "$W/secondjob.yml"
 
   { cat "$REAL"; printf '      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n'; } > "$W/upload.yml"
   expect CI-RELEASE-NO-UPLOAD "an added upload action" "$W/upload.yml"
