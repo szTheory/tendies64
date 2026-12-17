@@ -332,10 +332,10 @@ NATIVE_LIMIT_PINS: dict[str, float] = {
     "gate": 600.0,
     "asan_configure": 120.0,
     "asan_build": 600.0,
-    "asan_full_ctest": 3000.0,
+    "asan_full_ctest": 4200.0,
     "gcc13": 300.0,
-    "outer": 4800,
-    "record_max": 3000,
+    "outer": 5940,
+    "record_max": 4200,
     "full_matrix": 300,
 }
 # The cheap preflight (selftest) and the source-snapshot checks run inside the
@@ -344,9 +344,10 @@ NATIVE_OUTER_OVERHEAD_SECONDS = 120
 # The wrapper leaves room for the largest per-test TIMEOUT to fire first, so a
 # hung test is reported by its own deadline and not by the wrapper's kill.
 NATIVE_WRAPPER_MARGIN_SECONDS = 600
-# The largest TIMEOUT registered in the CMake text (the state import test under
-# the sanitizer preset); the parse must find it so it cannot silently find none.
-EXPECTED_LARGEST_REGISTERED_TIMEOUT = 2400
+# The largest TIMEOUT registered in the CMake text (the phase-27 libretro perf
+# and lane cases run for up to an hour); the parse must find it so it cannot
+# silently find none.
+EXPECTED_LARGEST_REGISTERED_TIMEOUT = 3600
 
 
 def _tracked_cmake_lists() -> list[Path]:

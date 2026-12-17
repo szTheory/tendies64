@@ -608,8 +608,9 @@ void t64_rdp_tmem_begin_copy(t64_machine *machine, uint64_t first,
   rdp->render_texture_dtdy = dtdy;
   rdp->render_texture_flip = opcode == RDP_OP_TEX_RECT_FLIP;
   if (rdp->render_active) {
-    int64_t origin_x = (int64_t)(field12(first, 44u) >> 2);
-    int64_t origin_y = (int64_t)(field12(first, 32u) >> 2);
+    /* The rectangle origin is the reference-order upper-left corner. */
+    int64_t origin_x = (int64_t)(field12(first, 12u) >> 2);
+    int64_t origin_y = (int64_t)(field12(first, 0u) >> 2);
     int64_t clipped_dx = (int64_t)x0 - origin_x;
     int64_t clipped_dy = (int64_t)y0 - origin_y;
     int64_t s_pixels = rdp->render_texture_flip ? clipped_dy : clipped_dx;
@@ -767,12 +768,15 @@ static bool read_tile_texel_rgba8(const t64_machine *machine,
       tile->lrs < tile->uls || tile->lrt < tile->ult) return false;
   width = ((uint64_t)(tile->lrs - tile->uls) >> 2) + UINT64_C(1);
   height = ((uint64_t)(tile->lrt - tile->ult) >> 2) + UINT64_C(1);
-  if ((uint64_t)x >= width || (uint64_t)y >= height) return false;
+  (void)width;
+  (void)height;
+  /* The reference reads TMEM with a 12-bit address wrap; a mapped index past
+   * the tile's logical extent is not a refusal. */
   bits = bits_per_texel(tile->size);
   row = (uint64_t)y * tile->line_words * 8u;
   offset = row + ((uint64_t)x * bits) / 8u;
   if ((y & 1u) != 0u) offset ^= UINT64_C(4);
-  offset += tmem_base(tile);
+  offset = (offset + tmem_base(tile)) & UINT64_C(0x0fff);
 
   if (tile->format == 0u && tile->size == 2u) {
     uint16_t pixel = (uint16_t)tmem_read_bits(machine, offset, 16u, x);
@@ -1127,32 +1131,37 @@ bool t64_rdp_tmem_triangle_pixel(const t64_machine *machine,
 
   if (machine == NULL || pixel_out == NULL ||
       tile_index >= T64_RDP_TILE_COUNT ||
-      !t64_rdp_tmem_validate_triangle(machine, tile_index) ||
-      s_q16 < INT32_MIN || s_q16 > INT32_MAX ||
-      t_q16 < INT32_MIN || t_q16 > INT32_MAX ||
-      w_q16 < INT32_MIN || w_q16 > INT32_MAX) return false;
-  s = s_q16;
-  t = t_q16;
+      !t64_rdp_tmem_validate_triangle(machine, tile_index)) return false;
+  /* Reference 32-bit two's-complement wrap, as in the RGBA8 sampler. */
+  s = (int64_t)(int32_t)(uint32_t)((uint64_t)s_q16 & UINT64_C(0xffffffff));
+  t = (int64_t)(int32_t)(uint32_t)((uint64_t)t_q16 & UINT64_C(0xffffffff));
+  w_q16 = (int64_t)(int32_t)(uint32_t)((uint64_t)w_q16 & UINT64_C(0xffffffff));
   if (perspective) {
     int64_t s_numerator, t_numerator;
     int64_t s_quotient, t_quotient;
     int64_t s_remainder, t_remainder;
-    if (w_q16 == 0) return false;
-    s_numerator = s * INT64_C(65536);
-    t_numerator = t * INT64_C(65536);
-    s_quotient = s_numerator / w_q16;
-    t_quotient = t_numerator / w_q16;
-    s_remainder = s_numerator % w_q16;
-    t_remainder = t_numerator % w_q16;
-    if (s_remainder != 0 && ((s_numerator < 0) != (w_q16 < 0)))
-      s_quotient--;
-    if (t_remainder != 0 && ((t_numerator < 0) != (w_q16 < 0)))
-      t_quotient--;
-    s = s_quotient;
-    t = t_quotient;
+    if (w_q16 == 0) {
+      /* The reference divide's over/under path: a zero W yields the extreme
+       * coordinate, which the tile's clamp/mask then maps. */
+      s = s >= 0 ? INT32_MAX : INT32_MIN;
+      t = t >= 0 ? INT32_MAX : INT32_MIN;
+    } else {
+      s_numerator = s * INT64_C(65536);
+      t_numerator = t * INT64_C(65536);
+      s_quotient = s_numerator / w_q16;
+      t_quotient = t_numerator / w_q16;
+      s_remainder = s_numerator % w_q16;
+      t_remainder = t_numerator % w_q16;
+      if (s_remainder != 0 && ((s_numerator < 0) != (w_q16 < 0)))
+        s_quotient--;
+      if (t_remainder != 0 && ((t_numerator < 0) != (w_q16 < 0)))
+        t_quotient--;
+      s = s_quotient;
+      t = t_quotient;
+    }
   }
-  if (s < INT32_MIN || s > INT32_MAX || t < INT32_MIN || t > INT32_MAX)
-    return false;
+  s = (int64_t)(int32_t)(uint32_t)((uint64_t)s & UINT64_C(0xffffffff));
+  t = (int64_t)(int32_t)(uint32_t)((uint64_t)t & UINT64_C(0xffffffff));
   tile = &machine->rdp.tiles[tile_index];
   if (!normalize_triangle_axis(s, (int64_t)(tile->uls >> 2),
                                (int64_t)(tile->lrs >> 2), tile->shift_s,
@@ -1198,32 +1207,39 @@ bool t64_rdp_tmem_triangle_pixel_rgba8(const t64_machine *machine,
   if (machine == NULL || rgba_out == NULL ||
       tile_index >= T64_RDP_TILE_COUNT ||
       !t64_has_rdp_combiner_profile(machine) ||
-      !t64_rdp_tmem_validate_triangle(machine, tile_index) ||
-      s_q16 < INT32_MIN || s_q16 > INT32_MAX ||
-      t_q16 < INT32_MIN || t_q16 > INT32_MAX ||
-      w_q16 < INT32_MIN || w_q16 > INT32_MAX) return false;
-  s = s_q16;
-  t = t_q16;
+      !t64_rdp_tmem_validate_triangle(machine, tile_index)) return false;
+  /* The reference interpolators (angrylion-rdp-plus, parallel-rdp) keep S/T/W
+   * in 32-bit two's-complement and wrap on overflow; the documentation is
+   * silent, so this is a recorded reference-behavior choice. */
+  s = (int64_t)(int32_t)(uint32_t)((uint64_t)s_q16 & UINT64_C(0xffffffff));
+  t = (int64_t)(int32_t)(uint32_t)((uint64_t)t_q16 & UINT64_C(0xffffffff));
+  w_q16 = (int64_t)(int32_t)(uint32_t)((uint64_t)w_q16 & UINT64_C(0xffffffff));
   if (perspective) {
     int64_t s_numerator, t_numerator;
     int64_t s_quotient, t_quotient;
     int64_t s_remainder, t_remainder;
-    if (w_q16 == 0) return false;
-    s_numerator = s * INT64_C(65536);
-    t_numerator = t * INT64_C(65536);
-    s_quotient = s_numerator / w_q16;
-    t_quotient = t_numerator / w_q16;
-    s_remainder = s_numerator % w_q16;
-    t_remainder = t_numerator % w_q16;
-    if (s_remainder != 0 && ((s_numerator < 0) != (w_q16 < 0)))
-      s_quotient--;
-    if (t_remainder != 0 && ((t_numerator < 0) != (w_q16 < 0)))
-      t_quotient--;
-    s = s_quotient;
-    t = t_quotient;
+    if (w_q16 == 0) {
+      /* The reference divide's over/under path: a zero W yields the extreme
+       * coordinate, which the tile's clamp/mask then maps. */
+      s = s >= 0 ? INT32_MAX : INT32_MIN;
+      t = t >= 0 ? INT32_MAX : INT32_MIN;
+    } else {
+      s_numerator = s * INT64_C(65536);
+      t_numerator = t * INT64_C(65536);
+      s_quotient = s_numerator / w_q16;
+      t_quotient = t_numerator / w_q16;
+      s_remainder = s_numerator % w_q16;
+      t_remainder = t_numerator % w_q16;
+      if (s_remainder != 0 && ((s_numerator < 0) != (w_q16 < 0)))
+        s_quotient--;
+      if (t_remainder != 0 && ((t_numerator < 0) != (w_q16 < 0)))
+        t_quotient--;
+      s = s_quotient;
+      t = t_quotient;
+    }
   }
-  if (s < INT32_MIN || s > INT32_MAX || t < INT32_MIN || t > INT32_MAX)
-    return false;
+  s = (int64_t)(int32_t)(uint32_t)((uint64_t)s & UINT64_C(0xffffffff));
+  t = (int64_t)(int32_t)(uint32_t)((uint64_t)t & UINT64_C(0xffffffff));
   tile = &machine->rdp.tiles[tile_index];
   if (!normalize_triangle_axis(s, (int64_t)(tile->uls >> 2),
                                (int64_t)(tile->lrs >> 2), tile->shift_s,

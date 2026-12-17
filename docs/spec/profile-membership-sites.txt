@@ -79,8 +79,9 @@ core/t64_rdp.c :: apply_pending_command :: t64_has_si_v27_profile
 core/t64_rdp.c :: dpc_status_value :: t64_has_dpc_latch_policy
 core/t64_rdp.c :: finish_if_idle :: t64_has_dpc_latch_policy
 core/t64_rdp.c :: supported_opcode :: t64_has_rdp_noop_policy
-core/t64_rdp.c :: t64_rdp_event :: t64_has_dpc_latch_policy
+core/t64_rdp.c :: t64_rdp_event :: descriptor_version,t64_has_dpc_latch_policy
 core/t64_rdp.c :: t64_rdp_write_register :: t64_has_dpc_latch_policy
+core/t64_rdp_raster.c :: t64_rdp_triangle_extent :: t64_has_rdp_triangle_edge_policy
 core/t64_rdp_raster.c :: t64_rdp_triangle_render_row :: t64_has_rdp_triangle_edge_policy
 core/t64_rsp.c :: rsp_decode_divider :: t64_has_rsp_dest_element_policy
 core/t64_rsp.c :: rsp_decode_vector_multiply :: t64_has_rsp_acc48_policy,t64_has_rsp_vsar_raw_policy

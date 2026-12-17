@@ -115,17 +115,17 @@ static bool geometry_for(const t64_machine *machine, uint32_t control,
       return false;
     }
     span = (uint64_t)geometry_out->h_end - geometry_out->h_start;
-    width = (span * UINT64_C(1024)) / scale_x;
+    width = (span * scale_x) / UINT64_C(1024);
     span = ((uint64_t)geometry_out->v_end - geometry_out->v_start) / 2u;
-    height = (span * UINT64_C(1024)) / scale_y;
+    height = (span * scale_y) / UINT64_C(1024);
     if (width == 0u || height == 0u || width > T64_VIDEO_MAX_WIDTH ||
         height > T64_VIDEO_MAX_HEIGHT) {
       return false;
     }
     geometry_out->width = (uint32_t)width;
     geometry_out->height = (uint32_t)height;
-    source_width = (offset_x + (width - 1u) * scale_x) >> 10;
-    source_height = (offset_y + (height - 1u) * scale_y) >> 10;
+    source_width = (offset_x + (width - 1u) * UINT64_C(1024)) >> 10;
+    source_height = (offset_y + (height - 1u) * UINT64_C(1024)) >> 10;
     if ((registers[T64_VI_CONTROL] & UINT32_C(0x40)) != 0u) {
       source_height = source_height * 2u + (vi->field & UINT32_C(1));
     }
@@ -583,9 +583,9 @@ static void render_filter_packet(t64_machine *machine, uint32_t slot,
     uint32_t x;
     for (x = 0u; x < geometry->width; x++) {
       const uint64_t x_coordinate =
-          (uint64_t)geometry->source_x_offset + (uint64_t)x * geometry->x_scale;
+          (uint64_t)geometry->source_x_offset + (uint64_t)x * UINT64_C(1024);
       const uint64_t y_coordinate =
-          (uint64_t)geometry->source_y_offset + (uint64_t)y * geometry->y_scale;
+          (uint64_t)geometry->source_y_offset + (uint64_t)y * UINT64_C(1024);
       const uint32_t source_x0 = (uint32_t)(x_coordinate >> 10);
       const uint32_t fraction_x = (uint32_t)(x_coordinate & UINT64_C(1023));
       const uint64_t source_y_index = y_coordinate >> 10;
@@ -688,7 +688,8 @@ static void render_packet(t64_machine *machine, uint32_t slot,
   for (y = 0u; y < geometry->height; y++) {
     uint32_t source_y;
     if (t64_has_vi_scanout_profile(machine)) {
-      source_y = (geometry->source_y_offset + y * geometry->y_scale) >> 10;
+      source_y = (uint32_t)((geometry->source_y_offset +
+                             y * UINT64_C(1024)) >> 10);
       if ((registers[T64_VI_CONTROL] & UINT32_C(0x40)) != 0u)
         source_y = source_y * 2u + (vi->field & UINT32_C(1));
     } else {
@@ -699,8 +700,8 @@ static void render_packet(t64_machine *machine, uint32_t slot,
     uint32_t x;
     for (x = 0u; x < geometry->width; x++) {
       uint32_t source_x = t64_has_vi_scanout_profile(machine)
-                              ? (geometry->source_x_offset +
-                                 x * geometry->x_scale) >> 10
+                              ? (uint32_t)((geometry->source_x_offset +
+                                            x * UINT64_C(1024)) >> 10)
                               : geometry->source_x_offset +
                                     (uint32_t)(((uint64_t)x * UINT64_C(1024)) /
                                                geometry->x_scale);

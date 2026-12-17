@@ -56,7 +56,6 @@ render-triangle-opcode :: STATE_RANGE :: FIELD_RANGE :: 8 :: ENUM_CLOSED
 render-triangle-word-count :: STATE_RANGE :: FIELD_DERIVED :: 8 :: DERIVED_EQ
 render-triangle-shade-flag :: STATE_RANGE :: FIELD_DERIVED :: 8 :: DERIVED_EQ
 render-triangle-begin :: STATE_RANGE :: FIELD_DERIVED :: 8 :: DERIVED_EQ
-render-triangle-shade-products :: STATE_RANGE :: FIELD_RANGE :: 8 :: LEN_LE
 render-triangle-row-past-end :: STATE_RANGE :: FIELD_RANGE :: 8 :: INDEX_LT
 rdp-carried-lod-range :: STATE_RANGE :: FIELD_RANGE :: 8 :: INDEX_LT
 rdp-carried-flag-bool :: STATE_RANGE :: FIELD_RANGE :: 8 :: BOOL_01

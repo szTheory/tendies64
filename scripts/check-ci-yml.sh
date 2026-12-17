@@ -24,10 +24,12 @@
 #   CI-PERMISSIONS-JOB   each job grants exactly contents: read
 #   CI-PERSIST-CREDS     each checkout step sets persist-credentials: false
 #   CI-FETCH-DEPTH       each checkout step sets fetch-depth: 0 (full-history rights scan)
-#   CI-TIMEOUT           required gate jobs set timeout-minutes as an integer from 1 to 15 for
-#                        gate-macos and from 1 to 10 for the other gate jobs
+#   CI-TIMEOUT           the gate job sets timeout-minutes as an integer from 1 to 10
 #   CI-STRESS-WORKFLOW   the separate authored-only stress workflow matches its reviewed
 #                        exact contract: weekly/dispatch, no uploads, 15-minute job
+#   CI-MACOS-WORKFLOW    the separate macOS gate workflow matches its reviewed exact bytes:
+#                        weekly/dispatch/reusable, a change gate on schedule, and the same
+#                        evidence commands as the Linux gate
 #   CI-REQUIRED-STEP     jobs and steps cannot weaken required success semantics
 #   CI-SECRETS           no secrets reference in any spelling (secrets.X, secrets['X'], secrets[...],
 #                        toJSON(secrets)) and no token (github.token, github['token'], toJSON(github))
@@ -35,7 +37,7 @@
 #                        reviewed SHA-pinned actions/cache step (exact path and key, no other inputs,
 #                        no other keys on the step, no other cache action), strictly after Checkout
 #                        and before Gate
-#   CI-UPLOAD-ARTIFACT   both existing gate jobs upload one exact reviewed list of sanitized evidence
+#   CI-UPLOAD-ARTIFACT   the gate job uploads one exact reviewed list of sanitized evidence
 #                        files (boot, raw RDP VI, audio and Phase 9 manifests) after every scan;
 #                        the upload step's path is the only block scalar admitted
 #   CI-EXPR-IN-RUN       no expression in a run line
@@ -47,7 +49,7 @@ export LC_ALL
 
 SELF=$0
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
-ALL_RULES="CI-RUN-LINE CI-USES-PIN CI-RUNNER-LABEL CI-LATEST-LABEL CI-PR-TARGET CI-TRIGGER CI-WORKFLOW-FILE CI-PERMISSIONS-TOP CI-PERMISSIONS-JOB CI-PERSIST-CREDS CI-FETCH-DEPTH CI-TIMEOUT CI-REQUIRED-STEP CI-SECRETS CI-UPLOAD-ARTIFACT CI-CACHE-RESTORE CI-EXPR-IN-RUN CI-GATE-EXEC CI-ZERO-JOBS CI-STRESS-WORKFLOW"
+ALL_RULES="CI-RUN-LINE CI-USES-PIN CI-RUNNER-LABEL CI-LATEST-LABEL CI-PR-TARGET CI-TRIGGER CI-WORKFLOW-FILE CI-PERMISSIONS-TOP CI-PERMISSIONS-JOB CI-PERSIST-CREDS CI-FETCH-DEPTH CI-TIMEOUT CI-REQUIRED-STEP CI-SECRETS CI-UPLOAD-ARTIFACT CI-CACHE-RESTORE CI-EXPR-IN-RUN CI-GATE-EXEC CI-ZERO-JOBS CI-STRESS-WORKFLOW CI-MACOS-WORKFLOW"
 
 usage() {
   echo "usage: check-ci-yml.sh [--file PATH | --dir DIR] [--gate PATH] [--selftest]" >&2
@@ -71,7 +73,7 @@ scan_yml() {
       ;;
   esac
   # This is a separate, exact reviewed workflow contract rather than a relaxation
-  # of the two required gate jobs. Any byte change requires review and rebinding.
+  # of the required gate job. Any byte change requires review and rebinding.
   # In particular its commands cannot execute external assets or upload output.
   case "${1##*/}" in
     rsp-stress.yml)
@@ -79,6 +81,14 @@ scan_yml() {
       _stress_sum=${_stress_sum%% *}
       if [ "$_stress_sum" != "00a9e2303d10798fb407a92e79b9ce69bf6af71a87e64755c83ac89c3a1576c7" ]; then
         echo "CI-STRESS-WORKFLOW $1: authored stress workflow differs from its reviewed contract"
+      fi
+      return 0
+      ;;
+    gate-macos.yml)
+      _mac_sum=$(shasum -a 256 "$1") || return 2
+      _mac_sum=${_mac_sum%% *}
+      if [ "$_mac_sum" != "009ecddb098fdf58fea9111fe7b699cd163485963ce7f64c9281eef1a7305cd3" ]; then
+        echo "CI-MACOS-WORKFLOW $1: the macOS gate workflow differs from its reviewed contract"
       fi
       return 0
       ;;
@@ -117,8 +127,6 @@ scan_yml() {
         if (job_control) vjob("CI-REQUIRED-STEP", "job-level if and continue-on-error controls are forbidden")
         if (job == "gate-linux" && job_runs_on != "ubuntu-24.04")
           vjob("CI-RUNNER-LABEL", "gate-linux must run on ubuntu-24.04")
-        if (job == "gate-macos" && job_runs_on != "macos-26")
-          vjob("CI-RUNNER-LABEL", "gate-macos must run on macos-26")
         if (job_runs != 12 || gate_runs != 1 || audio_case_runs != 1 || audio_emit_runs != 1 ||
             p9_case_runs != 1 || p9_emit_runs != 1 ||
             raw_emit_runs != 1 || emit_runs != 1 || rights_runs != 1 || pii_runs != 1 ||
@@ -164,12 +172,8 @@ scan_yml() {
           linux_jobs++
           if (upload_path != expected_upload_path("gate-linux"))
             vjob("CI-UPLOAD-ARTIFACT", "gate-linux may upload only its exact reviewed authored evidence file list")
-        } else if (job == "gate-macos") {
-          macos_jobs++
-          if (upload_path != expected_upload_path("gate-macos"))
-            vjob("CI-UPLOAD-ARTIFACT", "gate-macos may upload only its exact reviewed authored evidence file list")
         } else {
-          vjob("CI-UPLOAD-ARTIFACT", "only gate-linux and gate-macos jobs are permitted")
+          vjob("CI-UPLOAD-ARTIFACT", "only the gate-linux job is permitted")
         }
       }
       job = ""
@@ -300,9 +304,8 @@ scan_yml() {
           inperm = (field == "permissions" && val == "")
           if (field == "if" || field == "continue-on-error") job_control = 1
           if (field == "timeout-minutes") {
-            tmax = (job == "gate-macos" ? 15 : 10)
-            if (val ~ /^[0-9]+$/ && val + 0 >= 1 && val + 0 <= tmax) hastimeout = 1
-            else viol("CI-TIMEOUT", "timeout-minutes must be an integer from 1 to 15 for gate-macos and 1 to 10 for other gate jobs")
+            if (val ~ /^[0-9]+$/ && val + 0 >= 1 && val + 0 <= 10) hastimeout = 1
+            else viol("CI-TIMEOUT", "timeout-minutes must be an integer from 1 to 10")
           }
           if (field == "runs-on") {
             hasruns = 1
@@ -409,11 +412,11 @@ scan_yml() {
       if (!sawtop || !topok) { printf "CI-PERMISSIONS-TOP %s: the top-level permissions value must be the empty mapping {}\n", file; nviol++ }
       if (njobs == 0) { printf "CI-ZERO-JOBS %s: the workflow defines no jobs\n", file; nviol++ }
       else {
-        if (njobs != 2 || linux_jobs != 1 || macos_jobs != 1) {
-          printf "CI-UPLOAD-ARTIFACT %s: exactly one gate-linux and one gate-macos job are required\n", file; nviol++
+        if (njobs != 1 || linux_jobs != 1) {
+          printf "CI-UPLOAD-ARTIFACT %s: exactly one gate-linux job is required\n", file; nviol++
         }
-        if (nruns != 24) {
-          printf "CI-RUN-LINE %s: expected twenty-four gate/evidence commands across two jobs, found %d\n", file, nruns; nviol++
+        if (nruns != 12) {
+          printf "CI-RUN-LINE %s: expected twelve gate/evidence commands, found %d\n", file, nruns; nviol++
         }
       }
     }
@@ -492,6 +495,15 @@ selftest() {
   CASES=$((CASES + 1))
   if _out=$(sh "$SELF" --file "$W/rsp-stress.yml" 2>&1); then echo "ok stress-clean: reviewed authored stress passes"
   else echo "FAIL stress-clean: $_out"; FAILS=$((FAILS + 1)); fi
+
+  # The macOS gate workflow is admitted only with its complete reviewed bytes.
+  MACOS=$ROOT/.github/workflows/gate-macos.yml
+  cp "$MACOS" "$W/gate-macos.yml"
+  CASES=$((CASES + 1))
+  if _out=$(sh "$SELF" --file "$W/gate-macos.yml" 2>&1); then echo "ok macos-clean: reviewed macOS gate passes"
+  else echo "FAIL macos-clean: $_out"; FAILS=$((FAILS + 1)); fi
+  { cat "$MACOS"; printf '\n'; } > "$W/gate-macos.yml"
+  expect CI-MACOS-WORKFLOW "an appended byte in the macOS gate workflow" "$W/gate-macos.yml"
   for _mutation in timeout trigger command permission action upload; do
     case "$_mutation" in
       timeout) sed 's/timeout-minutes: 15/timeout-minutes: 16/' "$STRESS" > "$W/rsp-stress.yml" ;;
@@ -520,9 +532,7 @@ selftest() {
   expect CI-RUNNER-LABEL "an unlisted runner label" "$W/runner.yml"
   awk '!changed && /^    runs-on: ubuntu-24.04$/ { sub(/ubuntu-24.04$/, "macos-26"); changed = 1 } { print } END { if (!changed) exit 2 }' "$REAL" > "$W/runner-linux-macos.yml"
   expect CI-RUNNER-LABEL "gate-linux assigned to macOS" "$W/runner-linux-macos.yml"
-  awk '!changed && /^    runs-on: macos-26$/ { sub(/macos-26$/, "ubuntu-24.04"); changed = 1 } { print } END { if (!changed) exit 2 }' "$REAL" > "$W/runner-macos-linux.yml"
-  expect CI-RUNNER-LABEL "gate-macos assigned to Linux" "$W/runner-macos-linux.yml"
-  mut latest 's|macos-26|macos-latest|'
+  mut latest 's|ubuntu-24.04|ubuntu-latest|'
   expect CI-LATEST-LABEL "a -latest label" "$W/latest.yml"
   mut prtarget 's|^  pull_request:|  pull_request_target:|'
   expect CI-PR-TARGET "the privileged PR trigger" "$W/prtarget.yml"
@@ -536,20 +546,16 @@ selftest() {
   expect CI-FETCH-DEPTH "a shallow checkout" "$W/fetch.yml"
   grep -v 'timeout-minutes' "$REAL" > "$W/timeout.yml" || true
   expect CI-TIMEOUT "a job without a timeout" "$W/timeout.yml"
-  # The bound is per job: the clean copy above passes with gate-macos at its limit of 15 and
-  # gate-linux at its limit of 10; each case below moves one job's value across its own limit
-  # (the only CI-TIMEOUT violation of the copy), so a global bound of 10 (rejects the clean
-  # copy), of 15 (accepts linux-11), or a missing lower or integer check fails a case.
-  mut_timeout gate-macos 16 timeout-macos-16
-  expect CI-TIMEOUT "gate-macos timeout-minutes 16, above its limit of 15" "$W/timeout-macos-16.yml"
+  # The gate job's limit is 10: each case below moves its value across the limit or off an
+  # integer, so a missing lower or integer check fails a case.
   mut_timeout gate-linux 11 timeout-linux-11
   expect CI-TIMEOUT "gate-linux timeout-minutes 11, above its limit of 10" "$W/timeout-linux-11.yml"
-  mut_timeout gate-macos 0 timeout-macos-0
-  expect CI-TIMEOUT "gate-macos timeout-minutes 0, below the minimum of 1" "$W/timeout-macos-0.yml"
-  mut_timeout gate-macos 15.5 timeout-macos-fraction
-  expect CI-TIMEOUT "gate-macos timeout-minutes 15.5, not an integer" "$W/timeout-macos-fraction.yml"
-  mut_timeout gate-macos 14.5 timeout-macos-fraction-inside
-  expect CI-TIMEOUT "gate-macos timeout-minutes 14.5, not an integer although below the limit" "$W/timeout-macos-fraction-inside.yml"
+  mut_timeout gate-linux 0 timeout-linux-0
+  expect CI-TIMEOUT "gate-linux timeout-minutes 0, below the minimum of 1" "$W/timeout-linux-0.yml"
+  mut_timeout gate-linux 15.5 timeout-linux-fraction
+  expect CI-TIMEOUT "gate-linux timeout-minutes 15.5, not an integer" "$W/timeout-linux-fraction.yml"
+  mut_timeout gate-linux 9.5 timeout-linux-fraction-inside
+  expect CI-TIMEOUT "gate-linux timeout-minutes 9.5, not an integer although below the limit" "$W/timeout-linux-fraction-inside.yml"
 
   # Required jobs and steps cannot be skipped or have failures softened.
   for _step in "Restore pinned Binutils" "Gate" "Run authored audio qualification records" "Emit authored audio evidence" \
@@ -614,8 +620,6 @@ selftest() {
   expect CI-UPLOAD-ARTIFACT "a directory in place of the audio manifest in the upload list" "$W/upload-dir.yml"
   mut upload-glob 's|^            build/evidence/combined/gate-linux/rdp-vi/gate-linux/observation.json$|            build/evidence/combined/gate-linux/rdp-vi/gate-linux/*.json|'
   expect CI-UPLOAD-ARTIFACT "a wildcard in the upload list" "$W/upload-glob.yml"
-  mut upload-cross 's|^            build/evidence/combined/gate-macos/audio/gate-macos/manifest.json$|            build/evidence/combined/gate-linux/audio/gate-linux/manifest.json|'
-  expect CI-UPLOAD-ARTIFACT "the macOS job uploading the Linux audio manifest" "$W/upload-cross.yml"
   grep -v '^            build/evidence/combined/gate-linux/audio/gate-linux/manifest.json$' "$REAL" > "$W/upload-short.yml"
   expect CI-UPLOAD-ARTIFACT "an upload list missing the audio manifest" "$W/upload-short.yml"
   awk '/^          if-no-files-found: error$/ && !done { print "          path: |"; print "            build/evidence/combined/gate-linux/extra.json"; done = 1 } { print }' "$REAL" > "$W/upload-second-path.yml"
@@ -647,8 +651,6 @@ selftest() {
   expect CI-UPLOAD-ARTIFACT "an extra file after the Phase 9 manifest in the upload list" "$W/p9-upload-extra.yml"
   grep -v '^            build/evidence/combined/gate-linux/phase09/gate-linux/manifest.json$' "$REAL" > "$W/p9-upload-short.yml"
   expect CI-UPLOAD-ARTIFACT "an upload list missing the Phase 9 manifest" "$W/p9-upload-short.yml"
-  mut p9-upload-cross 's|^            build/evidence/combined/gate-macos/phase09/gate-macos/manifest.json$|            build/evidence/combined/gate-linux/phase09/gate-linux/manifest.json|'
-  expect CI-UPLOAD-ARTIFACT "the macOS job uploading the Linux Phase 9 manifest" "$W/p9-upload-cross.yml"
   awk '/- name: PII scan authored Phase 9 evidence/ { held = $0; getline; heldrun = $0; next }
        /- name: Upload sanitized authored evidence/ && !done { print "      - name: Gate"; print "        run: ./scripts/gate.sh"; done = 1 }
        { print }' "$REAL" > "$W/p9-dup-gate.yml"
@@ -682,8 +684,6 @@ selftest() {
   expect CI-CACHE-RESTORE "a cache key that hashes a different file" "$W/cache-key-hash.yml"
   mut cache-key-fixed 's|^          key: .*$|          key: binutils-fixed|'
   expect CI-CACHE-RESTORE "a fixed cache key" "$W/cache-key-fixed.yml"
-  awk '/^      - name: Restore pinned Binutils$/ { n++ } n == 2 && /^      - name: Gate$/ { n = 3 } n == 2 { next } { print }' "$REAL" > "$W/cache-missing.yml"
-  expect CI-CACHE-RESTORE "the cache step missing from the macOS job only" "$W/cache-missing.yml"
   awk '/^      - name: Restore pinned Binutils$/ && !done { held = 1; done = 1 }
        held && /^      - name: Gate$/ { held = 0; gate = 1 }
        held { buf = buf $0 "\n"; next }

@@ -62,6 +62,7 @@
 
 #include <tendies64/t64_machine.h>
 
+#include "t64h_content.h"
 #include "t64h_frames.h"
 #include "t64h_input.h"
 #include "t64h_pump.h"
@@ -137,6 +138,7 @@ typedef struct {
 typedef struct {
   const char *case_name;
   const char *rom_path;
+  const char *demo_rom_path;
   const char *expect_hex;
   uint64_t bench_ticks;
   input_event events[MAX_EVENTS];
@@ -211,6 +213,8 @@ static bool parse_args(int argc, char **argv, args *out) {
       out->case_name = argv[++i];
     } else if (strcmp(argv[i], "--rom") == 0 && i + 1 < argc) {
       out->rom_path = argv[++i];
+    } else if (strcmp(argv[i], "--demo-rom") == 0 && i + 1 < argc) {
+      out->demo_rom_path = argv[++i];
     } else if (strcmp(argv[i], "--expect") == 0 && i + 1 < argc) {
       out->expect_hex = argv[++i];
     } else if (strcmp(argv[i], "--ticks") == 0 && i + 1 < argc) {
@@ -305,7 +309,7 @@ static void ledger_release(void *context, t64_host_storage storage) {
 typedef struct {
   ledger counts;
   t64_host_allocator allocator;
-  const t64_profile_descriptor *profile;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
   t64_machine *machine;
   uint8_t *rom;
   size_t rom_length;
@@ -338,8 +342,9 @@ static uint8_t *read_file(const char *path, size_t *length_out) {
   return bytes;
 }
 
-/* Create a machine of the title profile, admit the ROM and, on request, queue the
- * events of the arguments before the machine runs. */
+/* Create a machine, admit the ROM and, on request, queue the events of the
+ * arguments before the machine runs. Admission goes through the one shared helper,
+ * with the ledger allocator so rig_close can assert every block is released. */
 static bool rig_open(rig *r, const args *a, bool with_events) {
   t64_status status;
   size_t i;
@@ -353,22 +358,9 @@ static bool rig_open(rig *r, const args *a, bool with_events) {
   if (r->rom == NULL) {
     return false;
   }
-  status = t64_profile_lookup(TITLE_PROFILE_ID, &r->profile);
-  if (status != T64_STATUS_OK || r->profile == NULL) {
-    (void)fprintf(stderr, "t64h_tests: profile lookup failed (%u)\n", (unsigned)status);
-    return false;
-  }
   r->allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release,
                                                              &r->counts);
-  status = t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
-                                  &r->allocator, r->profile),
-                              &r->machine);
-  if (status != T64_STATUS_OK || r->machine == NULL) {
-    (void)fprintf(stderr, "t64h_tests: create failed (%u)\n", (unsigned)status);
-    r->machine = NULL;
-    return false;
-  }
-  status = t64_machine_admit_rom(r->machine, r->rom, r->rom_length);
+  status = t64h_admit_content(&r->allocator, r->rom, r->rom_length, &r->machine, r->profile_id);
   if (status != T64_STATUS_OK) {
     (void)fprintf(stderr, "t64h_tests: admission failed (%u)\n", (unsigned)status);
     return false;
@@ -2063,6 +2055,71 @@ static void frames_swap_cases(tally *t) {
   CHECK_U64(t, samples[0], 0x5555u);
 }
 
+/* The PPM writer lives under the ignored build tree, so the test leaves no file behind. */
+#define PPM_TEST_PATH "build/t64h-frames-test.ppm"
+#define PPM_TEST_TMP PPM_TEST_PATH ".tmp"
+
+static bool file_exists(const char *path) {
+  struct stat info;
+
+  return stat(path, &info) == 0;
+}
+
+static void frames_ppm_cases(tally *t) {
+  /* Two pixels, alpha 0x04 and 0x08 dropped: the exact P6 bytes of a 2 x 1 frame. */
+  static const uint8_t rgba[] = {1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u};
+  static const char expected[] = "P6\n2 1\n255\n";
+  static const uint8_t expected_rgb[] = {1u, 2u, 3u, 5u, 6u, 7u};
+  uint8_t file_bytes[64];
+  struct stat info;
+  size_t length = 0u;
+  FILE *file;
+
+  (void)remove(PPM_TEST_PATH);
+  (void)remove(PPM_TEST_TMP);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 2u, 1u) == T64H_FRAME_OK);
+  CHECK(t, stat(PPM_TEST_PATH, &info) == 0);
+  CHECK_U64(t, (unsigned)(info.st_mode & 0777u), 0600u);
+  CHECK(t, !file_exists(PPM_TEST_TMP));
+  file = fopen(PPM_TEST_PATH, "rb");
+  CHECK(t, file != NULL);
+  if (file != NULL) {
+    length = fread(file_bytes, 1u, sizeof file_bytes, file);
+    (void)fclose(file);
+  }
+  CHECK_U64(t, length, sizeof expected - 1u + sizeof expected_rgb);
+  CHECK(t, length >= sizeof expected - 1u &&
+               memcmp(file_bytes, expected, sizeof expected - 1u) == 0);
+  CHECK(t, length >= sizeof expected - 1u + sizeof expected_rgb &&
+               memcmp(file_bytes + sizeof expected - 1u, expected_rgb, sizeof expected_rgb) == 0);
+  (void)remove(PPM_TEST_PATH);
+
+  /* Refusals create no file: NULL path or pixels, an empty path, zero size, an oversize frame. */
+  (void)remove(PPM_TEST_PATH);
+  CHECK(t, t64h_frame_write_ppm(NULL, rgba, 2u, 1u) == T64H_FRAME_BAD_ARGUMENT);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, NULL, 2u, 1u) == T64H_FRAME_BAD_ARGUMENT);
+  CHECK(t, t64h_frame_write_ppm("", rgba, 2u, 1u) == T64H_FRAME_BAD_ARGUMENT);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 0u, 1u) == T64H_FRAME_BAD_GEOMETRY);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 2u, 0u) == T64H_FRAME_BAD_GEOMETRY);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, T64H_FRAME_MAX_WIDTH + 1u, 1u) ==
+               T64H_FRAME_TOO_LARGE);
+  CHECK(t, t64h_frame_write_ppm(PPM_TEST_PATH, rgba, 1u, T64H_FRAME_MAX_HEIGHT + 1u) ==
+               T64H_FRAME_TOO_LARGE);
+  CHECK(t, !file_exists(PPM_TEST_PATH));
+  CHECK(t, !file_exists(PPM_TEST_TMP));
+  /* A path too long to name its temporary is refused before any open. */
+  {
+    char long_path[4200];
+    const size_t prefix = sizeof "build/" - 1u;
+
+    (void)memset(long_path, 'a', sizeof long_path - 1u);
+    (void)memcpy(long_path, "build/", prefix);
+    long_path[sizeof long_path - 1u] = '\0';
+    CHECK(t, t64h_frame_write_ppm(long_path, rgba, 2u, 1u) == T64H_FRAME_IO_ERROR);
+  }
+}
+
+
 static int case_frames(const args *a) {
   tally t = {0ul, 0ul};
 
@@ -2070,81 +2127,314 @@ static int case_frames(const args *a) {
   frames_copy_cases(&t);
   frames_refusal_cases(&t);
   frames_swap_cases(&t);
+  frames_ppm_cases(&t);
   return report("frames", &t);
 }
 
 /* ---- retail-retry -------------------------------------------------------------- */
 
-/* One machine of a named profile over the ROM bytes; the admission status is returned.
- * False when the profile is unknown or the machine could not be created. */
-static bool admit_under(const char *profile_id, const uint8_t *rom, size_t rom_length,
-                        ledger *counts, t64_machine **machine_out, t64_status *admit_status) {
-  t64_host_allocator allocator = T64_HOST_ALLOCATOR_INIT(
-      ledger_allocate, ledger_release, counts);
-  const t64_profile_descriptor *profile = NULL;
+/* The shared admission helper is the only admission path. The demo title fixture
+ * (--demo-rom) is accepted under the demo profile and reports the demo id. The authored
+ * retail-shaped image (--rom) is refused by the demo profile as an invalid ROM and is
+ * then admitted under the retail profile, whose id the helper reports, so a non-empty
+ * retail id is only reachable through a demo INVALID_ROM refusal and exactly one retail
+ * retry. The ledger allocator proves every block is released. */
+/* A copy of the bytes reordered into the n64 (halfword-swapped) order. */
+static uint8_t *to_byte_swapped(const uint8_t *src, size_t length) {
+  uint8_t *out = (uint8_t *)malloc(length);
+  size_t i;
 
-  *machine_out = NULL;
-  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK || profile == NULL) {
-    return false;
+  if (out == NULL) {
+    return NULL;
   }
-  if (t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&allocator, profile),
-                         machine_out) != T64_STATUS_OK) {
-    *machine_out = NULL;
-    return false;
+  (void)memcpy(out, src, length);
+  for (i = 0u; i + 1u < length; i += 2u) {
+    uint8_t low = out[i];
+    out[i] = out[i + 1u];
+    out[i + 1u] = low;
   }
-  *admit_status = t64_machine_admit_rom(*machine_out, rom, rom_length);
-  return true;
+  return out;
 }
 
-/* The authored admitted retail-shaped image (a published CIC window CRC with a self-loop) is
- * refused by the demo profile as an invalid ROM and then admitted under the retail profile,
- * whose id is the one the shell reports. The unknown-CIC synthetic image is refused under every
- * profile by design, so it cannot exercise the retry. */
+/* A copy of the bytes reordered into the v64 (word-reversed) order. */
+static uint8_t *to_word_reversed(const uint8_t *src, size_t length) {
+  uint8_t *out = (uint8_t *)malloc(length);
+  size_t i;
+
+  if (out == NULL) {
+    return NULL;
+  }
+  (void)memcpy(out, src, length);
+  for (i = 0u; i + 3u < length; i += 4u) {
+    uint8_t b0 = out[i];
+    uint8_t b1 = out[i + 1u];
+    out[i] = out[i + 3u];
+    out[i + 1u] = out[i + 2u];
+    out[i + 2u] = b1;
+    out[i + 3u] = b0;
+  }
+  return out;
+}
+
+/* One admission under the shared helper that must be accepted under the expected id. */
+static void check_order_accepted(tally *t, const t64_host_allocator *allocator,
+                                 const uint8_t *bytes, size_t length, const char *label,
+                                 const char *expected_id) {
+  t64_machine *machine = NULL;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  t64_status status;
+
+  profile_id[0] = '\0';
+  status = t64h_admit_content(allocator, bytes, length, &machine, profile_id);
+  CHECK_U64(t, status, T64_STATUS_OK);
+  CHECK(t, machine != NULL);
+  CHECK(t, strcmp(profile_id, expected_id) == 0);
+  (void)printf("retail-retry: %s order accepted under %s\n", label,
+               strcmp(expected_id, T64H_RETAIL_PROFILE_ID) == 0 ? "the retail id" : "the demo id");
+  if (machine != NULL) {
+    t64_machine_destroy(machine);
+  }
+}
+
 static int case_retail_retry(const args *a) {
   tally t = {0ul, 0ul};
   ledger counts;
-  uint8_t *rom;
-  size_t rom_length = 0u;
+  t64_host_allocator allocator =
+      (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(ledger_allocate, ledger_release, &counts);
+  uint8_t *demo;
+  uint8_t *retail;
+  size_t demo_length = 0u;
+  size_t retail_length = 0u;
   t64_machine *machine = NULL;
-  t64_status admit_status = T64_STATUS_OK;
-  const t64_profile_descriptor *retail = NULL;
+  t64_status status;
+  char profile_id[T64_PROFILE_TEXT_CAPACITY];
+  const t64_profile_descriptor *retail_profile = NULL;
+  uint8_t *n64;
+  uint8_t *v64;
+  uint8_t unrecognized[64];
+  t64_host_storage storage;
 
   (void)memset(&counts, 0, sizeof counts);
   CHECK(&t, a->rom_path != NULL);
-  if (a->rom_path == NULL) {
+  CHECK(&t, a->demo_rom_path != NULL);
+  if (a->rom_path == NULL || a->demo_rom_path == NULL) {
     return report("retail-retry", &t) | 1;
   }
-  rom = read_file(a->rom_path, &rom_length);
-  CHECK(&t, rom != NULL);
-  if (rom == NULL) {
+  demo = read_file(a->demo_rom_path, &demo_length);
+  retail = read_file(a->rom_path, &retail_length);
+  CHECK(&t, demo != NULL);
+  CHECK(&t, retail != NULL);
+  if (demo == NULL || retail == NULL) {
+    free(demo);
+    free(retail);
     return report("retail-retry", &t) | 1;
   }
-  CHECK(&t, strcmp(TITLE_PROFILE_ID, RETAIL_PROFILE_ID) != 0);
-  CHECK(&t, admit_under(TITLE_PROFILE_ID, rom, rom_length, &counts, &machine, &admit_status));
-  CHECK_U64(&t, admit_status, T64_STATUS_INVALID_ROM);
+  CHECK(&t, strcmp(T64H_DEMO_PROFILE_ID, T64H_RETAIL_PROFILE_ID) != 0);
+
+  /* The demo profile accepts the title fixture and reports the demo id. */
+  profile_id[0] = '\0';
+  status = t64h_admit_content(&allocator, demo, demo_length, &machine, profile_id);
+  CHECK_U64(&t, status, T64_STATUS_OK);
+  CHECK(&t, machine != NULL);
+  CHECK(&t, strcmp(profile_id, T64H_DEMO_PROFILE_ID) == 0);
   if (machine != NULL) {
     t64_machine_destroy(machine);
     machine = NULL;
   }
-  CHECK(&t, admit_under(RETAIL_PROFILE_ID, rom, rom_length, &counts, &machine, &admit_status));
-  CHECK_U64(&t, admit_status, T64_STATUS_OK);
-  CHECK(&t, t64_profile_lookup(RETAIL_PROFILE_ID, &retail) == T64_STATUS_OK && retail != NULL);
-  CHECK(&t, retail != NULL && strcmp(retail->profile_id, RETAIL_PROFILE_ID) == 0);
-  (void)printf("retail-retry: demo profile answered INVALID_ROM, retail profile admitted the "
-               "image as %s\n",
-               retail != NULL ? retail->profile_id : "none");
+
+  /* The retail-shaped image: demo INVALID_ROM, then one retail retry -> OK + retail id. */
+  profile_id[0] = '\0';
+  status = t64h_admit_content(&allocator, retail, retail_length, &machine, profile_id);
+  CHECK_U64(&t, status, T64_STATUS_OK);
+  CHECK(&t, machine != NULL);
+  CHECK(&t, strcmp(profile_id, T64H_RETAIL_PROFILE_ID) == 0);
+  CHECK(&t, t64_profile_lookup(T64H_RETAIL_PROFILE_ID, &retail_profile) == T64_STATUS_OK &&
+               retail_profile != NULL);
+  CHECK(&t, retail_profile != NULL && strcmp(retail_profile->profile_id, T64H_RETAIL_PROFILE_ID) == 0);
+  (void)printf("retail-retry: title accepted under the demo id; retail-shaped image retried "
+               "once and admitted as %s\n",
+               retail_profile != NULL ? retail_profile->profile_id : "none");
   if (machine != NULL) {
     t64_machine_destroy(machine);
   }
+
+  /* Zero length and one byte over the bound are INVALID_ARGUMENT before any lookup: a
+   * sentinel machine is cleared and the profile id stays empty, so no retail retry. */
+  machine = (t64_machine *)(void *)demo;
+  profile_id[0] = 'x';
+  status = t64h_admit_content(&allocator, demo, 0u, &machine, profile_id);
+  CHECK_U64(&t, status, T64_STATUS_INVALID_ARGUMENT);
+  CHECK(&t, machine == NULL);
+  CHECK(&t, profile_id[0] == '\0');
+  machine = (t64_machine *)(void *)demo;
+  profile_id[0] = 'x';
+  status = t64h_admit_content(&allocator, demo, (size_t)T64H_MAX_CONTENT_BYTES + 1u, &machine,
+                              profile_id);
+  CHECK_U64(&t, status, T64_STATUS_INVALID_ARGUMENT);
+  CHECK(&t, machine == NULL);
+  CHECK(&t, profile_id[0] == '\0');
+
+  /* Byte-order normalization by content (D-28) lives on the core's generic admission
+   * path, which the retail profile uses. The demo profile is a pinned-openipl3 profile
+   * that matches raw canonical z64 bytes (core/t64_machine.c: openipl3_asset_matches), so
+   * it refuses the n64/v64 forms before normalization; the retail profile's
+   * t64_rom_retail_classify_with_table detects and normalizes all three orders. Proven
+   * here: the demo refuses the reordered title bytes, and the retail-shaped image is
+   * accepted under the retail id in big-endian, halfword-swapped and word-reversed order. */
+  n64 = to_byte_swapped(demo, demo_length);
+  v64 = to_word_reversed(demo, demo_length);
+  CHECK(&t, n64 != NULL);
+  CHECK(&t, v64 != NULL);
+  if (n64 != NULL && v64 != NULL) {
+    t64_machine *demo_machine = NULL;
+    char demo_id[T64_PROFILE_TEXT_CAPACITY];
+    demo_id[0] = '\0';
+    status = t64h_admit_content(&allocator, n64, demo_length, &demo_machine, demo_id);
+    CHECK_U64(&t, status, T64_STATUS_INVALID_ROM);
+    CHECK(&t, demo_machine == NULL);
+    CHECK(&t, demo_id[0] == '\0');
+    status = t64h_admit_content(&allocator, v64, demo_length, &demo_machine, demo_id);
+    CHECK_U64(&t, status, T64_STATUS_INVALID_ROM);
+    CHECK(&t, demo_machine == NULL);
+    CHECK(&t, demo_id[0] == '\0');
+    (void)printf("retail-retry: demo profile refused the n64/v64 title forms (raw z64 match)\n");
+  }
+  if (retail_length % 4u == 0u) {
+    uint8_t *retail_n64 = to_byte_swapped(retail, retail_length);
+    uint8_t *retail_v64 = to_word_reversed(retail, retail_length);
+    CHECK(&t, retail_n64 != NULL);
+    CHECK(&t, retail_v64 != NULL);
+    if (retail_n64 != NULL && retail_v64 != NULL) {
+      check_order_accepted(&t, &allocator, retail_n64, retail_length, "retail n64",
+                           T64H_RETAIL_PROFILE_ID);
+      check_order_accepted(&t, &allocator, retail_v64, retail_length, "retail v64",
+                           T64H_RETAIL_PROFILE_ID);
+    }
+    free(retail_n64);
+    free(retail_v64);
+  }
+
+  /* First four bytes matching none of the three orders: refused, machine NULL, profile
+   * empty. The exact status is evidence, not a promoted contract. */
+  (void)memset(unrecognized, 0x01, sizeof unrecognized);
+  machine = (t64_machine *)(void *)demo;
+  profile_id[0] = 'x';
+  status = t64h_admit_content(&allocator, unrecognized, sizeof unrecognized, &machine, profile_id);
+  CHECK(&t, status != T64_STATUS_OK);
+  CHECK(&t, machine == NULL);
+  CHECK(&t, profile_id[0] == '\0');
+  (void)printf("retail-retry: unrecognized order refused with status %u\n", (unsigned)status);
+
+  /* The allocator refuses a non-power-of-two alignment and floors a small one at
+   * sizeof(void *). The ledger zero-outstanding check below covers release. */
+  CHECK(&t, !t64h_allocate(NULL, 64u, 3u, &storage));
+  CHECK(&t, t64h_allocate(NULL, 64u, 1u, &storage));
+  CHECK(&t, ((uintptr_t)storage.data % sizeof(void *)) == 0u);
+  t64h_release(NULL, storage);
+
   CHECK_U64(&t, counts.outstanding, 0u);
   CHECK_U64(&t, counts.bad_releases, 0u);
-  free(rom);
+  free(n64);
+  free(v64);
+  free(demo);
+  free(retail);
   return report("retail-retry", &t);
 }
 
 /* ---- receipt -------------------------------------------------------------------- */
 
 #define RECEIPT_LINE_MAX 1024u
+#define RECEIPT_OVERRIDE_PATH "build/t64h-receipt-override.json"
+#define OPTION_STOP_TICKS UINT64_C(2000000)
+
+/* The headless-evidence options at the library seam the SDL shell uses: a scripted event
+ * reaches the guest through t64h_script_feed, a bounded loop stops cleanly at or above the
+ * requested tick, and a receipt written to a caller-supplied path lands there (the path the
+ * shell's --receipt override names). The script's tick is inside the first steps, so whether
+ * the guest later completes is irrelevant: the source must have queued it. */
+static void receipt_options_run(const args *a, tally *t) {
+  static const char doc[] = "{\"events\":[{\"buttons\":0,\"port\":0,\"tick\":\"1000\","
+                            "\"x\":0,\"y\":0}],\"schema\":\"t64.input\",\"schema_version\":1}";
+  rig r;
+  fake_clock clock = {0u, 0u};
+  t64h_pump pump;
+  t64h_config config;
+  t64h_script_source source;
+  t64h_script script;
+  t64h_script_error error;
+  t64h_step_result result = {0u, 0u, T64_STATUS_OK, NULL};
+  t64h_receipt receipt;
+  struct stat info;
+  char line[RECEIPT_LINE_MAX];
+  uint64_t stop_tick = 0u;
+  unsigned steps = 0u;
+  bool stopped = false;
+  FILE *file;
+  size_t length;
+
+  CHECK(t, t64h_script_parse((const uint8_t *)doc, sizeof doc - 1u, NULL, &script, &error) ==
+               T64H_SCRIPT_OK);
+  CHECK_U64(t, script.count, 1u);
+  if (!rig_open(&r, a, false)) {
+    t->checks++;
+    t->failures++;
+    rig_close(&r, t);
+    return;
+  }
+  t64h_script_source_init(&source, &script, NULL, NULL);
+  (void)memset(&config, 0, sizeof config);
+  config.machine = r.machine;
+  config.clock = fake_clock_read;
+  config.clock_context = &clock;
+  config.input = t64h_script_feed;
+  config.input_context = &source;
+  config.video_buffer = video_buffer;
+  config.video_capacity = sizeof video_buffer;
+  config.audio_buffer = audio_buffer;
+  config.audio_capacity = sizeof audio_buffer;
+  config.text_buffer = text_buffer;
+  config.text_capacity = sizeof text_buffer;
+  CHECK(t, t64h_pump_init(&pump, &config) == T64H_OK);
+  while (!stopped && steps < MAX_STEPS * 8u) {
+    clock.now += UINT64_C(65536) * T64H_TICK_NS;
+    steps++;
+    if (t64h_pump_step(&pump, UINT64_C(65536), &result) != T64H_OK) {
+      break;
+    }
+    stopped = pump.tick >= OPTION_STOP_TICKS ||
+              result.stop_reason == T64_STOP_REASON_GUEST_COMPLETION;
+  }
+  stop_tick = pump.tick;
+  CHECK(t, stopped);
+  CHECK(t, stop_tick >= OPTION_STOP_TICKS || result.stop_reason == T64_STOP_REASON_GUEST_COMPLETION);
+  CHECK(t, source.queued >= 1u);  /* the scripted event reached the guest */
+  CHECK_U64(t, source.refusal, T64_STATUS_OK);
+
+  /* The caller-supplied receipt path: one sanitized line, mode 0600, no slash. */
+  (void)memset(&receipt, 0, sizeof receipt);
+  (void)snprintf(receipt.profile_id, sizeof receipt.profile_id, "%s", TITLE_PROFILE_ID);
+  receipt.frames = 0u;
+  receipt.last_tick = pump.tick;
+  (void)remove(RECEIPT_OVERRIDE_PATH);
+  CHECK(t, t64h_receipt_write(&receipt, RECEIPT_OVERRIDE_PATH) == T64H_OK);
+  CHECK(t, stat(RECEIPT_OVERRIDE_PATH, &info) == 0);
+  CHECK_U64(t, (unsigned)(info.st_mode & 0777u), 0600u);
+  file = fopen(RECEIPT_OVERRIDE_PATH, "rb");
+  CHECK(t, file != NULL);
+  if (file != NULL) {
+    length = fread(line, 1u, sizeof line - 1u, file);
+    (void)fclose(file);
+    line[length] = '\0';
+    CHECK(t, length > 0u && line[0] == '{' && line[length - 1u] == '\n');
+    CHECK(t, length == 0u || memchr(line, '\n', length - 1u) == NULL);
+    CHECK(t, strchr(line, '/') == NULL);
+  }
+  (void)remove(RECEIPT_OVERRIDE_PATH);
+  (void)printf("receipt: options: %llu scripted event(s) queued, stopped at tick %llu, "
+               "override path written\n",
+               (unsigned long long)source.queued, (unsigned long long)stop_tick);
+  rig_close(&r, t);
+}
 
 /* A bounded run of the authored demo fixture renders frames; the shared receipt writer then
  * writes one sanitized line. The case checks the fixed keys, the single line, the absence of
@@ -2215,6 +2505,7 @@ static int case_receipt(const args *a) {
     (void)printf("receipt: %s", line);
   }
   bench_close(&b, &t);
+  receipt_options_run(a, &t);
   return report("receipt", &t);
 }
 

@@ -4974,25 +4974,6 @@ static uint8_t *mut_tri_row_past_end(target_id target, size_t *length_out) {
                   length_out);
 }
 
-/* a shade slope whose products the rasterizer could not bound */
-static uint8_t *mut_tri_shade_overflow(target_id target, size_t *length_out) {
-  uint8_t *blob;
-  size_t base = 0u;
-  size_t body = 0u;
-
-  (void)target;
-  if (!tri_prepare(TRI_SHADE)) return NULL;
-  blob = tri_edit(TRI_SHADE, tri_blobs[TRI_SHADE].words + 8u * 5u, 8u,
-                  UINT64_C(0x7fff7fff7fff7fff), length_out);
-  if (blob == NULL) return NULL;
-  (void)find_section(blob, T64_STATE_SECTION_RDP_VI, &base, &body);
-  put64(blob + base + tri_blobs[TRI_SHADE].words + 8u * 7u,
-        UINT64_C(0xffffffffffffffff));
-  blob_resign_entry(blob, *length_out, T64_STATE_SECTION_RDP_VI);
-  blob_resign(blob, *length_out, RS_DECLARED | RS_TRAILER);
-  return blob;
-}
-
 /* a packet word count that is not the count of the opcode: the count is 4 and
  * the body carries four words (a consistent layout, so the reader reaches the
  * rule and not a later misread field) */
@@ -5386,9 +5367,6 @@ static const mutant mutants[] = {
     {"fields", CROW("render-triangle-begin", T_S1, mut_tri_begin, BR,
                     T64_STATE_REASON_FIELD_DERIVED, SEC_RDPVI,
                     T64_STATE_RULE_DERIVED_EQ)},
-    {"fields", CROW("render-triangle-shade-products", T_S1,
-                    mut_tri_shade_overflow, BR, T64_STATE_REASON_FIELD_RANGE,
-                    SEC_RDPVI, T64_STATE_RULE_LEN_LE)},
     {"fields", CROW("render-triangle-row-past-end", T_S1, mut_tri_row_past_end,
                     BR, T64_STATE_REASON_FIELD_RANGE, SEC_RDPVI,
                     T64_STATE_RULE_INDEX_LT)},

@@ -222,7 +222,7 @@ static bool legal_element(bool load, uint32_t subopcode,
   case 0u:
     return true;
   case 1u:
-    return element <= 14u && (element & 1u) == 0u;
+    return element <= 15u; /* LSV/SSV element is a byte offset (0..15) */
   case 2u:
     return element <= 12u && (element & 3u) == 0u;
   case 3u:
@@ -259,9 +259,13 @@ static void expected_direct_transfer(bool load, uint32_t subopcode,
       uint32_t byte = element + index;
       uint32_t memory_address = (address + index) & UINT32_C(0x0fff);
       if (load) {
+        if (byte >= 16u) {
+          break; /* a load truncates at the vector end; it never wraps */
+        }
         vectors[vector_register][byte] = dmem[memory_address];
       } else {
-        dmem[memory_address] = vectors[vector_register][byte];
+        /* A store wraps within the vector register. */
+        dmem[memory_address] = vectors[vector_register][byte & UINT32_C(15)];
       }
     }
   } else if (subopcode == 4u || subopcode == 5u) {

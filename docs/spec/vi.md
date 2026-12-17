@@ -157,10 +157,12 @@ The v8 geometry policy is
   are end-exclusive. Horizontal output span is the difference in pixels;
   vertical half-line span is divided by two, rounding down.
 - WIDTH is source row pitch in pixels. X_SCALE and Y_SCALE low 12-bit fields
-  are Q10 source steps per output pixel/row; high 12-bit fields are Q10 source
-  offsets. Output width and height are the active spans multiplied by 1024
-  and divided by the corresponding nonzero step, rounding down. Sample
-  coordinate `i` is `floor((offset + i * step) / 1024)`.
+  are the 2.10 scale-up factor; high 12-bit fields are the 2.10 subpixel
+  offset. Output width is `(H_END - H_START) * X_SCALE / 1024` and output
+  height is `((V_END - V_START) / 2) * Y_SCALE / 1024`, rounding down. The
+  packet is the visible framebuffer at native resolution: output pixel/row
+  `i` samples source pixel/row `offset_pixels + i`, one source pixel per
+  output pixel.
 - Progressive scan uses those source rows directly. Serrate maps each output
   row to source row `2 * sampled_row + field_parity`; first-field parity is
   zero. No filter is applied (`filter=0`). The whole addressed source span is

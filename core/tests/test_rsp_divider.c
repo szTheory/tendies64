@@ -35,7 +35,8 @@ static void fixture_release(void *context, t64_host_storage storage) {
   free(storage.data);
 }
 
-static bool fixture_create(rsp_divider_fixture *fixture) {
+static bool fixture_create_with_profile(rsp_divider_fixture *fixture,
+                                        const char *profile_id) {
   const t64_profile_descriptor *profile = NULL;
   t64_host_storage image = {0};
   t64_status status;
@@ -43,8 +44,7 @@ static bool fixture_create(rsp_divider_fixture *fixture) {
   (void)memset(fixture, 0, sizeof *fixture);
   fixture->allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(
       fixture_allocate, fixture_release, NULL);
-  status = t64_profile_lookup(
-      "ntsc-cart-4m-openipl3-rsp-functional-v1", &profile);
+  status = t64_profile_lookup(profile_id, &profile);
   if (status != T64_STATUS_OK || profile == NULL ||
       t64_machine_create(
           &(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(
@@ -60,6 +60,11 @@ static bool fixture_create(rsp_divider_fixture *fixture) {
   fixture->machine->image_length = 2u;
   fixture->machine->has_image = true;
   return true;
+}
+
+static bool fixture_create(rsp_divider_fixture *fixture) {
+  return fixture_create_with_profile(
+      fixture, "ntsc-cart-4m-openipl3-rsp-functional-v1");
 }
 
 static void fixture_destroy(rsp_divider_fixture *fixture) {
@@ -514,6 +519,75 @@ static bool fetched_vmoves_and_independent_instances(
   return true;
 }
 
+static bool execute_expect_refusal(t64_machine *machine,
+                                    uint32_t instruction) {
+  uint32_t attempt;
+
+  write_instruction(machine, instruction);
+  if (machine->tick == UINT64_C(0) &&
+      machine->rsp.issue_sequence == UINT64_C(0) &&
+      t64_rsp_start(machine) != T64_STATUS_OK) {
+    return false;
+  }
+  for (attempt = 0u; attempt < 8u; attempt++) {
+    t64_stop_request request =
+        T64_STOP_REQUEST_INIT(T64_STOP_GUEST_TICK, machine->tick + UINT64_C(1));
+    t64_stop_result result = T64_STOP_RESULT_INIT;
+
+    if (t64_machine_advance(machine, &request, &result) != T64_STATUS_OK) {
+      return false;
+    }
+    if (machine->rsp_observed_outcome == T64_RSP_ATTEMPT_REFUSED) {
+      return machine->rsp_observed_refusal_reason ==
+             T64_RSP_REFUSAL_UNSUPPORTED_OPCODE;
+    }
+    if (machine->rsp_observed_outcome == T64_RSP_ATTEMPT_RETIRED) {
+      return false;
+    }
+  }
+  return false;
+}
+
+static bool refined_destination_element_test(rsp_divider_fixture *fixture) {
+  rsp_divider_fixture refined;
+  t64_machine *machine;
+  const uint32_t instruction = encode_vector(0u, 2u, 8u, 3u, UINT32_C(0x36));
+  bool passed = false;
+
+  if (!fixture_create_with_profile(&refined,
+                                   "ntsc-cart-4m-retail-local-v1")) {
+    (void)fprintf(stderr, "SETUP: unable to create the retail divider fixture\n");
+    return false;
+  }
+  machine = refined.machine;
+  prepare_machine(machine);
+  machine->rsp.divider_input = UINT32_C(0x5555);
+  machine->rsp.divider_result = UINT32_C(0x89abcdef);
+  machine->rsp.divider_high_valid = true;
+  write_lane(machine->rsp.vector[2], 0u, UINT16_C(0x1111));
+  if (!execute_fetched(machine, instruction) ||
+      machine->rsp.divider_input != UINT32_C(0x1111) ||
+      !machine->rsp.divider_high_valid ||
+      machine->rsp.divider_result != UINT32_C(0x89abcdef) ||
+      read_lane(machine->rsp.vector[3], 0u) != UINT16_C(0x89ab) ||
+      !accumulator_lows_equal(machine, UINT16_C(0x1111))) {
+    fixture_destroy(&refined);
+    (void)fprintf(stderr,
+                  "FAIL: VRSQH destination element 8 did not refine\n");
+    return false;
+  }
+  fixture_destroy(&refined);
+  prepare_machine(fixture->machine);
+  if (!execute_expect_refusal(fixture->machine, instruction)) {
+    (void)fprintf(stderr,
+                  "FAIL: VRSQH destination element 8 must stay refused on the "
+                  "earlier profile id\n");
+    return false;
+  }
+  passed = true;
+  return passed;
+}
+
 int main(int argc, char **argv) {
   rsp_divider_fixture fixture;
   bool passed;
@@ -538,7 +612,8 @@ int main(int argc, char **argv) {
   passed = integer_vectors() &&
            fetched_vrcph_returns_previous_high_and_latches_input(&fixture) &&
            fetched_family_and_latch_sequences(&fixture) &&
-           fetched_vmoves_and_independent_instances(&fixture);
+           fetched_vmoves_and_independent_instances(&fixture) &&
+           refined_destination_element_test(&fixture);
   fixture_destroy(&fixture);
   if (!passed) {
     return 1;

@@ -61,42 +61,97 @@ static bool shade_products_are_bounded(const uint64_t *words,
   return true;
 }
 
-static bool texture_products_are_bounded(uint64_t other_modes,
-                                         const uint64_t *words,
-                                         uint32_t opcode,
-                                         uint32_t x0, uint32_t x1,
-                                         uint32_t first_y,
-                                         uint32_t last_y,
-                                         int64_t yh16) {
-  const unsigned texture_offset =
-      (opcode == UINT32_C(0x0e) || opcode == UINT32_C(0x0f)) ? 12u : 4u;
+/* The covered reach of a triangle: the farthest covered pixel centre from the
+ * major edge (distance_x), from the xh origin (distance_e) and from the yh
+ * origin (distance_y), over the rows first_y..last_y clipped to the scissor.
+ * The texture and shade product pre-checks bound their products with these
+ * distances, so a tall triangle that is mostly off-screen is not refused for a
+ * reach it never covers. */
+static void triangle_covered_reach(const uint64_t *words, bool family_edges,
+                                   uint32_t x0, uint32_t x1,
+                                   uint32_t first_y, uint32_t last_y,
+                                   int64_t yh16, int64_t ym16,
+                                   uint64_t *distance_x_out,
+                                   uint64_t *distance_e_out,
+                                   uint64_t *distance_y_out) {
   const int64_t xh16 = signed_u32((uint32_t)(words[2] >> 32));
   const int64_t dxh = signed_u32((uint32_t)words[2]);
-  const int64_t y0 = (int64_t)first_y * INT64_C(65536) + INT64_C(32768);
-  const int64_t y1 = (int64_t)last_y * INT64_C(65536) + INT64_C(32768);
-  const int64_t x_left = (int64_t)x0 * INT64_C(65536) + INT64_C(32768);
-  const int64_t x_right = (int64_t)(x1 - 1u) * INT64_C(65536) +
-                          INT64_C(32768);
-  uint64_t y_bound = magnitude_i64(y0 - yh16);
-  uint64_t current = magnitude_i64(y1 - yh16);
-  uint64_t edge_product, edge_bound, x_bound;
-  uint64_t max_s, max_t;
-  uint64_t contribution[3] = {0u, 0u, 0u};
-  int64_t base[3];
-  unsigned lane;
+  const int64_t xm16 = signed_u32((uint32_t)(words[3] >> 32));
+  const int64_t dxm = signed_u32((uint32_t)words[3]);
+  const int64_t xl16 = signed_u32((uint32_t)(words[1] >> 32));
+  const int64_t dxl = signed_u32((uint32_t)words[1]);
+  /* The raster picks the minor-edge origins by profile (09: family edges). */
+  const int64_t upper_origin = family_edges ? xm16 : xh16;
+  const int64_t lower_origin = family_edges ? xl16 : xm16;
+  const int64_t left_center = (int64_t)x0 * INT64_C(65536) + INT64_C(32768);
+  const int64_t right_center =
+      ((int64_t)x1 - INT64_C(1)) * INT64_C(65536) + INT64_C(32768);
+  uint64_t distance_x = 0u;
+  uint64_t distance_e = 0u;
+  uint64_t distance_y = 0u;
+  uint64_t row;
 
-  if (current > y_bound) y_bound = current;
-  if (y_bound > UINT64_MAX - UINT64_C(65536)) return false;
-  y_bound += UINT64_C(65536);
-  if (magnitude_i64(dxh) != 0u &&
-      y_bound > (uint64_t)INT64_MAX / magnitude_i64(dxh)) return false;
-  edge_product = magnitude_i64(dxh) * y_bound;
-  edge_bound = edge_product / UINT64_C(65536) + UINT64_C(1);
-  x_bound = magnitude_i64(x_left - xh16);
-  current = magnitude_i64(x_right - xh16);
-  if (current > x_bound) x_bound = current;
-  if (x_bound > UINT64_MAX - edge_bound - UINT64_C(65536)) return false;
-  x_bound += edge_bound + UINT64_C(65536);
+  for (row = first_y; row <= last_y; row++) {
+    const int64_t row_y = (int64_t)row * INT64_C(65536);
+    const int64_t ycenter = row_y + INT64_C(32768);
+    const int64_t major_center =
+        xh16 + floor_div_i64(dxh * (ycenter - yh16), INT64_C(65536));
+    int64_t span_lo = INT64_MAX;
+    int64_t span_hi = INT64_MIN;
+    unsigned sample;
+    uint64_t reach;
+
+    for (sample = 0u; sample < 3u; sample++) {
+      const int64_t ys = row_y + (sample == 0u   ? INT64_C(8192)
+                                  : sample == 1u ? INT64_C(32768)
+                                                 : INT64_C(57344));
+      const int64_t major = xh16 + floor_div_i64(dxh * (ys - yh16),
+                                                 INT64_C(65536));
+      const int64_t minor =
+          (ys < ym16)
+              ? upper_origin +
+                    floor_div_i64(dxm * (ys - yh16), INT64_C(65536))
+              : lower_origin +
+                    floor_div_i64(dxl * (ys - ym16), INT64_C(65536));
+      const int64_t lo = major < minor ? major : minor;
+      const int64_t hi = major < minor ? minor : major;
+
+      if (lo < span_lo) span_lo = lo;
+      if (hi > span_hi) span_hi = hi;
+    }
+    span_lo -= INT64_C(65536);
+    span_hi += INT64_C(65536);
+    if (span_lo < left_center) span_lo = left_center;
+    if (span_hi > right_center) span_hi = right_center;
+    if (span_lo <= span_hi) {
+      reach = magnitude_i64(span_lo - major_center);
+      if (magnitude_i64(span_hi - major_center) > reach)
+        reach = magnitude_i64(span_hi - major_center);
+      if (reach > distance_x) distance_x = reach;
+    }
+    reach = magnitude_i64(major_center - xh16);
+    if (reach > distance_e) distance_e = reach;
+    reach = magnitude_i64(ycenter - yh16);
+    if (reach > distance_y) distance_y = reach;
+  }
+
+  *distance_x_out = distance_x;
+  *distance_e_out = distance_e;
+  *distance_y_out = distance_y;
+}
+
+/* The per-lane product guards of the texture coordinates over the covered
+ * reach. The sampler wraps the interpolated coordinate to 32 bits (reference
+ * behavior), so this check no longer refuses on the signed 32-bit range; it
+ * only keeps the products inside int64. */
+static bool texture_products_are_bounded(const uint64_t *words,
+                                         uint32_t opcode,
+                                         uint64_t distance_x,
+                                         uint64_t distance_e,
+                                         uint64_t distance_y) {
+  const unsigned texture_offset =
+      (opcode == UINT32_C(0x0e) || opcode == UINT32_C(0x0f)) ? 12u : 4u;
+  unsigned lane;
 
   for (lane = 0u; lane < 3u; lane++) {
     const unsigned shift = 48u - lane * 16u;
@@ -109,40 +164,12 @@ static bool texture_products_are_bounded(uint64_t other_modes,
     const uint64_t abs_dx = magnitude_i64(dx);
     const uint64_t abs_de = magnitude_i64(de);
     const uint64_t abs_dy = magnitude_i64(dy);
-    uint64_t product_x, product_e, product_y, total;
 
-    if ((x_bound != 0u &&
-         (abs_dx > (uint64_t)INT64_MAX / x_bound ||
-          abs_de > (uint64_t)INT64_MAX / edge_bound)) ||
-        (y_bound != 0u && abs_dy > (uint64_t)INT64_MAX / y_bound))
+    if ((distance_x != 0u &&
+         abs_dx > (uint64_t)INT64_MAX / distance_x) ||
+        (distance_e != 0u && abs_de > (uint64_t)INT64_MAX / distance_e) ||
+        (distance_y != 0u && abs_dy > (uint64_t)INT64_MAX / distance_y))
       return false;
-    product_x = abs_dx * x_bound;
-    product_e = abs_de * edge_bound;
-    product_y = abs_dy * y_bound;
-    total = product_x / UINT64_C(65536) +
-            product_e / UINT64_C(65536) +
-            product_y / UINT64_C(65536) + UINT64_C(3);
-    base[lane] = pair_q16(words[texture_offset],
-                          words[texture_offset + 2u], shift);
-    if (total > (uint64_t)INT32_MAX ||
-        magnitude_i64(base[lane]) > (uint64_t)INT32_MAX - total)
-      return false;
-    contribution[lane] = total;
-  }
-
-  {
-    int64_t min_w = base[2] - (int64_t)contribution[2];
-    const int64_t max_w = base[2] + (int64_t)contribution[2];
-    if (min_w <= 0 && max_w >= 0) return false;
-    min_w = min_w > 0 ? min_w : (int64_t)magnitude_i64(max_w);
-    max_s = magnitude_i64(base[0]) + contribution[0];
-    max_t = magnitude_i64(base[1]) + contribution[1];
-    if (((other_modes >> 51) & UINT64_C(1)) != 0u) {
-      uint64_t s_numerator = max_s * UINT64_C(65536);
-      uint64_t t_numerator = max_t * UINT64_C(65536);
-      if (s_numerator / (uint64_t)min_w > (uint64_t)INT32_MAX ||
-          t_numerator / (uint64_t)min_w > (uint64_t)INT32_MAX) return false;
-    }
   }
   return true;
 }
@@ -266,20 +293,29 @@ bool t64_rdp_triangle_extent(const t64_machine *machine, uint32_t opcode,
     *y_end_out = 0u;
     return true;
   }
-  if (shade_triangle) {
-    uint64_t y_delta_bound = (uint64_t)(yl16 - yh16) + UINT64_C(65536);
-    uint64_t maximum_slope = UINT64_C(0x80000000);
-    uint64_t x_delta_bound = UINT64_C(0x80000000) +
-        (maximum_slope * y_delta_bound) / UINT64_C(65536) +
-        UINT64_C(1024) * UINT64_C(65536);
-    if (!shade_products_are_bounded(words, 4u, x_delta_bound,
-                                    y_delta_bound))
+  {
+    uint64_t distance_x = 0u;
+    uint64_t distance_e = 0u;
+    uint64_t distance_y = 0u;
+
+    if (shade_triangle || texture_triangle) {
+      triangle_covered_reach(words, t64_has_rdp_triangle_edge_policy(machine),
+                             x0, x1, (uint32_t)first, (uint32_t)last, yh16,
+                             ym16, &distance_x, &distance_e, &distance_y);
+    }
+    if (shade_triangle) {
+      const uint64_t x_bound =
+          (distance_x > distance_e ? distance_x : distance_e) +
+          UINT64_C(65536);
+      if (!shade_products_are_bounded(words, 4u, x_bound,
+                                      distance_y + UINT64_C(65536)))
+        return false;
+    }
+    if (texture_triangle &&
+        !texture_products_are_bounded(words, opcode, distance_x, distance_e,
+                                      distance_y))
       return false;
   }
-  if (texture_triangle &&
-      !texture_products_are_bounded(view->other_modes, words, opcode, x0, x1,
-                                   (uint32_t)first, (uint32_t)last,
-                                   yh16)) return false;
   *y_begin_out = (uint32_t)first;
   *y_end_out = (uint32_t)last;
   return true;

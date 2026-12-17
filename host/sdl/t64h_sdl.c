@@ -3,56 +3,20 @@
  * the contract. The executable's main is t64h_sdl_main.c; the smoke links this file as a library.
  */
 #include "t64h_sdl.h"
+#include "t64h_content.h"
 
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define PROFILE_ID "ntsc-cart-4m-openipl3-rdram-b-t1-si-v2-s32k"
-/* The retail profile the shell retries when the demo profile refuses the image. It mirrors
- * T64_RETAIL_PROFILE_ID; only the profile id is named here, never a product or title. */
-#define RETAIL_PROFILE_ID "ntsc-cart-4m-retail-local-v1"
 #define MAX_ROM_BYTES (64u * 1024u * 1024u)
 #define STEP_TICKS UINT64_C(65536)  /* at most this many guest ticks between two event pumps */
 #define MAX_AUDIO_HZ 192000u
 /* The tight RGBA copy of the last frame follows the pump's three buffers in shell->buffers. */
 #define PIXELS_OFFSET (T64H_VIDEO_BUFFER_BYTES + T64H_AUDIO_BUFFER_BYTES + T64H_TEXT_BUFFER_BYTES)
 
-/* ---- the allocator, the clock and the ROM file ------------------------------------------- */
-
-/* Aligned by arithmetic over malloc (the public header compiles as C99): the raw pointer is kept
- * in the word before the block the core sees. */
-static bool shell_allocate(void *context, size_t size, size_t alignment, t64_host_storage *out) {
-  size_t align = alignment;
-  uint8_t *raw;
-  uintptr_t aligned;
-
-  (void)context;
-  if (out == NULL || size == 0u || alignment == 0u || (alignment & (alignment - 1u)) != 0u) {
-    return false;
-  }
-  if (align < sizeof(void *)) {
-    align = sizeof(void *);
-  }
-  raw = (uint8_t *)malloc(size + align + sizeof(void *));
-  if (raw == NULL) {
-    return false;
-  }
-  aligned = ((uintptr_t)raw + sizeof(void *) + align - 1u) / align * align;
-  ((void **)aligned)[-1] = raw;
-  out->data = (void *)aligned;
-  out->capacity = size;
-  out->alignment = align;
-  return true;
-}
-
-static void shell_release(void *context, t64_host_storage storage) {
-  (void)context;
-  if (storage.data != NULL) {
-    free(((void **)storage.data)[-1]);
-  }
-}
+/* ---- the clock and the ROM file ---------------------------------------------------------- */
 
 /* The pump's only source of time: the monotonic clock of SDL. */
 static uint64_t shell_clock(void *context) {
@@ -81,6 +45,48 @@ static uint8_t *read_rom(const char *path, size_t *length_out) {
   (void)fclose(file);
   *length_out = (size_t)size;
   return bytes;
+}
+
+/* Read and parse a bounded t64.input document into a heap script. A file over the parser's
+ * byte limit is refused before the read is parsed, and a refusal names only the parser rule:
+ * the caller's path never reaches the log. False, with one line on stderr, on any failure. */
+static bool shell_load_script(t64h_sdl_shell *shell, const char *path) {
+  FILE *file = fopen(path, "rb");
+  uint8_t bytes[T64H_SCRIPT_MAX_BYTES + 1u];
+  size_t length;
+  t64h_script_error error;
+
+  if (file == NULL) {
+    (void)fprintf(stderr, "t64h_sdl: cannot read the script file\n");
+    return false;
+  }
+  length = fread(bytes, 1u, sizeof bytes, file);
+  if (ferror(file) != 0) {
+    (void)fclose(file);
+    (void)fprintf(stderr, "t64h_sdl: cannot read the script file\n");
+    return false;
+  }
+  if (fclose(file) != 0) {
+    (void)fprintf(stderr, "t64h_sdl: cannot read the script file\n");
+    return false;
+  }
+  if (length > T64H_SCRIPT_MAX_BYTES) {
+    (void)fprintf(stderr, "t64h_sdl: the script is over the size limit\n");
+    return false;
+  }
+  shell->script = (t64h_script *)malloc(sizeof *shell->script);
+  if (shell->script == NULL) {
+    (void)fprintf(stderr, "t64h_sdl: cannot hold the script\n");
+    return false;
+  }
+  if (t64h_script_parse(bytes, length, NULL, shell->script, &error) != T64H_SCRIPT_OK) {
+    (void)fprintf(stderr, "t64h_sdl: the script was refused: %s\n",
+                  t64h_script_status_name(error.status));
+    free(shell->script);
+    shell->script = NULL;
+    return false;
+  }
+  return true;
 }
 
 /* ---- the sinks and the input hook of the pump -------------------------------------------- */
@@ -174,6 +180,15 @@ static int shell_audio(void *context, const t64_audio_packet_info *info, const u
     shell->audio_dropped++;
   }
   return 0;
+}
+
+/* The scripted source's queue callback: submit the scripted pad state at the
+ * event tick through the same machine API the live pad uses. */
+static t64_status shell_script_queue(void *context, t64_machine *machine,
+                                     uint64_t tick, uint16_t buttons,
+                                     int32_t x, int32_t y) {
+  (void)context;
+  return t64_machine_queue_input(machine, tick, 0u, buttons, x, y);
 }
 
 /* Before every advance: give the guest the sampled pad when it changed, stamped with the tick the
@@ -350,36 +365,27 @@ int t64h_sdl_list_pads(void) {
   return count;
 }
 
-/* Create the machine for one profile and admit the image already in shell->rom. Returns true
- * when a machine was made and its admission status is written to *admit_status (which may be
- * a refusal); false when the profile is unknown or the machine could not be created. */
-static int create_and_admit(t64h_sdl_shell *shell, const char *profile_id, size_t rom_length,
-                            t64_status *admit_status) {
-  const t64_profile_descriptor *profile = NULL;
-
-  *admit_status = T64_STATUS_OK;
-  if (t64_profile_lookup(profile_id, &profile) != T64_STATUS_OK || profile == NULL) {
-    return 0;
-  }
-  if (t64_machine_create(&(t64_machine_create_info)T64_MACHINE_CREATE_INFO_INIT(&shell->allocator,
-                                                                                profile),
-                         &shell->machine) != T64_STATUS_OK) {
-    shell->machine = NULL;
-    return 0;
-  }
-  *admit_status = t64_machine_admit_rom(shell->machine, shell->rom, rom_length);
-  return 1;
-}
-
 int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
                   const t64h_sdl_pad_choice *choice) {
-  const char *selected = PROFILE_ID;
+  return t64h_sdl_open_options(shell, rom_path, scale, choice, NULL);
+}
+
+int t64h_sdl_open_options(t64h_sdl_shell *shell, const char *rom_path, int scale,
+                          const t64h_sdl_pad_choice *choice,
+                          const t64h_sdl_run_options *options) {
   size_t rom_length = 0u;
   t64_status admit_status = T64_STATUS_OK;
   t64h_config config;
 
   (void)memset(shell, 0, sizeof *shell);
   copy_pad_choice(shell, choice);
+  if (options != NULL) {
+    shell->script_path = options->script_path;
+    shell->stop_tick = options->stop_tick;
+    shell->capture_tick = options->capture_tick;
+    shell->capture_path = options->capture_path;
+    shell->receipt_path = options->receipt_path;
+  }
   if (scale < 1 || scale > 8) {
     return open_fail(shell, "the scale must be 1 to 8");
   }
@@ -390,26 +396,19 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
   if (shell->rom == NULL || shell->buffers == NULL) {
     return open_fail(shell, "cannot read the ROM file");
   }
-  shell->allocator = (t64_host_allocator)T64_HOST_ALLOCATOR_INIT(shell_allocate, shell_release, NULL);
-  /* The demo profile first; a refusal of the image as an invalid ROM retries once under the
-   * retail profile. Any other refusal under either profile is the existing sanitized error. */
-  if (!create_and_admit(shell, selected, rom_length, &admit_status)) {
-    shell->machine = NULL;
-    return open_fail(shell, "cannot create the machine");
+  shell->allocator = (t64_host_allocator)T64H_DEFAULT_ALLOCATOR;
+  /* One shared admission helper: the demo profile first, one retail retry only on an
+   * invalid-ROM refusal. A refusal is the existing sanitized label; a NULL machine from a
+   * create failure is the create label. */
+  admit_status = t64h_admit_content(&shell->allocator, shell->rom, rom_length, &shell->machine,
+                                    shell->profile_id);
+  if (shell->machine == NULL) {
+    return open_fail(shell, admit_status == T64_STATUS_INVALID_ROM ? "the machine refused the ROM"
+                                                                    : "cannot create the machine");
   }
-  if (admit_status == T64_STATUS_INVALID_ROM) {
-    t64_machine_destroy(shell->machine);
-    shell->machine = NULL;
-    selected = RETAIL_PROFILE_ID;
-    if (!create_and_admit(shell, selected, rom_length, &admit_status)) {
-      shell->machine = NULL;
-      return open_fail(shell, "cannot create the machine");
-    }
+  if (shell->script_path != NULL && !shell_load_script(shell, shell->script_path)) {
+    return open_fail(shell, "the script was not accepted");
   }
-  if (admit_status != T64_STATUS_OK) {
-    return open_fail(shell, "the machine refused the ROM");
-  }
-  (void)snprintf(shell->profile_id, sizeof shell->profile_id, "%s", selected);
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS)) {
     return open_fail(shell, SDL_GetError());
   }
@@ -428,8 +427,15 @@ int t64h_sdl_open(t64h_sdl_shell *shell, const char *rom_path, int scale,
   config.sinks.context = shell;
   config.sinks.video = shell_video;
   config.sinks.audio = shell_audio;
-  config.input = shell_input;
-  config.input_context = shell;
+  if (shell->script != NULL) {
+    t64h_script_source_init(&shell->script_source, shell->script,
+                              shell_script_queue, NULL);
+    config.input = t64h_script_feed;
+    config.input_context = &shell->script_source;
+  } else {
+    config.input = shell_input;
+    config.input_context = shell;
+  }
   config.video_buffer = shell->buffers;
   config.video_capacity = T64H_VIDEO_BUFFER_BYTES;
   config.audio_buffer = shell->buffers + T64H_VIDEO_BUFFER_BYTES;
@@ -500,12 +506,24 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
       shell->diag_ticks = shell->pump.tick;
     }
   }
+  if (shell->capture_path != NULL && !shell->capture_done && shell->frames > 0u &&
+      (shell->capture_tick == 0u || shell->pump.tick >= shell->capture_tick)) {
+    shell->capture_done = 1;
+    if (t64h_frame_write_ppm(shell->capture_path, t64h_sdl_frame_pixels(shell),
+                             shell->frame_width, shell->frame_height) != T64H_FRAME_OK) {
+      (void)fprintf(stderr, "t64h_sdl: the frame capture was not written\n");
+      return -1;
+    }
+  }
   if (shell->status == T64H_TERMINAL) {
     return 1;
   }
   if (shell->status != T64H_OK) {
     (void)fprintf(stderr, "t64h_sdl: the pump ended the run: %s\n", t64h_status_name(shell->status));
     return -1;
+  }
+  if (shell->stop_tick != 0u && shell->pump.tick >= shell->stop_tick) {
+    return 1;
   }
   if (result.tick - before < STEP_TICKS) {
     SDL_Delay(1);  /* caught up with the clock: do not spin */
@@ -514,6 +532,10 @@ int t64h_sdl_turn(t64h_sdl_shell *shell) {
 }
 
 t64h_status t64h_sdl_write_receipt(const t64h_sdl_shell *shell) {
+  return t64h_sdl_write_receipt_to(shell, NULL);
+}
+
+t64h_status t64h_sdl_write_receipt_to(const t64h_sdl_shell *shell, const char *path) {
   t64h_receipt receipt;
 
   if (shell == NULL) {
@@ -528,7 +550,7 @@ t64h_status t64h_sdl_write_receipt(const t64h_sdl_shell *shell) {
   receipt.last_frame_sequence = shell->frame_sequence;
   receipt.input_events = shell->input_events;
   receipt.last_tick = shell->pump.tick;
-  return t64h_receipt_write(&receipt, NULL);
+  return t64h_receipt_write(&receipt, path);
 }
 
 void t64h_sdl_close(t64h_sdl_shell *shell) {
@@ -546,6 +568,7 @@ void t64h_sdl_close(t64h_sdl_shell *shell) {
   }
   free(shell->rom);
   free(shell->buffers);
+  free(shell->script);
   SDL_Quit();
   (void)memset(shell, 0, sizeof *shell);
 }

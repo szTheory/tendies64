@@ -155,7 +155,7 @@ static size_t count_occurrences(const char *haystack, const char *needle) {
 static void case_milestone_boot_retirement(void) {
   t64_trace_record records[2];
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -168,7 +168,7 @@ static void case_milestone_boot_retirement(void) {
       "\"last_pcs\":[2147484672],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":20000000}";
@@ -216,7 +216,7 @@ static void case_milestone_first_frame(void) {
   t64_trace_record records[2];
   t64_retail_milestone milestone;
   t64_video_packet_info info = T64_VIDEO_PACKET_INFO_INIT;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -227,7 +227,7 @@ static void case_milestone_first_frame(void) {
       "\"last_pcs\":[2147484672],\"frames\":1,\"first_frame_tick\":200,"
       "\"first_frame_width\":320,\"first_frame_height\":240,"
       "\"first_frame_stride\":1280,\"first_frame_format\":2,"
-      "\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
+      "\"first_frame_encoding\":1,\"first_frame_sequence\":0,\"last_frame_tick\":200,\"last_frame_width\":320,\"last_frame_height\":240,\"last_frame_stride\":1280,\"last_frame_format\":2,\"last_frame_sequence\":0,\"audio_partial\":false,"
       "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\",\"last_refusal_address\":null,"
       "\"last_refusal_width\":null,\"last_refusal_region\":null,"
       "\"last_refusal_status\":null,\"guest_bound\":20000000}";
@@ -265,7 +265,7 @@ static void case_milestone_frame_sequence(void) {
   t64_retail_milestone milestone;
   t64_video_packet_info first = T64_VIDEO_PACKET_INFO_INIT;
   t64_video_packet_info second = T64_VIDEO_PACKET_INFO_INIT;
-  char line[1024];
+  char line[2048];
   static const char head[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -276,7 +276,7 @@ static void case_milestone_frame_sequence(void) {
       "\"last_pcs\":[2147484672],\"frames\":2,\"first_frame_tick\":200,"
       "\"first_frame_width\":320,\"first_frame_height\":240,"
       "\"first_frame_stride\":1280,\"first_frame_format\":2,"
-      "\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
+      "\"first_frame_encoding\":1,\"first_frame_sequence\":0,\"last_frame_tick\":300,\"last_frame_width\":640,\"last_frame_height\":480,\"last_frame_stride\":2560,\"last_frame_format\":2,\"last_frame_sequence\":1,\"audio_partial\":false,"
       "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\",\"last_refusal_address\":null,"
       "\"last_refusal_width\":null,\"last_refusal_region\":null,"
       "\"last_refusal_status\":null,\"guest_bound\":20000000}";
@@ -309,7 +309,7 @@ static void case_milestone_frame_sequence(void) {
 static void case_milestone_other_retirement(void) {
   t64_trace_record records[2];
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -321,7 +321,7 @@ static void case_milestone_other_retirement(void) {
       "\"last_pcs\":[2751463488],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -379,7 +379,7 @@ static void case_milestone_header_entry_target(void) {
 
 static void case_milestone_different_seed_pair(void) {
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -390,7 +390,7 @@ static void case_milestone_different_seed_pair(void) {
       "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -409,7 +409,7 @@ static void case_milestone_different_seed_pair(void) {
 
 static void case_milestone_refused(void) {
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\","
@@ -420,7 +420,7 @@ static void case_milestone_refused(void) {
       "\"retirement_count\":0,\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":null,"
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":null,"
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -436,7 +436,7 @@ static void case_milestone_refused(void) {
 static void case_milestone_refusal_record(void) {
   t64_trace_record record;
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -448,7 +448,7 @@ static void case_milestone_refusal_record(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":4,"
       "\"last_refusal_region\":2,\"last_refusal_status\":19,"
       "\"guest_bound\":4096}";
@@ -476,7 +476,7 @@ static void case_milestone_refusal_record(void) {
 static void case_milestone_refusal_zero_width_region(void) {
   t64_trace_record record;
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -488,7 +488,7 @@ static void case_milestone_refusal_zero_width_region(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"device_refused\","
       "\"last_refusal_address\":68157440,\"last_refusal_width\":0,"
       "\"last_refusal_region\":0,\"last_refusal_status\":19,"
       "\"guest_bound\":4096}";
@@ -510,7 +510,7 @@ static void case_milestone_refusal_zero_width_region(void) {
 
 static void case_milestone_no_refusal_record(void) {
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -522,7 +522,7 @@ static void case_milestone_no_refusal_record(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -539,7 +539,7 @@ static void case_milestone_no_refusal_record(void) {
 
 static void case_milestone_last_pc_ring(void) {
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char head[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -552,7 +552,7 @@ static void case_milestone_last_pc_ring(void) {
       "4152,4156,4160,4164,4168,4172],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":5000}";
@@ -582,7 +582,7 @@ static void case_milestone_last_pc_ring(void) {
 
 static void case_milestone_dropped_is_a_loss(void) {
   t64_retail_milestone milestone;
-  char line[1024];
+  char line[2048];
   static const char expected[] =
       "{\"mode\":\"milestone\","
       "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
@@ -594,7 +594,7 @@ static void case_milestone_dropped_is_a_loss(void) {
       "\"last_pcs\":[],\"frames\":0,\"first_frame_tick\":null,\"first_frame_width\":null,"
       "\"first_frame_height\":null,\"first_frame_stride\":null,"
       "\"first_frame_format\":null,\"first_frame_encoding\":null,"
-      "\"first_frame_sequence\":null,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"lost\","
+      "\"first_frame_sequence\":null,\"last_frame_tick\":null,\"last_frame_width\":null,\"last_frame_height\":null,\"last_frame_stride\":null,\"last_frame_format\":null,\"last_frame_sequence\":null,\"audio_partial\":false,\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"lost\","
       "\"last_refusal_address\":null,\"last_refusal_width\":null,"
       "\"last_refusal_region\":null,\"last_refusal_status\":null,"
       "\"guest_bound\":4096}";
@@ -604,6 +604,121 @@ static void case_milestone_dropped_is_a_loss(void) {
   milestone.dropped = 1u;
   t64_retail_milestone_finalize(&milestone);
   T64_CHECK_INT(milestone.stop, T64_RETAIL_MILESTONE_STOP_LOST);
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone, UINT64_C(4096)),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+/* The title mode reports title_frames only when the requested frame count was
+ * drained; last-frame metadata follows every packet and stays metadata only. */
+static void case_title_frames_reached(void) {
+  t64_retail_milestone milestone;
+  t64_video_packet_info first = T64_VIDEO_PACKET_INFO_INIT;
+  t64_video_packet_info second = T64_VIDEO_PACKET_INFO_INIT;
+  char line[2048];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"title_frames\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,\"seed_s6\":null,\"seed_s7\":null,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"last_pcs\":[],\"frames\":2,\"first_frame_tick\":10,\"first_frame_width\":320,\"first_frame_height\":240,"
+      "\"first_frame_stride\":1280,\"first_frame_format\":2,\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
+      "\"last_frame_tick\":20,\"last_frame_width\":640,\"last_frame_height\":480,\"last_frame_stride\":2560,\"last_frame_format\":2,\"last_frame_sequence\":1,\"audio_partial\":false,"
+      "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"last_refusal_address\":null,\"last_refusal_width\":null,"
+      "\"last_refusal_region\":null,\"last_refusal_status\":null,"
+      "\"guest_bound\":4096}";
+
+  make_video_info(&first, UINT64_C(10), 320u, 240u, UINT64_C(0));
+  make_video_info(&second, UINT64_C(20), 640u, 480u, UINT64_C(1));
+  t64_retail_milestone_init(&milestone);
+  milestone.title_mode = true;
+  milestone.title_target = UINT64_C(2);
+  milestone.title_target_reached = true;
+  t64_retail_milestone_observe_frame(&milestone, &first);
+  t64_retail_milestone_observe_frame(&milestone, &second);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  T64_CHECK_INT(milestone.frames, 2u);
+  T64_CHECK_INT(milestone.last_frame_tick, 20u);
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "title_frames");
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone, UINT64_C(4096)),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+/* A bound stop before the target is still stalled even though a frame was
+ * drained; a title run only reports title_frames when the target was met. */
+static void case_title_early_bound_is_stalled(void) {
+  t64_retail_milestone milestone;
+  t64_video_packet_info only = T64_VIDEO_PACKET_INFO_INIT;
+  char line[2048];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"stalled\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,\"seed_s6\":null,\"seed_s7\":null,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"last_pcs\":[],\"frames\":1,\"first_frame_tick\":30,\"first_frame_width\":320,\"first_frame_height\":240,"
+      "\"first_frame_stride\":1280,\"first_frame_format\":2,\"first_frame_encoding\":1,\"first_frame_sequence\":5,"
+      "\"last_frame_tick\":30,\"last_frame_width\":320,\"last_frame_height\":240,\"last_frame_stride\":1280,\"last_frame_format\":2,\"last_frame_sequence\":5,\"audio_partial\":false,"
+      "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"last_refusal_address\":null,\"last_refusal_width\":null,"
+      "\"last_refusal_region\":null,\"last_refusal_status\":null,"
+      "\"guest_bound\":4096}";
+
+  make_video_info(&only, UINT64_C(30), 320u, 240u, UINT64_C(5));
+  t64_retail_milestone_init(&milestone);
+  milestone.title_mode = true;
+  milestone.title_target = UINT64_C(2);
+  milestone.title_target_reached = false;
+  t64_retail_milestone_observe_frame(&milestone, &only);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  T64_CHECK_INT(milestone.frames, 1u);
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "stalled");
+  T64_CHECK_INT(t64_retail_milestone_format_json(
+                    line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
+                    "US", "none", &milestone, UINT64_C(4096)),
+                (int)strlen(expected));
+  T64_CHECK_STR(line, expected);
+}
+
+/* Audio traffic that is observed and discarded sets audio_partial; the frame
+ * metadata and label are unaffected. */
+static void case_title_audio_partial(void) {
+  t64_retail_milestone milestone;
+  t64_video_packet_info only = T64_VIDEO_PACKET_INFO_INIT;
+  char line[2048];
+  static const char expected[] =
+      "{\"mode\":\"milestone\","
+      "\"profile\":\"ntsc-cart-4m-retail-local-v1\",\"admission\":\"ok\","
+      "\"cic\":\"6102\",\"region\":\"US\",\"reason\":\"none\","
+      "\"milestone\":\"title_frames\",\"ipl3_complete\":false,"
+      "\"boot_tick\":null,\"boot_pc\":null,\"seed_s6\":null,\"seed_s7\":null,"
+      "\"entry_pc\":null,\"boot_entry\":null,\"retired\":false,\"retirement_count\":0,"
+      "\"last_pcs\":[],\"frames\":1,\"first_frame_tick\":40,\"first_frame_width\":320,\"first_frame_height\":240,"
+      "\"first_frame_stride\":1280,\"first_frame_format\":2,\"first_frame_encoding\":1,\"first_frame_sequence\":0,"
+      "\"last_frame_tick\":40,\"last_frame_width\":320,\"last_frame_height\":240,\"last_frame_stride\":1280,\"last_frame_format\":2,\"last_frame_sequence\":0,\"audio_partial\":true,"
+      "\"unsupported_pc\":null,\"unsupported_opcode\":null,\"exception_epc\":null,\"exception_cause\":null,\"exception_exccode\":null,\"exception_badvaddr\":null,\"exception_status\":null,\"stop_pc\":null,\"stop_opcode\":null,\"rdp_refusal_reason\":null,\"rdp_last_opcode_field\":null,\"stop\":\"bound\","
+      "\"last_refusal_address\":null,\"last_refusal_width\":null,"
+      "\"last_refusal_region\":null,\"last_refusal_status\":null,"
+      "\"guest_bound\":4096}";
+
+  make_video_info(&only, UINT64_C(40), 320u, 240u, UINT64_C(0));
+  t64_retail_milestone_init(&milestone);
+  milestone.title_mode = true;
+  milestone.title_target = UINT64_C(1);
+  milestone.title_target_reached = true;
+  milestone.audio_partial = true;
+  t64_retail_milestone_observe_frame(&milestone, &only);
+  milestone.stop = T64_RETAIL_MILESTONE_STOP_BOUND;
+  T64_CHECK_STR(t64_retail_milestone_label(&milestone), "title_frames");
   T64_CHECK_INT(t64_retail_milestone_format_json(
                     line, sizeof line, T64_RETAIL_PROFILE_ID, "ok", "6102",
                     "US", "none", &milestone, UINT64_C(4096)),
@@ -703,6 +818,9 @@ int main(void) {
   case_milestone_no_refusal_record();
   case_milestone_last_pc_ring();
   case_milestone_dropped_is_a_loss();
+  case_title_frames_reached();
+  case_title_early_bound_is_stalled();
+  case_title_audio_partial();
   case_milestone_observer_fields();
   return T64_TEST_FINISH("unit.tool.retail-probe-format");
 }

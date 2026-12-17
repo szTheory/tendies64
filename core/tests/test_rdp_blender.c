@@ -967,7 +967,7 @@ static void case_fill_and_copy_author_full_coverage(void) {
   copy_commands[count++] = tile_command(2u, 1u, 0u);
   copy_commands[count++] = tile_bounds_command(0x34u, 2u, 1u);
   copy_commands[count++] = tile_bounds_command(0x32u, 2u, 1u);
-  copy_commands[count++] = UINT64_C(0x2400000000004000);
+  copy_commands[count++] = UINT64_C(0x2400400000000000);
   copy_commands[count++] = UINT64_C(0x0000000010000400);
   copy_commands[count++] = UINT64_C(0x2900000000000000);
   T64_CHECK_INT(count, sizeof copy_commands / sizeof copy_commands[0] - 1u);

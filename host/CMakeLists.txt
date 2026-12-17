@@ -22,14 +22,20 @@ find_package(tendies64 1.0 CONFIG REQUIRED)
 
 option(T64H_SDL "Build the optional SDL3 shell" OFF)
 
-add_library(t64h_pump STATIC pump/t64h_pump.c pump/t64h_script.c pump/t64h_input.c pump/t64h_frames.c)
+add_library(t64h_pump STATIC pump/t64h_pump.c pump/t64h_script.c pump/t64h_input.c pump/t64h_frames.c
+  pump/t64h_content.c)
 target_include_directories(t64h_pump PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/pump")
 target_link_libraries(t64h_pump PUBLIC tendies64::core)
 
 add_executable(t64h_tests tests/t64h_tests.c tests/t64h_sha256.c)
 target_link_libraries(t64h_tests PRIVATE t64h_pump)
 
-foreach(t64h_target t64h_pump t64h_tests)
+# The pump-reuse probe (Phase 25, plan 25-02): compares the pump and a direct frame-step
+# loop over 300 targets. It is built by this project but is not a root CTest name.
+add_executable(t64h_probe tests/t64h_probe.c tests/t64h_sha256.c)
+target_link_libraries(t64h_probe PRIVATE t64h_pump)
+
+foreach(t64h_target t64h_pump t64h_tests t64h_probe)
   target_compile_options(${t64h_target} PRIVATE
     -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes
     -Wmissing-prototypes -Wundef -Wvla -Wcast-qual -Wformat=2 -Wwrite-strings

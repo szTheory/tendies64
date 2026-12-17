@@ -431,21 +431,19 @@ static void receipt_path(char *out, size_t capacity, const char *path) {
   (void)snprintf(out, capacity, "%s", chosen);
 }
 
-t64h_status t64h_receipt_write(const t64h_receipt *receipt, const char *path) {
+t64h_status t64h_private_file_write(const char *path, const char *line) {
   char target[T64H_RECEIPT_PATH_MAX];
   char temporary[T64H_RECEIPT_PATH_MAX + 8u];
   mode_t previous_mask;
   FILE *file;
   int written;
 
-  if (receipt == NULL) {
+  if (path == NULL || path[0] == '\0' || line == NULL ||
+      strlen(path) + 5u > sizeof temporary) {
     return T64H_BAD_ARGUMENT;
   }
-  receipt_path(target, sizeof target, path);
-  if (target[0] == '\0' || snprintf(temporary, sizeof temporary, "%s.tmp", target) < 0 ||
-      strlen(target) + 5u > sizeof temporary) {
-    return T64H_BAD_ARGUMENT;
-  }
+  (void)snprintf(target, sizeof target, "%s", path);
+  (void)snprintf(temporary, sizeof temporary, "%s.tmp", target);
   previous_mask = umask(077);
   if (ensure_parent_directory(target) != 0) {
     (void)umask(previous_mask);
@@ -456,17 +454,7 @@ t64h_status t64h_receipt_write(const t64h_receipt *receipt, const char *path) {
     (void)umask(previous_mask);
     return T64H_IO_ERROR;
   }
-  written = fprintf(file,
-                    "{\"profile\":\"%s\",\"frames\":%llu,\"last_frame_width\":%u,"
-                    "\"last_frame_height\":%u,\"last_frame_stride\":%u,"
-                    "\"last_frame_sequence\":%llu,\"input_events\":%llu,\"last_tick\":%llu}\n",
-                    receipt->profile_id, (unsigned long long)receipt->frames,
-                    (unsigned)receipt->last_frame_width,
-                    (unsigned)receipt->last_frame_height,
-                    (unsigned)receipt->last_frame_stride,
-                    (unsigned long long)receipt->last_frame_sequence,
-                    (unsigned long long)receipt->input_events,
-                    (unsigned long long)receipt->last_tick);
+  written = fputs(line, file);
   if (fclose(file) != 0 || written < 0) {
     (void)remove(temporary);
     (void)umask(previous_mask);
@@ -479,4 +467,30 @@ t64h_status t64h_receipt_write(const t64h_receipt *receipt, const char *path) {
   }
   (void)umask(previous_mask);
   return T64H_OK;
+}
+
+t64h_status t64h_receipt_write(const t64h_receipt *receipt, const char *path) {
+  char target[T64H_RECEIPT_PATH_MAX];
+  char line[256];
+  int written;
+
+  if (receipt == NULL) {
+    return T64H_BAD_ARGUMENT;
+  }
+  receipt_path(target, sizeof target, path);
+  written = snprintf(line, sizeof line,
+                     "{\"profile\":\"%s\",\"frames\":%llu,\"last_frame_width\":%u,"
+                     "\"last_frame_height\":%u,\"last_frame_stride\":%u,"
+                     "\"last_frame_sequence\":%llu,\"input_events\":%llu,\"last_tick\":%llu}\n",
+                     receipt->profile_id, (unsigned long long)receipt->frames,
+                     (unsigned)receipt->last_frame_width,
+                     (unsigned)receipt->last_frame_height,
+                     (unsigned)receipt->last_frame_stride,
+                     (unsigned long long)receipt->last_frame_sequence,
+                     (unsigned long long)receipt->input_events,
+                     (unsigned long long)receipt->last_tick);
+  if (target[0] == '\0' || written < 0 || (size_t)written >= sizeof line) {
+    return T64H_BAD_ARGUMENT;
+  }
+  return t64h_private_file_write(target, line);
 }

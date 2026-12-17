@@ -194,4 +194,12 @@ typedef struct {
  * T64H_BAD_ARGUMENT / T64H_IO_ERROR. */
 t64h_status t64h_receipt_write(const t64h_receipt *receipt, const char *path);
 
+/* Write one caller-formatted sanitized line to path with the receipt's mechanics:
+ * the parent directories are created if absent, the file is written under umask
+ * 077 to a temporary name (`<path>.tmp`), chmod 0600 and renamed into place. The
+ * line is written verbatim (append a newline if the caller wants one) and never
+ * interpreted. T64H_OK, or T64H_BAD_ARGUMENT for a NULL/empty path or line (or a
+ * path too long for the internal bound) / T64H_IO_ERROR. */
+t64h_status t64h_private_file_write(const char *path, const char *line);
+
 #endif /* T64H_PUMP_H */

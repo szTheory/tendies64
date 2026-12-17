@@ -731,6 +731,15 @@ set_tests_properties(unit.core.rdp.texture PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+add_executable(test_rdp_retail_gameplay tests/test_rdp_retail_gameplay.c)
+target_include_directories(test_rdp_retail_gameplay PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_rdp_retail_gameplay PRIVATE t64_core)
+t64_target_warnings(test_rdp_retail_gameplay)
+add_test(NAME unit.core.rdp.retail-gameplay COMMAND test_rdp_retail_gameplay)
+set_tests_properties(unit.core.rdp.retail-gameplay PROPERTIES LABELS unit)
+
 add_executable(test_rdp_combiner tests/test_rdp_combiner.c)
 target_include_directories(test_rdp_combiner PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -740,6 +749,18 @@ t64_target_warnings(test_rdp_combiner)
 add_dependencies(test_rdp_combiner t64-rdp-fill-fixture)
 add_test(NAME unit.core.rdp.combiner COMMAND test_rdp_combiner)
 set_tests_properties(unit.core.rdp.combiner PROPERTIES
+  LABELS unit
+  ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
+add_executable(test_rdp_retail_title tests/test_rdp_retail_title.c)
+target_include_directories(test_rdp_retail_title PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_rdp_retail_title PRIVATE t64_core)
+t64_target_warnings(test_rdp_retail_title)
+add_dependencies(test_rdp_retail_title t64-rdp-fill-fixture)
+add_test(NAME unit.core.rdp.retail-title COMMAND test_rdp_retail_title)
+set_tests_properties(unit.core.rdp.retail-title PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
@@ -795,6 +816,17 @@ set_tests_properties(unit.core.vi.timing PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 set_tests_properties(unit.core.vi.filters PROPERTIES
+  LABELS unit
+  ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
+add_executable(test_vi_scanout_scale tests/test_vi_scanout_scale.c)
+target_include_directories(test_vi_scanout_scale PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_vi_scanout_scale PRIVATE t64_core)
+t64_target_warnings(test_vi_scanout_scale)
+add_dependencies(test_vi_scanout_scale t64-rdp-fill-fixture)
+add_test(NAME unit.core.vi.scanout-scale COMMAND test_vi_scanout_scale)
+set_tests_properties(unit.core.vi.scanout-scale PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
@@ -1458,6 +1490,22 @@ target_link_libraries(test_retail_save PRIVATE t64_core)
 t64_target_warnings(test_retail_save)
 add_test(NAME unit.core.retail-save COMMAND test_retail_save)
 set_tests_properties(unit.core.retail-save PROPERTIES
+  LABELS "unit;phase23")
+
+# Retail input queue (Phase 23, plan 23-09, BOOT-12 / PLAY-01): a retail-profile
+# port-0 event is accepted and traced as exactly one input-submitted record at
+# the event tick, and an event stamped before the current guest tick is refused
+# without changing the queue. Guest consumption through SI is covered by the
+# existing host.pump.title-two-speeds case; this case pins the general queue.
+add_executable(test_retail_input tests/test_retail_input.c)
+target_include_directories(test_retail_input PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_retail_input PRIVATE t64_core)
+t64_target_warnings(test_retail_input)
+add_test(NAME unit.core.retail-input COMMAND test_retail_input)
+set_tests_properties(unit.core.retail-input PROPERTIES
   LABELS "unit;phase23")
 
 

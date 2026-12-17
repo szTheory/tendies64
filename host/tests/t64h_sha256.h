@@ -27,6 +27,12 @@ void t64h_sha256_hex(const uint8_t digest[T64H_SHA256_SIZE],
 void t64h_sha256_hex_of(const uint8_t *bytes, size_t length,
                         char hex[T64H_SHA256_HEX_SIZE]);
 
+/* The process CPU time in seconds. It lives here because the libretro test tree
+ * forbids <time.h> and may include only this host/tests header; the in-process
+ * performance harness (Phase 27, plan 27-02) times its own calls with it. Zero
+ * when the clock is unavailable. */
+double t64h_cpu_seconds(void);
+
 /* The empty-string, "abc" and the 448-bit two-block published vectors: the
  * number of vectors that failed (0 is a pass). */
 unsigned t64h_sha256_selfcheck(void);

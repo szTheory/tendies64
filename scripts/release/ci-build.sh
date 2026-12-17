@@ -1,7 +1,7 @@
 #!/bin/sh
 # ci-build.sh: map the preview tag to PREVIEW_N, then run the release build.
 #
-#   GITHUB_REF_NAME=v1.5.0-preview.3 sh scripts/release/ci-build.sh
+#   GITHUB_REF_NAME=v1.7.0-preview.3 sh scripts/release/ci-build.sh
 #   sh scripts/release/ci-build.sh --print-preview-n
 #   sh scripts/release/ci-build.sh --selftest
 #
@@ -21,7 +21,7 @@ usage() {
 compute_preview_n() {
   _ref=${GITHUB_REF_NAME:-}
   case $_ref in
-    v1.5.0-preview.*) _n=${_ref##*.} ;;
+    v*-preview.*) _n=${_ref##*.} ;;
     *) _n=1 ;;
   esac
   [ -n "$_n" ] || _n=1
@@ -46,12 +46,13 @@ check() {
 }
 
 selftest() {
-  check 3 v1.5.0-preview.3
-  check 12 v1.5.0-preview.12
+  check 3 v1.7.0-preview.3
+  check 12 v1.7.0-preview.12
   check 1 main
   check 1 ""
-  check 1 v1.5.0-preview.
-  check REFUSED v1.5.0-preview.3x
+  check 1 v1.7.0
+  check 1 v1.7.0-preview.
+  check REFUSED v1.7.0-preview.3x
   echo "ci-build selftest: failures=$SELFTEST_FAIL"
   [ "$SELFTEST_FAIL" -eq 0 ]
 }

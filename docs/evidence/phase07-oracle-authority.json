@@ -3,7 +3,7 @@
   "schema_version": 1,
   "record_id": "phase07-vid04-local-oracle-request-v1",
   "metadata_observed_at_utc": "2026-11-18T04:00:40Z",
-  "request_sha256": "63eca7242eee94e2200b430349ff3fe7372e5644b50b3eabbaa7d90181f31518",
+  "request_sha256": "59ccb4442697a0129bf0d83f881161799f0074c374d8c19c590ae0d94d49b84f",
   "request": {
     "purpose": "Prepare a bounded local-only comparison request pending a rights-cleared exported corpus and replay adapter.",
     "evidence_label": "emulator-to-emulator differential only; never hardware truth",
@@ -86,13 +86,13 @@
         {"path": "fixtures/rdp/fill.S", "sha256": "812ac7ee08914fd3dc505bffb63443413e59109ae07a1664a941fa9503316f20", "git_blob_id_sha1": "403ac990aa679bbe9bce6af693930ac08b93280c"},
         {"path": "scripts/check-rdp-vi-cases.py", "sha256": "07bd79e71de7389f346dd66d28dc7ad2fa6c2cdc6d30978794aa6c27f92ecb4e", "git_blob_id_sha1": "824882d093f8ef57d69920af28a728b50cad9a29"},
         {"path": "core/tests/test_rdp.c", "sha256": "e5945a613a75f200f279b8497dbed8fd8f9e3a204d52a38707899b46fdf57319", "git_blob_id_sha1": "1061a65e4f915814bdf0262705161912e91e2cc8"},
-        {"path": "core/tests/test_rdp_copy.c", "sha256": "64fc1cb1c4729db21fbaa8a0a6267de26bc0f3189025216ac3b01b2fac72486a", "git_blob_id_sha1": "9b1e51a1d8e9e209748648efe4aa2249837481e3"},
-        {"path": "core/tests/test_rdp_triangles.c", "sha256": "fb6fc6d33a44f4a598cc4d03016d1a460bce44c27fbe3ff21d89bebac69841df", "git_blob_id_sha1": "3037ac61b237586e608364e784e07862ef82ea51"},
-        {"path": "core/tests/test_rdp_texture.c", "sha256": "d619f4c8cb46649d16e1036fbe1f67b29e4d2cded5f525c5cae5b284b079bfb9", "git_blob_id_sha1": "b7b06f580874e75b66a6b8ab5306f474ddd5ac26"},
+        {"path": "core/tests/test_rdp_copy.c", "sha256": "a7d9c27b61842447bfbb104e6234043c220826af4f038b2fa393c4b1d2aba5c2", "git_blob_id_sha1": "edefe533ef1c6671a4186ccebb3fa84916ffa640"},
+        {"path": "core/tests/test_rdp_triangles.c", "sha256": "973c0b39c277cd3de3b00bf7efb72e144381976efd2d0d99bcf13d42d6e2a218", "git_blob_id_sha1": "580a7f792bcad0e0f951b82d7602925a16b390fd"},
+        {"path": "core/tests/test_rdp_texture.c", "sha256": "11aa289d93c1d79b119c618bc7eac8188fbebe8e686945103d84b405114e9b09", "git_blob_id_sha1": "e302f8860939621a223b840e3bc7f56e0b229e79"},
         {"path": "core/tests/test_rdp_combiner.c", "sha256": "ab4b5bce504d2f1b55a1e59f0206e3cf26d9fe37a97d83fcef0f284c1af434d2", "git_blob_id_sha1": "894931ffe8b87d88d6ad20fe50c7ea807658f038"},
-        {"path": "core/tests/test_rdp_blender.c", "sha256": "eb88c9a7cde00aa275d039344b75c0f4221f18291bd4ddf327d3cd6729d232a7", "git_blob_id_sha1": "7e823d5b00b1b7c624bf1cdbcc30394f9d73fa97"},
+        {"path": "core/tests/test_rdp_blender.c", "sha256": "4911b62ca74ce77de4a85913ff7a5c1e4a474cf05ef5ecfd20be78fcda9846e0", "git_blob_id_sha1": "1df15327bfcee1bd7f74cc3655ddf8da7c789b49"},
         {"path": "core/tests/test_rdp_depth.c", "sha256": "db53ac2826a0e6b62433b5d012516edc258656170e1f20a01b3976762d79881e", "git_blob_id_sha1": "60188019b092b2ddbb49572a334803df07a1b9c8"},
-        {"path": "core/tests/test_vi.c", "sha256": "c4a235b2fd429c7c21e65a995b818d8d1a12a5f80ac8745766baaf474978325b", "git_blob_id_sha1": "2c83b1396baac0b53e925b704af033c8c84e6a21"},
+        {"path": "core/tests/test_vi.c", "sha256": "9bf3b1cc64f1d70b0bc4d4c4bf0a45b73a60ae9368d9756bd62ed94c2e833264", "git_blob_id_sha1": "93e9110844b20477b14e088a183ef3d8249a679e"},
         {"path": "core/tests/test_video_output.c", "sha256": "0c53d99752a98dad7ba6087060bd8efc71bf5a440f0ceefb0c645e53979f2873", "git_blob_id_sha1": "ecdbe77e65357b6a92c7fb29f2274a990f3f9841"},
         {"path": "runner/tests/test_rdp_video.c", "sha256": "e23557d92c91d8a16c9d4da5b7ddea9ca0fffa866dab04bbbd9e8cc2f14e6381", "git_blob_id_sha1": "0f41e9d140add0cfca3eebfc501a0239db3833b5"}
       ]

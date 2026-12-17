@@ -1,0 +1,74 @@
+# Phase 27 — Steam Deck owner-attested receipt (template)
+
+**Status:** template, not a result. No Deck run has been performed by the project and no field
+below is filled in. The physical Deck run is the owner's stop.
+
+**Scope:** one short smoke through the existing Nintendo 64 ES-DE entries with the packaged
+Tendies64 Libretro core. Developer preview / host adapter over the deterministic Tendies64
+machine; no compatibility, accuracy, performance or support claim.
+
+## Rules
+
+- Record only what the owner observed. Gaps are `not reported`, never inferred.
+- Title and gameplay stay open until the owner attests file select and controllable gameplay.
+- A screenshot, logo or frame count is not acceptance. Evidence sources are named, not pasted.
+- Keep ROMs, titles, hashes, private paths and raw logs out of this file.
+
+## Receipt
+
+- **date:** not reported
+- **deck_steamos:** not reported
+- **es_de_version:** not reported
+- **retroarch_kind_version:** not reported
+- **core_sha256:** not reported
+- **custom_xml_sha256:** not reported
+- **single_n64_system_no_duplicate_library:** not reported
+- **mupen64plus_next_present_default:** not reported
+- **tendies64_selectable:** not reported
+- **load_success:** not reported
+- **time_to_first_visible_frame:** not reported
+- **visible_frame_rate:** not reported
+- **colours_geometry_glance:** not reported
+- **pad_name:** not reported
+- **input_reached_guest:** not reported
+- **view_menu_result:** not reported
+- **es_de_returned:** not reported
+- **audio:** not reported
+- **save_relaunch:** not reported
+- **screenshot_source:** not reported
+- **title_status:** not reported
+- **gameplay_status:** not reported
+
+## Field meaning
+
+- `date` — the local date of the run.
+- `deck_steamos` — the Deck model and SteamOS build.
+- `es_de_version` — the ES-DE version that launched the entry.
+- `retroarch_kind_version` — Flatpak or AppImage, and the RetroArch version.
+- `core_sha256` — the installed `tendies64_libretro.so` SHA-256, checked against the package
+  `SHA256SUMS`.
+- `custom_xml_sha256` — the SHA-256 of the custom `es_systems.xml`.
+- `single_n64_system_no_duplicate_library` — one `n64` system and no duplicate game library.
+- `mupen64plus_next_present_default` — whether Mupen64Plus-Next is still present and is the
+  default emulator.
+- `tendies64_selectable` — whether the Tendies64 command appears as a selectable emulator.
+- `load_success` — whether the core loaded the selected image.
+- `time_to_first_visible_frame` — rough wall time to the first visible frame.
+- `visible_frame_rate` — rough visible frame rate, as observed.
+- `colours_geometry_glance` — a glance at colours and geometry, not a pixel proof.
+- `pad_name` — the pad name the frontend reported.
+- `input_reached_guest` — whether controller input reached the guest.
+- `view_menu_result` — what View+Menu did.
+- `es_de_returned` — whether ES-DE returned after quit.
+- `audio` — what was heard, if anything.
+- `save_relaunch` — the save/relaunch result, if tested.
+- `screenshot_source` — where a screenshot came from, if any; never acceptance.
+- `title_status` — title-level status, open until attested.
+- `gameplay_status` — controllable-gameplay status, open until attested.
+
+## Local pre-checks (no container, no network)
+
+```sh
+sh scripts/check-libretro.sh run deck-handoff --systems ~/ES-DE/custom_systems/es_systems.xml
+sh scripts/check-libretro.sh run deck-receipt
+```

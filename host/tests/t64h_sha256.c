@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <time.h>
 
 #include "t64h_sha256.h"
 
@@ -147,6 +148,12 @@ void t64h_sha256_hex_of(const uint8_t *bytes, size_t length,
 
   t64h_sha256(bytes, length, digest);
   t64h_sha256_hex(digest, hex);
+}
+
+double t64h_cpu_seconds(void) {
+  const clock_t ticks = clock();
+
+  return ticks == (clock_t)-1 ? 0.0 : (double)ticks / (double)CLOCKS_PER_SEC;
 }
 
 unsigned t64h_sha256_selfcheck(void) {

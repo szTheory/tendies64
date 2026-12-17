@@ -141,31 +141,35 @@ def matrix_check(binary, args, labels):
 # there and run to the correction they remove.
 TMEM_V4_PERSPECTIVE_HEAD = (
     "      tile_index >= T64_RDP_TILE_COUNT ||\n"
-    "      !t64_rdp_tmem_validate_triangle(machine, tile_index) ||\n"
-    "      s_q16 < INT32_MIN || s_q16 > INT32_MAX ||\n"
-    "      t_q16 < INT32_MIN || t_q16 > INT32_MAX ||\n"
-    "      w_q16 < INT32_MIN || w_q16 > INT32_MAX) return false;\n"
-    "  s = s_q16;\n"
-    "  t = t_q16;\n"
+    "      !t64_rdp_tmem_validate_triangle(machine, tile_index)) return false;\n"
+    "  /* Reference 32-bit two's-complement wrap, as in the RGBA8 sampler. */\n"
+    "  s = (int64_t)(int32_t)(uint32_t)((uint64_t)s_q16 & UINT64_C(0xffffffff));\n"
+    "  t = (int64_t)(int32_t)(uint32_t)((uint64_t)t_q16 & UINT64_C(0xffffffff));\n"
+    "  w_q16 = (int64_t)(int32_t)(uint32_t)((uint64_t)w_q16 & UINT64_C(0xffffffff));\n"
     "  if (perspective) {\n"
     "    int64_t s_numerator, t_numerator;\n"
     "    int64_t s_quotient, t_quotient;\n"
     "    int64_t s_remainder, t_remainder;\n"
-    "    if (w_q16 == 0) return false;\n"
-    "    s_numerator = s * INT64_C(65536);\n"
-    "    t_numerator = t * INT64_C(65536);\n"
-    "    s_quotient = s_numerator / w_q16;\n"
-    "    t_quotient = t_numerator / w_q16;\n"
-    "    s_remainder = s_numerator % w_q16;\n"
-    "    t_remainder = t_numerator % w_q16;\n"
+    "    if (w_q16 == 0) {\n"
+    "      /* The reference divide's over/under path: a zero W yields the extreme\n"
+    "       * coordinate, which the tile's clamp/mask then maps. */\n"
+    "      s = s >= 0 ? INT32_MAX : INT32_MIN;\n"
+    "      t = t >= 0 ? INT32_MAX : INT32_MIN;\n"
+    "    } else {\n"
+    "      s_numerator = s * INT64_C(65536);\n"
+    "      t_numerator = t * INT64_C(65536);\n"
+    "      s_quotient = s_numerator / w_q16;\n"
+    "      t_quotient = t_numerator / w_q16;\n"
+    "      s_remainder = s_numerator % w_q16;\n"
+    "      t_remainder = t_numerator % w_q16;\n"
 )
 TMEM_V4_S_FLOOR = (
-    "    if (s_remainder != 0 && ((s_numerator < 0) != (w_q16 < 0)))\n"
-    "      s_quotient--;\n"
+    "      if (s_remainder != 0 && ((s_numerator < 0) != (w_q16 < 0)))\n"
+    "        s_quotient--;\n"
 )
 TMEM_V4_T_FLOOR = (
-    "    if (t_remainder != 0 && ((t_numerator < 0) != (w_q16 < 0)))\n"
-    "      t_quotient--;\n"
+    "      if (t_remainder != 0 && ((t_numerator < 0) != (w_q16 < 0)))\n"
+    "        t_quotient--;\n"
 )
 
 # Plan 13-03 (CARRY-01) anchors. The rgba8 copy of the perspective division starts
@@ -174,7 +178,29 @@ TMEM_V4_T_FLOOR = (
 # not unique, so each rgba8 anchor runs from that head line to the correction.
 TMEM_RGBA8_PERSPECTIVE_HEAD = (
     "      !t64_has_rdp_combiner_profile(machine) ||\n"
-    + TMEM_V4_PERSPECTIVE_HEAD.split("\n", 1)[1]
+    "      !t64_rdp_tmem_validate_triangle(machine, tile_index)) return false;\n"
+    "  /* The reference interpolators (angrylion-rdp-plus, parallel-rdp) keep S/T/W\n"
+    "   * in 32-bit two's-complement and wrap on overflow; the documentation is\n"
+    "   * silent, so this is a recorded reference-behavior choice. */\n"
+    "  s = (int64_t)(int32_t)(uint32_t)((uint64_t)s_q16 & UINT64_C(0xffffffff));\n"
+    "  t = (int64_t)(int32_t)(uint32_t)((uint64_t)t_q16 & UINT64_C(0xffffffff));\n"
+    "  w_q16 = (int64_t)(int32_t)(uint32_t)((uint64_t)w_q16 & UINT64_C(0xffffffff));\n"
+    "  if (perspective) {\n"
+    "    int64_t s_numerator, t_numerator;\n"
+    "    int64_t s_quotient, t_quotient;\n"
+    "    int64_t s_remainder, t_remainder;\n"
+    "    if (w_q16 == 0) {\n"
+    "      /* The reference divide's over/under path: a zero W yields the extreme\n"
+    "       * coordinate, which the tile's clamp/mask then maps. */\n"
+    "      s = s >= 0 ? INT32_MAX : INT32_MIN;\n"
+    "      t = t >= 0 ? INT32_MAX : INT32_MIN;\n"
+    "    } else {\n"
+    "      s_numerator = s * INT64_C(65536);\n"
+    "      t_numerator = t * INT64_C(65536);\n"
+    "      s_quotient = s_numerator / w_q16;\n"
+    "      t_quotient = t_numerator / w_q16;\n"
+    "      s_remainder = s_numerator % w_q16;\n"
+    "      t_remainder = t_numerator % w_q16;\n"
 )
 RASTER_PROJECT_S_FLOOR = (
     "    if (s_remainder != 0 && ((s_numerator < 0) != (w < 0))) s_quotient--;\n"
@@ -497,7 +523,7 @@ MUTANTS = [
             (
                 "core/t64_rdp_tmem.c",
                 TMEM_V4_PERSPECTIVE_HEAD + TMEM_V4_S_FLOOR + TMEM_V4_T_FLOOR,
-                TMEM_V4_PERSPECTIVE_HEAD + "    (void)s_remainder;\n" + TMEM_V4_T_FLOOR,
+                TMEM_V4_PERSPECTIVE_HEAD + "      (void)s_remainder;\n" + TMEM_V4_T_FLOOR,
             )
         ],
         "kill": [own_check("test_vg_gaps", ["--case", "perspective-floor"])],
@@ -776,7 +802,7 @@ MUTANTS = [
             (
                 "core/t64_rdp_tmem.c",
                 TMEM_RGBA8_PERSPECTIVE_HEAD + TMEM_V4_S_FLOOR + TMEM_V4_T_FLOOR,
-                TMEM_RGBA8_PERSPECTIVE_HEAD + "    (void)s_remainder;\n" + TMEM_V4_T_FLOOR,
+                TMEM_RGBA8_PERSPECTIVE_HEAD + "      (void)s_remainder;\n" + TMEM_V4_T_FLOOR,
             )
         ],
         "kill": [own_check("test_carry_pins", ["--case", "perspective-copies"])],
@@ -1045,7 +1071,7 @@ MUTANTS = [
         "edits": [
             (
                 "core/t64_rsp.c",
-                "         destination_element <= 15u && function <= UINT32_C(0x32)))) {\n",
+                "         destination_element <= 15u && function <= UINT32_C(0x36)))) {\n",
                 "         destination_element <= 7u && function <= UINT32_C(0x32)))) {\n",
             )
         ],

@@ -1206,6 +1206,27 @@
           "action": "Read and adapted only the listed integer table generation and divider normalization/result/latch slices; did not execute ares or copy broad VU code."
         }
       ]
+    },
+    {
+      "id": "libretro-api-header",
+      "paths": [
+        "libretro/libretro.h"
+      ],
+      "upstream": {
+        "repo": "https://github.com/libretro/libretro-common",
+        "path": "include/libretro.h",
+        "revision": "ae22debd425c33fe355ac2e51d9a140d7e8b3fa6"
+      },
+      "retrieved": "2026-12-15",
+      "spdx": "MIT",
+      "license_text": "LICENSES/MIT.txt",
+      "notice": "Copyright (C) 2010-2024 The RetroArch team",
+      "mode": "adapted",
+      "modifications": "two SPDX provenance lines prepended as C++ comments; header body byte-identical to upstream; upstream SHA-256 469b0fbe2919ca9f5372b48a94ff8af51f70ee00c364798ec70670ecf6b7f9da",
+      "verification_test": "libretro.header.provenance",
+      "maintenance_owner": "szTheory",
+      "upstream_status": "active",
+      "exposure": []
     }
   ],
   "exposure": []

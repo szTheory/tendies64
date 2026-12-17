@@ -355,10 +355,26 @@ void t64_retail_milestone_observe_frame(t64_retail_milestone *milestone,
     milestone->first_frame_encoding = info->output_encoding;
     milestone->first_frame_sequence = info->sequence;
   }
+  milestone->last_frame_present = true;
+  milestone->last_frame_tick = info->start_tick;
+  milestone->last_frame_width = info->width;
+  milestone->last_frame_height = info->height;
+  milestone->last_frame_stride = info->stride_bytes;
+  milestone->last_frame_format = info->source_format;
+  milestone->last_frame_sequence = info->sequence;
   milestone->frames++;
 }
 
 const char *t64_retail_milestone_label(const t64_retail_milestone *milestone) {
+  if (milestone != NULL && milestone->title_mode) {
+    if (!milestone->last_frame_present) {
+      return "stalled";
+    }
+    if (milestone->title_target == 0u) {
+      return "first_frame";
+    }
+    return milestone->title_target_reached ? "title_frames" : "stalled";
+  }
   if (milestone != NULL && milestone->boot_present &&
       milestone->boot_entry_known &&
       milestone->boot_pc == milestone->boot_entry) {
@@ -375,6 +391,16 @@ bool t64_retail_milestone_complete(const t64_retail_milestone *milestone) {
 
 void t64_retail_milestone_finalize(t64_retail_milestone *milestone) {
   if (milestone == NULL) {
+    return;
+  }
+  if (milestone->title_mode) {
+    /* A title run's pass evidence is a drained frame, not boot completion (an
+     * authored fixture has no retail header entry). A dropped trace record
+     * only turns a frameless run into a loss; a run that drained a frame keeps
+     * its own stop and label. */
+    if (milestone->dropped > 0u && !milestone->last_frame_present) {
+      milestone->stop = T64_RETAIL_MILESTONE_STOP_LOST;
+    }
     return;
   }
   if (milestone->dropped > 0u && !milestone->boot_present) {
@@ -543,6 +569,55 @@ int t64_retail_milestone_format_json(char *out, size_t cap,
       return -1;
     }
   } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  /* The most recent packet's metadata and the audio-partial observation. Like
+   * the first_frame members, these are metadata only, never a pixel byte. */
+  if (append_text(out, cap, &used, ",\"last_frame_tick\":") != 0) {
+    return -1;
+  }
+  if (milestone->last_frame_present) {
+    if (append_u64(out, cap, &used, milestone->last_frame_tick) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  {
+    static const char *const last_keys[] = {
+        ",\"last_frame_width\":", ",\"last_frame_height\":",
+        ",\"last_frame_stride\":", ",\"last_frame_format\":"};
+    const uint32_t last_values[] = {
+        milestone->last_frame_width, milestone->last_frame_height,
+        milestone->last_frame_stride, milestone->last_frame_format};
+    size_t key_index;
+
+    for (key_index = 0u; key_index < sizeof last_keys / sizeof last_keys[0];
+         key_index++) {
+      if (append_text(out, cap, &used, last_keys[key_index]) != 0) {
+        return -1;
+      }
+      if (milestone->last_frame_present) {
+        if (append_u32(out, cap, &used, last_values[key_index]) != 0) {
+          return -1;
+        }
+      } else if (append_text(out, cap, &used, "null") != 0) {
+        return -1;
+      }
+    }
+  }
+  if (append_text(out, cap, &used, ",\"last_frame_sequence\":") != 0) {
+    return -1;
+  }
+  if (milestone->last_frame_present) {
+    if (append_u64(out, cap, &used, milestone->last_frame_sequence) != 0) {
+      return -1;
+    }
+  } else if (append_text(out, cap, &used, "null") != 0) {
+    return -1;
+  }
+  if (append_text(out, cap, &used, ",\"audio_partial\":") != 0 ||
+      append_bool(out, cap, &used, milestone->audio_partial) != 0) {
     return -1;
   }
   /* Terminal diagnostics: the unsupported instruction, the first exception,

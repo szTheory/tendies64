@@ -1,0 +1,16 @@
+Tendies64 Libretro developer preview — notices
+
+1. Tendies64 authored source
+   The Tendies64 project source is licensed under the Apache License, Version 2.0
+   (Apache-2.0). The repository LICENSE text is included in this artifact as LICENSE.
+
+2. Vendored libretro API header
+   This artifact builds against a vendored copy of libretro/libretro.h.
+   Copyright (C) 2010-2024 The RetroArch team.
+   SPDX identifier: MIT.
+   The MIT license text is included in this artifact as LICENSES/MIT.txt.
+   Upstream: https://github.com/libretro/libretro-common, include/libretro.h,
+   revision ae22debd425c33fe355ac2e51d9a140d7e8b3fa6.
+
+The core is a host adapter over the deterministic Tendies64 machine. No compatibility, accuracy,
+performance or support claim is made, and save states are unsupported.
