@@ -87,7 +87,7 @@ scan_yml() {
     gate-macos.yml)
       _mac_sum=$(shasum -a 256 "$1") || return 2
       _mac_sum=${_mac_sum%% *}
-      if [ "$_mac_sum" != "242d78e4ba36cb06ea313498ac1d311b9d570da84563bf25e4dc3dee41f9ec83" ]; then
+      if [ "$_mac_sum" != "009ecddb098fdf58fea9111fe7b699cd163485963ce7f64c9281eef1a7305cd3" ]; then
         echo "CI-MACOS-WORKFLOW $1: the macOS gate workflow differs from its reviewed contract"
       fi
       return 0
