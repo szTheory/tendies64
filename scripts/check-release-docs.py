@@ -221,31 +221,39 @@ def check_xml(block, errors):
     system = systems[0]
 
     name = child_text(system, "name", errors)
-    if name is not None and name != "tendies64":
-        errors.append("xml: <name> is %r, expected 'tendies64'" % name)
+    if name is not None and name != "n64":
+        errors.append("xml: <name> is %r, expected 'n64'" % name)
 
     fullname = child_text(system, "fullname", errors)
-    if fullname is not None and "Tendies64 Developer Preview" not in fullname:
-        errors.append("xml: <fullname> does not contain 'Tendies64 Developer Preview'")
+    if fullname is not None and "Nintendo 64" not in fullname:
+        errors.append("xml: <fullname> does not contain 'Nintendo 64'")
 
     path = child_text(system, "path", errors)
-    if path is not None and "%ROMPATH%/tendies64" not in path:
-        errors.append("xml: <path> does not contain '%ROMPATH%/tendies64'")
+    if path is not None and "%ROMPATH%/n64" not in path:
+        errors.append("xml: <path> does not contain '%ROMPATH%/n64'")
 
     extension = child_text(system, "extension", errors)
     if extension is not None and ".z64" not in extension:
         errors.append("xml: <extension> does not contain '.z64'")
 
-    command = child_text(system, "command", errors)
-    if command is not None:
-        if "%ROM%" not in command:
-            errors.append("xml: <command> does not contain %ROM%")
-        if "t64h_sdl" not in command:
-            errors.append("xml: <command> does not contain 't64h_sdl'")
-
-    platform = child_text(system, "platform", errors)
-    if platform is not None and platform != "n64":
-        errors.append("xml: <platform> is %r, expected 'n64'" % platform)
+    # The documented block overrides ES-DE's bundled n64 system: every bundled
+    # command is re-listed with its label, and exactly one Tendies64 command is
+    # appended last. ES-DE's system tags are name, fullname, path, extension and
+    # command; there is no platform tag.
+    commands = system.findall("command")
+    if len(commands) < 2:
+        errors.append("xml: the n64 block must keep the bundled commands and append Tendies64")
+    tendies = [c for c in commands if c.get("label") == "Tendies64"]
+    if len(tendies) != 1:
+        errors.append("xml: expected exactly one command labelled 'Tendies64', found %d" % len(tendies))
+    elif commands and commands[-1] is not tendies[0]:
+        errors.append("xml: the Tendies64 command must be appended last")
+    for command in commands:
+        text = (command.text or "").strip()
+        if "%ROM%" not in text:
+            errors.append("xml: every <command> must contain %ROM%")
+        if tendies and command is tendies[0] and "tendies64_libretro.so" not in text:
+            errors.append("xml: the Tendies64 command must reference tendies64_libretro.so")
     return None
 
 
@@ -533,13 +541,12 @@ def selftest():
             '<?xml version="1.0"?>',
             "<systemList>",
             "  <system>",
-            "    <name>tendies64</name>",
-            "    <fullname>Tendies64 Developer Preview</fullname>",
-            "    <path>%ROMPATH%/tendies64</path>",
-            "    <extension>.z64 .Z64</extension>",
-            "    <command>~/Applications/tendies64-preview/t64h_sdl --rom %ROM%</command>",
-            "    <platform>n64</platform>",
-            "    <theme>n64</theme>",
+            "    <name>n64</name>",
+            "    <fullname>Nintendo 64</fullname>",
+            "    <path>%ROMPATH%/n64</path>",
+            "    <extension>.z64 .Z64 .n64 .N64</extension>",
+            '    <command label="Mupen64Plus-Next">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mupen64plus_next_libretro.so %ROM%</command>',
+            '    <command label="Tendies64">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/tendies64_libretro.so %ROM%</command>',
             "  </system>",
             "</systemList>",
             "```",
@@ -563,30 +570,50 @@ def selftest():
                 "</systemList>",
                 "  <system><name>second</name><fullname>Second</fullname>"
                 "<path>%ROMPATH%/second</path><extension>.z64</extension>"
-                "<command>t64h_sdl --rom %ROM%</command><platform>n64</platform></system>\n"
+                '<command label="Tendies64">tendies64_libretro.so %ROM%</command></system>\n'
                 "</systemList>",
             ),
             1,
         ),
-        ("wrong name", replace("<name>tendies64</name>", "<name>n64</name>"), 1),
+        ("wrong name", replace("<name>n64</name>", "<name>tendies64</name>"), 1),
         (
             "missing %ROMPATH%",
-            replace("<path>%ROMPATH%/tendies64</path>", "<path>~/tendies64</path>"),
+            replace("<path>%ROMPATH%/n64</path>", "<path>~/n64</path>"),
             1,
         ),
         (
             "missing .z64",
-            replace("<extension>.z64 .Z64</extension>", "<extension>.n64 .N64</extension>"),
+            replace("<extension>.z64 .Z64 .n64 .N64</extension>", "<extension>.n64 .N64</extension>"),
             1,
         ),
         (
             "missing %ROM%",
-            replace("--rom %ROM%", "--rom demo.z64"),
+            replace("tendies64_libretro.so %ROM%", "tendies64_libretro.so demo.z64"),
             1,
         ),
         (
-            "wrong platform",
-            replace("<platform>n64</platform>", "<platform>snes</platform>"),
+            "missing bundled command",
+            replace('    <command label="Mupen64Plus-Next">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mupen64plus_next_libretro.so %ROM%</command>\n', ""),
+            1,
+        ),
+        (
+            "missing Tendies64 command",
+            replace('    <command label="Tendies64">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/tendies64_libretro.so %ROM%</command>\n', ""),
+            1,
+        ),
+        (
+            "Tendies64 command not last",
+            replace(
+                '    <command label="Mupen64Plus-Next">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mupen64plus_next_libretro.so %ROM%</command>\n'
+                '    <command label="Tendies64">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/tendies64_libretro.so %ROM%</command>',
+                '    <command label="Tendies64">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/tendies64_libretro.so %ROM%</command>\n'
+                '    <command label="Mupen64Plus-Next">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mupen64plus_next_libretro.so %ROM%</command>',
+            ),
+            1,
+        ),
+        (
+            "wrong core in the Tendies64 command",
+            replace("tendies64_libretro.so %ROM%", "other_libretro.so %ROM%"),
             1,
         ),
         ("missing color", replace("#203060", "navy"), 1),
