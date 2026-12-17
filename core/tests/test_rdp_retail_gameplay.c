@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 /* Authored retail-profile controls for the RDP copy path (Phase 23).
  *
  * Two independent groups:
