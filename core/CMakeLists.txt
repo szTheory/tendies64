@@ -719,6 +719,20 @@ set_tests_properties(unit.core.rdp.triangles PROPERTIES
   LABELS unit
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+add_executable(test_rdp_triangle_coordinates
+  tests/test_rdp_triangle_coordinates.c)
+target_include_directories(test_rdp_triangle_coordinates PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_rdp_triangle_coordinates PRIVATE t64_core)
+t64_target_warnings(test_rdp_triangle_coordinates)
+add_dependencies(test_rdp_triangle_coordinates t64-rdp-fill-fixture)
+add_test(NAME unit.core.rdp.triangle-coordinates
+  COMMAND test_rdp_triangle_coordinates)
+set_tests_properties(unit.core.rdp.triangle-coordinates PROPERTIES
+  LABELS unit
+  ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
 add_executable(test_rdp_texture tests/test_rdp_texture.c)
 target_include_directories(test_rdp_texture PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -739,6 +753,31 @@ target_link_libraries(test_rdp_retail_gameplay PRIVATE t64_core)
 t64_target_warnings(test_rdp_retail_gameplay)
 add_test(NAME unit.core.rdp.retail-gameplay COMMAND test_rdp_retail_gameplay)
 set_tests_properties(unit.core.rdp.retail-gameplay PROPERTIES LABELS unit)
+
+# The retail profile's warm-devices body carries the header boot address the
+# digest walker hashes only for that profile; the importer must consume it and
+# accept the four-byte-longer section. Authored image, internal CIC seam.
+add_executable(test_state_retail_roundtrip
+  tests/test_state_retail_roundtrip.c)
+target_include_directories(test_state_retail_roundtrip PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_state_retail_roundtrip PRIVATE t64_core)
+t64_target_warnings(test_state_retail_roundtrip)
+add_test(NAME unit.core.state.v27-retail-roundtrip
+  COMMAND test_state_retail_roundtrip)
+set_tests_properties(unit.core.state.v27-retail-roundtrip PROPERTIES LABELS unit)
+
+add_executable(test_rdp_retail_wrap_triangle
+  tests/test_rdp_retail_wrap_triangle.c)
+target_include_directories(test_rdp_retail_wrap_triangle PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tests")
+target_link_libraries(test_rdp_retail_wrap_triangle PRIVATE t64_core)
+t64_target_warnings(test_rdp_retail_wrap_triangle)
+add_test(NAME unit.core.rdp.retail-wrap-triangle
+  COMMAND test_rdp_retail_wrap_triangle)
+set_tests_properties(unit.core.rdp.retail-wrap-triangle PROPERTIES LABELS unit)
 
 add_executable(test_rdp_combiner tests/test_rdp_combiner.c)
 target_include_directories(test_rdp_combiner PRIVATE
@@ -2338,6 +2377,21 @@ set_tests_properties(unit.core.state.v27-detached-colour PROPERTIES
 # measured native seconds rounded up to two decimals (0.01 s each for triangle-edges, triangle-lft-left
 # and triangle-legacy); TIMEOUT is a literal of at least 3.5 times those seconds and at least twice the
 # COST (F-108).
+add_executable(test_rdp_shared_edge tests/test_rdp_shared_edge.c)
+target_include_directories(test_rdp_shared_edge PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_rdp_shared_edge PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_rdp_shared_edge)
+add_dependencies(test_rdp_shared_edge t64-boot-fixtures)
+add_test(NAME unit.core.rdp.shared-edge COMMAND test_rdp_shared_edge)
+set_tests_properties(unit.core.rdp.shared-edge PROPERTIES
+  LABELS "unit;phase15"
+  TIMEOUT 30
+  COST 0.01
+  ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
+
 add_executable(test_rdp_family_triangle tests/test_rdp_family_triangle.c)
 target_include_directories(test_rdp_family_triangle PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

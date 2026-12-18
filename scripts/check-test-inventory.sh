@@ -160,6 +160,9 @@ unit.core.vi.output
 unit.core.dp.transport
 unit.core.rdp.copy
 unit.core.rdp.triangles
+unit.core.rdp.triangle-coordinates
+unit.core.rdp.shared-edge
+unit.core.rdp.retail-wrap-triangle
 unit.core.rdp.texture
 unit.core.rdp.retail-gameplay
 unit.core.rdp.combiner
@@ -411,6 +414,7 @@ unit.core.state.v27-zimage
 unit.core.profile.v27-identity
 unit.core.profile.v27-predicate-matrix
 unit.core.state.v27-roundtrip
+unit.core.state.v27-retail-roundtrip
 repo.state-decode-v3
 repo.provisional-profiles
 unit.core.rsp.break-resume

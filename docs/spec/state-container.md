@@ -107,7 +107,10 @@ no such section). The id lists written by the export are therefore:
 Body lengths of the idle stem machine (bytes): 168, 32, 4,194,308, 8,200, 276,
 56, 43,724, 4,200,260, 336 and 404 for ids 1 to 10, and 40 for id 16 (the id 8 body
 ends with the carried RDP tail of 2,097,244 bytes, plan 09-10); the save
-ids add 532, 2,068 or 32,788 bytes for id 11.
+ids add 532, 2,068 or 32,788 bytes for id 11. The retail profile
+(`ntsc-cart-4m-retail-local-v1`) has a 43,728-byte id 7 body: its digest walker
+also hashes the four-byte header boot address, and the importer consumes that
+field for the retail profile only.
 
 ## Hash semantics
 

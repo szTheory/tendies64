@@ -926,9 +926,11 @@ bool t64_rdp_tmem_validate_triangle(const t64_machine *machine,
   if (row_bytes > (uint64_t)tile->line_words * UINT64_C(8) ||
       end > T64_RDP_TMEM_BYTES) return false;
 
-  /* An unclamped, unmasked axis has no bounded address transform. */
-  if ((!tile->clamp_s && tile->mask_s == 0u) ||
-      (!tile->clamp_t && tile->mask_t == 0u)) return false;
+  /* An unclamped axis wraps with period 2^mask texels. Mask 0 is a valid
+   * one-texel period (normalize_triangle_axis and map_triangle_index both
+   * handle it); the period must still fit the loaded tile. The retail title
+   * mesh uses wrap tiles with mask 0, and refusing them dropped whole
+   * triangles. */
   if ((!tile->clamp_s &&
        (UINT64_C(1) << tile->mask_s) > width) ||
       (!tile->clamp_t &&

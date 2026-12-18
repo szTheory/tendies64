@@ -24,6 +24,27 @@ static int64_t signed_u32(uint32_t value) {
              : (int64_t)value;
 }
 
+/* Triangle screen coordinates are s11.16: the signed 12-bit integer part sits
+ * at bits 59:48 and the 16-bit fraction at 47:32. Bits 63:60 are unused, and
+ * real content leaves them non-zero, so they must not reach the value. */
+static int64_t decode_s11_16(uint64_t word) {
+  int32_t integer = (int32_t)((word >> 48) & UINT64_C(0xfff));
+  int32_t fraction = (int32_t)((word >> 32) & UINT64_C(0xffff));
+
+  if ((integer & INT32_C(0x800)) != 0) integer -= INT32_C(0x1000);
+  return (int64_t)integer * INT64_C(65536) + (int64_t)fraction;
+}
+
+/* Triangle edge slopes are s13.16: the signed 14-bit integer part sits at bits
+ * 29:16 and the 16-bit fraction at 15:0; bits 31:30 are unused. */
+static int64_t decode_s13_16(uint64_t word) {
+  int32_t integer = (int32_t)((word >> 16) & UINT64_C(0x3fff));
+  int32_t fraction = (int32_t)(word & UINT64_C(0xffff));
+
+  if ((integer & INT32_C(0x2000)) != 0) integer -= INT32_C(0x4000);
+  return (int64_t)integer * INT64_C(65536) + (int64_t)fraction;
+}
+
 static int64_t pair_q16(uint64_t integer_word, uint64_t fraction_word,
                         unsigned shift) {
   uint32_t integer = (uint32_t)((integer_word >> shift) & UINT64_C(0xffff));
@@ -74,12 +95,12 @@ static void triangle_covered_reach(const uint64_t *words, bool family_edges,
                                    uint64_t *distance_x_out,
                                    uint64_t *distance_e_out,
                                    uint64_t *distance_y_out) {
-  const int64_t xh16 = signed_u32((uint32_t)(words[2] >> 32));
-  const int64_t dxh = signed_u32((uint32_t)words[2]);
-  const int64_t xm16 = signed_u32((uint32_t)(words[3] >> 32));
-  const int64_t dxm = signed_u32((uint32_t)words[3]);
-  const int64_t xl16 = signed_u32((uint32_t)(words[1] >> 32));
-  const int64_t dxl = signed_u32((uint32_t)words[1]);
+  const int64_t xh16 = decode_s11_16(words[2]);
+  const int64_t dxh = decode_s13_16(words[2]);
+  const int64_t xm16 = decode_s11_16(words[3]);
+  const int64_t dxm = decode_s13_16(words[3]);
+  const int64_t xl16 = decode_s11_16(words[1]);
+  const int64_t dxl = decode_s13_16(words[1]);
   /* The raster picks the minor-edge origins by profile (09: family edges). */
   const int64_t upper_origin = family_edges ? xm16 : xh16;
   const int64_t lower_origin = family_edges ? xl16 : xm16;
@@ -418,12 +439,12 @@ static void decode_edges(const uint64_t *words, int64_t *yh16,
           INT64_C(16384);
   *yh16 = sign_extend_u14((uint32_t)(words[0] & UINT64_C(0x3fff))) *
           INT64_C(16384);
-  *xl16 = signed_u32((uint32_t)(words[1] >> 32));
-  *dxl = signed_u32((uint32_t)words[1]);
-  *xh16 = signed_u32((uint32_t)(words[2] >> 32));
-  *dxh = signed_u32((uint32_t)words[2]);
-  *xm16 = signed_u32((uint32_t)(words[3] >> 32));
-  *dxm = signed_u32((uint32_t)words[3]);
+  *xl16 = decode_s11_16(words[1]);
+  *dxl = decode_s13_16(words[1]);
+  *xh16 = decode_s11_16(words[2]);
+  *dxh = decode_s13_16(words[2]);
+  *xm16 = decode_s11_16(words[3]);
+  *dxm = decode_s13_16(words[3]);
 }
 
 static uint16_t rgba5551(uint32_t color) {

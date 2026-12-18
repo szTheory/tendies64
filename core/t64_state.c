@@ -1442,6 +1442,13 @@ static void state_section_warm_devices(state_reader *r) {
   F32_SAMER(boot->payload_length, T64_STATE_RULE_DERIVED_EQ);
   F32_SAMER(boot->dmem_offset, T64_STATE_RULE_DERIVED_EQ);
   F32_SAMER(boot->entry_pc, T64_STATE_RULE_DERIVED_EQ);
+  /* The retail boot route reads a header boot address; the digest walker
+   * hashes it for the retail profile only (core/t64_digest.c), so the reader
+   * must consume it there and nowhere else. The field is derived from the
+   * admitted asset, so it must equal the live value like every boot field. */
+  if (t64i_is_retail_profile(&m->profile)) {
+    F32_SAMER(boot->boot_entry_pc, T64_STATE_RULE_DERIVED_EQ);
+  }
   F32_SAMER(boot->seed_reset_version, T64_STATE_RULE_DERIVED_EQ);
   F32_SAMER(boot->seed_s3_rom_type, T64_STATE_RULE_DERIVED_EQ);
   F32_SAMER(boot->seed_s4_tv_type, T64_STATE_RULE_DERIVED_EQ);
@@ -3077,7 +3084,9 @@ static uint64_t state_fixed_length(const t64_machine *machine, uint32_t id) {
   case T64_STATE_SECTION_INTERRUPT_PI_SP:
     return 276u;
   case T64_STATE_SECTION_WARM_DEVICES:
-    return 43724u;
+    /* The retail profile's walker also hashes the header boot address
+     * (core/t64_digest.c), so its warm-devices body is four bytes longer. */
+    return t64i_is_retail_profile(&machine->profile) ? 43728u : 43724u;
   case T64_STATE_SECTION_SI_PIF:
     return 404u;
   case T64_STATE_SECTION_SAVE_MEDIA:
