@@ -97,10 +97,12 @@ core/t64_sp.c :: t64_sp_write_register :: t64_has_rsp_resume_policy
 core/t64_sp.c :: write_rsp_status :: t64_has_rsp_resume_policy
 core/t64_state.c :: state_commit :: t64_has_si_depth_state_profile
 core/t64_state.c :: state_domain_for :: t64_has_si_v26_profile,t64_has_si_v27_profile
+core/t64_state.c :: state_fixed_length :: t64i_is_retail_profile
 core/t64_state.c :: state_parse_table :: t64_has_si_v25_profile,t64_has_si_v26_profile,t64_has_si_v27_profile
 core/t64_state.c :: state_read_rdp :: t64_has_si_depth_state_profile,t64_has_si_v27_profile
 core/t64_state.c :: state_read_rdp_carried :: t64_has_si_depth_state_profile
 core/t64_state.c :: state_section_identity :: state_serialization_version
+core/t64_state.c :: state_section_warm_devices :: t64i_is_retail_profile
 core/t64_state.c :: state_version_registered :: state_serialization_version,t64_has_si_v25_profile,t64_has_si_v26_profile,t64_has_si_v27_profile
 core/t64_state.c :: t64_machine_state_export :: t64_has_si_profile
 core/t64_state.c :: write_header :: state_serialization_version
