@@ -1102,9 +1102,13 @@ static void case_raw_copy_negative_s_wrap(void) {
   t64_machine_destroy(machine);
 }
 
-static void case_raw_copy_unsupported_dsdx(void) {
+/* The dsdx/dtdy fields are 10.5 fixed-point derivatives; any scale the guest
+ * writes is legal and the sampling is bounded by the tile's wrap/clamp. This
+ * case previously pinned a refusal for every dsdx except 4096, an authored
+ * fixture constant that the retail UI (dsdx 1024, one-cycle mode) violates. */
+static void case_raw_copy_scaled_dsdx(void) {
   static const uint8_t texture[] = {0xf8, 0x01};
-  static const uint8_t unchanged[] = {0xa5, 0xa5};
+  static const uint8_t expected[] = {0xf8, 0x01};
   static const uint64_t commands[] = {
       UINT64_C(0x3f10000000005000),
       UINT64_C(0x2d00000000004004),
@@ -1114,7 +1118,7 @@ static void case_raw_copy_unsupported_dsdx(void) {
       UINT64_C(0x3400000000000000),
       UINT64_C(0x3200000000000000),
       UINT64_C(0x2400000000000000),
-      UINT64_C(0x0000000008000400), /* DSDX=2<<10 is outside this profile */
+      UINT64_C(0x0000000008000400), /* DSDX=64.0, DTDY=32.0 */
       UINT64_C(0x2900000000000000),
   };
   t64_machine *machine = create_authored_machine();
@@ -1122,14 +1126,14 @@ static void case_raw_copy_unsupported_dsdx(void) {
   T64_CHECK(machine != NULL);
   if (machine == NULL) return;
   memcpy(machine->ram + TEXTURE_ADDRESS, texture, sizeof texture);
-  memset(machine->ram + FRAMEBUFFER_ADDRESS, 0xa5, sizeof unchanged);
+  memset(machine->ram + FRAMEBUFFER_ADDRESS, 0xa5, sizeof expected);
   T64_CHECK(run_commands(machine, commands,
                          sizeof commands / sizeof commands[0]));
-  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_RENDER_RANGE);
-  T64_CHECK_INT(machine->rdp.copy_count, 0u);
-  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + 7u * 8u);
-  T64_CHECK(memcmp(machine->ram + FRAMEBUFFER_ADDRESS, unchanged,
-                   sizeof unchanged) == 0);
+  T64_CHECK_INT(machine->rdp.refusal_reason, T64_RDP_REFUSAL_NONE);
+  T64_CHECK_INT(machine->rdp.copy_count, 1u);
+  T64_CHECK_INT(machine->rdp.dpc_current, COMMAND_ADDRESS + 10u * 8u);
+  T64_CHECK(memcmp(machine->ram + FRAMEBUFFER_ADDRESS, expected,
+                   sizeof expected) == 0);
   t64_machine_destroy(machine);
 }
 
@@ -1305,7 +1309,7 @@ static const test_case cases[] = {
     {"raw-copy-tlut-control", case_raw_copy_tlut_control},
     {"raw-copy-signed-stepping", case_raw_copy_signed_stepping},
     {"raw-copy-negative-s-wrap", case_raw_copy_negative_s_wrap},
-    {"raw-copy-unsupported-dsdx", case_raw_copy_unsupported_dsdx},
+    {"raw-copy-scaled-dsdx", case_raw_copy_scaled_dsdx},
     {"raw-copy-fraction-and-flip", case_raw_copy_fraction_and_flip},
     {"raw-copy-clipped-origin", case_raw_copy_clipped_origin},
     {"raw-copy-scissor-empty", case_raw_copy_scissor_empty},

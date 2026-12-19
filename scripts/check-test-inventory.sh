@@ -163,6 +163,7 @@ unit.core.rdp.triangles
 unit.core.rdp.triangle-coordinates
 unit.core.rdp.shared-edge
 unit.core.rdp.blend-edge-overflow
+unit.core.rdp.texrect-scale
 unit.core.rdp.retail-wrap-triangle
 unit.core.rdp.texture
 unit.core.rdp.retail-gameplay

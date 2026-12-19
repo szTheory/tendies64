@@ -96,8 +96,12 @@ display-list word (x 30..45, y 186..201) and the n64brew RDP command reference
 for `0x24`/`0x25`. Word 1 carries signed 16-bit `S`, `T`, `DSDX`, and `DTDY`
 in bits 63:48, 47:32, 31:16, and 15:0; `S`/`T` are the coordinates at the
 `ulx`/`uly` corner.
-This copy profile accepts COPY cycle type 2 and the positive `DSDX = 4 << 10`
-step. Copy-mode lower-right screen endpoints are inclusive; each 10.2 endpoint
+This copy profile accepts COPY cycle type 2 and one-cycle type 0. `DSDX` and
+`DTDY` are signed 16-bit 10.5 fixed-point derivatives; every value is accepted
+and sampling is bounded by the tile's wrap, mirror or clamp policy. (The
+earlier revision accepted only `DSDX = 4 << 10`, an authored fixture constant
+that the retail UI, which uses `DSDX = 1024` in one-cycle mode, violates.)
+Copy-mode lower-right screen endpoints are inclusive; each 10.2 endpoint
 is floored to a whole pixel, so equal endpoints select one pixel. Scissor
 lower-right bounds keep their existing exclusive behavior. SetOtherModes TLUT
 enable and type are bits 47 and 46; the type bit selects RGBA16 (0) or IA16
@@ -125,10 +129,9 @@ entry four times, and retain the source interpretation for CI copy sampling.
 
 Supported load formats are RGBA16/32, YUV16, CI4/8, IA4/8/16, and I4/8. Copy
 sampling accepts RGBA16, CI4/8, IA4/8/16, and I4/8; direct RGBA32 and YUV
-copies are refused. Copy rectangles require COPY cycle type 2 and the
-documented positive DSDX step of `4 << 10`; other DSDX values are refused
-before any rectangle pixel is written. S, T, and DTDY use signed 16-bit
-interpretation. Coordinate stepping and conversion from 10.5 fixed point use
+copies are refused. Copy rectangles accept COPY cycle type 2 and one-cycle
+type 0; S, T, DSDX, and DTDY use signed 16-bit interpretation, and every
+DSDX/DTDY value is accepted with sampling bounded by the tile policy. Coordinate stepping and conversion from 10.5 fixed point use
 bounded signed arithmetic with explicit floor division, including negative
 steps. Starting S/T values advance with the rectangle when scissor clipping
 removes pixels from its left or top edge. Sampling is point-based, applies the

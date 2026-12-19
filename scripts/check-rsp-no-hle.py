@@ -450,7 +450,7 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_rdp_tmem.c :: t64_rdp_tmem_copy_pixel": "2d60a7974fa5e49840b500b235beb5cf6da5468cd8e99989eaeb797c48761b34",
     "core/t64_rdp_tmem.c :: t64_rdp_tmem_handles_opcode": "ef56ea6f392c9004cd09c808c19849961ba16783cbfb5f052142a48432795fe6",
     "core/t64_rdp_tmem.c :: t64_rdp_tmem_validate_command": "2de348419f36cbc140773f9bc8ac345271d611f1e69968f946ff92f3394c75f7",
-    "core/t64_rdp_tmem.c :: t64_rdp_tmem_validate_copy": "e2416dd2f5971012ec68721206e1286e45be3a69ca5335fbf536cee19f791581",
+    "core/t64_rdp_tmem.c :: t64_rdp_tmem_validate_copy": "8704f547da1e7bf9b41272cc1c712bb2474c88a9ff3e16c61a645e647632ebd1",
     "core/t64_rdp_tmem.c :: t64_rdp_tmem_triangle_pixel": "3741fffbdec595f03f4fc1aac07725702684d896894615b0cd557299937a7fad",
     "core/t64_rdp_tmem.c :: t64_rdp_tmem_triangle_pixel_rgba8": "6e3d20c12c9ebbf4dc3de9fdfa580577f7c55d535af5f7f8255d84d5e5ff39d4",
     "core/t64_rdp_tmem.c :: t64_rdp_tmem_validate_triangle": "4eb786daa93cb89701ad3e72667c570a1cf61e5373cca173c1e72d8b663bf383",

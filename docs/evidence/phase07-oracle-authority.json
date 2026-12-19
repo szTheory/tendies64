@@ -3,7 +3,7 @@
   "schema_version": 1,
   "record_id": "phase07-vid04-local-oracle-request-v1",
   "metadata_observed_at_utc": "2026-11-18T04:00:40Z",
-  "request_sha256": "5242e2dc5983cac5b97aa9099628f6aec209f298a18a2f2733795731a069b3d7",
+  "request_sha256": "e63c88417a72bfa1b2bb9e1a9ff966f96e76b9a8cc063f20ef9d3062afe84bff",
   "request": {
     "purpose": "Prepare a bounded local-only comparison request pending a rights-cleared exported corpus and replay adapter.",
     "evidence_label": "emulator-to-emulator differential only; never hardware truth",
@@ -86,7 +86,7 @@
         {"path": "fixtures/rdp/fill.S", "sha256": "812ac7ee08914fd3dc505bffb63443413e59109ae07a1664a941fa9503316f20", "git_blob_id_sha1": "403ac990aa679bbe9bce6af693930ac08b93280c"},
         {"path": "scripts/check-rdp-vi-cases.py", "sha256": "07bd79e71de7389f346dd66d28dc7ad2fa6c2cdc6d30978794aa6c27f92ecb4e", "git_blob_id_sha1": "824882d093f8ef57d69920af28a728b50cad9a29"},
         {"path": "core/tests/test_rdp.c", "sha256": "e5945a613a75f200f279b8497dbed8fd8f9e3a204d52a38707899b46fdf57319", "git_blob_id_sha1": "1061a65e4f915814bdf0262705161912e91e2cc8"},
-        {"path": "core/tests/test_rdp_copy.c", "sha256": "a7d9c27b61842447bfbb104e6234043c220826af4f038b2fa393c4b1d2aba5c2", "git_blob_id_sha1": "edefe533ef1c6671a4186ccebb3fa84916ffa640"},
+        {"path": "core/tests/test_rdp_copy.c", "sha256": "db09dc0fa27a44429b56de767a0d721b2d3f36433e00f3fb6dc3f425e1bde62b", "git_blob_id_sha1": "17367937779db685a27f32b7e3d8e462207c83e0"},
         {"path": "core/tests/test_rdp_triangles.c", "sha256": "973c0b39c277cd3de3b00bf7efb72e144381976efd2d0d99bcf13d42d6e2a218", "git_blob_id_sha1": "580a7f792bcad0e0f951b82d7602925a16b390fd"},
         {"path": "core/tests/test_rdp_texture.c", "sha256": "11aa289d93c1d79b119c618bc7eac8188fbebe8e686945103d84b405114e9b09", "git_blob_id_sha1": "e302f8860939621a223b840e3bc7f56e0b229e79"},
         {"path": "core/tests/test_rdp_combiner.c", "sha256": "ab4b5bce504d2f1b55a1e59f0206e3cf26d9fe37a97d83fcef0f284c1af434d2", "git_blob_id_sha1": "894931ffe8b87d88d6ad20fe50c7ea807658f038"},

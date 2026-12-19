@@ -526,7 +526,8 @@ bool t64_rdp_tmem_validate_copy(const t64_machine *machine, uint64_t first,
   if ((opcode != RDP_OP_TEX_RECT && opcode != RDP_OP_TEX_RECT_FLIP) ||
       !rdp->color_image_valid || !rdp->scissor_valid ||
       !rdp->other_modes_valid ||
-      ((rdp->other_modes >> 52) & UINT64_C(3)) != 2u ||
+      (((rdp->other_modes >> 52) & UINT64_C(3)) != 2u &&
+       ((rdp->other_modes >> 52) & UINT64_C(3)) != 0u) ||
       (rdp->color_image_size != 2u &&
        !(t64_has_rdp_blender_profile(machine) &&
          rdp->color_image_size == 3u)) ||
@@ -534,7 +535,6 @@ bool t64_rdp_tmem_validate_copy(const t64_machine *machine, uint64_t first,
       (rdp->color_image_address &
        (rdp->color_image_size == 3u ? UINT32_C(3) : UINT32_C(1))) != 0u ||
       tile_index >= T64_RDP_TILE_COUNT) return false;
-  if (((second >> 16) & UINT64_C(0xffff)) != UINT64_C(4096)) return false;
   tile = &rdp->tiles[tile_index];
   if (!tile->valid || !tile->size_valid ||
       !format_size_supported(tile->format, tile->size) ||

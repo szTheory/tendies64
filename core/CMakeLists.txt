@@ -2408,6 +2408,21 @@ set_tests_properties(unit.core.rdp.blend-edge-overflow PROPERTIES
   COST 0.01
   ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
 
+add_executable(test_rdp_texrect_scale tests/test_rdp_texrect_scale.c)
+target_include_directories(test_rdp_texrect_scale PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_rdp_texrect_scale PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_rdp_texrect_scale)
+add_dependencies(test_rdp_texrect_scale t64-boot-fixtures)
+add_test(NAME unit.core.rdp.texrect-scale COMMAND test_rdp_texrect_scale)
+set_tests_properties(unit.core.rdp.texrect-scale PROPERTIES
+  LABELS "unit;phase23"
+  TIMEOUT 30
+  COST 0.01
+  ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
 add_executable(test_rdp_family_triangle tests/test_rdp_family_triangle.c)
 target_include_directories(test_rdp_family_triangle PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"
