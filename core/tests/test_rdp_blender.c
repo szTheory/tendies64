@@ -471,7 +471,10 @@ static void case_alpha_threshold_and_blend_enable_modes(void) {
                         true, true, false, false, false, false, 0u, false);
   T64_CHECK(blend_direct(machine, modes, opaque, address, 4u, 4u, &rgba,
                          &coverage, &write_color));
-  T64_CHECK_INT(rgba >> 8, UINT32_C(0x785a50));
+  /* Old coverage 6 plus new coverage 4 overflows, so antialias does not
+   * enable the blender and the pixel passes through unchanged (the hardware
+   * blend-enable truth table of N64 Programming Manual ch.16). */
+  T64_CHECK_INT(rgba >> 8, UINT32_C(0xc86428));
   T64_CHECK_INT(coverage, 8u);
   T64_CHECK(blend_direct(machine, modes, opaque, address, 4u, 8u, &rgba,
                          &coverage, &write_color));
@@ -550,7 +553,7 @@ static void case_coverage_alpha_and_destination_modes(void) {
                         false, true, false, false, false, false, 1u, true);
   T64_CHECK(blend_direct(machine, modes, pixel, address, 4u, 3u, &rgba,
                          &coverage, &write_color));
-  T64_CHECK_INT(coverage, 8u); /* exact unity is not overflow */
+  T64_CHECK_INT(coverage, 8u); /* exact unity is not coverage overflow */
   T64_CHECK(!write_color);
   seed_blender_inputs(machine, address, 6u);
   T64_CHECK(blend_direct(machine, modes, pixel, address, 4u, 3u, &rgba,

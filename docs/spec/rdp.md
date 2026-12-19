@@ -403,8 +403,15 @@ The rest of the v6 mode behavior is pinned as follows:
 
 - `image_read_en=0` supplies black memory color and zero old coverage;
   `image_read_en=1` reads the selected color image and logical sidecar.
-- `force_blend` always enables blending. Otherwise antialias permits it for
-  nonzero partial coverage (1–7); full coverage passes pixel RGB directly.
+- `force_blend` always enables blending. Otherwise antialias permits it only
+  for nonzero partial coverage (1–7) whose coverage sum does not overflow;
+  full coverage passes pixel RGB directly. The blend-enable overflow is the
+  hardware `(mem_cvg + cvg) & 8` bit, so a sum of exactly eight overflows.
+  This follows the N64 Programming Manual ch.16 truth table and the N64Brew
+  RDP pipeline description
+  (`blend_en = force_bl || (antialias && coverage < 8 && !overflow)`); the
+  earlier revision enabled blending on partial coverage alone, which bled the
+  destination colour through every antialiased shared edge.
 - `cvg_times_alpha` maps coverage to
   `floor((coverage*pixel_alpha+127)/255)`. `alpha_cvg_select` maps that result
   back to alpha8 with `floor((coverage*255+4)/8)` before alpha mux selection.
@@ -414,10 +421,15 @@ The rest of the v6 mode behavior is pinned as follows:
   suppresses color/alpha writes while coverage destination state still
   updates.
 - Coverage destinations are clamp `min(8, old+new)`, wrap zero to zero and
-  otherwise `1+((sum-1)%8)`, full 8, and save old. Overflow means `sum>8`;
-  exact 8 is not overflow. `color_on_cvg` suppresses the color write when
-  overflow is false, while coverage still updates. A resulting coverage of
-  zero suppresses the write.
+  otherwise `1+((sum-1)%8)`, full 8, and save old. The coverage-destination
+  overflow and the `color_on_cvg` term keep the earlier `sum > 8` rule, where
+  a sum of exactly eight is not overflow. `color_on_cvg` suppresses the color
+  write when that overflow is false, while coverage still updates. A
+  resulting coverage of zero suppresses the write. This deliberately differs
+  from the single hardware overflow bit used for blend enable: moving
+  `color_on_cvg` to `(sum & 8)` changes the authored depth-sidecar case
+  `unit.core.rdp.depth` and is left as a separate policy item rather than
+  folded into this correction.
 - RGB dither uses these 4×4 matrices (magic-square and Bayer); noise uses the
   current xorshift state's low three bits, and disabled contributes zero:
 
@@ -439,6 +451,13 @@ The rest of the v6 mode behavior is pinned as follows:
   stores RGB8, then alpha bits 7:5 as `coverage-1` and alpha bits 4:0 as the
   v6 five-bit alpha; VI expands the low five alpha bits and ignores the
   coverage code. No 16-bit hidden-bit packing is inferred.
+
+Known open divergence: the hardware B selector 1 ("memory alpha") reads the
+stored memory coverage expanded to the factor domain (GLideN64 feeds
+`mem_cvg << 5` into the five-bit blender), while this revision still reads the
+framebuffer alpha. The difference is not observable in the authored corpus and
+does not change the retail title frame after the overflow correction above; it
+remains a separate policy item rather than part of this correction.
 
 The literal two-cycle packet checks a five-sample pixel, hence logical
 coverage 3, with old coverage 6. Its wrap result is 1 and `color_on_cvg`

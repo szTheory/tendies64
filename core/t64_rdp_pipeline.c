@@ -364,6 +364,7 @@ bool t64_rdp_blend_pixel(t64_machine *machine,
   bool image_read;
   bool alpha_pass = true;
   bool overflow;
+  bool blend_overflow;
   bool blend_enabled;
   bool write_color = true;
   uint64_t modes;
@@ -400,13 +401,17 @@ bool t64_rdp_blend_pixel(t64_machine *machine,
     pixel_alpha = (uint8_t)(((unsigned)effective_coverage * 255u + 4u) / 8u);
   }
   sum = (unsigned)old_coverage + effective_coverage;
+  /* `overflow` is the coverage-destination rule (`sum > 8`, exact unity is
+   * not overflow); `blend_overflow` is the hardware blend-enable rule
+   * `(mem_cvg + cvg) & 8`, where exact unity does overflow. */
   overflow = sum > 8u;
+  blend_overflow = (sum & 8u) != 0u;
   coverage_mode = (unsigned)((modes >> 8) & UINT64_C(3));
   *coverage_out = blend_coverage_destination(coverage_mode, old_coverage,
                                               effective_coverage);
   blend_enabled = ((modes >> 14) & UINT64_C(1)) != 0u ||
                   (((modes >> 3) & UINT64_C(1)) != 0u &&
-                   effective_coverage < 8u);
+                   effective_coverage < 8u && !blend_overflow);
   if (new_coverage == 0u) {
     *rgba_out = pixel_rgba;
     *write_color_out = false;

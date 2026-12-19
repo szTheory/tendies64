@@ -2392,6 +2392,22 @@ set_tests_properties(unit.core.rdp.shared-edge PROPERTIES
   COST 0.01
   ENVIRONMENT "T64_TEST_IPL3_PATH=${T64_BOOT_FIXTURE_DIR}/ipl3_compat.z64")
 
+add_executable(test_rdp_blend_edge_overflow tests/test_rdp_blend_edge_overflow.c)
+target_include_directories(test_rdp_blend_edge_overflow PRIVATE
+  "${CMAKE_SOURCE_DIR}/tests"
+  "${CMAKE_CURRENT_SOURCE_DIR}"
+  "${CMAKE_SOURCE_DIR}/tools/common")
+target_link_libraries(test_rdp_blend_edge_overflow PRIVATE t64_core t64_sha256)
+t64_target_warnings(test_rdp_blend_edge_overflow)
+add_dependencies(test_rdp_blend_edge_overflow t64-boot-fixtures)
+add_test(NAME unit.core.rdp.blend-edge-overflow
+         COMMAND test_rdp_blend_edge_overflow)
+set_tests_properties(unit.core.rdp.blend-edge-overflow PROPERTIES
+  LABELS "unit;phase23"
+  TIMEOUT 30
+  COST 0.01
+  ENVIRONMENT "T64_TEST_RDP_FILL_PATH=${T64_BOOT_FIXTURE_DIR}/rdp-fill.z64")
+
 add_executable(test_rdp_family_triangle tests/test_rdp_family_triangle.c)
 target_include_directories(test_rdp_family_triangle PRIVATE
   "${CMAKE_SOURCE_DIR}/tests"

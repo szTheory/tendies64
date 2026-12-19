@@ -3,7 +3,7 @@
   "schema_version": 1,
   "record_id": "phase07-vid04-local-oracle-request-v1",
   "metadata_observed_at_utc": "2026-11-18T04:00:40Z",
-  "request_sha256": "59ccb4442697a0129bf0d83f881161799f0074c374d8c19c590ae0d94d49b84f",
+  "request_sha256": "5242e2dc5983cac5b97aa9099628f6aec209f298a18a2f2733795731a069b3d7",
   "request": {
     "purpose": "Prepare a bounded local-only comparison request pending a rights-cleared exported corpus and replay adapter.",
     "evidence_label": "emulator-to-emulator differential only; never hardware truth",
@@ -90,7 +90,7 @@
         {"path": "core/tests/test_rdp_triangles.c", "sha256": "973c0b39c277cd3de3b00bf7efb72e144381976efd2d0d99bcf13d42d6e2a218", "git_blob_id_sha1": "580a7f792bcad0e0f951b82d7602925a16b390fd"},
         {"path": "core/tests/test_rdp_texture.c", "sha256": "11aa289d93c1d79b119c618bc7eac8188fbebe8e686945103d84b405114e9b09", "git_blob_id_sha1": "e302f8860939621a223b840e3bc7f56e0b229e79"},
         {"path": "core/tests/test_rdp_combiner.c", "sha256": "ab4b5bce504d2f1b55a1e59f0206e3cf26d9fe37a97d83fcef0f284c1af434d2", "git_blob_id_sha1": "894931ffe8b87d88d6ad20fe50c7ea807658f038"},
-        {"path": "core/tests/test_rdp_blender.c", "sha256": "4911b62ca74ce77de4a85913ff7a5c1e4a474cf05ef5ecfd20be78fcda9846e0", "git_blob_id_sha1": "1df15327bfcee1bd7f74cc3655ddf8da7c789b49"},
+        {"path": "core/tests/test_rdp_blender.c", "sha256": "ea785c7fc261ce997d313cc8d109e601c34a47d18eff7474354e5ec8363e2748", "git_blob_id_sha1": "893c54e093a289d0145863e42c3498d58aaf8609"},
         {"path": "core/tests/test_rdp_depth.c", "sha256": "db53ac2826a0e6b62433b5d012516edc258656170e1f20a01b3976762d79881e", "git_blob_id_sha1": "60188019b092b2ddbb49572a334803df07a1b9c8"},
         {"path": "core/tests/test_vi.c", "sha256": "9bf3b1cc64f1d70b0bc4d4c4bf0a45b73a60ae9368d9756bd62ed94c2e833264", "git_blob_id_sha1": "93e9110844b20477b14e088a183ef3d8249a679e"},
         {"path": "core/tests/test_video_output.c", "sha256": "0c53d99752a98dad7ba6087060bd8efc71bf5a440f0ceefb0c645e53979f2873", "git_blob_id_sha1": "ecdbe77e65357b6a92c7fb29f2274a990f3f9841"},

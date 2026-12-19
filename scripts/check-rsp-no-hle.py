@@ -394,7 +394,7 @@ REVIEWED_BODY_DIGESTS = {
     "core/t64_rdp_pipeline.c :: read_blend_memory": "3898501ea5bae18cbfffb0ff0c57d0d8bc098fdf6e58d3d0ccb1c7dbcf433dcd",
     "core/t64_rdp_pipeline.c :: rgb_source": "c23588569f95204ff49dfa9f6931b910df5880f3b22c3ad64e4efc983e968ec7",
     "core/t64_rdp_pipeline.c :: signed9": "9fe5122087d1b493f7380882126ce57c2cd0e1c94068dfad8d746452d87bb1e3",
-    "core/t64_rdp_pipeline.c :: t64_rdp_blend_pixel": "68c4a727113409916c5d0c872e981ebdc0135053540b0876dadd8f2b065a09ce",
+    "core/t64_rdp_pipeline.c :: t64_rdp_blend_pixel": "f10860ba5d6bee30c91b46a14159810bd0664e1d130156d3cfc4c4bbc07f1cfe",
     "core/t64_rdp_pipeline.c :: t64_rdp_combine_pixel": "656b8bb98dc169b8e7ec8db460af4cf47fd020c8b133243f641999f86f2641db",
     "core/t64_rdp_pipeline.c :: t64_rdp_memory_coverage_invalidate": "b017ad6833a66247fb1ca2f15b6f52868fe76b046c0b5184c54b327dada0448a",
     "core/t64_rdp_pipeline.c :: t64_rdp_memory_coverage_read": "18dab858d34f120f7755b801f980cb6907acbe336cacacb10e01849f672e432f",
