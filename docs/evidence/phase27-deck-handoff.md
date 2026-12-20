@@ -54,9 +54,9 @@ launches the frontend with that log, timestamps the frame lines, and prints:
 - `title`: run, guest tick, wall seconds, frame hash (the title field is
   `--title-tick 865577775` by default, or an exact `--title-hash`).
 
-Reference on the linux/amd64 container route with the packaged core and the
-private image: first non-black at run 133 (tick 138,680,226) after 33 s, title
-at run 831 (tick 866,490,736) after 414 s. A black screen at a lower run count
+Reference on the linux/amd64 container route with the private image: first
+non-black at run 133 (tick 138,680,226, hash `4dc2c93133728064`) after 38 s;
+title at run 832 (tick 867,533,444, hash `2eab39d170b05834`) after 435 s. A black screen at a lower run count
 is an under-run, not a rendering verdict; if the log reports non-black frames
 while the display stays black, the frontend presentation path is the suspect.
 
