@@ -54,6 +54,20 @@ launches the frontend with that log, timestamps the frame lines, and prints:
 - `title`: run, guest tick, wall seconds, frame hash (the title field is
   `--title-tick 865577775` by default, or an exact `--title-hash`).
 
+Run it on the Deck with the staged candidate:
+
+```sh
+python3 -I -B scripts/deck-measure.py \
+  --core <path-to>/tendies64_libretro.so \
+  --image <path-to>/<image> \
+  --retroarch <flatpak-wrapper> \
+  --bound 900
+```
+
+It prints `first_non_black` and `title` with run, tick, wall seconds and hash.
+The candidate that carries this line is module
+`d1edad038d236d176b781ebdf13ff9ea89b6144b876df85c9888d0b797904291`.
+
 Reference on the linux/amd64 container route with the private image: first
 non-black at run 133 (tick 138,680,226, hash `4dc2c93133728064`) after 38 s;
 title at run 832 (tick 867,533,444, hash `2eab39d170b05834`) after 435 s. A black screen at a lower run count
