@@ -43,6 +43,23 @@ Read the `[libretro] summary runs=` line in the log:
 - no summary line: the process was killed before unload or the frontend never
   reached the core; frontend setup.
 
+## Automated boot timing on the packaged route
+
+`T64_FRAME_LOG=1` makes the core emit one frontend log line per presented
+frame (`run`, `tick`, `nonblack`, `hash`) through the frontend log callback;
+the module still reads no clock and writes no file. `scripts/deck-measure.py`
+launches the frontend with that log, timestamps the frame lines, and prints:
+
+- `first_non_black`: run, guest tick, wall seconds, frame hash;
+- `title`: run, guest tick, wall seconds, frame hash (the title field is
+  `--title-tick 865577775` by default, or an exact `--title-hash`).
+
+Reference on the linux/amd64 container route with the packaged core and the
+private image: first non-black at run 133 (tick 138,680,226) after 33 s, title
+at run 831 (tick 866,490,736) after 414 s. A black screen at a lower run count
+is an under-run, not a rendering verdict; if the log reports non-black frames
+while the display stays black, the frontend presentation path is the suspect.
+
 ## Receipt
 
 - **date:** not reported

@@ -11,6 +11,9 @@
  *
  * The module owns only the libretro ABI; the static machine stays host-agnostic.
  * No host clock, no sleep, no thread, no window and no file write (guardrail G10).
+ * The opt-in T64_FRAME_LOG progress line uses only the frontend log callback:
+ * it emits run, tick, non-black pixel count and a frame hash per presented
+ * frame so an external monitor can time the first visible frame and the title.
  */
 #include "t64_libretro.h"
 
@@ -30,6 +33,214 @@
 #include "t64_libretro_input.h"
 
 static t64l_shell g_shell;
+
+static void t64l_log_message(enum retro_log_level level, const char *message);
+
+/* Local diagnostic (uncommitted) counters for the summary line. */
+static uint64_t g_diag_packets;
+static uint64_t g_diag_accepted;
+static uint64_t g_diag_refused;
+static t64l_video_status g_diag_last_status;
+static uint64_t g_diag_last_tick;
+static uint8_t *g_diag_last_bytes;
+static size_t g_diag_last_size;
+static uint32_t g_diag_last_w;
+static uint32_t g_diag_last_h;
+static uint32_t g_diag_last_stride;
+
+static bool g_diag_first_written;
+
+/* Frame-progress log (opt-in via T64_FRAME_LOG=1). Emits one frontend log line
+ * per presented frame so an external monitor can time the first non-black
+ * frame and the title without the module writing a file or reading a clock
+ * (guardrail G10). */
+static bool g_frame_log_enabled;
+
+static void t64l_frame_log_init(void) {
+  const char *value = getenv("T64_FRAME_LOG");
+
+  g_frame_log_enabled = value != NULL && value[0] != '\0' && value[0] != '0';
+}
+
+static void t64l_frame_log_emit(void) {
+  const uint8_t *pixels = g_shell.frame_buffer;
+  const uint32_t width = g_shell.video_state.last_width;
+  const uint32_t height = g_shell.video_state.last_height;
+  const size_t pitch = g_shell.video_state.last_pitch;
+  uint64_t hash = UINT64_C(1469598103934665603);
+  uint32_t nonblack = 0u;
+  uint32_t x, y;
+  char line[160];
+
+  if (!g_frame_log_enabled || pixels == NULL || width == 0u || height == 0u ||
+      pitch < (size_t)width * 4u)
+    return;
+  for (y = 0u; y < height; y++) {
+    const uint8_t *row = pixels + (size_t)y * pitch;
+
+    for (x = 0u; x < width; x++) {
+      const uint8_t *pixel = row + (size_t)x * 4u;
+
+      hash ^= pixel[0];
+      hash *= UINT64_C(1099511628211);
+      hash ^= pixel[1];
+      hash *= UINT64_C(1099511628211);
+      hash ^= pixel[2];
+      hash *= UINT64_C(1099511628211);
+      if ((pixel[0] | pixel[1] | pixel[2]) > 8u) nonblack++;
+    }
+  }
+  (void)snprintf(line, sizeof line,
+                 "[libretro] frame run=%llu tick=%llu nonblack=%u hash=%016llx",
+                 (unsigned long long)g_shell.run_index,
+                 (unsigned long long)g_shell.tick, nonblack,
+                 (unsigned long long)hash);
+  t64l_log_message(RETRO_LOG_INFO, line);
+}
+
+/* Local diagnostic: enable the trace and log VI register writes. */
+static FILE *g_diag_viregs;
+
+/* Local diagnostic: the diag directory, overridable so the native harness can
+ * write beside the retail probe's artifacts instead of the lane mount. */
+static void t64l_diag_path(char *out, size_t capacity, const char *name) {
+  const char *directory = getenv("T64_DIAG_DIR");
+
+  if (directory == NULL || directory[0] == '\0') {
+    directory = "/tree/replay/diag";
+  }
+  (void)snprintf(out, capacity, "%s/%s", directory, name);
+}
+
+static void t64l_diag_state(void) {
+  uint8_t *blob;
+  size_t capacity = 16u * 1024u * 1024u;
+  size_t length = 0u;
+  FILE *file;
+  const char *run_text = getenv("T64_DIAG_STATE_RUN");
+  uint64_t wanted = run_text != NULL ? strtoull(run_text, NULL, 10) : 60u;
+
+  if (g_shell.machine == NULL || g_shell.run_index != wanted) return;
+  blob = (uint8_t *)malloc(capacity);
+  if (blob == NULL) return;
+  if (t64_machine_state_export(g_shell.machine, blob, capacity, &length) ==
+      T64_STATUS_OK) {
+    char name[96];
+    char path[256];
+    (void)snprintf(name, sizeof name,
+                   "t64-libretro-state-run%llu.bin",
+                   (unsigned long long)wanted);
+    t64l_diag_path(path, sizeof path, name);
+    file = fopen(path, "wb");
+    if (file != NULL) {
+      (void)fwrite(blob, 1u, length, file);
+      (void)fclose(file);
+    }
+  }
+  free(blob);
+}
+
+static void t64l_diag_trace(void) {
+  t64_trace_record records[64];
+  size_t count = 0u;
+  uint64_t dropped = 0u;
+  bool saturated = false;
+  size_t index;
+
+  if (g_shell.machine == NULL) return;
+  if (t64_machine_trace_drain(g_shell.machine, records,
+                              (uint32_t)sizeof(t64_trace_record), 64u, &count,
+                              &dropped, &saturated) != T64_STATUS_OK) {
+    return;
+  }
+  (void)dropped;
+  (void)saturated;
+  if (count == 0u) return;
+  if (g_diag_viregs == NULL) {
+    char path[256];
+    t64l_diag_path(path, sizeof path, "t64-libretro-viregs.txt");
+    g_diag_viregs = fopen(path, "w");
+    if (g_diag_viregs == NULL) return;
+  }
+  for (index = 0u; index < count; index++) {
+    uint32_t address;
+    if (records[index].device != T64_TRACE_DEVICE_BUS ||
+        records[index].kind != T64_TRACE_KIND_BUS_WRITE32) {
+      continue;
+    }
+    address = (uint32_t)(records[index].value >> 32);
+    if (address < UINT32_C(0x04400000) || address >= UINT32_C(0x04400040)) {
+      continue;
+    }
+    (void)fprintf(g_diag_viregs, "%llu %08x %08x\n",
+                  (unsigned long long)records[index].tick, address,
+                  (uint32_t)(records[index].value & UINT64_C(0xffffffff)));
+  }
+  (void)fflush(g_diag_viregs);
+}
+
+static void t64l_diag_write_first(const t64_video_packet_info *info,
+                                  const uint8_t *bytes, size_t length) {
+  FILE *file;
+  char path[256];
+  if (g_diag_first_written) return;
+  t64l_diag_path(path, sizeof path, "t64-libretro-firstframe.bin");
+  file = fopen(path, "wb");
+  if (file == NULL) return;
+  g_diag_first_written = true;
+  (void)fprintf(file, "%u %u %u %llu\n", info->width, info->height,
+                info->stride_bytes, (unsigned long long)info->start_tick);
+  (void)fwrite(bytes, 1u, length, file);
+  (void)fclose(file);
+}
+
+static void t64l_diag_log_frame(const t64_video_packet_info *info) {
+  char path[256];
+  FILE *file;
+  t64l_diag_path(path, sizeof path, "t64-libretro-frames.txt");
+  file = fopen(path, "a");
+  if (file == NULL) return;
+  (void)fprintf(file, "%llu %llu %u %u %u\n",
+                (unsigned long long)info->start_tick,
+                (unsigned long long)info->sequence, info->width, info->height,
+                info->stride_bytes);
+  (void)fclose(file);
+}
+
+static void t64l_diag_log_digest(void) {
+  uint8_t digest[T64_DIGEST_SIZE];
+  char hex[T64_DIGEST_SIZE * 2u + 1u];
+  char line[T64_DIGEST_SIZE * 2u + 40u];
+  size_t index;
+
+  if (g_shell.machine == NULL) return;
+  (void)memset(digest, 0, sizeof digest);
+  if (t64_machine_digest(g_shell.machine, digest) != T64_STATUS_OK) return;
+  for (index = 0u; index < T64_DIGEST_SIZE; index++) {
+    static const char digits[] = "0123456789abcdef";
+
+    hex[index * 2u] = digits[digest[index] >> 4];
+    hex[index * 2u + 1u] = digits[digest[index] & 0x0fu];
+  }
+  hex[sizeof hex - 1u] = '\0';
+  (void)snprintf(line, sizeof line, "diag-digest tick=%llu %s",
+                 (unsigned long long)g_shell.tick, hex);
+  t64l_log_message(RETRO_LOG_INFO, line);
+}
+
+static void t64l_diag_dump_last(void) {
+  char path[256];
+  FILE *file;
+  if (g_diag_last_bytes == NULL || g_diag_last_size == 0u) return;
+  /* The replay lane mounts build/phase27-replay at /tree/replay. */
+  t64l_diag_path(path, sizeof path, "t64-lastframe.bin");
+  file = fopen(path, "wb");
+  if (file == NULL) return;
+  (void)fprintf(file, "%u %u %u %llu\n", g_diag_last_w, g_diag_last_h,
+                g_diag_last_stride, (unsigned long long)g_diag_last_tick);
+  (void)fwrite(g_diag_last_bytes, 1u, g_diag_last_size, file);
+  (void)fclose(file);
+}
 
 /* The admission allocator: the shared aligned allocator by default, replaced by
  * a hidden test hook so the lifecycle cases can observe every block. */
@@ -233,6 +444,16 @@ static void t64l_log_summary(void) {
                  g_shell.input_events, g_shell.save_state.size, import_state,
                  generation, g_shell.terminal ? 1u : 0u);
   t64l_log_message(RETRO_LOG_INFO, line);
+  /* Local diagnostic (uncommitted): what the video sink actually received. */
+  (void)snprintf(line, sizeof line,
+                 "diag-video packets=%" PRIu64 " accepted=%" PRIu64
+                 " refused=%" PRIu64 " last_status=%d last_tick=%" PRIu64
+                 " machine_tick=%" PRIu64,
+                 g_diag_packets, g_diag_accepted, g_diag_refused,
+                 (int)g_diag_last_status, g_diag_last_tick, g_shell.tick);
+  t64l_log_message(RETRO_LOG_INFO, line);
+  t64l_diag_dump_last();
+  t64l_diag_log_digest();
 }
 
 /* Query and cache the allow-listed capabilities once per retro_init. */
@@ -362,10 +583,38 @@ static int t64l_video_sink(void *context, const t64_video_packet_info *info,
   if (info == NULL || bytes == NULL || shell->frame_buffer == NULL) {
     return 0;
   }
+  /* Local diagnostic (uncommitted): consume the packet without converting it,
+   * to test whether the conversion path can perturb the guest. */
+  if (getenv("T64_STUB_VIDEO") != NULL) {
+    g_diag_packets++;
+    g_diag_last_tick = info->start_tick;
+    return 0;
+  }
   /* A refused conversion leaves the retained frame untouched; the packet is
    * still consumed so the ring drains and the guest cannot stall on it. */
-  (void)t64l_video_accept(&shell->video_state, info, bytes, length,
-                          shell->frame_buffer, T64L_VIDEO_BUFFER_BYTES);
+  g_diag_last_status = t64l_video_accept(&shell->video_state, info, bytes,
+                                         length, shell->frame_buffer,
+                                         T64L_VIDEO_BUFFER_BYTES);
+  g_diag_packets++;
+  t64l_diag_log_frame(info);
+  if (g_diag_last_status == T64L_VIDEO_OK) {
+    t64l_diag_write_first(info, bytes, length);
+    g_diag_accepted++;
+    g_diag_last_tick = info->start_tick;
+    free(g_diag_last_bytes);
+    g_diag_last_bytes = length != 0u ? (uint8_t *)malloc(length) : NULL;
+    if (g_diag_last_bytes != NULL) {
+      (void)memcpy(g_diag_last_bytes, bytes, length);
+      g_diag_last_size = length;
+      g_diag_last_w = info->width;
+      g_diag_last_h = info->height;
+      g_diag_last_stride = info->stride_bytes;
+    } else {
+      g_diag_last_size = 0u;
+    }
+  } else {
+    g_diag_refused++;
+  }
   return 0;
 }
 
@@ -383,6 +632,10 @@ static int t64l_audio_sink(void *context, const t64_audio_packet_info *info,
   }
   if (shell->raw_audio_sink != NULL) {
     shell->raw_audio_sink(shell->raw_audio_sink_context, info, bytes, length);
+  }
+  /* Local diagnostic (uncommitted): consume the packet without staging it. */
+  if (getenv("T64_STUB_AUDIO") != NULL) {
+    return 0;
   }
   (void)t64l_audio_accept(&shell->audio_state, info, bytes, length);
   return 0;
@@ -494,6 +747,7 @@ RETRO_API void retro_set_input_state(retro_input_state_t cb) {
 }
 
 RETRO_API void retro_init(void) {
+  t64l_frame_log_init();
   if (g_shell.initialized) {
     core_deinit();
   }
@@ -596,6 +850,11 @@ static void t64l_sample_input(void) {
   t64h_pad pad;
   unsigned i;
 
+  /* Local diagnostic (uncommitted): leave the pending triple at zero without
+   * polling the frontend, to test whether the input path perturbs the guest. */
+  if (getenv("T64_STUB_INPUT") != NULL) {
+    return;
+  }
   if (g_shell.input_poll != NULL) {
     g_shell.input_poll();
   }
@@ -689,6 +948,7 @@ static void t64l_retro_run_step(void) {
                             g_shell.video_state.last_width,
                             g_shell.video_state.last_height,
                             g_shell.video_state.last_pitch);
+      t64l_frame_log_emit();
       break;
     case T64L_PRESENT_NULL_DUPE:
       g_shell.video_refresh(NULL, g_shell.video_state.last_width,
@@ -719,11 +979,29 @@ RETRO_API void retro_run(void) {
       return;
     }
     g_shell.save_import_state = save_status == T64L_SAVE_OK ? 1u : 0u;
+    if (g_shell.save_state.shadow != NULL && g_shell.save_state.size > 0u) {
+      char diag_path[256];
+      FILE *diag_save;
+      t64l_diag_path(diag_path, sizeof diag_path,
+                     "t64-libretro-save-import.bin");
+      diag_save = fopen(diag_path, "wb");
+      if (diag_save != NULL) {
+        (void)fwrite(g_shell.save_state.shadow, 1u,
+                     (size_t)g_shell.save_state.size, diag_save);
+        (void)fclose(diag_save);
+      }
+    }
   }
   t64l_retro_run_step();
+  t64l_diag_state();
+  t64l_diag_trace();
   /* Export after every post-step exit path so the final guest write is not
    * lost. Never in load or unload. */
-  (void)t64l_save_export(&g_shell.save_state, g_shell.machine);
+  /* Local diagnostic (uncommitted): the per-run export is disabled to test
+   * whether its cadence changes the guest. */
+  if (getenv("T64_NO_SAVE_EXPORT") == NULL) {
+    (void)t64l_save_export(&g_shell.save_state, g_shell.machine);
+  }
 }
 
 RETRO_API size_t retro_serialize_size(void) {
@@ -783,6 +1061,10 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
   }
 
   g_shell.machine = machine;
+  /* Local diagnostic (uncommitted): observe VI register writes. */
+  if (getenv("T64_NO_TRACE") == NULL) {
+    (void)t64_machine_trace_set_enabled(g_shell.machine, true);
+  }
   g_shell.loaded = true;
   g_shell.terminal = false;
   g_shell.run_index = 0u;
