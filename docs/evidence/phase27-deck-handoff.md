@@ -61,10 +61,14 @@ python3 -I -B scripts/deck-measure.py \
   --core <path-to>/tendies64_libretro.so \
   --image <path-to>/<image> \
   --retroarch <flatpak-wrapper> \
+  --title-hash 2eab39d170b05834 \
   --bound 900
 ```
 
-It prints `first_non_black` and `title` with run, tick, wall seconds and hash.
+It prints `first_non_black`, then `title_tick` (the first frame at or past
+the title tick) and `title_confirmed` only when the supplied `--title-hash`
+matches. Without a hash the result is `title-tick-only`, never a confirmed
+title; a tick match is progress, not an image confirmation.
 The candidate that carries this line is module
 `d1edad038d236d176b781ebdf13ff9ea89b6144b876df85c9888d0b797904291`.
 

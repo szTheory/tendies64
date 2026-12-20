@@ -104,7 +104,8 @@ def main() -> int:
     )
 
     first_non_black = None
-    title = None
+    title_confirmed = None
+    title_tick = None
     offset = 0
     pending = ""
     deadline = start + args.bound
@@ -124,14 +125,17 @@ def main() -> int:
                     wall = time.monotonic() - start
                     if first_non_black is None and frame["nonblack"] > 0:
                         first_non_black = (frame, wall)
-                    if title is None:
-                        matched_hash = bool(args.title_hash) and (
-                            frame["hash"] == args.title_hash
-                        )
-                        matched_tick = frame["tick"] >= args.title_tick
-                        if matched_hash or matched_tick:
-                            title = (frame, wall)
-            if title is not None:
+                    if title_tick is None and frame["tick"] >= args.title_tick:
+                        title_tick = (frame, wall)
+                    if (
+                        args.title_hash
+                        and frame["hash"] == args.title_hash
+                        and title_confirmed is None
+                    ):
+                        title_confirmed = (frame, wall)
+            if title_confirmed is not None:
+                break
+            if title_tick is not None and not args.title_hash:
                 break
             if process.poll() is not None:
                 break
@@ -154,17 +158,33 @@ def main() -> int:
         f"run={frame['run']} tick={frame['tick']} wall_s={wall:.3f} "
         f"hash={frame['hash']}"
     )
-    if title is None:
-        print("deck-measure: verdict=visible-but-no-title")
+    if title_tick is not None:
+        frame, wall = title_tick
+        print(
+            "deck-measure: title_tick "
+            f"run={frame['run']} tick={frame['tick']} wall_s={wall:.3f} "
+            f"hash={frame['hash']} confirmed={'yes' if args.title_hash else 'not-requested'}"
+        )
+    if title_confirmed is not None:
+        frame, wall = title_confirmed
+        print(
+            "deck-measure: title_confirmed "
+            f"run={frame['run']} tick={frame['tick']} wall_s={wall:.3f} "
+            f"hash={frame['hash']}"
+        )
+        print("deck-measure: verdict=title-confirmed")
+        return 0
+    if title_tick is not None:
+        if args.title_hash:
+            print(
+                "deck-measure: verdict=title-tick-only "
+                f"(expected hash {args.title_hash} not seen)"
+            )
+        else:
+            print("deck-measure: verdict=title-tick-only (no title hash supplied)")
         return 1
-    frame, wall = title
-    print(
-        "deck-measure: title "
-        f"run={frame['run']} tick={frame['tick']} wall_s={wall:.3f} "
-        f"hash={frame['hash']}"
-    )
-    print("deck-measure: verdict=title-reached")
-    return 0
+    print("deck-measure: verdict=visible-but-no-title")
+    return 1
 
 
 if __name__ == "__main__":
