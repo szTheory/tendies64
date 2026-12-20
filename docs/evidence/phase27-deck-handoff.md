@@ -19,7 +19,10 @@ machine; no compatibility, accuracy, performance or support claim.
 A bounded offscreen control separates frontend setup from `retro_run` progress
 without a physical run. It is not a qualification and never closes Phase 27.
 
-- Apply a control config last: `video_driver = "null"`,
+- Run `sh scripts/deck-control.sh CORE IMAGE [LOG]`. It writes the control
+  config, applies it with `--appendconfig` after the frontend config, bounds the
+  run at 600 s with SIGTERM, and prints the verdict.
+- The config it applies: `video_driver = "null"`,
   `audio_driver = "null"`, `audio_enable = "false"`, `input_driver = "test"`,
   `config_save_on_exit = "false"`, passed with `--appendconfig` after the base
   config.
