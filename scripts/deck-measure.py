@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Time the first non-black frame and the title on the packaged libretro route.
 
-The core emits one frontend log line per presented frame when T64_FRAME_LOG is
-set (run, tick, non-black pixel count, frame hash). This monitor launches the
-frontend with that log, timestamps the frame lines as they appear, and reports
-the wall time of the first non-black frame and of the title field. It is a
+The core emits one DEBUG frontend log line per presented frame (run, tick,
+non-black pixel count, frame hash); a frontend writes it in verbose mode. This
+monitor launches the frontend with --verbose, timestamps the frame lines as
+they appear, and reports the wall time of the first non-black frame and of the
+title field. It is a
 measurement, not a qualification, and it never closes a phase.
 
 Usage:
@@ -85,7 +86,6 @@ def main() -> int:
         pass
 
     env = dict(os.environ)
-    env["T64_FRAME_LOG"] = "1"
     command = [
         args.retroarch,
         "--appendconfig",

@@ -45,9 +45,9 @@ Read the `[libretro] summary runs=` line in the log:
 
 ## Automated boot timing on the packaged route
 
-`T64_FRAME_LOG=1` makes the core emit one frontend log line per presented
-frame (`run`, `tick`, `nonblack`, `hash`) through the frontend log callback;
-the module still reads no clock and writes no file. `scripts/deck-measure.py`
+In verbose mode the core emits one DEBUG frontend log line per presented frame
+(`run`, `tick`, `nonblack`, `hash`) through the frontend log callback; the
+module still reads no clock, no environment and writes no file. `scripts/deck-measure.py`
 launches the frontend with that log, timestamps the frame lines, and prints:
 
 - `first_non_black`: run, guest tick, wall seconds, frame hash;
