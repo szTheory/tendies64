@@ -14,6 +14,32 @@ machine; no compatibility, accuracy, performance or support claim.
 - A screenshot, logo or frame count is not acceptance. Evidence sources are named, not pasted.
 - Keep ROMs, titles, hashes, private paths and raw logs out of this file.
 
+## Bounded control before the smoke
+
+A bounded offscreen control separates frontend setup from `retro_run` progress
+without a physical run. It is not a qualification and never closes Phase 27.
+
+- Apply a control config last: `video_driver = "null"`,
+  `audio_driver = "null"`, `audio_enable = "false"`, `input_driver = "test"`,
+  `config_save_on_exit = "false"`, passed with `--appendconfig` after the base
+  config.
+- Launch the packaged core with `--max-frames=1 --max-frames-ss --verbose
+  --log-file <path>` under an outer 600 s bound that sends SIGTERM, not
+  SIGKILL.
+- `--max-frames` counts presented frames, not `retro_run` calls; the retail
+  image's first field is at guest tick ~241M (run ~232), so a one-frame bound
+  needs a few hundred runs.
+- `failed_to_start_audio_driver` is a frontend log line that appears even with
+  null or disabled audio and is not fatal on its own.
+
+Read the `[libretro] summary runs=` line in the log:
+
+- `runs > 0` and a clean exit: the frontend drove the core; the physical smoke
+  can proceed.
+- `runs = 0`: the core loaded but was never advanced; frontend setup.
+- no summary line: the process was killed before unload or the frontend never
+  reached the core; frontend setup.
+
 ## Receipt
 
 - **date:** not reported
