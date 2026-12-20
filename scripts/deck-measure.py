@@ -54,6 +54,8 @@ def parse_frame(line: str):
         return {
             "run": int(fields["run"]),
             "tick": int(fields["tick"]),
+            "seq": int(fields.get("seq", "0")),
+            "pkt": int(fields.get("pkt", "0")),
             "nonblack": int(fields["nonblack"]),
             "hash": fields["hash"],
         }
@@ -125,7 +127,7 @@ def main() -> int:
                     wall = time.monotonic() - start
                     if first_non_black is None and frame["nonblack"] > 0:
                         first_non_black = (frame, wall)
-                    if title_tick is None and frame["tick"] >= args.title_tick:
+                    if title_tick is None and frame["pkt"] >= args.title_tick:
                         title_tick = (frame, wall)
                     if (
                         args.title_hash
@@ -155,22 +157,24 @@ def main() -> int:
     frame, wall = first_non_black
     print(
         "deck-measure: first_non_black "
-        f"run={frame['run']} tick={frame['tick']} wall_s={wall:.3f} "
-        f"hash={frame['hash']}"
+        f"run={frame['run']} tick={frame['tick']} seq={frame['seq']} "
+        f"pkt={frame['pkt']} wall_s={wall:.3f} hash={frame['hash']}"
     )
     if title_tick is not None:
         frame, wall = title_tick
+        match = "yes" if (args.title_hash and frame["hash"] == args.title_hash) else "no"
         print(
             "deck-measure: title_tick "
-            f"run={frame['run']} tick={frame['tick']} wall_s={wall:.3f} "
-            f"hash={frame['hash']} confirmed={'yes' if args.title_hash else 'not-requested'}"
+            f"run={frame['run']} tick={frame['tick']} seq={frame['seq']} "
+            f"pkt={frame['pkt']} wall_s={wall:.3f} hash={frame['hash']} "
+            f"hash_match={match}"
         )
     if title_confirmed is not None:
         frame, wall = title_confirmed
         print(
             "deck-measure: title_confirmed "
-            f"run={frame['run']} tick={frame['tick']} wall_s={wall:.3f} "
-            f"hash={frame['hash']}"
+            f"run={frame['run']} tick={frame['tick']} seq={frame['seq']} "
+            f"pkt={frame['pkt']} wall_s={wall:.3f} hash={frame['hash']}"
         )
         print("deck-measure: verdict=title-confirmed")
         return 0

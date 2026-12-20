@@ -242,6 +242,12 @@ static void t64l_log_summary(void) {
  * first non-black frame and the title. It is emitted on the black/non-black
  * transition and every 64 runs, never per frame; the module reads no clock and
  * writes no file (guardrail G10). */
+static uint64_t g_frame_packets_seen;
+static uint64_t g_frame_packet_tick;
+static uint64_t g_frame_packet_sequence;
+static bool g_frame_packet_valid;
+static uint64_t g_frame_emitted_packets;
+
 static void t64l_frame_log_emit(void) {
   const uint8_t *pixels = g_shell.frame_buffer;
   const uint32_t width = g_shell.video_state.last_width;
@@ -274,17 +280,22 @@ static void t64l_frame_log_emit(void) {
   }
   {
     const bool nonblack_state = nonblack != 0u;
+    const bool state_changed = have_state && nonblack_state != last_nonblack;
 
-    if (have_state && nonblack_state == last_nonblack &&
-        (g_shell.run_index % 64u) != 0u)
+    if (have_state && !state_changed &&
+        g_frame_packets_seen - g_frame_emitted_packets < 16u)
       return;
     have_state = true;
     last_nonblack = nonblack_state;
   }
+  g_frame_emitted_packets = g_frame_packets_seen;
   (void)snprintf(line, sizeof line,
-                 "[libretro] frame run=%llu tick=%llu nonblack=%u hash=%016llx",
+                 "[libretro] frame run=%llu tick=%llu seq=%llu pkt=%llu "
+                 "nonblack=%u hash=%016llx",
                  (unsigned long long)g_shell.run_index,
-                 (unsigned long long)g_shell.tick, nonblack,
+                 (unsigned long long)g_shell.tick,
+                 (unsigned long long)g_frame_packet_sequence,
+                 (unsigned long long)g_frame_packet_tick, nonblack,
                  (unsigned long long)hash);
   t64l_log_message(RETRO_LOG_INFO, line);
 }
@@ -418,8 +429,14 @@ static int t64l_video_sink(void *context, const t64_video_packet_info *info,
   }
   /* A refused conversion leaves the retained frame untouched; the packet is
    * still consumed so the ring drains and the guest cannot stall on it. */
-  (void)t64l_video_accept(&shell->video_state, info, bytes, length,
-                          shell->frame_buffer, T64L_VIDEO_BUFFER_BYTES);
+  if (t64l_video_accept(&shell->video_state, info, bytes, length,
+                        shell->frame_buffer,
+                        T64L_VIDEO_BUFFER_BYTES) == T64L_VIDEO_OK) {
+    g_frame_packets_seen++;
+    g_frame_packet_tick = info->start_tick;
+    g_frame_packet_sequence = info->sequence;
+    g_frame_packet_valid = true;
+  }
   return 0;
 }
 
