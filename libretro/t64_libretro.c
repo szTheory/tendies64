@@ -238,18 +238,10 @@ static void t64l_log_summary(void) {
   t64l_log_message(RETRO_LOG_INFO, line);
 }
 
-/* Frame-progress log (opt-in via T64_FRAME_LOG=1). Emits one frontend log line
- * per presented frame so an external monitor can time the first non-black
- * frame and the title without the module writing a file or reading a clock
- * (guardrail G10). */
-static bool g_frame_log_enabled;
-
-static void t64l_frame_log_init(void) {
-  const char *value = getenv("T64_FRAME_LOG");
-
-  g_frame_log_enabled = value != NULL && value[0] != '\0' && value[0] != '0';
-}
-
+/* Frame-progress log at DEBUG level: one frontend log line per presented frame
+ * so an external monitor can time the first non-black frame and the title. A
+ * frontend writes it only in verbose mode; the module reads no clock and
+ * writes no file (guardrail G10). */
 static void t64l_frame_log_emit(void) {
   const uint8_t *pixels = g_shell.frame_buffer;
   const uint32_t width = g_shell.video_state.last_width;
@@ -260,7 +252,7 @@ static void t64l_frame_log_emit(void) {
   uint32_t x, y;
   char line[160];
 
-  if (!g_frame_log_enabled || pixels == NULL || width == 0u || height == 0u ||
+  if (pixels == NULL || width == 0u || height == 0u ||
       pitch < (size_t)width * 4u)
     return;
   for (y = 0u; y < height; y++) {
@@ -283,7 +275,7 @@ static void t64l_frame_log_emit(void) {
                  (unsigned long long)g_shell.run_index,
                  (unsigned long long)g_shell.tick, nonblack,
                  (unsigned long long)hash);
-  t64l_log_message(RETRO_LOG_INFO, line);
+  t64l_log_message(RETRO_LOG_DEBUG, line);
 }
 
 /* Query and cache the allow-listed capabilities once per retro_init. */
@@ -545,7 +537,6 @@ RETRO_API void retro_set_input_state(retro_input_state_t cb) {
 }
 
 RETRO_API void retro_init(void) {
-  t64l_frame_log_init();
   if (g_shell.initialized) {
     core_deinit();
   }

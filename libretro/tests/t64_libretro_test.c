@@ -88,7 +88,11 @@ static void RETRO_CALLCONV recording_log(enum retro_log_level level, const char 
                                          ...) {
   va_list args;
 
-  (void)level;
+  /* A non-verbose frontend filters DEBUG lines; the frame-progress log is
+   * emitted at DEBUG so the default log sequence is unchanged. */
+  if (level == RETRO_LOG_DEBUG) {
+    return;
+  }
   if (g_log_count >= T64L_LOG_LINES) {
     return;
   }
