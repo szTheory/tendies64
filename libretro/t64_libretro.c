@@ -238,9 +238,9 @@ static void t64l_log_summary(void) {
   t64l_log_message(RETRO_LOG_INFO, line);
 }
 
-/* Frame-progress log at DEBUG level: one frontend log line per presented frame
- * so an external monitor can time the first non-black frame and the title. A
- * frontend writes it only in verbose mode; the module reads no clock and
+/* Frame-progress log: a low-rate INFO line so an external monitor can time the
+ * first non-black frame and the title. It is emitted on the black/non-black
+ * transition and every 64 runs, never per frame; the module reads no clock and
  * writes no file (guardrail G10). */
 static void t64l_frame_log_emit(void) {
   const uint8_t *pixels = g_shell.frame_buffer;
@@ -251,6 +251,8 @@ static void t64l_frame_log_emit(void) {
   uint32_t nonblack = 0u;
   uint32_t x, y;
   char line[160];
+  static bool have_state;
+  static bool last_nonblack;
 
   if (pixels == NULL || width == 0u || height == 0u ||
       pitch < (size_t)width * 4u)
@@ -270,12 +272,21 @@ static void t64l_frame_log_emit(void) {
       if ((pixel[0] | pixel[1] | pixel[2]) > 8u) nonblack++;
     }
   }
+  {
+    const bool nonblack_state = nonblack != 0u;
+
+    if (have_state && nonblack_state == last_nonblack &&
+        (g_shell.run_index % 64u) != 0u)
+      return;
+    have_state = true;
+    last_nonblack = nonblack_state;
+  }
   (void)snprintf(line, sizeof line,
                  "[libretro] frame run=%llu tick=%llu nonblack=%u hash=%016llx",
                  (unsigned long long)g_shell.run_index,
                  (unsigned long long)g_shell.tick, nonblack,
                  (unsigned long long)hash);
-  t64l_log_message(RETRO_LOG_DEBUG, line);
+  t64l_log_message(RETRO_LOG_INFO, line);
 }
 
 /* Query and cache the allow-listed capabilities once per retro_init. */
