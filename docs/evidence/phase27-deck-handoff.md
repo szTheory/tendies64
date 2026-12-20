@@ -78,6 +78,24 @@ title at run 832 (tick 867,533,444, hash `2eab39d170b05834`) after 435 s. A blac
 is an under-run, not a rendering verdict; if the log reports non-black frames
 while the display stays black, the frontend presentation path is the suspect.
 
+## Byte order is part of the route
+
+The frame line now carries the accepted VI packet's sequence and start tick
+(`seq`, `pkt`), and the title is confirmed only by the supplied frame hash.
+
+The Deck measurement's title hash differed from the reference. A 16-bit
+byte-swapped copy of the same image reproduces the Deck's numbers exactly
+(first non-black run 242, packet tick 250,379,780, hash `4dc2c931…`; title
+packet tick 880,175,694, hash `59eab635…`), while the reference-order copy
+gives run 133, packet tick 138,680,226, hash `4dc2c931…` and title hash
+`2eab39d1…`. The save import is `ok` in both.
+
+So the staged image's byte order changes the guest boot path in this emulator.
+A Deck measurement or smoke must stage the same byte order as the reference
+route; normalizing ROM byte order inside the core is a separate compatibility
+item. Candidate with the packet-identifying line: module
+`63386804b69de2c999074af16d75ee462901a26bb84066dee9948717895e0613`.
+
 ## Receipt
 
 - **date:** not reported
