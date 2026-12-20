@@ -38,6 +38,7 @@ audio_enable = "false"
 input_driver = "test"
 input_joypad_driver = "test"
 config_save_on_exit = "false"
+log_verbosity = "true"
 """
 
 
