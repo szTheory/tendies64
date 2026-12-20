@@ -88,6 +88,7 @@ static void RETRO_CALLCONV recording_log(enum retro_log_level level, const char 
                                          ...) {
   va_list args;
 
+  (void)level;
   /* The frame-progress diagnostic line is not part of the lifecycle log
    * sequence this fake frontend records. */
   if (strstr(fmt, "[libretro] frame ") != NULL) {
